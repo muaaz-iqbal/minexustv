@@ -85,7 +85,7 @@ async function main() {
     console.log(`[firebase-build] Synced live feed.xml for ${PRIMARY}`);
   }
 
-  // Write robots.txt pointing to PRIMARY domain sitemap
+  // Write robots.txt pointing to PRIMARY domain sitemap (same-host only for GSC compliance)
   const robotsTxt = [
     'User-agent: *',
     'Allow: /',
@@ -95,15 +95,38 @@ async function main() {
     'Disallow: /admin-recover.html',
     'Disallow: /api/stream',
     '',
-    `Sitemap: ${PRIMARY}/sitemap.xml`,
-    `Sitemap: ${BACKEND}/sitemap.xml`
+    `Sitemap: ${PRIMARY}/sitemap.xml`
   ].join('\n') + '\n';
   fs.writeFileSync(path.join(OUT, 'robots.txt'), robotsTxt, 'utf8');
 
-  // Auto-emit Google Search Console HTML verification file if configured in Admin Panel
+  // Statically bake Admin-configured GSC / Bing / Yandex meta tags into index.html + emit google*.html
   if (seoJson) {
     try {
       const seo = JSON.parse(seoJson);
+      const extractToken = (raw) => {
+        const s = String(raw || '').trim();
+        const m = s.match(/content\s*=\s*["']([^"']+)["']/i);
+        return (m ? m[1] : s).replace(/["'<>]/g, '').trim();
+      };
+      const metaEntries = [
+        ['google-site-verification', extractToken(seo?.gscMetaToken)],
+        ['msvalidate.01', extractToken(seo?.bingMetaToken)],
+        ['yandex-verification', extractToken(seo?.yandexMetaToken)]
+      ].filter(([, val]) => Boolean(val));
+
+      if (metaEntries.length) {
+        const idxPath = path.join(OUT, 'index.html');
+        let idxHtml = fs.readFileSync(idxPath, 'utf8');
+        for (const [name, val] of metaEntries) {
+          const tag = `<meta name="${name}" content="${val}">`;
+          const rx = new RegExp(`<meta\\s+name=["']${name.replace('.', '\\.')}["'][^>]*>`, 'i');
+          if (rx.test(idxHtml)) idxHtml = idxHtml.replace(rx, tag);
+          else idxHtml = idxHtml.replace('<head>', `<head>\n${tag}`);
+        }
+        fs.writeFileSync(idxPath, idxHtml, 'utf8');
+        console.log(`[firebase-build] Baked static verification meta tags into index.html: ${metaEntries.map((m) => m[0]).join(', ')}`);
+      }
+
       let gscFile = String(seo?.gscHtmlFile || '').trim().replace(/^\/+/, '');
       if (gscFile && !gscFile.endsWith('.html')) gscFile += '.html';
       if (/^google[a-zA-Z0-9_-]{8,64}\.html$/.test(gscFile)) {
