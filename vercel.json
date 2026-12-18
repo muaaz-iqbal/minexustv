@@ -3,6 +3,16 @@
   "trailingSlash": false,
   "headers": [
     {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
+        { "key": "Content-Security-Policy", "value": "upgrade-insecure-requests" }
+      ]
+    },
+    {
       "source": "/admin",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
@@ -46,6 +56,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/:file(google[a-zA-Z0-9_-]+\\.html)", "destination": "/api/seo-verify?file=:file" },
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
     { "source": "/feed.xml", "destination": "/api/feed" },
     { "source": "/rss.xml", "destination": "/api/feed" },

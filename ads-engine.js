@@ -344,13 +344,18 @@
       }, graceMs);
     },
 
+    _forceHttps(url) {
+      if (!url || typeof url !== 'string') return '';
+      return url.trim().replace(/^http:\/\//i, 'https://').replace(/^\/\//, 'https://');
+    },
+
     /* ---- MONETAG ---- */
     _loadMonetagScript(zoneId, kind) {
       if (!zoneId || this._loadedMonetagZones.has(zoneId)) return;
       try {
         this._loadedMonetagZones.add(zoneId);
         const script = document.createElement('script');
-        script.src = '//libtl.com/sdk.js';
+        script.src = 'https://libtl.com/sdk.js';
         script.async = true;
         script.dataset.zone = zoneId;
         script.dataset.monetagZone = zoneId;
@@ -372,7 +377,10 @@
         document.body.appendChild(wrapper);
         wrapper.querySelectorAll('script').forEach(oldScript => {
           const newScript = document.createElement('script');
-          [...oldScript.attributes].forEach(attr => newScript.setAttribute(attr.name, attr.value));
+          [...oldScript.attributes].forEach(attr => {
+            const val = attr.name.toLowerCase() === 'src' ? this._forceHttps(attr.value) : attr.value;
+            newScript.setAttribute(attr.name, val);
+          });
           newScript.textContent = oldScript.textContent;
           newScript.onerror = () => this._logError(`monetag-${kind}-raw`, 'raw script failed to load');
           oldScript.replaceWith(newScript);
@@ -430,6 +438,7 @@
 
     renderDirectScript(container, scriptSrc, slotName, isRetry) {
       if (!container || !container.isConnected) return;
+      scriptSrc = this._forceHttps(scriptSrc);
       if (!scriptSrc) {
         this._clearRetryTimer(container);
         container.style.display = 'none';
@@ -458,6 +467,7 @@
     },
 
     loadSocialBar(scriptSrc) {
+      scriptSrc = this._forceHttps(scriptSrc);
       if (!scriptSrc || this._socialBarLoaded) return;
       try {
         this._socialBarLoaded = true;

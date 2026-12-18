@@ -3,6 +3,8 @@
 <head>
 <meta name="google-adsense-account" content="ca-pub-7970000335953988">
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
+<script>if(location.protocol==='http:'&&location.hostname!=='localhost'&&location.hostname!=='127.0.0.1'){location.replace('https:'+location.href.slice(5));}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>MINEXUS TV — Watch Movies, Web Series &amp; Live TV Free in HD | Pakistani, Indian, Hollywood</title>
 <meta name="description" content="Watch Pakistani dramas, Bollywood, Hollywood movies, Hindi &amp; Urdu web series and 1000+ Live TV channels free in HD on MINEXUS TV. Plus daily Quran ayat, music and release calendar.">
@@ -25,8 +27,10 @@
 <link rel="dns-prefetch" href="https://api.alquran.cloud">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="preconnect" href="https://kriss424did.com" crossorigin>
-<link rel="preconnect" href="https://iptv-org.github.io" crossorigin>
+<link rel="preconnect" href="https://api.themoviedb.org" crossorigin>
+<link rel="preconnect" href="https://www.youtube-nocookie.com" crossorigin>
+<link rel="dns-prefetch" href="https://i.ytimg.com">
+<link rel="dns-prefetch" href="https://iptv-org.github.io">
 <link rel="dns-prefetch" href="https://multiembed.mov"><link rel="dns-prefetch" href="https://vidsrc.cc"><link rel="dns-prefetch" href="https://vidlink.pro">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
@@ -67,9 +71,19 @@
   "@context": "https://schema.org",
   "@type": "Organization",
   "name": "MINEXUS TV",
+  "alternateName": ["MiTV Network", "MI NEXUS"],
   "url": "https://minexustv.vercel.app/",
-  "logo": "https://minexustv.vercel.app/icons/icon-512.png",
-  "sameAs": []
+  "logo": "https://i.ibb.co/0yqS66nD/Chat-GPT-Image-Aug-17-2026-04-45-52-AM.png",
+  "email": "muaaziqbal.vip@gmail.com",
+  "founder": {
+    "@type": "Person",
+    "name": "Muaaz Iqbal",
+    "alternateName": "M.muaaz",
+    "jobTitle": "Founder & Lead Developer",
+    "image": "https://i.ibb.co/ycDrk5Hp/file-00000000eca48208bff02ce8e3e3bdf0.png",
+    "url": "https://minexustv.vercel.app/blog/muaaz-iqbal",
+    "address": { "@type": "PostalAddress", "addressLocality": "Kasur", "addressRegion": "Punjab", "addressCountry": "PK" }
+  }
 }
 </script>
 <!-- REAL BUG FIXED HERE: two hardcoded Monetag loader scripts used to
@@ -201,14 +215,14 @@ input,select{font-family:inherit}
   display:flex;align-items:center;
 }
 .nav-inner{
-  width:100%;max-width:1400px;margin:0 auto;
-  padding:0 16px;
+  width:100%;max-width:1440px;margin:0 auto;
+  padding:0 14px;gap:10px;
   display:flex;align-items:center;justify-content:space-between;
 }
-.nav-left{display:flex;align-items:center;gap:16px}
+.nav-left{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
 .logo{
-  display:flex;align-items:center;gap:8px;
-  cursor:pointer;font-family:var(--font2);text-decoration:none;
+  display:flex;align-items:center;gap:8px;flex-shrink:0;
+  cursor:pointer;font-family:var(--font2);text-decoration:none;white-space:nowrap;
 }
 .logo-icon{
   width:32px;height:32px;border-radius:8px;
@@ -220,27 +234,121 @@ input,select{font-family:inherit}
 .logo-name{font-size:16px;font-weight:900;letter-spacing:-.4px;line-height:1}
 .logo-name span{color:var(--accent)}
 
-.nav-tabs{display:flex;align-items:center;gap:4px}
+.nav-tabs{
+  display:flex;align-items:center;gap:3px;
+  overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;
+}
+.nav-tabs::-webkit-scrollbar{display:none}
 .nav-tab{
-  padding:6px 12px;border-radius:8px;
-  font-size:13px;font-weight:600;color:var(--text2);
-  transition:.2s;display:flex;align-items:center;gap:6px;
+  padding:6px 10px;border-radius:8px;flex-shrink:0;white-space:nowrap;
+  font-size:12.5px;font-weight:600;color:var(--text2);
+  transition:.18s;display:flex;align-items:center;gap:5px;
 }
 .nav-tab:hover,.nav-tab.active{color:#fff;background:var(--bg3)}
-.nav-tab.active{color:var(--accent);background:rgba(229,9,20,0.12)}
-.nav-tab i{font-size:12px}
+.nav-tab.active{color:var(--accent);background:rgba(229,9,20,0.14);box-shadow:inset 0 0 0 1px rgba(229,9,20,0.28)}
+.nav-tab i{font-size:11.5px}
 
-.nav-right{display:flex;align-items:center;gap:10px}
+.nav-right{display:flex;align-items:center;gap:8px;flex-shrink:0;white-space:nowrap}
 .nav-badge-btn{
-  display:flex;align-items:center;gap:6px;
+  display:flex;align-items:center;gap:5px;white-space:nowrap;flex-shrink:0;
   padding:5px 10px;border-radius:20px;
   background:rgba(245,197,24,0.12);border:1px solid rgba(245,197,24,0.3);
   color:var(--gold);font-size:11px;font-weight:800;
 }
 .nav-desktop-acc-btn{
-  display:none;align-items:center;gap:8px;
-  padding:5px 12px;border-radius:20px;background:var(--bg3);
+  display:none;align-items:center;gap:7px;white-space:nowrap;flex-shrink:0;
+  padding:5px 11px;border-radius:20px;background:var(--bg3);
   border:1px solid var(--border);color:var(--text);font-size:12px;font-weight:700;
+}
+
+/* ===== PRO CINEMA QUICK-CONTROLS & LIGHTS-OFF MODE ===== */
+.player-pro-bar{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+  padding:10px 14px;background:linear-gradient(180deg,rgba(19,24,38,.96),rgba(11,14,22,.96));
+  border-bottom:1px solid var(--border);
+}
+.player-status-pill{
+  display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+  font-size:11.5px;font-weight:700;color:var(--text2);
+}
+.player-status-dot{
+  width:8px;height:8px;border-radius:50%;background:var(--gold);
+  box-shadow:0 0 8px var(--gold);animation:mxPulseDot 1.4s infinite;
+}
+.player-status-pill.live{color:#7ff5b1;border-color:rgba(46,213,115,.35);background:rgba(46,213,115,.1)}
+.player-status-pill.live .player-status-dot{background:#2ed573;box-shadow:0 0 10px #2ed573;animation:none}
+@keyframes mxPulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.82)}}
+.player-pro-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.player-pro-btn{
+  display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:8px;
+  background:var(--bg3);border:1px solid var(--border);color:var(--text);
+  font-size:11.5px;font-weight:700;transition:.16s;cursor:pointer;white-space:nowrap;
+}
+.player-pro-btn:hover{border-color:var(--accent);background:var(--bg4);color:#fff}
+.player-pro-btn.active{background:rgba(229,9,20,.2);border-color:var(--accent);color:#ff8089}
+body.cinema-lights-off{background:#020305 !important}
+body.cinema-lights-off .navbar,body.cinema-lights-off .bottom-bar,body.cinema-lights-off .server-section,
+body.cinema-lights-off .player-info,body.cinema-lights-off .episodes-section,body.cinema-lights-off .ad-slot,
+body.cinema-lights-off .ad-slot-adsterra,body.cinema-lights-off .ad-pair{opacity:.14;transition:opacity .28s}
+body.cinema-lights-off .navbar:hover,body.cinema-lights-off .server-section:hover,
+body.cinema-lights-off .player-pro-bar{opacity:1}
+body.cinema-lights-off .player-frame-wrap{
+  box-shadow:0 0 0 100vmax rgba(0,0,0,.78),0 20px 60px rgba(0,0,0,.9);
+  position:relative;z-index:150;
+}
+
+/* ===== PRO YOUTUBE MUSIC EMBED THEATRE ===== */
+.yt-music-theatre{
+  margin:0 14px 16px;border-radius:16px;overflow:hidden;
+  background:linear-gradient(155deg,#13192b,#090d18);
+  border:1px solid rgba(255,45,85,.35);
+  box-shadow:0 16px 40px rgba(0,0,0,.5);
+}
+.yt-music-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.08);
+  background:rgba(255,0,51,.08);
+}
+.yt-music-meta{min-width:0;flex:1}
+.yt-music-badge{
+  display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;
+  color:#ff6b78;letter-spacing:.4px;text-transform:uppercase;margin-bottom:2px;
+}
+.yt-music-title{font-size:13.5px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yt-music-artist{font-size:11.5px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yt-music-controls{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.yt-music-ctrl-btn{
+  padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.12);color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;
+}
+.yt-music-ctrl-btn:hover{background:rgba(255,255,255,.16)}
+.yt-music-frame-box{position:relative;width:100%;aspect-ratio:16/9;max-height:380px;background:#000}
+.yt-music-frame-box iframe{position:absolute;inset:0;width:100%;height:100%;border:none}
+.music-yt-btn{
+  display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:7px;
+  background:rgba(255,0,51,.14);border:1px solid rgba(255,0,51,.36);color:#ff6b78;
+  font-size:10.5px;font-weight:800;cursor:pointer;flex-shrink:0;transition:.16s;
+}
+.music-yt-btn:hover{background:#ff0033;color:#fff;border-color:#ff0033}
+.music-source-badge{
+  display:inline-flex;align-items:center;gap:3px;font-size:9px;font-weight:800;
+  padding:1px 6px;border-radius:5px;margin-left:5px;vertical-align:middle;
+  background:rgba(255,0,51,.2);color:#ff7b86;border:1px solid rgba(255,0,51,.35);
+}
+.dev-cover-banner{
+  width:100%;max-height:210px;object-fit:cover;border-radius:14px;
+  border:1px solid rgba(255,255,255,.1);margin-bottom:14px;
+}
+.dev-verified-chip{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;
+  background:rgba(229,9,20,.16);border:1px solid rgba(229,9,20,.38);
+  color:#ff858f;font-size:11px;font-weight:800;margin-top:8px;
+}
+.dev-projects-pills{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.dev-project-pill{
+  padding:5px 11px;border-radius:999px;background:var(--bg4);
+  border:1px solid var(--border);font-size:11.5px;font-weight:600;color:var(--text2);
 }
 .nav-desktop-acc-btn:hover{background:var(--bg4);border-color:var(--accent)}
 .nav-user-avatar{
@@ -2174,14 +2282,31 @@ body{overscroll-behavior-y:none}
     </button>
 
     <div class="dev-hero">
-      <div class="dev-hero-avatar" id="devHeroAvatar">M</div>
+      <div class="dev-hero-avatar" id="devHeroAvatar">
+        <img src="https://i.ibb.co/ycDrk5Hp/file-00000000eca48208bff02ce8e3e3bdf0.png" alt="Muaaz Iqbal — Founder &amp; Lead Developer">
+      </div>
       <h2 class="dev-hero-name" id="devHeroName">Muaaz Iqbal</h2>
-      <p class="dev-hero-role" id="devHeroRole">Founder & Lead Developer</p>
+      <p class="dev-hero-role" id="devHeroRole">Founder &amp; Lead Developer • MINEXUS TV &amp; MiTV Network</p>
+      <div class="dev-verified-chip"><i class="fas fa-circle-check"></i> Verified Founder • Kasur, Punjab, Pakistan</div>
     </div>
 
     <div class="dev-section" id="devAboutSection">
-      <h3><i class="fas fa-user-pen" style="color:var(--accent)"></i> About the Developer</h3>
-      <p id="devAboutText">Loading...</p>
+      <h3><i class="fas fa-user-pen" style="color:var(--accent)"></i> About the Founder</h3>
+      <img class="dev-cover-banner" src="https://i.ibb.co/0yqS66nD/Chat-GPT-Image-Aug-17-2026-04-45-52-AM.png" alt="MINEXUS TV by Muaaz Iqbal" loading="lazy">
+      <p id="devAboutText">Muaaz Iqbal is an independent developer, entrepreneur, educator, writer, and trader from Kasur, Punjab, Pakistan. Building MINEXUS TV &amp; MiTV Network to bring fast, free HD movies, web series, Pakistani live TV, dual-engine music, and daily Quran ayat to everyone.</p>
+      <div class="dev-projects-pills">
+        <span class="dev-project-pill">🎬 MINEXUS TV</span>
+        <span class="dev-project-pill">📡 MiTV Network</span>
+        <span class="dev-project-pill">📱 MI Trade Master</span>
+        <span class="dev-project-pill">🤖 MI NEXUS AI &amp; Signal Bots</span>
+        <span class="dev-project-pill">☪️ Muslim Islam</span>
+        <span class="dev-project-pill">🛒 MICH Digital Shop</span>
+      </div>
+      <div style="margin-top:12px">
+        <a href="/blog/muaaz-iqbal" style="font-size:12.5px;font-weight:700;color:var(--cyan);text-decoration:none">
+          <i class="fas fa-arrow-up-right-from-square"></i> Read Full Founder Biography &amp; Profile
+        </a>
+      </div>
     </div>
 
     <div class="dev-section" id="devPartnersSection" style="display:none">
@@ -2284,6 +2409,28 @@ body{overscroll-behavior-y:none}
     </button>
   </div>
 
+  <!-- Pro Cinema Quick-Controls Strip -->
+  <div class="player-pro-bar" id="playerProBar">
+    <div class="player-status-pill" id="playerStatusPill">
+      <span class="player-status-dot"></span>
+      <span id="playerStatusText">Connecting...</span>
+    </div>
+    <div class="player-pro-actions">
+      <button type="button" class="player-pro-btn" id="playerNextSrvBtn" onclick="tryNextServer()" title="Switch to next fastest server">
+        <i class="fas fa-bolt" style="color:var(--gold)"></i> Next Server
+      </button>
+      <button type="button" class="player-pro-btn" id="playerReloadBtn" onclick="reloadActiveStream()" title="Reload active stream">
+        <i class="fas fa-rotate-right"></i> Reload
+      </button>
+      <button type="button" class="player-pro-btn" id="playerCinemaModeBtn" onclick="toggleCinemaLights()" title="Dim surrounding UI">
+        <i class="fas fa-moon"></i> Lights Off
+      </button>
+      <button type="button" class="player-pro-btn" onclick="toggleFullscreen('playerFrameWrap')" title="Toggle Fullscreen">
+        <i class="fas fa-expand"></i> Fullscreen
+      </button>
+    </div>
+  </div>
+
   <!-- All Servers Bar (populated dynamically from SERVERS — see initServerButtons()) -->
   <div class="server-section">
     <div class="server-label"><i class="fas fa-server"></i> Active Stream Server: <span id="serverCount" style="color:var(--text3);font-weight:400"></span></div>
@@ -2377,24 +2524,44 @@ body{overscroll-behavior-y:none}
 <!-- ===== MUSIC VIEW ===== -->
 <div class="view" id="viewMusic">
   <div class="live-header">
-    <div class="live-title"><i class="fas fa-music" style="color:var(--cyan)"></i> MINEXUS Music</div>
-    <p class="live-sub">World music, Bollywood, Pakistani & Punjabi — search any song</p>
+    <div class="live-title"><i class="fas fa-music" style="color:var(--cyan)"></i> MINEXUS Music <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(255,0,51,.18);color:#ff6b78;border:1px solid rgba(255,0,51,.35);vertical-align:middle;margin-left:6px">PRO + YT MUSIC</span></div>
+    <p class="live-sub">Pakistani, Bollywood, Punjabi &amp; World Music — Direct HD Audio + YouTube Music Embeds</p>
   </div>
   <div style="padding:0 14px 14px">
     <div class="search-box-container">
       <i class="fas fa-search search-box-icon"></i>
-      <input type="text" class="search-box-input" id="musicSearchInput" placeholder="Search any song, artist, or album..." autocomplete="off">
+      <input type="text" class="search-box-input" id="musicSearchInput" placeholder="Search any song, artist, naat, OST, or YouTube Music..." autocomplete="off">
       <button class="search-box-clear" id="musicSearchClear"><i class="fas fa-times"></i></button>
     </div>
   </div>
 
-  <!-- Sub-tabs: Trending / Liked / Playlists / Downloaded / History -->
+  <!-- Sub-tabs: Trending / YouTube Music / Liked / Playlists / Downloaded / History -->
   <div class="music-subtabs" id="musicSubtabs">
     <button class="music-subtab-btn active" data-mtab="trending"><i class="fas fa-fire"></i> Trending</button>
+    <button class="music-subtab-btn" data-mtab="ytmusic"><i class="fab fa-youtube" style="color:#ff3b5c"></i> YouTube Music</button>
     <button class="music-subtab-btn" data-mtab="liked"><i class="fas fa-heart"></i> Liked</button>
     <button class="music-subtab-btn" data-mtab="playlists"><i class="fas fa-list-ul"></i> Playlists</button>
     <button class="music-subtab-btn" data-mtab="downloaded"><i class="fas fa-download"></i> Downloaded</button>
     <button class="music-subtab-btn" data-mtab="history"><i class="fas fa-clock-rotate-left"></i> History</button>
+  </div>
+
+  <!-- Pro YouTube Music Theatre Embed Player (auto-opens for YT Music tracks or 1-tap YT mode) -->
+  <div class="yt-music-theatre" id="ytMusicPlayerBox" style="display:none">
+    <div class="yt-music-head">
+      <div class="yt-music-meta">
+        <div class="yt-music-badge"><i class="fab fa-youtube"></i> YouTube Music Player</div>
+        <div class="yt-music-title" id="ytMusicNowTitle">—</div>
+        <div class="yt-music-artist" id="ytMusicNowArtist">—</div>
+      </div>
+      <div class="yt-music-controls">
+        <button type="button" class="yt-music-ctrl-btn" onclick="musicPrev()" title="Previous"><i class="fas fa-backward-step"></i></button>
+        <button type="button" class="yt-music-ctrl-btn" onclick="musicNext()" title="Next"><i class="fas fa-forward-step"></i></button>
+        <button type="button" class="yt-music-ctrl-btn" onclick="closeYtMusicPlayer()" title="Close YouTube Player"><i class="fas fa-xmark"></i></button>
+      </div>
+    </div>
+    <div class="yt-music-frame-box">
+      <iframe id="ytMusicFrame" src="" title="YouTube Music Player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
   </div>
 
   <div style="padding:0 14px 90px">
@@ -3581,10 +3748,12 @@ function switchView(name) {
 
   if (name === 'player' || name === 'livePlayer') {
     document.body.classList.add('in-player');
-    // Don't let background music clash with movie/live-TV audio.
+    // Don't let background music or YouTube Music clash with movie/live-TV audio.
     pauseMusic();
+    if (typeof closeYtMusicPlayer === 'function') closeYtMusicPlayer();
   } else {
     document.body.classList.remove('in-player');
+    if (typeof toggleCinemaLights === 'function') toggleCinemaLights(true);
     const liveVid = document.getElementById('liveVideoPlayer');
     if (liveVid) { liveVid.pause(); liveVid.src = ''; }
     if (S.hlsInstance) { S.hlsInstance.destroy(); S.hlsInstance = null; }
@@ -4840,6 +5009,7 @@ async function playStream(isAutoFallback) {
     loader.style.display = 'flex';
     loader.innerHTML = `<div class="spinner"></div><span>${isAutoFallback ? `Trying ${esc(srv.name)}...` : `Connecting to ${esc(srv.name)}...`}</span>`;
   }
+  setPlayerStatus(false, `${isAutoFallback ? 'Switching to' : 'Connecting:'} ${srv.name}...`);
 
   await ensureIdForServer(item, srv);
   if (S.activeItem !== item || S.playToken !== token) return; // user navigated away or picked another server
@@ -4883,6 +5053,7 @@ async function playStream(isAutoFallback) {
     if (S._failoverTimer) { clearTimeout(S._failoverTimer); S._failoverTimer = null; }
     if (loader) loader.style.display = 'none';
     S._autoCascadeActive = false;
+    setPlayerStatus(true, `HD Live • ${srv.name}`);
     recordServerSuccess(item, serverKey);
   };
   oldFrame.replaceWith(newFrame);
@@ -4894,6 +5065,31 @@ async function playStream(isAutoFallback) {
     if (loader && loader.style.display === 'none') return;
     autoAdvanceServer(item, `${srv.name} is slow or unavailable`);
   }, AUTO_FAILOVER_TIMEOUT_MS);
+}
+
+function setPlayerStatus(isLive, text) {
+  const pill = document.getElementById('playerStatusPill');
+  const label = document.getElementById('playerStatusText');
+  if (pill) pill.classList.toggle('live', !!isLive);
+  if (label) label.textContent = text || (isLive ? 'HD Live' : 'Connecting...');
+}
+
+function reloadActiveStream() {
+  if (!S.activeItem || !S.activeServer) return;
+  toast('🔄 Reloading stream...', 'info');
+  loadStream(S.activeItem, S.activeServer, false);
+}
+
+function toggleCinemaLights(forceOff) {
+  const turnOn = typeof forceOff === 'boolean' ? !forceOff : !document.body.classList.contains('cinema-lights-off');
+  document.body.classList.toggle('cinema-lights-off', turnOn);
+  const btn = document.getElementById('playerCinemaModeBtn');
+  if (btn) {
+    btn.classList.toggle('active', turnOn);
+    btn.innerHTML = turnOn
+      ? '<i class="fas fa-sun"></i> Lights On'
+      : '<i class="fas fa-moon"></i> Lights Off';
+  }
 }
 
 /* Advances to the next untried server for the CURRENT playback attempt and
@@ -5245,6 +5441,28 @@ async function clearMusicSearchHistory() {
 }
 
 function normalizeSong(raw) {
+  // YouTube Music track returned by /api/music?source=yt or source=all
+  if (raw && (raw.source === 'youtube' || raw.videoId)) {
+    const vid = String(raw.videoId || '').trim();
+    const pickBestYt = (arr) => (Array.isArray(arr) && arr.length) ? arr[arr.length - 1].url : (typeof arr === 'string' ? arr : '');
+    const imgUrl = pickBestYt(raw.image) || (vid ? `https://i.ytimg.com/vi/${vid}/hqdefault.jpg` : '');
+    return {
+      id: raw.id || `yt_${vid}`,
+      videoId: vid,
+      source: 'youtube',
+      title: (raw.name || raw.title || 'Untitled').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#039;/g, "'"),
+      artist: raw.primaryArtists || raw.artist || 'YouTube Music',
+      album: raw.album?.name || raw.album || 'YouTube Music',
+      durationText: raw.durationText || '',
+      image: imgUrl,
+      audioUrl: '',
+      embedUrl: raw.embedUrl || (vid ? `https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&rel=0&modestbranding=1&playsinline=1` : ''),
+      qualityFallbacks: [],
+      isPreviewOnly: false,
+      permaUrl: raw.url || (vid ? `https://music.youtube.com/watch?v=${vid}` : '')
+    };
+  }
+
   // The API returns image/downloadUrl as arrays of {quality, url} — always
   // grab the highest-quality entry (last in the array).
   const pickBest = (arr) => (Array.isArray(arr) && arr.length) ? arr[arr.length - 1].url : (typeof arr === 'string' ? arr : '');
@@ -5252,44 +5470,23 @@ function normalizeSong(raw) {
     || raw.primaryArtists || raw.singers || raw.subtitle
     || raw.more_info?.primary_artists || raw.more_info?.singers || 'Unknown Artist';
 
-  // JioSaavn's own autocomplete.get / search shape (confirmed reachable
-  // directly, e.g. jiosaavn.com/api.php?__call=autocomplete.get) nests
-  // everything under more_info instead of top-level, and only ever
-  // provides a 30-second preview clip URL (more_info.vlink) rather than a
-  // full downloadUrl array — so it's used here only as a last-resort
-  // fallback after every other shape has been checked, since a 30s preview
-  // is still better than nothing if no full-length source is available.
   const rawAudioUrl = pickBest(raw.downloadUrl)
     || raw.media_url || raw.media_preview_url
     || raw.more_info?.vlink || '';
   const rawImageUrl = pickBest(raw.image) || raw.image_url || '';
 
-  // Route JioSaavn CDN audio/image links through our own /api/stream proxy
-  // (see api/stream.js) instead of loading them directly from
-  // aac.saavncdn.com / c.saavncdn.com. Songs were showing up fine in
-  // search results (confirming the API itself worked) but silently
-  // failing to play, with album art silently failing to load and no
-  // visible error anywhere — consistent with that CDN's edge nodes
-  // applying inconsistent rate-limit/referer/hotlink handling to direct
-  // third-party embedding. Proxying makes every request come from our own
-  // Vercel domain instead, which sidesteps that entirely.
   const viaProxy = (u) => u ? `/api/stream?url=${encodeURIComponent(u)}` : '';
   const audioUrl = viaProxy(rawAudioUrl);
   const image = viaProxy(rawImageUrl);
 
-  // Keep every OTHER quality URL (320kbps down to 12kbps) as fallbacks —
-  // JioSaavn's CDN edge nodes occasionally 403/timeout on one specific
-  // quality tier while the others on the SAME song work fine. Without
-  // this, a single flaky edge node made a song look completely broken;
-  // now playback retries the next-lower quality automatically instead of
-  // just failing (see attemptPlayback in playMusicAt). These also route
-  // through the proxy for the same reason as the primary audioUrl above.
   const qualityFallbacks = Array.isArray(raw.downloadUrl)
     ? raw.downloadUrl.map(q => q.url).filter(u => u && u !== rawAudioUrl).reverse().map(viaProxy)
     : [];
 
   return {
     id: raw.id || raw.songid || String(Math.random()),
+    source: 'saavn',
+    videoId: '',
     title: (raw.name || raw.song || raw.title || 'Untitled').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#039;/g, "'"),
     artist: artists,
     album: raw.album?.name || raw.album || raw.more_info?.album || '',
@@ -5301,16 +5498,13 @@ function normalizeSong(raw) {
   };
 }
 
-async function musicApiGet(path) {
-  // Everything routes through our own /api/music proxy (see api/music.js)
-  // to avoid the browser CORS block that made every direct upstream call
-  // fail silently. `path` here is always a /search/songs?query=... style
-  // call, so pull the query/limit back out and forward them + the
-  // admin-configured upstream base to our proxy.
+async function musicApiGet(path, extraParams = {}) {
   const params = new URLSearchParams(path.split('?')[1] || '');
   const query = params.get('query') || '';
   const limit = params.get('limit') || '20';
-  const proxyUrl = `/api/music?query=${encodeURIComponent(query)}&limit=${encodeURIComponent(limit)}&base=${encodeURIComponent(MUSIC_API_BASE)}`;
+  const source = extraParams.source || params.get('source') || 'auto';
+  const action = extraParams.action || params.get('action') || '';
+  const proxyUrl = `/api/music?query=${encodeURIComponent(query)}&limit=${encodeURIComponent(limit)}&source=${encodeURIComponent(source)}${action ? `&action=${encodeURIComponent(action)}` : ''}&base=${encodeURIComponent(MUSIC_API_BASE)}`;
   const res = await _fetch(proxyUrl, 1, 120000);
   return res;
 }
@@ -5346,6 +5540,11 @@ async function renderMusicSubtab(tab) {
   list.style.display = (tab === 'playlists' || tab === 'trending') ? 'none' : 'flex';
 
   if (tab === 'trending') { loadTrendingSongs(); return; }
+
+  if (tab === 'ytmusic') {
+    loadYouTubeMusicTab();
+    return;
+  }
 
   if (tab === 'liked') {
     resultsTitle.textContent = 'Liked Songs';
@@ -5683,7 +5882,107 @@ function attachDiscoverPaneHandlers(pane) {
   });
 }
 
+const YT_MUSIC_CURATED = [
+  { label: '🔥 Trending PK & Bollywood', q: 'Trending Pakistani Bollywood songs 2026 official audio' },
+  { label: '🎤 Atif Aslam & Arijit', q: 'Atif Aslam Arijit Singh best songs official' },
+  { label: '🥁 Punjabi Hits', q: 'Top Punjabi hits AP Dhillon Karan Aujla Sidhu Moose Wala' },
+  { label: '🎬 Pakistani OSTs', q: 'Best Pakistani Drama OST 2026 Rahat Fateh Ali Khan' },
+  { label: '☪️ Naat & Qawwali', q: 'Best Naat Sharif Nusrat Fateh Ali Khan Qawwali' },
+  { label: '🌍 Global Top Hits', q: 'Top Global Pop Hits 2026 official audio' }
+];
+let _ytActivePresetIdx = 0;
+
+async function loadYouTubeMusicTab(customQuery) {
+  const resultsTitle = document.getElementById('musicResultsTitle');
+  const list = document.getElementById('musicResultsList');
+  resultsTitle.style.display = 'block';
+  list.style.display = 'flex';
+  const preset = YT_MUSIC_CURATED[_ytActivePresetIdx] || YT_MUSIC_CURATED[0];
+  const query = customQuery || preset.q;
+  resultsTitle.innerHTML = `
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span><i class="fab fa-youtube" style="color:#ff3b5c"></i> YouTube Music</span>
+    </div>
+    <div class="music-groupby-row" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+      ${YT_MUSIC_CURATED.map((p, idx) => `<button type="button" class="music-groupby-btn${idx === _ytActivePresetIdx && !customQuery ? ' active' : ''}" onclick="_ytActivePresetIdx=${idx};loadYouTubeMusicTab()">${esc(p.label)}</button>`).join('')}
+    </div>
+  `;
+  list.innerHTML = `<div style="text-align:center;padding:24px"><div class="spinner" style="margin:0 auto"></div><div style="font-size:11.5px;color:var(--text3);margin-top:8px">Loading YouTube Music...</div></div>`;
+  try {
+    const data = await musicApiGet(`/search/songs?query=${encodeURIComponent(query)}&limit=18`, { source: 'yt' });
+    const results = data?.data?.results || data?.results || [];
+    musicState.queue = results.map(normalizeSong).filter(s => s.videoId || s.audioUrl);
+    if (!musicState.queue.length) {
+      list.innerHTML = emptyMusicState('YouTube Music is temporarily busy — try searching a song name above.');
+      return;
+    }
+    renderMusicList(musicState.queue);
+  } catch (e) {
+    list.innerHTML = emptyMusicState('Could not reach YouTube Music right now — try again in a moment.');
+  }
+}
+
+function closeYtMusicPlayer() {
+  const box = document.getElementById('ytMusicPlayerBox');
+  const frame = document.getElementById('ytMusicFrame');
+  if (frame) frame.src = 'about:blank';
+  if (box) box.style.display = 'none';
+}
+
+async function playSongOnYouTube(song, idx) {
+  if (!song) return;
+  // Pause direct HTML5 audio so audio and YouTube Music never overlap
+  const audio = document.getElementById('musicAudio');
+  if (audio && !audio.paused) { try { audio.pause(); } catch (_) {} }
+  musicState.playing = false;
+  syncMiniPlayerPlayIcon();
+
+  if (typeof idx === 'number') musicState.index = idx;
+
+  const box = document.getElementById('ytMusicPlayerBox');
+  const frame = document.getElementById('ytMusicFrame');
+  const titleEl = document.getElementById('ytMusicNowTitle');
+  const artistEl = document.getElementById('ytMusicNowArtist');
+  if (!box || !frame) return;
+
+  box.style.display = 'block';
+  if (titleEl) titleEl.textContent = song.title || 'YouTube Music';
+  if (artistEl) artistEl.textContent = song.artist || 'YouTube Music';
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+  let vid = song.videoId || '';
+  if (!vid) {
+    if (artistEl) artistEl.textContent = 'Finding official YouTube Music track...';
+    try {
+      const q = `${song.title || ''} ${song.artist || ''}`.trim();
+      const data = await musicApiGet(`/search/songs?query=${encodeURIComponent(q)}&limit=3`, { action: 'yt_match' });
+      const hit = (data?.data?.results || [])[0];
+      if (hit?.videoId) {
+        vid = hit.videoId;
+        song.videoId = vid;
+      }
+    } catch (_) {}
+  }
+
+  if (!vid) {
+    if (artistEl) artistEl.textContent = 'No YouTube Music match found for this track.';
+    toast('Could not find a YouTube Music match for this song', 'error');
+    return;
+  }
+
+  if (artistEl) artistEl.textContent = song.artist || 'YouTube Music';
+  frame.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}?autoplay=1&rel=0&modestbranding=1&playsinline=1`;
+  logAnalyticsEvent('music_play', { title: song.title || '', artist: song.artist || '', source: 'youtube' });
+}
+
 let _musicSearchSeq = 0; // guards against a slower, older keystroke's response overwriting a newer one — same fix as handleLiveSearch
+let _musicSearchSource = 'all';
+function setMusicSearchSource(src) {
+  _musicSearchSource = src || 'all';
+  const q = document.getElementById('musicSearchInput')?.value || '';
+  if (q.trim()) handleMusicSearch(q);
+}
+
 function handleMusicSearch(q) {
   clearTimeout(musicSearchTimer);
   if (!q.trim()) { renderMusicSubtab('trending'); document.querySelectorAll('.music-subtab-btn').forEach(b => b.classList.toggle('active', b.dataset.mtab === 'trending')); return; }
@@ -5694,6 +5993,11 @@ function handleMusicSearch(q) {
   list.style.display = 'flex';
   document.getElementById('musicResultsTitle').innerHTML = `
     Results for "${esc(q)}"
+    <div class="music-groupby-row" id="musicSourceFilterRow" style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+      <button type="button" class="music-groupby-btn${_musicSearchSource === 'all' ? ' active' : ''}" onclick="setMusicSearchSource('all')"><i class="fas fa-layer-group"></i> All (Audio + YT)</button>
+      <button type="button" class="music-groupby-btn${_musicSearchSource === 'auto' ? ' active' : ''}" onclick="setMusicSearchSource('auto')"><i class="fas fa-headphones"></i> Direct Audio</button>
+      <button type="button" class="music-groupby-btn${_musicSearchSource === 'yt' ? ' active' : ''}" onclick="setMusicSearchSource('yt')"><i class="fab fa-youtube" style="color:#ff3b5c"></i> YouTube Music</button>
+    </div>
     <div class="music-groupby-row" id="musicGroupByRow" style="display:none">
       <button class="music-groupby-btn active" data-groupby="song">Songs</button>
       <button class="music-groupby-btn" data-groupby="artist">Artists</button>
@@ -5704,10 +6008,10 @@ function handleMusicSearch(q) {
   const mySeq = ++_musicSearchSeq;
   musicSearchTimer = setTimeout(async () => {
     try {
-      const data = await musicApiGet(`/search/songs?query=${encodeURIComponent(q.trim())}&limit=30`);
+      const data = await musicApiGet(`/search/songs?query=${encodeURIComponent(q.trim())}&limit=24`, { source: _musicSearchSource });
       if (mySeq !== _musicSearchSeq) return; // a newer keystroke's search already superseded this one
       const results = data?.data?.results || data?.results || [];
-      musicState.queue = results.map(normalizeSong).filter(s => s.audioUrl);
+      musicState.queue = results.map(normalizeSong).filter(s => s.audioUrl || s.videoId);
       recordMusicSearchHistory(q.trim());
       if (!musicState.queue.length) {
         list.innerHTML = `<div style="text-align:center;padding:24px;color:var(--text3);font-size:12px">No songs found for "${esc(q)}"</div>`;
@@ -5762,15 +6066,17 @@ function renderSongRow(s, i) {
   const liked = isSongLiked(s.id);
   const offline = !!s.audioBlob; // downloaded-tab entries carry the blob directly
   const downloading = !!_activeDownloads[s.id];
+  const isYt = s.source === 'youtube' || (!s.audioUrl && !!s.videoId);
   return `
     <div class="music-item${musicState.index === i && musicState.playing ? ' playing' : ''}" data-idx="${i}" data-song-id="${esc(s.id)}" style="position:relative;overflow:hidden">
       <img class="music-item-art" src="${esc(s.image)}" alt="" loading="lazy" decoding="async" onerror="this.style.opacity=0">
       <div class="music-item-info">
-        <div class="music-item-title">${esc(s.title)} ${s.isPreviewOnly ? '<span style="font-size:9px;font-weight:800;color:#000;background:var(--gold);border-radius:5px;padding:1px 5px;margin-left:4px;vertical-align:middle">30s PREVIEW</span>' : ''} ${offline ? '<span class="music-item-badge-offline"><i class="fas fa-download"></i> Offline</span>' : ''}</div>
-        <div class="music-item-artist">${esc(s.artist)}${downloading ? ' <span style="color:var(--cyan)">• Downloading...</span>' : ''}</div>
+        <div class="music-item-title">${esc(s.title)} ${isYt ? '<span class="music-source-badge"><i class="fab fa-youtube"></i> YT MUSIC</span>' : ''} ${s.isPreviewOnly ? '<span style="font-size:9px;font-weight:800;color:#000;background:var(--gold);border-radius:5px;padding:1px 5px;margin-left:4px;vertical-align:middle">30s PREVIEW</span>' : ''} ${offline ? '<span class="music-item-badge-offline"><i class="fas fa-download"></i> Offline</span>' : ''}</div>
+        <div class="music-item-artist">${esc(s.artist)}${s.durationText ? ` • ${esc(s.durationText)}` : ''}${downloading ? ' <span style="color:var(--cyan)">• Downloading...</span>' : ''}</div>
       </div>
+      <button type="button" class="music-yt-btn" data-yt-idx="${i}" title="Play on YouTube Music Embed"><i class="fab fa-youtube"></i> YT</button>
       <button class="music-item-more" data-like-idx="${i}" title="Like" style="${liked ? 'color:var(--accent)' : ''}"><i class="${liked ? 'fas' : 'far'} fa-heart"></i></button>
-      <button class="music-item-more" data-download-idx="${i}" title="${offline ? 'Downloaded' : 'Download for offline'}" ${downloading ? 'disabled' : ''}><i class="fas ${offline ? 'fa-circle-check' : downloading ? 'fa-spinner fa-spin' : 'fa-download'}" style="${offline ? 'color:var(--green)' : ''}"></i></button>
+      ${isYt ? '' : `<button class="music-item-more" data-download-idx="${i}" title="${offline ? 'Downloaded' : 'Download for offline'}" ${downloading ? 'disabled' : ''}><i class="fas ${offline ? 'fa-circle-check' : downloading ? 'fa-spinner fa-spin' : 'fa-download'}" style="${offline ? 'color:var(--green)' : ''}"></i></button>`}
       <button class="music-item-more" data-playlist-idx="${i}" title="Add to playlist"><i class="fas fa-plus"></i></button>
       <button class="music-item-share" data-share-idx="${i}" title="Share"><i class="fas fa-share-nodes"></i></button>
       <div class="music-item-playbtn"><i class="fas ${musicState.index === i && musicState.playing ? 'fa-pause' : 'fa-play'}"></i></div>
@@ -5800,6 +6106,13 @@ function attachSongRowHandlers(container, songs, onRemove) {
   container._handlersAttached = true;
 
   container.addEventListener('click', (e) => {
+    const ytBtn = e.target.closest('[data-yt-idx]');
+    if (ytBtn) {
+      const idx = +ytBtn.dataset.ytIdx;
+      playSongOnYouTube(musicState.queue[idx], idx);
+      return;
+    }
+
     const likeBtn = e.target.closest('[data-like-idx]');
     if (likeBtn) { toggleLikeSong(musicState.queue[+likeBtn.dataset.likeIdx]); return; }
 
@@ -5896,6 +6209,16 @@ function updateMediaSessionMetadata(song) {
 function playMusicAt(idx) {
   const song = musicState.queue[idx];
   if (!song) return;
+
+  // YouTube Music track (no direct audio URL, has videoId) -> open YouTube Music Embed Theatre
+  if (!song.audioBlob && !song.audioUrl && song.videoId) {
+    playSongOnYouTube(song, idx);
+    return;
+  }
+
+  // Playing direct audio -> close YouTube Music embed so two tracks never overlap
+  closeYtMusicPlayer();
+
   musicState.index = idx;
   musicState.playing = true;
   const audio = document.getElementById('musicAudio');
@@ -5974,9 +6297,10 @@ function attemptPlayback(audio, song, retryCount) {
     if (nextUrl) {
       attemptPlayback(audio, { ...song, audioUrl: nextUrl }, retryCount + 1);
     } else {
-      toast(`⚠️ "${song.title}" couldn't be played — the source link may be down. Try another song.`, 'error');
       musicState.playing = false;
       syncMiniPlayerPlayIcon();
+      toast(`Switching "${song.title}" to YouTube Music player...`, 'info');
+      playSongOnYouTube(song, musicState.index);
     }
   };
   audio.addEventListener('error', onError, { once: true });
@@ -6423,10 +6747,24 @@ function updateActionButtonState(btn, isActive, kind) {
 function renderDeveloperPage() {
   const cfg = (S.appConfig && S.appConfig.developer_page) || {};
 
+  const DEFAULT_FOUNDER_AVATAR = 'https://i.ibb.co/ycDrk5Hp/file-00000000eca48208bff02ce8e3e3bdf0.png';
+  const DEFAULT_PARTNERS = [
+    {
+      name: 'M. Awais',
+      role: 'Co-Founder & SEO Specialist',
+      avatarUrl: 'https://i.ibb.co/x8sNdn2D/IMG-20260827-165502.jpg'
+    }
+  ];
+  const DEFAULT_CONTACTS = [
+    { type: 'email', label: 'muaaziqbal.vip@gmail.com', url: 'muaaziqbal.vip@gmail.com' },
+    { type: 'whatsapp', label: 'WhatsApp: +92 306 2015326', url: '923062015326' },
+    { type: 'website', label: 'Official Bio: minexustv.vercel.app/blog/muaaz-iqbal', url: 'https://minexustv.vercel.app/blog/muaaz-iqbal' }
+  ];
+
   const name = cfg.name || 'Muaaz Iqbal';
-  const role = cfg.role || 'Founder & Lead Developer';
-  const avatar = cfg.avatarUrl || '';
-  const about = cfg.about || 'Building MINEXUS TV to bring high-quality streaming to everyone — movies, series, and live TV in one place. Passionate about clean design, fast experiences, and Islamic content that matters.';
+  const role = cfg.role || 'Founder & Lead Developer • MINEXUS TV & MiTV Network';
+  const avatar = cfg.avatarUrl || DEFAULT_FOUNDER_AVATAR;
+  const about = cfg.about || 'Muaaz Iqbal is an independent developer, entrepreneur, educator, writer, and trader from Kasur, Punjab, Pakistan. Building MINEXUS TV & MiTV Network to bring fast, free HD movies, web series, Pakistani live TV, dual-engine music, and daily Quran ayat to everyone.';
 
   document.getElementById('devHeroName').textContent = name;
   document.getElementById('devHeroRole').textContent = role;
@@ -6438,8 +6776,8 @@ function renderDeveloperPage() {
   }
   document.getElementById('devAboutText').textContent = about;
 
-  // Partners list (optional — section hides entirely if none configured)
-  const partners = cfg.partners || [];
+  // Partners list — defaults to Co-Founder M. Awais if not overridden in Admin Panel
+  const partners = (Array.isArray(cfg.partners) && cfg.partners.length) ? cfg.partners : DEFAULT_PARTNERS;
   const partnersSection = document.getElementById('devPartnersSection');
   if (partners.length) {
     partnersSection.style.display = 'block';
@@ -6456,14 +6794,7 @@ function renderDeveloperPage() {
     partnersSection.style.display = 'none';
   }
 
-  // Contact links (email, website, socials) — optional, defaults to nothing
-  // shown rather than fake/placeholder links.
-  //
-  // Per request: these no longer navigate away (no target=_blank redirect).
-  // Tapping a contact now copies it to the clipboard so the person can
-  // paste it into WhatsApp/email/etc themselves — safer (no accidental
-  // app-switch away from MINEXUS TV) and works the same on every platform.
-  const contacts = cfg.contacts || [];
+  const contacts = (Array.isArray(cfg.contacts) && cfg.contacts.length) ? cfg.contacts : DEFAULT_CONTACTS;
   const iconFor = (type) => ({
     email: 'fa-envelope', website: 'fa-globe', whatsapp: 'fa-brands fa-whatsapp',
     instagram: 'fa-brands fa-instagram', youtube: 'fa-brands fa-youtube',
@@ -7219,9 +7550,28 @@ db.ref('notifications').limitToLast(1).on('child_added', snap => {
   }
 });
 
+function applyDynamicSeoMeta(seo) {
+  if (!seo || typeof seo !== 'object') return;
+  const upsert = (name, val) => {
+    const clean = String(val || '').trim();
+    if (!clean) return;
+    let el = document.querySelector(`meta[name="${name}"]`);
+    if (!el) {
+      el = document.createElement('meta');
+      el.setAttribute('name', name);
+      document.head.appendChild(el);
+    }
+    el.setAttribute('content', clean);
+  };
+  upsert('google-site-verification', seo.gscMetaToken);
+  upsert('msvalidate.01', seo.bingMetaToken);
+  upsert('yandex-verification', seo.yandexMetaToken);
+}
+
 db.ref('app_config').on('value', snap => {
   const cfg = snap.val();
   S.appConfig = cfg || {};
+  applyDynamicSeoMeta(cfg && cfg.seo);
 
   if (cfg && cfg.force_update) {
     document.getElementById('forceUpdateMsg').textContent = cfg.update_msg || 'A critical update is available.';
@@ -7235,7 +7585,7 @@ db.ref('app_config').on('value', snap => {
   // SERVERS[newDefaultServer] isn't populated yet (e.g. it's a custom
   // server and the custom_servers listener below hasn't fired yet) — the
   // pendingDefaultServer/mergeCustomServers flow re-applies it once ready.
-  const newDefaultServer = (cfg && cfg.default_server) || 'server1';
+  const newDefaultServer = (cfg && cfg.default_server) || 'server2';
   S.pendingDefaultServer = newDefaultServer;
   if (SERVERS[newDefaultServer]) {
     S.defaultServer = newDefaultServer;
