@@ -15,7 +15,8 @@ async function fetchSeoConfig() {
 
 export default async function handler(req, res) {
   const rawFile = Array.isArray(req.query.file) ? req.query.file[0] : req.query.file;
-  const requested = String(rawFile || '').trim();
+  let requested = String(rawFile || '').trim().replace(/^\/+/, '');
+  if (requested && !requested.endsWith('.html')) requested = `${requested}.html`;
 
   if (!/^google[a-zA-Z0-9_-]{8,64}\.html$/.test(requested)) {
     res.status(404).send('Not found');
@@ -23,7 +24,8 @@ export default async function handler(req, res) {
   }
 
   const seo = await fetchSeoConfig();
-  const configured = String(seo.gscHtmlFile || '').trim().replace(/^\/+/, '');
+  let configured = String(seo.gscHtmlFile || '').trim().replace(/^\/+/, '');
+  if (configured && !configured.endsWith('.html')) configured = `${configured}.html`;
 
   if (configured && configured === requested) {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
