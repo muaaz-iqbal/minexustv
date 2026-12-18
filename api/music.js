@@ -385,16 +385,22 @@ function cleanTrackTitleOnly(rawTitle) {
     .slice(0, 65);
 }
 
+function isPreviewAudioUrl(url) {
+  const u = String(url || '').toLowerCase();
+  return !u || u.includes('jiotunepreview') || u.includes('jt.saavncdn.com') || u.includes('/converted/');
+}
+
 function pickBestSaavnTrack(results) {
   if (!Array.isArray(results) || !results.length) return null;
-  const playable = results.filter((s) => Array.isArray(s?.downloadUrl) && s.downloadUrl.length > 0);
-  if (!playable.length) return null;
-  // Prefer full 320kbps/160kbps tracks (aac.saavncdn.com) over 30s preview links
-  const fullTrack = playable.find((s) => {
-    const last = s.downloadUrl[s.downloadUrl.length - 1];
-    return last?.url && !String(last.url).includes('jiotunepreview');
-  });
-  return fullTrack || playable[0];
+  // Strictly pick full-length tracks (aac.saavncdn.com 320/160kbps), never 30s JioTune ringtone previews
+  for (const s of results) {
+    if (!Array.isArray(s?.downloadUrl) || !s.downloadUrl.length) continue;
+    const fullUrls = s.downloadUrl.filter((d) => d?.url && !isPreviewAudioUrl(d.url));
+    if (fullUrls.length > 0) {
+      return { ...s, downloadUrl: fullUrls };
+    }
+  }
+  return null;
 }
 
 async function extractDirectSaavnMatch(title, artist, mirrors) {
@@ -407,26 +413,19 @@ async function extractDirectSaavnMatch(title, artist, mirrors) {
   for (const q of queries) {
     for (const base of mirrors) {
       queryRacers.push(
-        fetchFromMirror(base, q, 5).then((res) => {
+        fetchFromMirror(base, q, 6).then((res) => {
           const hit = pickBestSaavnTrack(res?.data?.results);
-          if (!hit) throw new Error('no hit');
+          if (!hit) throw new Error('no full-length hit');
           return hit;
         })
       );
     }
-    queryRacers.push(
-      fetchDirectJioSaavn(q, 5).then((res) => {
-        const hit = pickBestSaavnTrack(res?.data?.results);
-        if (!hit) throw new Error('no hit');
-        return hit;
-      })
-    );
   }
 
   const hit = await Promise.any(queryRacers);
   const best = hit.downloadUrl[hit.downloadUrl.length - 1];
   const url = String(best?.url || '').replace(/^http:\/\//i, 'https://');
-  if (!url) throw new Error('Empty Saavn url');
+  if (!url || isPreviewAudioUrl(url)) throw new Error('No full-length Saavn url');
   return {
     audioUrl: url,
     mimeType: url.endsWith('.mp3') ? 'audio/mpeg' : 'audio/mp4',
