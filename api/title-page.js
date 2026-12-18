@@ -132,6 +132,7 @@ export default async function handler(req, res) {
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>${escHtml(pageTitle)}</title>
 <meta name="description" content="${escHtml(synopsis)}">

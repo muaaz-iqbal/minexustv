@@ -350,6 +350,7 @@ tr:hover td{background:var(--bg-card-hover)}
     <button class="nav-item" data-tab="monetization"><i class="fas fa-dollar-sign" style="color:var(--gold)"></i> Monetization / Ads</button>
     <button class="nav-item" data-tab="games"><i class="fas fa-gamepad" style="color:var(--cyan)"></i> Games Manager</button>
     <button class="nav-item" data-tab="devpage"><i class="fas fa-id-card" style="color:var(--cyan)"></i> Developer Page</button>
+    <button class="nav-item" data-tab="seo"><i class="fas fa-magnifying-glass-chart" style="color:var(--green)"></i> SEO &amp; Search Console</button>
     <button class="nav-item" data-tab="users"><i class="fas fa-users"></i> Registered Users</button>
   </nav>
 
@@ -1266,6 +1267,85 @@ tr:hover td{background:var(--bg-card-hover)}
             <span id="devApkStatus" style="font-size:11px;color:var(--text-muted);margin-left:10px"></span>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- SEO, GOOGLE SEARCH CONSOLE & MASTER SITEMAP -->
+    <div class="tab-content" id="tab-seo">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title"><i class="fas fa-magnifying-glass-chart" style="color:var(--green)"></i> Google Search Console &amp; Webmaster Verification</h2>
+        </div>
+        <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:16px;line-height:1.65">
+          Verify <strong>https://minexustv.vercel.app</strong> directly from this panel — zero coding or redeployment required!
+          For <strong>instant 100% Googlebot verification</strong>, choose <strong>HTML File</strong> in Google Search Console, copy the filename (e.g. <code>google1a2b3c4d5e6f7890.html</code>), paste it below, click <strong>Save SEO Settings</strong>, then click <strong>Verify</strong> in Google Search Console.
+        </p>
+
+        <form id="seoConfigForm" class="form-grid">
+          <div class="form-group" style="grid-column:1/-1">
+            <label>Google Search Console — HTML Verification Filename <span style="color:var(--green);font-weight:700">(Recommended • Server-Side Instant)</span></label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <input type="text" class="form-control" id="seoGscHtmlFile" placeholder="google1234567890abcdef.html" style="flex:1;min-width:240px">
+              <button type="button" class="btn btn-outline" id="seoTestHtmlFileBtn"><i class="fas fa-arrow-up-right-from-square"></i> Test File Live</button>
+            </div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Served automatically at <code>https://minexustv.vercel.app/&lt;filename&gt;</code> via <code>/api/seo-verify</code>.</div>
+          </div>
+
+          <div class="form-group" style="grid-column:1/-1">
+            <label>Google Search Console — HTML Meta Tag Token (optional)</label>
+            <input type="text" class="form-control" id="seoGscMetaToken" placeholder='Paste content token or full <meta name="google-site-verification" content="...">'>
+          </div>
+
+          <div class="form-group">
+            <label>Bing Webmaster Tools (msvalidate.01)</label>
+            <input type="text" class="form-control" id="seoBingMetaToken" placeholder="Optional Bing verification token">
+          </div>
+
+          <div class="form-group">
+            <label>Yandex Webmaster Verification</label>
+            <input type="text" class="form-control" id="seoYandexMetaToken" placeholder="Optional Yandex verification token">
+          </div>
+
+          <div class="form-group" style="grid-column:1/-1">
+            <label>Extra Custom Sitemap URLs (one path per line, optional)</label>
+            <textarea class="form-control" id="seoExtraUrls" rows="3" placeholder="/blog/my-new-article&#10;/movies"></textarea>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Automatically merged into <code>/sitemap.xml</code> alongside all core pages, 5 blog articles, and 150–200+ live trending movies &amp; series with poster image tags.</div>
+          </div>
+
+          <div style="grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <button type="submit" class="btn btn-primary" id="saveSeoBtn"><i class="fas fa-save"></i> Save SEO Settings</button>
+            <span id="seoSaveStatus" style="font-size:12px;color:var(--text-muted)"></span>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title"><i class="fas fa-sitemap" style="color:var(--cyan)"></i> Master Sitemap &amp; Indexing Quick Tools</h2>
+        </div>
+        <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:14px;line-height:1.6">
+          Your dynamic sitemap automatically pulls live trending &amp; top-rated movies/series from TMDB (when TMDB key is configured) + Cinemeta with <code>&lt;image:image&gt;</code> tags, plus every core route and blog post. Submit this exact URL in Google Search Console → <strong>Sitemaps</strong>:
+        </p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+          <input type="text" class="form-control" value="https://minexustv.vercel.app/sitemap.xml" readonly style="flex:1;min-width:240px;font-family:monospace;font-size:12.5px">
+          <button type="button" class="btn btn-primary" onclick="navigator.clipboard.writeText('https://minexustv.vercel.app/sitemap.xml');toast('Sitemap URL copied!')"><i class="fas fa-copy"></i> Copy Sitemap URL</button>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <a href="https://minexustv.vercel.app/sitemap.xml" target="_blank" class="btn btn-outline"><i class="fas fa-code"></i> Open sitemap.xml</a>
+          <a href="https://minexustv.vercel.app/robots.txt" target="_blank" class="btn btn-outline"><i class="fas fa-robot"></i> Open robots.txt</a>
+          <a href="https://minexustv.vercel.app/feed.xml" target="_blank" class="btn btn-outline"><i class="fas fa-rss"></i> Open feed.xml</a>
+          <a href="https://search.google.com/search-console" target="_blank" class="btn btn-outline" style="border-color:rgba(0,212,255,.4);color:var(--cyan)"><i class="fab fa-google"></i> Open Google Search Console</a>
+        </div>
+      </div>
+
+      <div class="card" style="border-color:rgba(46,213,115,.25)">
+        <div class="card-header">
+          <h2 class="card-title"><i class="fas fa-shield-halved" style="color:var(--green)"></i> HTTPS Security &amp; Chrome Safe Browsing Status</h2>
+        </div>
+        <p style="font-size:12.5px;color:var(--text-muted);line-height:1.7;margin:0">
+          ✅ <strong>HSTS + CSP <code>upgrade-insecure-requests</code> + HTTPS Ad Script Enforcement</strong> are active site-wide so mixed content never triggers a warning.<br>
+          ⚠️ If Chrome ever shows a red <strong>"Not secure"</strong> badge on your browser, verify your site above in Google Search Console, open <strong>Security &amp; Manual Actions → Security Issues</strong>, temporarily turn off aggressive popunder/social-bar ad toggles in <strong>Monetization / Ads</strong> if flagged, and click <strong>Request Review</strong> (usually clears within 24–72 hours).
+        </p>
       </div>
     </div>
 
@@ -2648,7 +2728,8 @@ if (_restoreBtn) {
       const mergedCfg = {
         ...RECOVERED_BACKUP_DATA.app_config,
         ...(existingCfg.tmdb_api_key ? { tmdb_api_key: existingCfg.tmdb_api_key } : {}),
-        ...(existingCfg.groq_api_key ? { groq_api_key: existingCfg.groq_api_key } : {})
+        ...(existingCfg.groq_api_key ? { groq_api_key: existingCfg.groq_api_key } : {}),
+        ...(existingCfg.seo ? { seo: existingCfg.seo } : {})
       };
       await Promise.all([
         db.ref('app_config').update(mergedCfg),
@@ -2828,6 +2909,70 @@ document.getElementById('adminLoginForm').onsubmit = async (e) => {
     btn.innerHTML = '<i class="fas fa-right-to-bracket"></i> Sign In';
   }
 };
+
+/* ================= SEO & GOOGLE SEARCH CONSOLE MANAGER ================= */
+function _extractMetaToken(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const m = s.match(/content=["']([^"']+)["']/i);
+  return (m ? m[1] : s).trim();
+}
+
+db.ref('app_config/seo').on('value', snap => {
+  const seo = snap.val() || {};
+  const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
+  setVal('seoGscHtmlFile', seo.gscHtmlFile || '');
+  setVal('seoGscMetaToken', seo.gscMetaToken || '');
+  setVal('seoBingMetaToken', seo.bingMetaToken || '');
+  setVal('seoYandexMetaToken', seo.yandexMetaToken || '');
+  setVal('seoExtraUrls', seo.extraUrls || '');
+});
+
+document.getElementById('seoTestHtmlFileBtn')?.addEventListener('click', () => {
+  const raw = (document.getElementById('seoGscHtmlFile')?.value || '').trim().replace(/^\/+/, '');
+  if (!/^google[a-zA-Z0-9_-]{8,64}\.html$/.test(raw)) {
+    toast('Enter a valid filename like google1a2b3c4d5e6f7890.html first');
+    return;
+  }
+  window.open(`https://minexustv.vercel.app/${encodeURIComponent(raw)}`, '_blank', 'noopener');
+});
+
+document.getElementById('seoConfigForm')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('saveSeoBtn');
+  const statusEl = document.getElementById('seoSaveStatus');
+  const gscHtmlFile = (document.getElementById('seoGscHtmlFile')?.value || '').trim().replace(/^\/+/, '');
+  const gscMetaToken = _extractMetaToken(document.getElementById('seoGscMetaToken')?.value);
+  const bingMetaToken = _extractMetaToken(document.getElementById('seoBingMetaToken')?.value);
+  const yandexMetaToken = _extractMetaToken(document.getElementById('seoYandexMetaToken')?.value);
+  const extraUrls = (document.getElementById('seoExtraUrls')?.value || '').trim();
+
+  if (gscHtmlFile && !/^google[a-zA-Z0-9_-]{8,64}\.html$/.test(gscHtmlFile)) {
+    if (statusEl) statusEl.innerHTML = '<span style="color:#ff6b6b">❌ HTML filename must look like google1234567890abcdef.html</span>';
+    toast('Invalid Google HTML filename format');
+    return;
+  }
+
+  if (btn) btn.disabled = true;
+  if (statusEl) statusEl.textContent = 'Saving SEO & Search Console settings...';
+  try {
+    await db.ref('app_config/seo').set({
+      gscHtmlFile,
+      gscMetaToken,
+      bingMetaToken,
+      yandexMetaToken,
+      extraUrls,
+      updatedAt: Date.now()
+    });
+    if (statusEl) statusEl.innerHTML = '<span style="color:var(--green)">✅ Saved live! Your verification file &amp; sitemap are active immediately.</span>';
+    toast('SEO & Search Console settings saved!');
+  } catch (err) {
+    if (statusEl) statusEl.innerHTML = '<span style="color:#ff6b6b">❌ Save failed: ' + escapeHtml(err.message || 'Check admin permissions') + '</span>';
+    toast('Failed to save SEO settings');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+});
 
 // Logout button (added to sidebar bottom — see markup) 
 document.getElementById('adminLogoutBtn')?.addEventListener('click', () => {
