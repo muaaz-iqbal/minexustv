@@ -375,15 +375,55 @@ function cleanTrackTitleForMatch(rawTitle, rawArtist) {
   return `${cleanTitle} ${cleanArtist}`.trim().slice(0, 90);
 }
 
+function cleanTrackTitleOnly(rawTitle) {
+  return String(rawTitle || '')
+    .replace(/\[[^\]]*\]|\([^)]*(official|video|audio|lyrics|hd|4k|full|song|music|mv|status|slowed|reverb|season|coke)[^)]*\)/gi, ' ')
+    .replace(/\b(official\s+(music\s+)?video|official\s+audio|full\s+song|lyrical|lyrics|hd|4k|mv|ft\.?|feat\.?|coke\s*studio)\b/gi, ' ')
+    .replace(/[|•–—-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 65);
+}
+
+function pickBestSaavnTrack(results) {
+  if (!Array.isArray(results) || !results.length) return null;
+  const playable = results.filter((s) => Array.isArray(s?.downloadUrl) && s.downloadUrl.length > 0);
+  if (!playable.length) return null;
+  // Prefer full 320kbps/160kbps tracks (aac.saavncdn.com) over 30s preview links
+  const fullTrack = playable.find((s) => {
+    const last = s.downloadUrl[s.downloadUrl.length - 1];
+    return last?.url && !String(last.url).includes('jiotunepreview');
+  });
+  return fullTrack || playable[0];
+}
+
 async function extractDirectSaavnMatch(title, artist, mirrors) {
-  const q = cleanTrackTitleForMatch(title, artist);
-  if (!q || q.length < 2) throw new Error('No title for Saavn match');
-  const saavn = await Promise.any([
-    ...mirrors.map((base) => fetchFromMirror(base, q, 4)),
-    fetchDirectJioSaavn(q, 4)
-  ]);
-  const hit = (saavn?.data?.results || []).find((s) => Array.isArray(s.downloadUrl) && s.downloadUrl.length > 0);
-  if (!hit) throw new Error('No Saavn direct audio match');
+  const qFull = cleanTrackTitleForMatch(title, artist);
+  const qTitle = cleanTrackTitleOnly(title);
+  const queries = [qFull, qTitle].filter((q, idx, arr) => q && q.length >= 2 && arr.indexOf(q) === idx);
+  if (!queries.length) throw new Error('No title for Saavn match');
+
+  const queryRacers = [];
+  for (const q of queries) {
+    for (const base of mirrors) {
+      queryRacers.push(
+        fetchFromMirror(base, q, 5).then((res) => {
+          const hit = pickBestSaavnTrack(res?.data?.results);
+          if (!hit) throw new Error('no hit');
+          return hit;
+        })
+      );
+    }
+    queryRacers.push(
+      fetchDirectJioSaavn(q, 5).then((res) => {
+        const hit = pickBestSaavnTrack(res?.data?.results);
+        if (!hit) throw new Error('no hit');
+        return hit;
+      })
+    );
+  }
+
+  const hit = await Promise.any(queryRacers);
   const best = hit.downloadUrl[hit.downloadUrl.length - 1];
   const url = String(best?.url || '').replace(/^http:\/\//i, 'https://');
   if (!url) throw new Error('Empty Saavn url');
