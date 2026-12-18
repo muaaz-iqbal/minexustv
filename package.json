@@ -1,0 +1,10 @@
+{
+  "name": "minexustv",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "MINEXUS TV — Movies, Web Series, Live TV, Music & Islamic Content",
+  "engines": {
+    "node": "24.x"
+  }
+}
