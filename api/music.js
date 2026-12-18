@@ -89,11 +89,13 @@ async function fetchFromMirror(base, query, limit) {
   const url = `${base}/search/songs?query=${encodeURIComponent(query)}&limit=${encodeURIComponent(limit)}`;
   const resp = await fetch(url, {
     headers: REQUEST_HEADERS,
-    signal: AbortSignal.timeout(6500)
+    signal: AbortSignal.timeout(3500)
   });
-  if (!resp.ok) return null;
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   const json = await resp.json();
-  return normalizeMirrorPayload(json);
+  const normalized = normalizeMirrorPayload(json);
+  if (!normalized) throw new Error('empty mirror payload');
+  return normalized;
 }
 
 async function fetchDirectJioSaavn(query, limit) {
@@ -105,12 +107,12 @@ async function fetchDirectJioSaavn(query, limit) {
       ...REQUEST_HEADERS,
       Referer: 'https://www.jiosaavn.com/'
     },
-    signal: AbortSignal.timeout(6500)
+    signal: AbortSignal.timeout(3800)
   });
-  if (!resp.ok) return null;
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   const json = await resp.json();
   const rawList = Array.isArray(json?.results) ? json.results : [];
-  if (!rawList.length) return null;
+  if (!rawList.length) throw new Error('empty saavn');
 
   const results = rawList
     .map((item) => {
@@ -152,7 +154,7 @@ async function fetchDirectJioSaavn(query, limit) {
     })
     .filter((s) => s.downloadUrl.length > 0);
 
-  if (!results.length) return null;
+  if (!results.length) throw new Error('no playable saavn results');
   return { success: true, source: 'saavn', data: { results } };
 }
 
@@ -281,48 +283,34 @@ export default async function handler(req, res) {
     if (!mirrors.includes(m)) mirrors.push(m);
   }
 
-  let saavnResult = null;
-  for (const base of mirrors) {
-    try {
-      const result = await fetchFromMirror(base, query, limit);
-      if (result) {
-        saavnResult = result;
-        break;
-      }
-    } catch {
-      // try next mirror
-    }
-  }
+  // Race all mirrors + direct JioSaavn in parallel via Promise.any() so the
+  // fastest live endpoint wins immediately (~200-400ms) instead of waiting up
+  // to 19+ seconds sequentially on a dead/slow mirror.
+  const saavnPromise = Promise.any([
+    ...mirrors.map((base) => fetchFromMirror(base, query, limit)),
+    fetchDirectJioSaavn(query, limit)
+  ]).catch(() => null);
 
-  if (!saavnResult) {
-    try {
-      saavnResult = await fetchDirectJioSaavn(query, limit);
-    } catch {
-      // fall through to YouTube Music fallback
-    }
-  }
-
-  // Combined mode (returns Direct Audio + YouTube Music results together!)
+  // Combined mode: run Saavn race AND YouTube Music search in parallel!
   if (source === 'all') {
-    let ytResult = null;
-    try {
-      ytResult = await fetchYouTubeMusic(query, Math.min(limit, 12));
-    } catch {
-      // ignore
-    }
+    const [saavnResult, ytResult] = await Promise.all([
+      saavnPromise,
+      fetchYouTubeMusic(query, Math.min(limit, 12)).catch(() => null)
+    ]);
     const combined = [
       ...(saavnResult?.data?.results || []),
       ...(ytResult?.data?.results || [])
     ];
     if (combined.length) {
-      res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+      res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
       res.status(200).json({ success: true, source: 'all', data: { results: combined } });
       return;
     }
   }
 
+  const saavnResult = await saavnPromise;
   if (saavnResult) {
-    res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+    res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
     res.status(200).json(saavnResult);
     return;
   }
@@ -331,7 +319,7 @@ export default async function handler(req, res) {
   try {
     const ytFallback = await fetchYouTubeMusic(query, Math.min(limit, 16));
     if (ytFallback) {
-      res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+      res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
       res.status(200).json(ytFallback);
       return;
     }

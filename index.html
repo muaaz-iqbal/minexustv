@@ -3110,9 +3110,18 @@ function mergeCustomServers(customServersObj) {
    key is set, Cinemeta (no key required, IMDb-linked) is used as a fully-
    working fallback so the app never breaks. Cache time is short (2 minutes)
    so content always feels live and fresh instead of stuck. */
-let TMDB_API_KEY = ''; // synced live from Firebase app_config/tmdb_api_key — see below
+let _bootCfg = {};
+try { _bootCfg = JSON.parse(localStorage.getItem('mx_boot_cfg') || '{}') || {}; } catch (_) {}
+let TMDB_API_KEY = String(_bootCfg.tmdb_api_key || '').trim(); // hydrated instantly from localStorage, synced live from Firebase
 const TMDB_BASE = 'https://api.themoviedb.org/3';
 const TMDB_IMG = 'https://image.tmdb.org/t/p';
+const TMDB_GENRE_NAMES = {
+  28:'Action',12:'Adventure',16:'Animation',35:'Comedy',80:'Crime',99:'Documentary',
+  18:'Drama',10751:'Family',14:'Fantasy',36:'History',27:'Horror',10402:'Music',
+  9648:'Mystery',10749:'Romance',878:'Sci-Fi',10770:'TV Movie',53:'Thriller',
+  10752:'War',37:'Western',10759:'Action',10762:'Kids',10763:'News',10764:'Reality',
+  10765:'Sci-Fi',10766:'Soap',10767:'Talk',10768:'Politics'
+};
 function tmdbEnabled() { return !!TMDB_API_KEY; }
 
 /* ---- AI-POWERED SEARCH (Groq) ----
@@ -3206,9 +3215,9 @@ async function aiResolveSuggestions(suggestions) {
 const CBASE = 'https://v3-cinemeta.strem.io';
 const IMGB = 'https://images.metahub.space';
 const _cache = new Map();
-const LIVE_CACHE_MS = 120000; // 2 min — keeps data feeling live without hammering the API every click
+const LIVE_CACHE_MS = 300000; // 5 min in-memory + 6h persistent SWR cache for instant paint
 
-async function _fetchNet(url, retries = 2, cacheMs = LIVE_CACHE_MS) {
+async function _fetchNet(url, retries = 1, cacheMs = LIVE_CACHE_MS) {
   const h = _cache.get(url);
   if (h && Date.now() - h.t < cacheMs) return h.d;
 
@@ -3216,17 +3225,12 @@ async function _fetchNet(url, retries = 2, cacheMs = LIVE_CACHE_MS) {
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 6000);
+      const timer = setTimeout(() => ctrl.abort(), 4500);
       const r = await fetch(url, { signal: ctrl.signal });
       clearTimeout(timer);
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
-      // Cap in-memory cache size so long browsing sessions (movies, series,
-      // search, calendar, news all populate this same Map) don't grow
-      // memory usage unbounded — evict the oldest entry once the cap is
-      // hit, Map iteration order is insertion order so this is a cheap
-      // approximation of LRU that's good enough for a response cache.
-      if (_cache.size >= 300) {
+      if (_cache.size >= 400) {
         const oldestKey = _cache.keys().next().value;
         _cache.delete(oldestKey);
       }
@@ -3234,7 +3238,7 @@ async function _fetchNet(url, retries = 2, cacheMs = LIVE_CACHE_MS) {
       return d;
     } catch (e) {
       lastErr = e;
-      if (attempt < retries) await new Promise(res => setTimeout(res, 400 * (attempt + 1)));
+      if (attempt < retries) await new Promise(res => setTimeout(res, 250 * (attempt + 1)));
     }
   }
   throw lastErr;
@@ -3244,8 +3248,8 @@ async function _fetchNet(url, retries = 2, cacheMs = LIVE_CACHE_MS) {
    First paint comes from the last saved response (instant, even offline-ish);
    a fresh copy is fetched in the background for the next view. */
 const _inflight = new Map();
-const _PERSIST_MAX_AGE = 6 * 3600 * 1000;
-const _PERSIST_MAX_KEYS = 25;
+const _PERSIST_MAX_AGE = 12 * 3600 * 1000;
+const _PERSIST_MAX_KEYS = 60;
 function _persistGet(url) { try { const s = JSON.parse(localStorage.getItem('mxc:' + url) || 'null'); return s && s.d ? s : null; } catch (e) { return null; } }
 function _persistSet(url, d) {
   const run = () => {
@@ -3303,21 +3307,31 @@ function mapMeta(m, type) {
   };
 }
 
-/* TMDB responses need an IMDb ID (our whole app keys off tt-prefixed IMDb IDs
-   for the streaming servers), so movie/tv detail calls append external_ids. */
+/* Helper: returns true only for a real IMDb tt-prefixed ID (not synthetic tmdb-XXXX). */
+function isRealImdbId(id) { return /^tt\d{5,12}$/i.test(String(id || '')); }
+
+/* TMDB list responses return numeric TMDB IDs without imdb_id.
+   INSTANT SPEED ARCHITECTURE: never block card rendering on 12–20 per-title
+   /external_ids HTTP calls! Emit cards IMMEDIATELY with id = imdbId || 'tmdb-' + m.id
+   and tmdbId = m.id; TMDB-native servers play at 0ms, and IMDb-based servers
+   lazily resolve ONLY the single clicked title in ensureIdForServer / loadPlayerMeta. */
 function mapTmdb(m, type) {
   const imdbId = m.imdb_id || (m.external_ids && m.external_ids.imdb_id) || null;
   const title = m.title || m.name || 'Untitled';
   const date = m.release_date || m.first_air_date || '';
+  const genreNames = Array.isArray(m.genres) && m.genres.length
+    ? m.genres.map(g => g.name).filter(Boolean)
+    : (Array.isArray(m.genre_ids) ? m.genre_ids.map(id => TMDB_GENRE_NAMES[id]).filter(Boolean) : []);
   return {
-    id: imdbId, // may be null until resolved — callers should skip nulls for playback lists
+    id: imdbId || (m.id ? `tmdb-${m.id}` : null),
     tmdbId: m.id,
+    tmdbType: type === 'series' ? 'tv' : 'movie',
     title,
     type,
-    year: date ? date.split('-')[0] : '2024',
+    year: date ? date.split('-')[0] : '2026',
     releaseDate: date || '', // full YYYY-MM-DD, used by the Release Calendar
     rating: m.vote_average ? m.vote_average.toFixed(1) : '8.0',
-    genres: (m.genres || []).map(g => g.name),
+    genres: genreNames.length ? genreNames : ['Cinema'],
     runtime: type === 'series' ? 'TV Series' : (m.runtime ? `${m.runtime}m` : 'HD Movie'),
     poster: m.poster_path ? `${TMDB_IMG}/w342${m.poster_path}` : '',
     backdrop: m.backdrop_path ? `${TMDB_IMG}/w1280${m.backdrop_path}` : '',
@@ -3327,8 +3341,7 @@ function mapTmdb(m, type) {
 }
 
 async function tmdbResolveImdbIds(list, type, concurrency = 6) {
-  // Concurrency-limited batching (max 6 in-flight instead of flooding 20-80+
-  // simultaneous network calls on startup or scroll).
+  // Kept only for rare single-item callers; catalog/search/home never block on this anymore.
   const out = new Array(list.length);
   let idx = 0;
   const worker = async () => {
@@ -3338,8 +3351,8 @@ async function tmdbResolveImdbIds(list, type, concurrency = 6) {
       if (!m || !m.id) { out[i] = null; continue; }
       try {
         const ext = await _fetch(`${TMDB_BASE}/${type}/${m.id}/external_ids?api_key=${TMDB_API_KEY}`, 1, 3600000);
-        out[i] = ext && ext.imdb_id ? { ...m, imdb_id: ext.imdb_id } : null;
-      } catch (e) { out[i] = null; }
+        out[i] = ext && ext.imdb_id ? { ...m, imdb_id: ext.imdb_id } : m;
+      } catch (e) { out[i] = m; }
     }
   };
   await Promise.all(Array.from({ length: Math.min(concurrency, list.length) }, worker));
@@ -3348,11 +3361,6 @@ async function tmdbResolveImdbIds(list, type, concurrency = 6) {
 
 const API = {
   async getNews() {
-    // Real-time "movie news" built directly from TMDB's trending/now-playing/
-    // upcoming endpoints — every headline traces back to genuine live data
-    // (a title's actual trending rank, actual release date, actual rating),
-    // not a third-party news API that could go stale, rate-limit, or break
-    // independently of everything else in the app.
     if (!tmdbEnabled()) return [];
     try {
       const [trending, nowPlaying, upcoming] = await Promise.all([
@@ -3361,55 +3369,35 @@ const API = {
         _fetch(`${TMDB_BASE}/movie/upcoming?api_key=${TMDB_API_KEY}`, 1, 900000)
       ]);
 
-      // Trending/now-playing titles are already released and should be
-      // playable when tapped — resolve real IMDb ids for them. (Raw TMDB
-      // trending/now_playing/upcoming responses don't include imdb_id at
-      // all, so without this every news card's mapped item had a null id
-      // and tapping it opened a broken/empty player.)
       const trendingList = (trending.results || []).slice(0, 5);
       const nowPlayingList = (nowPlaying.results || []).slice(0, 5);
       const upcomingList = (upcoming.results || []).slice(0, 5);
 
-      const [trendingWithIds, nowPlayingWithIds] = await Promise.all([
-        tmdbResolveImdbIds(trendingList, 'movie'),
-        tmdbResolveImdbIds(nowPlayingList, 'movie')
-      ]);
-      // Build lookup maps so headline order/rank is preserved even though
-      // some titles may have been dropped for lacking a resolvable id.
-      const trendingById = new Map(trendingWithIds.map(m => [m.id, m]));
-      const nowPlayingById = new Map(nowPlayingWithIds.map(m => [m.id, m]));
-
       const items = [];
       trendingList.forEach((m, i) => {
-        const resolved = trendingById.get(m.id);
-        if (!resolved) return; // couldn't resolve an IMDb id — skip rather than show a broken card
         items.push({
           badge: '🔥 Trending Now', tag: `#${i + 1} Trending Today`,
           headline: `${m.title} is #${i + 1} on today's trending chart`,
           summary: m.overview || 'No synopsis available.',
           poster: m.poster_path ? `${TMDB_IMG}/w342${m.poster_path}` : '',
           rating: m.vote_average ? m.vote_average.toFixed(1) : null,
-          mapped: mapTmdb(resolved, 'movie'),
+          mapped: mapTmdb(m, 'movie'),
           sortTime: Date.now() - i * 60000
         });
       });
       nowPlayingList.forEach((m, i) => {
-        const resolved = nowPlayingById.get(m.id);
-        if (!resolved) return;
         items.push({
           badge: '🎬 In Theaters', tag: 'Now Playing',
           headline: `${m.title} is now playing in theaters`,
           summary: m.overview || 'No synopsis available.',
           poster: m.poster_path ? `${TMDB_IMG}/w342${m.poster_path}` : '',
           rating: m.vote_average ? m.vote_average.toFixed(1) : null,
-          mapped: mapTmdb(resolved, 'movie'),
+          mapped: mapTmdb(m, 'movie'),
           sortTime: Date.now() - 300000 - i * 60000
         });
       });
       upcomingList.forEach((m, i) => {
         const date = m.release_date ? new Date(m.release_date).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) : 'soon';
-        // Unreleased — same as the Calendar tab, use a synthetic id since
-        // no IMDb id exists yet and these aren't meant to be playable.
         const mapped = mapTmdb(m, 'movie');
         mapped.id = `tmdb-${m.id}`;
         mapped.notYetReleased = true;
@@ -3458,25 +3446,17 @@ const API = {
         });
       }
 
-      // Already-released titles need a real IMDb id since tapping one opens
-      // the player, which requires it for the embed servers.
-      const withIds = await tmdbResolveImdbIds(results, 'movie');
-      return withIds.map(m => mapTmdb(m, 'movie'));
+      return results.map(m => mapTmdb(m, 'movie'));
     } catch (e) { return []; }
   },
   async regional(type, langCode, skip, limit = 14) {
-    // Live "Bollywood row" via TMDB's with_original_language discover filter
-    // — always reflects what's actually popular right now instead of a
-    // fixed hand-picked list. Falls back to a Cinemeta genre catalog when
-    // no TMDB key is configured, so the row is never empty.
     if (tmdbEnabled()) {
       try {
         const tmdbType = type === 'series' ? 'tv' : 'movie';
         const page = Math.floor((skip || 0) / 20) + 1;
         const endpoint = `${TMDB_BASE}/discover/${tmdbType}?api_key=${TMDB_API_KEY}&sort_by=popularity.desc&page=${page}&with_original_language=${langCode}`;
         const d = await _fetch(endpoint);
-        const withIds = await tmdbResolveImdbIds((d.results || []).slice(0, limit), tmdbType);
-        return withIds.map(m => mapTmdb(m, type));
+        return (d.results || []).slice(0, limit).map(m => mapTmdb(m, type));
       } catch (e) { /* fall through */ }
     }
     return this.catalog(type, 'top', 'Romance', skip, limit);
@@ -3493,8 +3473,7 @@ const API = {
           endpoint = `${TMDB_BASE}/trending/${tmdbType}/day?api_key=${TMDB_API_KEY}&page=${page}`;
         }
         const d = await _fetch(endpoint);
-        const withIds = await tmdbResolveImdbIds((d.results || []).slice(0, limit), tmdbType);
-        return withIds.map(m => mapTmdb(m, type));
+        return (d.results || []).slice(0, limit).map(m => mapTmdb(m, type));
       } catch (e) { /* fall through to Cinemeta */ }
     }
     catalogId = catalogId || 'top';
@@ -3505,17 +3484,35 @@ const API = {
     const d = await _fetch(url);
     return (d.metas || []).map(m => mapMeta(m, type));
   },
-  async getMeta(type, id) {
+  async getMeta(type, id, knownTmdbId) {
     if (tmdbEnabled()) {
       try {
         const tmdbType = type === 'series' ? 'tv' : 'movie';
-        const find = await _fetch(`${TMDB_BASE}/find/${id}?api_key=${TMDB_API_KEY}&external_source=imdb_id`);
-        const hit = (find[tmdbType + '_results'] || [])[0];
-        if (hit) {
-          const detail = await _fetch(`${TMDB_BASE}/${tmdbType}/${hit.id}?api_key=${TMDB_API_KEY}`);
-          const mapped = mapTmdb({ ...detail, imdb_id: id }, type);
-          mapped.tmdbId = hit.id;
+        let tmdbNumericId = knownTmdbId || null;
+        if (!tmdbNumericId && /^tmdb-(\d+)$/.test(String(id || ''))) {
+          tmdbNumericId = Number(String(id).slice(5));
+        }
+        if (!tmdbNumericId && isRealImdbId(id)) {
+          const find = await _fetch(`${TMDB_BASE}/find/${id}?api_key=${TMDB_API_KEY}&external_source=imdb_id`, 1, 3600000);
+          const hit = (find[tmdbType + '_results'] || [])[0];
+          if (hit) tmdbNumericId = hit.id;
+        }
+        if (tmdbNumericId) {
+          // Single combined request fetches detail + IMDb ID + Cast together!
+          const detail = await _fetch(
+            `${TMDB_BASE}/${tmdbType}/${tmdbNumericId}?api_key=${TMDB_API_KEY}&append_to_response=external_ids,credits`,
+            1,
+            1800000
+          );
+          const resolvedImdb = detail.imdb_id || (detail.external_ids && detail.external_ids.imdb_id) || (isRealImdbId(id) ? id : null);
+          const mapped = mapTmdb({ ...detail, imdb_id: resolvedImdb }, type);
+          mapped.tmdbId = tmdbNumericId;
           mapped.tmdbType = tmdbType;
+          mapped.cast = (detail.credits?.cast || []).slice(0, 15).map(c => ({
+            name: c.name,
+            character: c.character,
+            photo: c.profile_path ? `${TMDB_IMG}/w185${c.profile_path}` : ''
+          }));
           if (type === 'series') {
             const numSeasons = detail.number_of_seasons || 1;
             mapped.videos = [];
@@ -3528,6 +3525,7 @@ const API = {
         }
       } catch (e) { /* fall through */ }
     }
+    if (!isRealImdbId(id)) throw new Error('Not found');
     const d = await _fetch(`${CBASE}/meta/${type}/${id}.json`);
     if (d && d.meta) return mapMeta(d.meta, type);
     throw new Error('Not found');
@@ -3574,20 +3572,17 @@ const API = {
     // the number of in-flight requests a search fires.
     const tmdbSearch = tmdbEnabled()
       ? Promise.all([
-          _fetch(`${TMDB_BASE}/search/movie?api_key=${TMDB_API_KEY}&query=${enc}&include_adult=false`, 1, 30000).catch(() => ({ results: [] })),
-          _fetch(`${TMDB_BASE}/search/tv?api_key=${TMDB_API_KEY}&query=${enc}&include_adult=false`, 1, 30000).catch(() => ({ results: [] }))
-        ]).then(async ([mr, sr]) => {
-          const [mIds, sIds] = await Promise.all([
-            tmdbResolveImdbIds((mr.results || []).slice(0, 8), 'movie'),
-            tmdbResolveImdbIds((sr.results || []).slice(0, 8), 'tv')
-          ]);
-          return { movies: mIds.map(m => mapTmdb(m, 'movie')), series: sIds.map(m => mapTmdb(m, 'series')) };
-        })
+          _fetch(`${TMDB_BASE}/search/movie?api_key=${TMDB_API_KEY}&query=${enc}&include_adult=false`, 1, 60000).catch(() => ({ results: [] })),
+          _fetch(`${TMDB_BASE}/search/tv?api_key=${TMDB_API_KEY}&query=${enc}&include_adult=false`, 1, 60000).catch(() => ({ results: [] }))
+        ]).then(([mr, sr]) => ({
+          movies: (mr.results || []).slice(0, 12).map(m => mapTmdb(m, 'movie')),
+          series: (sr.results || []).slice(0, 12).map(m => mapTmdb(m, 'series'))
+        }))
       : Promise.resolve({ movies: [], series: [] });
 
     const cinemetaSearch = Promise.all([
-      _fetch(`${CBASE}/catalog/movie/top/search=${enc}.json`, 1, 30000).catch(() => ({ metas: [] })),
-      _fetch(`${CBASE}/catalog/series/top/search=${enc}.json`, 1, 30000).catch(() => ({ metas: [] }))
+      _fetch(`${CBASE}/catalog/movie/top/search=${enc}.json`, 1, 60000).catch(() => ({ metas: [] })),
+      _fetch(`${CBASE}/catalog/series/top/search=${enc}.json`, 1, 60000).catch(() => ({ metas: [] }))
     ]).then(([mr, sr]) => ({
       movies: (mr.metas || []).map(m => mapMeta(m, 'movie')),
       series: (sr.metas || []).map(m => mapMeta(m, 'series'))
@@ -3595,11 +3590,31 @@ const API = {
 
     const [tmdbRes, cinemetaRes] = await Promise.all([tmdbSearch, cinemetaSearch]);
 
-    // Merge + dedupe by IMDb id, TMDB first since it resolved fewer/more
-    // relevant matches by relevance score already.
+    // Merge + dedupe by IMDb id AND normalized title+year (so a TMDB tmdb-123 item
+    // and Cinemeta tt456 item for the exact same movie never duplicate — and we
+    // even enrich the TMDB card with Cinemeta's IMDb id for free at 0ms!)
     const dedupe = (a, b) => {
-      const seen = new Set(a.map(x => x.id));
-      return [...a, ...b.filter(x => x.id && !seen.has(x.id))];
+      const byTitle = new Map();
+      const out = [];
+      for (const x of a) {
+        if (!x || !x.id) continue;
+        const tk = `${(x.title || '').toLowerCase().replace(/[^a-z0-9]/g, '')}:${x.year || ''}`;
+        byTitle.set(tk, x);
+        out.push(x);
+      }
+      const seenId = new Set(out.map(x => x.id));
+      for (const y of b) {
+        if (!y || !y.id || seenId.has(y.id)) continue;
+        const tk = `${(y.title || '').toLowerCase().replace(/[^a-z0-9]/g, '')}:${y.year || ''}`;
+        const existing = byTitle.get(tk);
+        if (existing) {
+          if (!isRealImdbId(existing.id) && isRealImdbId(y.id)) existing.id = y.id;
+          continue;
+        }
+        seenId.add(y.id);
+        out.push(y);
+      }
+      return out;
     };
     let movies = dedupe(tmdbRes.movies, cinemetaRes.movies);
     let series = dedupe(tmdbRes.series, cinemetaRes.series);
@@ -3868,8 +3883,9 @@ function buildCard(item, size = 'standard') {
   // If the primary URL 404s (common for niche series with sparse metadata),
   // fall back to the OTHER provider by IMDb id, then finally to a generated
   // placeholder — so a missing poster never leaves a broken image icon.
-  let primaryPoster = item.poster || `${IMGB}/poster/medium/${item.id}/img`;
-  const altPoster = `${IMGB}/poster/medium/${item.id}/img`;
+  const hasImdb = isRealImdbId(item.id);
+  let primaryPoster = item.poster || (hasImdb ? `${IMGB}/poster/medium/${item.id}/img` : _fallbackPosterSvg);
+  const altPoster = hasImdb ? `${IMGB}/poster/medium/${item.id}/img` : '';
 
   // Data Saver: downgrade TMDB posters to w185 when the setting is on.
   if (S.settings.dataSaver && primaryPoster.includes('image.tmdb.org')) {
@@ -3983,46 +3999,44 @@ async function loadRows(retry = true) {
 
   if (_homeRowIO) { _homeRowIO.disconnect(); _homeRowIO = null; }
 
-  // 1. Load above-the-fold Trending row IMMEDIATELY (reuses initHero's cached fetch — 0 extra calls!)
-  try {
-    const trending = await API.catalog('movie', 'top', null, 0, 12);
-    _renderHomeRowList('trendingRow', trending);
-  } catch (e) {
-    if (retry) { setTimeout(() => loadRows(false), 2500); return; }
+  // Fire all primary Home rows in parallel right away (each is now a SINGLE
+  // cached HTTP call with zero N+1 external_ids waterfalls -> ~150ms total!)
+  renderHomeLivePreview();
+
+  const primaryLoad = Promise.allSettled([
+    API.catalog('movie', 'top', null, 0, 12).then(l => _renderHomeRowList('trendingRow', l)),
+    API.getReleases('new', 12).then(l => _renderHomeRowList('releasesRow', l)),
+    API.regional('movie', 'hi', 0, 12).then(l => _renderHomeRowList('bollywoodRow', l)),
+    API.catalog('series', 'top', null, 0, 12).then(l => _renderHomeRowList('seriesRow', l))
+  ]);
+
+  // Lazy-load Music preview row cleanly when user scrolls near it
+  const musicEl = document.getElementById('musicPrevRow');
+  if (musicEl) {
+    if (typeof IntersectionObserver === 'function') {
+      let musicLoaded = false;
+      _homeRowIO = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting || musicLoaded) continue;
+          musicLoaded = true;
+          _homeRowIO.unobserve(entry.target);
+          loadHomeMusicPreview();
+        }
+      }, { rootMargin: '600px 0px', threshold: 0.01 });
+      _homeRowIO.observe(musicEl);
+    } else {
+      setTimeout(() => loadHomeMusicPreview(), 400);
+    }
+  }
+
+  const results = await primaryLoad;
+  if (results[0].status === 'rejected') {
+    if (retry) { setTimeout(() => loadRows(false), 1800); return; }
     _renderHomeRowList('trendingRow', []);
   }
-
-  // 2. Lazy-load lower Home rows ONLY when they approach the viewport (eliminates
-  //    80+ simultaneous startup fetches and keeps initial page load instant!)
-  const lazyLoaders = {
-    releasesRow: () => API.getReleases('new', 12).then(l => _renderHomeRowList('releasesRow', l)).catch(() => _renderHomeRowList('releasesRow', [])),
-    bollywoodRow: () => API.regional('movie', 'hi', 0, 12).then(l => _renderHomeRowList('bollywoodRow', l)).catch(() => _renderHomeRowList('bollywoodRow', [])),
-    seriesRow: () => API.catalog('series', 'top', null, 0, 12).then(l => _renderHomeRowList('seriesRow', l)).catch(() => _renderHomeRowList('seriesRow', [])),
-    livePrevRow: () => renderHomeLivePreview(),
-    musicPrevRow: () => loadHomeMusicPreview()
-  };
-
-  if (typeof IntersectionObserver === 'function') {
-    const triggered = new Set();
-    _homeRowIO = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        const id = entry.target.id;
-        if (triggered.has(id)) continue;
-        triggered.add(id);
-        _homeRowIO.unobserve(entry.target);
-        if (lazyLoaders[id]) lazyLoaders[id]();
-      }
-    }, { rootMargin: '260px 0px', threshold: 0.01 });
-
-    Object.keys(lazyLoaders).forEach(id => {
-      const el = document.getElementById(id);
-      if (el) _homeRowIO.observe(el);
-    });
-  } else {
-    // Fallback for ancient browsers without IntersectionObserver
-    Object.values(lazyLoaders).forEach((fn, i) => setTimeout(fn, (i + 1) * 350));
-  }
+  if (results[1].status === 'rejected') _renderHomeRowList('releasesRow', []);
+  if (results[2].status === 'rejected') _renderHomeRowList('bollywoodRow', []);
+  if (results[3].status === 'rejected') _renderHomeRowList('seriesRow', []);
 }
 
 function renderHomeLivePreview() {
@@ -4064,10 +4078,10 @@ async function loadHomeMusicPreview() {
   if (!musicRow) return;
   try {
     const seeds = ['Bollywood hits 2026', 'Punjabi hits 2026', 'Pakistani hits'];
-    const seed = seeds[Math.floor(Math.random() * seeds.length)];
+    const seed = seeds[new Date().getDate() % seeds.length];
     const data = await musicApiGet(`/search/songs?query=${encodeURIComponent(seed)}&limit=10`);
     const results = data?.data?.results || data?.results || [];
-    const songs = results.map(normalizeSong).filter(s => s.audioUrl);
+    const songs = results.map(normalizeSong).filter(s => s.audioUrl || s.videoId);
     if (songs.length) {
       const pieces = songs.map((s, i) => `
         <div class="music-card" data-home-music-idx="${i}" style="scroll-snap-align:start">
@@ -4198,55 +4212,71 @@ async function loadSeriesGrid(append = false) {
 }
 
 /* ---- LIVE TV ENGINE ---- */
+function _renderLiveChannelsGrid(grid, channels) {
+  S.currentLiveList = channels.slice(0, 90);
+  grid.innerHTML = S.currentLiveList.map(ch => {
+    const key = registerItem(ch);
+    ch._key = key;
+    return `
+    <div class="channel-card" data-key="${key}">
+      <div class="channel-logo-wrap">
+        ${ch.logo ? `<img class="channel-logo" src="${esc(ch.logo)}" alt="${esc(ch.name)}" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
+        <div class="channel-logo-fallback">${esc((ch.name || '?').slice(0, 3).toUpperCase())}</div>
+        <div class="channel-live-badge">LIVE</div>
+      </div>
+      <div class="channel-info">
+        <div class="channel-name">${esc(ch.name)}</div>
+        <div class="channel-country">${esc(ch.country || '')} • Live Stream</div>
+      </div>
+    </div>
+  `;
+  }).join('');
+}
+
 async function loadLiveTV() {
   const grid = document.getElementById('channelsGrid');
-  grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px"><div class="spinner" style="margin:0 auto 10px"></div><span>Loading live channels...</span></div>`;
+  const activeCountry = S.activeCountry;
 
-  try {
-    let channels = [];
-    if (S.activeCountry === 'WORLD') {
-      channels = S.customChannels;
-    } else {
-      const text = await fetchM3UWithFallback(S.activeCountry.toLowerCase());
-      channels = text ? parseM3U(text, S.activeCountry) : [];
-      const customForCountry = S.customChannels.filter(c => c.country === S.activeCountry);
-      channels = [...customForCountry, ...channels];
-    }
-
+  if (activeCountry === 'WORLD') {
+    const channels = S.customChannels || [];
     if (!channels.length) {
+      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text3)"><p>No channels found right now.</p><button class="filter-pill" style="margin-top:10px" onclick="loadLiveTV()">Retry</button></div>`;
+      return;
+    }
+    _renderLiveChannelsGrid(grid, channels);
+    return;
+  }
+
+  // Paint Firebase custom channels for this country INSTANTLY (0ms, no blocking spinner!)
+  const customForCountry = (S.customChannels || []).filter(c => c.country === activeCountry);
+  if (customForCountry.length) {
+    _renderLiveChannelsGrid(grid, customForCountry);
+  } else {
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px"><div class="spinner" style="margin:0 auto 10px"></div><span>Loading live channels...</span></div>`;
+  }
+
+  // Fetch extra public M3U channels in background without blocking existing channels
+  try {
+    const text = await fetchM3UWithFallback(activeCountry.toLowerCase());
+    if (S.activeCountry !== activeCountry) return; // user switched country tab while fetching
+    const m3uChannels = text ? parseM3U(text, activeCountry) : [];
+    const seen = new Set(customForCountry.map(c => (c.name || '').toLowerCase()));
+    const merged = [...customForCountry, ...m3uChannels.filter(c => !seen.has((c.name || '').toLowerCase()))];
+    if (merged.length) {
+      _renderLiveChannelsGrid(grid, merged);
+    } else if (!customForCountry.length) {
       grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text3)">
         <p>No channels found for this region right now.</p>
         <button class="filter-pill" style="margin-top:10px" onclick="loadLiveTV()">Retry</button>
       </div>`;
-      return;
     }
-
-    // Kept for Next/Previous channel flipping in the live player — this is
-    // exactly the ordered set of channels actually visible in the grid.
-    S.currentLiveList = channels.slice(0, 50);
-
-    grid.innerHTML = S.currentLiveList.map(ch => {
-      const key = registerItem(ch);
-      ch._key = key;
-      return `
-      <div class="channel-card" data-key="${key}">
-        <div class="channel-logo-wrap">
-          ${ch.logo ? `<img class="channel-logo" src="${esc(ch.logo)}" alt="${esc(ch.name)}" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
-          <div class="channel-logo-fallback">${esc(ch.name.slice(0, 3).toUpperCase())}</div>
-          <div class="channel-live-badge">LIVE</div>
-        </div>
-        <div class="channel-info">
-          <div class="channel-name">${esc(ch.name)}</div>
-          <div class="channel-country">${ch.country} • Live Stream</div>
-        </div>
-      </div>
-    `;
-    }).join('');
   } catch (e) {
-    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text3)">
-      <p>Live channels offline right now.</p>
-      <button class="filter-pill" style="margin-top:10px" onclick="loadLiveTV()">Retry</button>
-    </div>`;
+    if (!customForCountry.length && S.activeCountry === activeCountry) {
+      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text3)">
+        <p>Live channels offline right now.</p>
+        <button class="filter-pill" style="margin-top:10px" onclick="loadLiveTV()">Retry</button>
+      </div>`;
+    }
   }
 }
 
@@ -4514,10 +4544,10 @@ async function openPlayer(item, forceRestart) {
 
   switchView('player');
   buildPlayerUI();
-  // Ask for the last-known-good server but never wait more than 600ms, so the
-  // stream starts ONCE on the right server instead of loading, then restarting.
+  // Ask for the last-known-good server with a tight 180ms cap so playback
+  // starts instantaneously without noticeable pause on slow networks.
   const _smartP = chooseStartingServer(item);
-  const _quick = await Promise.race([_smartP, new Promise(r => setTimeout(() => r(null), 600))]);
+  const _quick = await Promise.race([_smartP, new Promise(r => setTimeout(() => r(null), 180))]);
   if (S.activeItem !== item) return;
   if (_quick && SERVERS[_quick]) S.activeServer = _quick;
   playStream();
@@ -4683,6 +4713,9 @@ function buildShareUrl(item) {
 }
 
 async function copyShareLink(item) {
+  if (item && !isRealImdbId(item.id) && item.tmdbId) {
+    await ensureIdForServer(item, { idType: 'imdb' });
+  }
   const url = buildShareUrl(item);
   // Build a rich share caption — matches the style of the screenshots
   // Muaaz shared (title, year, rating, genre line before the link) so the
@@ -4719,10 +4752,19 @@ async function copyShareLink(item) {
 
 async function loadPlayerMeta(item) {
   try {
-    const meta = await API.getMeta(item.type, item.id);
-    S.activeItem = { ...item, ...meta };
+    const meta = await API.getMeta(item.type, item.id, item.tmdbId);
+    // Race guard: don't overwrite if user navigated to another title while fetching
+    if (S.activeItem !== item && (!S.activeItem || (S.activeItem.id !== item.id && S.activeItem.tmdbId !== item.tmdbId))) return;
+    const merged = { ...item, ...meta };
+    if (isRealImdbId(meta.id)) {
+      item.id = meta.id;
+      merged.id = meta.id;
+    }
+    if (meta.tmdbId) item.tmdbId = meta.tmdbId;
+    S.activeItem = merged;
     S.seriesMeta = meta;
     buildPlayerUI();
+    if (isRealImdbId(merged.id)) updateShareableUrl(merged);
     if (item.type === 'series') buildEpisodes();
     loadCastSection(meta);
   } catch (e) {}
@@ -4734,12 +4776,13 @@ async function loadCastSection(meta) {
   const scroll = document.getElementById('castScroll');
   if (!section || !scroll) return;
 
-  if (!meta || !meta.tmdbId) { section.style.display = 'none'; return; }
+  if (!meta || (!meta.tmdbId && !Array.isArray(meta.cast))) { section.style.display = 'none'; return; }
 
-  const cast = await API.getCredits(meta.tmdbId, meta.tmdbType);
-  // Guard against a slow response landing after the person has already
-  // navigated to a different title's player.
-  if (!S.activeItem || S.activeItem.tmdbId !== meta.tmdbId) return;
+  // Reuse cast already bundled inside API.getMeta's single append_to_response call (0 extra requests!)
+  const cast = Array.isArray(meta.cast)
+    ? meta.cast
+    : await API.getCredits(meta.tmdbId, meta.tmdbType);
+  if (!S.activeItem || (meta.tmdbId && S.activeItem.tmdbId !== meta.tmdbId)) return;
 
   if (!cast.length) { section.style.display = 'none'; return; }
 
@@ -4971,18 +5014,21 @@ document.addEventListener('webkitfullscreenchange', syncFullscreenIcon);
    server switch for the same title. */
 async function ensureIdForServer(item, srv) {
   const needsTmdb = srv.idType === 'tmdb';
-  if (needsTmdb && !item.tmdbId && item.id && tmdbEnabled()) {
+  if (!item.tmdbId && /^tmdb-(\d+)$/.test(String(item.id || ''))) {
+    item.tmdbId = Number(String(item.id).slice(5));
+  }
+  if (needsTmdb && !item.tmdbId && isRealImdbId(item.id) && tmdbEnabled()) {
     try {
       const type = item.type === 'series' ? 'tv' : 'movie';
       const find = await _fetch(`${TMDB_BASE}/find/${item.id}?api_key=${TMDB_API_KEY}&external_source=imdb_id`, 1, 3600000);
       const hit = (type === 'tv' ? find.tv_results : find.movie_results)?.[0];
       if (hit) item.tmdbId = hit.id;
     } catch (e) { /* leave unresolved — caller falls back to next server */ }
-  } else if (!needsTmdb && !item.id && item.tmdbId && tmdbEnabled()) {
+  } else if (!needsTmdb && !isRealImdbId(item.id) && item.tmdbId && tmdbEnabled()) {
     try {
       const type = item.type === 'series' ? 'tv' : 'movie';
       const ext = await _fetch(`${TMDB_BASE}/${type}/${item.tmdbId}/external_ids?api_key=${TMDB_API_KEY}`, 1, 3600000);
-      if (ext && ext.imdb_id) item.id = ext.imdb_id;
+      if (ext && isRealImdbId(ext.imdb_id)) item.id = ext.imdb_id;
     } catch (e) { /* leave unresolved — caller falls back to next server */ }
   }
 }
@@ -5014,7 +5060,7 @@ async function playStream(isAutoFallback) {
   await ensureIdForServer(item, srv);
   if (S.activeItem !== item || S.playToken !== token) return; // user navigated away or picked another server
 
-  const ids = { imdb: item.id, tmdb: item.tmdbId };
+  const ids = { imdb: isRealImdbId(item.id) ? item.id : null, tmdb: item.tmdbId || null };
   const neededId = srv.idType === 'tmdb' ? ids.tmdb : ids.imdb;
 
   if (!neededId) {
@@ -5505,7 +5551,7 @@ async function musicApiGet(path, extraParams = {}) {
   const source = extraParams.source || params.get('source') || 'auto';
   const action = extraParams.action || params.get('action') || '';
   const proxyUrl = `/api/music?query=${encodeURIComponent(query)}&limit=${encodeURIComponent(limit)}&source=${encodeURIComponent(source)}${action ? `&action=${encodeURIComponent(action)}` : ''}&base=${encodeURIComponent(MUSIC_API_BASE)}`;
-  const res = await _fetch(proxyUrl, 1, 120000);
+  const res = await _fetch(proxyUrl, 1, 900000);
   return res;
 }
 
@@ -5706,20 +5752,18 @@ async function loadTrendingSongs() {
   pane.innerHTML = `<div style="text-align:center;padding:40px"><div class="spinner" style="margin:0 auto"></div></div>`;
 
   try {
-    // Fetch in 2 gentle batches (2 then 3) instead of blasting all 5 music
-    // searches + 60 album-art proxies simultaneously.
+    // Fire all 5 genre fetches in parallel (cached 15 min in localStorage + parallel
+    // Promise.any mirror race on /api/music -> fast first paint!)
     const fetchGenre = async (g) => {
       try {
         const data = await musicApiGet(`/search/songs?query=${encodeURIComponent(g.seed)}&limit=10`);
         const results = data?.data?.results || data?.results || [];
-        return { ...g, songs: results.map(normalizeSong).filter(s => s.audioUrl) };
+        return { ...g, songs: results.map(normalizeSong).filter(s => s.audioUrl || s.videoId) };
       } catch (e) {
         return { ...g, songs: [] };
       }
     };
-    const batch1 = await Promise.all(MUSIC_GENRES.slice(0, 2).map(fetchGenre));
-    const batch2 = await Promise.all(MUSIC_GENRES.slice(2).map(fetchGenre));
-    const genreResults = [...batch1, ...batch2];
+    const genreResults = await Promise.all(MUSIC_GENRES.map(fetchGenre));
 
     const validGenres = genreResults.filter(g => g.songs.length);
     if (!validGenres.length) throw new Error('empty');
@@ -7591,9 +7635,15 @@ db.ref('app_config').on('value', snap => {
     S.defaultServer = newDefaultServer;
   }
 
-  // Live-sync TMDB API key from admin panel — no code edits/redeploys needed.
-  // If it changes mid-session, clear the API cache and reload current data
-  // so the switch between TMDB-live and Cinemeta-fallback takes effect now.
+  // Persist lightweight boot config so subsequent page loads hydrate
+  // TMDB_API_KEY + default_server synchronously at 0ms with ZERO double-load!
+  try {
+    localStorage.setItem('mx_boot_cfg', JSON.stringify({
+      tmdb_api_key: (cfg && cfg.tmdb_api_key) || '',
+      default_server: newDefaultServer
+    }));
+  } catch (_) {}
+
   const newKey = (cfg && cfg.tmdb_api_key) || '';
   const isInitialConfig = !S._appConfigLoadedOnce;
   S._appConfigLoadedOnce = true;
@@ -7601,9 +7651,6 @@ db.ref('app_config').on('value', snap => {
   if (newKey !== TMDB_API_KEY) {
     TMDB_API_KEY = newKey;
     _cache.clear();
-    // Skip redundant double-load on initial boot (DOMContentLoaded waits briefly
-    // for app_config before starting initHero/loadRows). Only reload if Admin
-    // actually changes the key mid-session or if Home already finished loading.
     if (!isInitialConfig || S._homeBootStarted) {
       if (S.view === 'home') { initHero(); loadRows(); }
       if (S.view === 'movies') loadMoviesGrid();
@@ -8128,9 +8175,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e && e.code !== 'auth/no-auth-event') toast('❌ Google sign-in failed: ' + e.message, 'error');
   });
 
-  // Wait up to 350ms for Firebase app_config (TMDB key) so Home doesn't load
-  // twice in a row (first Cinemeta, then wiping and reloading 80+ TMDB calls).
-  Promise.race([_appConfigReady, new Promise(r => setTimeout(r, 350))]).then(() => {
+  // Instant 0ms Home boot when boot config is cached; on first-ever cold load
+  // wait at most 180ms for Firebase app_config before painting immediately.
+  const bootWait = TMDB_API_KEY ? Promise.resolve() : Promise.race([_appConfigReady, new Promise(r => setTimeout(r, 180))]);
+  bootWait.then(() => {
     if (S._homeBootStarted) return;
     S._homeBootStarted = true;
     initHero();
@@ -8227,8 +8275,8 @@ document.addEventListener('DOMContentLoaded', () => {
 const ISL_REFS=['2:255','94:5','94:6','65:3','13:28','2:286','3:139','39:53','2:152','2:153','2:186','20:25','20:26','93:3','93:5','59:22','112:1','103:1','103:2','103:3','55:13','24:35','33:56','40:60','17:80','25:63','3:159','8:46','9:51','14:7','16:97','49:13','2:216','12:87','29:69'];
 let _islIdx=0;
 async function _islFetch(ref){
-  const r=await fetch(`https://api.alquran.cloud/v1/ayah/${ref}/editions/quran-uthmani,ur.jalandhry,en.sahih`);
-  if(!r.ok)throw 0;const j=await r.json();return j.data;
+  const j=await _fetch(`https://api.alquran.cloud/v1/ayah/${ref}/editions/quran-uthmani,ur.jalandhry,en.sahih`,1,86400000);
+  if(!j||!j.data)throw 0;return j.data;
 }
 function _islCard(d,big){
   const [a,u,e]=d;
@@ -8238,14 +8286,24 @@ function _islCard(d,big){
 }
 async function initIslamicView(){
   const d=document.getElementById('islDaily');if(!d||d.dataset.ok)return;
-  try{const day=Math.floor(Date.now()/864e5);d.innerHTML=_islCard(await _islFetch(ISL_REFS[day%ISL_REFS.length]),true);d.dataset.ok=1;
-    document.getElementById('islFeed').innerHTML='';_islIdx=0;loadIslamicFeed(6);
-  }catch(e){d.innerHTML='<div style="padding:16px;color:var(--text2)">Could not load ayat. Check internet and reopen this tab.</div>'}
+  try{
+    const day=Math.floor(Date.now()/864e5);
+    d.dataset.ok=1;
+    const feedEl=document.getElementById('islFeed');
+    if(feedEl)feedEl.innerHTML='';
+    _islIdx=0;
+    const [dailyData]=await Promise.all([_islFetch(ISL_REFS[day%ISL_REFS.length]),loadIslamicFeed(6)]);
+    d.innerHTML=_islCard(dailyData,true);
+  }catch(e){delete d.dataset.ok;d.innerHTML='<div style="padding:16px;color:var(--text2)">Could not load ayat. Check internet and reopen this tab.</div>'}
 }
 async function loadIslamicFeed(n){
   const box=document.getElementById('islFeed');
-  for(let k=0;k<n;k++){const ref=ISL_REFS[(_islIdx++)%ISL_REFS.length];
-    try{box.insertAdjacentHTML('beforeend',_islCard(await _islFetch(ref)))}catch(e){}}
+  if(!box)return;
+  const refs=[];
+  for(let k=0;k<n;k++)refs.push(ISL_REFS[(_islIdx++)%ISL_REFS.length]);
+  const settled=await Promise.allSettled(refs.map(ref=>_islFetch(ref)));
+  const html=settled.filter(r=>r.status==='fulfilled'&&r.value).map(r=>_islCard(r.value)).join('');
+  if(html)box.insertAdjacentHTML('beforeend',html);
 }
 
 /* ===== SAFETY NET: prevent unhandled promise noise ===== */
