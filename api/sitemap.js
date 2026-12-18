@@ -1,5 +1,5 @@
-const SITE_URL = 'https://minexustv.vercel.app';
-const RTDB_BASE = 'https://minexustvs-default-rtdb.asia-southeast1.firebasedatabase.app';
+import { getSeoRuntimeConfig, resolvePublicSiteUrl, setCorsHeaders, RTDB_BASE } from '../lib/domain.js';
+
 const IMGB = 'https://images.metahub.space';
 
 const STATIC_ROUTES = [
@@ -12,7 +12,8 @@ const STATIC_ROUTES = [
   { path: '/islamic', changefreq: 'daily', priority: '0.85' },
   { path: '/quran', changefreq: 'daily', priority: '0.8' },
   { path: '/leaderboard', changefreq: 'daily', priority: '0.75' },
-  { path: '/about', changefreq: 'weekly', priority: '0.8' },
+  { path: '/search', changefreq: 'daily', priority: '0.75' },
+  { path: '/about', changefreq: 'weekly', priority: '0.85' },
   { path: '/blog', changefreq: 'weekly', priority: '0.85' },
   { path: '/blog/best-pakistani-movies-2026', changefreq: 'weekly', priority: '0.8' },
   { path: '/blog/best-web-series-2026', changefreq: 'weekly', priority: '0.8' },
@@ -50,7 +51,7 @@ async function fetchJson(url, timeoutMs = 3500) {
   }
 }
 
-async function fetchCinemetaCatalog(type, catalog = 'top', max = 60) {
+async function fetchCinemetaCatalog(type, catalog = 'top', max = 70) {
   const data = await fetchJson(`https://v3-cinemeta.strem.io/catalog/${type}/${catalog}.json`, 3500);
   if (!Array.isArray(data?.metas)) return [];
   return data.metas.slice(0, max).map((m) => ({
@@ -65,9 +66,8 @@ async function fetchTmdbTrending(apiKey, tmdbType, path) {
   if (!apiKey) return [];
   const sep = path.includes('?') ? '&' : '?';
   const data = await fetchJson(`https://api.themoviedb.org/3/${path}${sep}api_key=${encodeURIComponent(apiKey)}`, 3000);
-  const results = Array.isArray(data?.results) ? data.results.slice(0, 18) : [];
+  const results = Array.isArray(data?.results) ? data.results.slice(0, 20) : [];
   const out = [];
-  // Resolve IMDb IDs concurrently in small batches so canonical /movie/tt... URLs work directly
   const settled = await Promise.all(
     results.map(async (item) => {
       const ext = await fetchJson(
@@ -79,7 +79,9 @@ async function fetchTmdbTrending(apiKey, tmdbType, path) {
         id: ext.imdb_id,
         name: item.title || item.name || '',
         type: tmdbType === 'tv' ? 'series' : 'movie',
-        poster: item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : `${IMGB}/poster/medium/${ext.imdb_id}/img`
+        poster: item.poster_path
+          ? `https://image.tmdb.org/t/p/w500${item.poster_path}`
+          : `${IMGB}/poster/medium/${ext.imdb_id}/img`
       };
     })
   );
@@ -88,26 +90,34 @@ async function fetchTmdbTrending(apiKey, tmdbType, path) {
 }
 
 export default async function handler(req, res) {
+  setCorsHeaders(res, 'GET, OPTIONS');
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+
   const today = new Date().toISOString().slice(0, 10);
 
-  const [appConfig, cmMovies, cmMoviesYear, cmSeries, cmSeriesYear] = await Promise.all([
+  const [seoCfg, appConfig, cmMovies, cmMoviesYear, cmSeries, cmSeriesYear] = await Promise.all([
+    getSeoRuntimeConfig(),
     fetchJson(`${RTDB_BASE}/app_config.json`, 2500),
-    fetchCinemetaCatalog('movie', 'top', 75),
-    fetchCinemetaCatalog('movie', 'year', 35),
-    fetchCinemetaCatalog('series', 'top', 65),
-    fetchCinemetaCatalog('series', 'year', 30)
+    fetchCinemetaCatalog('movie', 'top', 80),
+    fetchCinemetaCatalog('movie', 'year', 40),
+    fetchCinemetaCatalog('series', 'top', 70),
+    fetchCinemetaCatalog('series', 'year', 35)
   ]);
 
+  const SITE_URL = resolvePublicSiteUrl(req, seoCfg);
   const tmdbKey = String(appConfig?.tmdb_api_key || '').trim();
   let tmdbItems = [];
   if (tmdbKey) {
-    const [tMov, tTv, tBol] = await Promise.all([
-      fetchTmdbTrending(tmdbKey, 'movie', 'trending/movie/day'),
-      fetchTmdbTrending(tmdbKey, 'tv', 'trending/tv/day'),
-      fetchTmdbTrending(tmdbKey, 'movie', 'discover/movie?with_original_language=hi&sort_by=popularity.desc')
-        .catch(() => [])
+    const [tMov, tTv, tBol, tPak] = await Promise.all([
+      fetchTmdbTrending(tmdbKey, 'movie', 'trending/movie/day').catch(() => []),
+      fetchTmdbTrending(tmdbKey, 'tv', 'trending/tv/day').catch(() => []),
+      fetchTmdbTrending(tmdbKey, 'movie', 'discover/movie?with_original_language=hi&sort_by=popularity.desc').catch(() => []),
+      fetchTmdbTrending(tmdbKey, 'movie', 'discover/movie?with_original_language=ur&sort_by=popularity.desc').catch(() => [])
     ]);
-    tmdbItems = [...tMov, ...tTv, ...tBol];
+    tmdbItems = [...tMov, ...tTv, ...tBol, ...tPak];
   }
 
   const entries = STATIC_ROUTES.map((r) => ({
@@ -117,15 +127,14 @@ export default async function handler(req, res) {
     priority: r.priority
   }));
 
-  // Admin-configured extra sitemap URLs (e.g., new blog posts or landing pages)
-  const extraRaw = String(appConfig?.seo?.extraUrls || '');
+  const extraRaw = String(appConfig?.seo?.extraUrls || seoCfg?.extraUrls || '');
   if (extraRaw.trim()) {
     for (const line of extraRaw.split(/\r?\n/)) {
       const clean = line.trim();
       if (!clean) continue;
       let loc = '';
       if (clean.startsWith('/')) loc = `${SITE_URL}${clean}`;
-      else if (clean.startsWith(SITE_URL)) loc = clean;
+      else if (/^https?:\/\//i.test(clean)) loc = clean;
       if (loc && !entries.some((e) => e.loc === loc)) {
         entries.push({ loc, lastmod: today, changefreq: 'weekly', priority: '0.75' });
       }
@@ -145,10 +154,27 @@ export default async function handler(req, res) {
       loc,
       lastmod: today,
       changefreq: 'weekly',
-      priority: seenIds.size <= 40 ? '0.85' : '0.7',
+      priority: seenIds.size <= 50 ? '0.85' : '0.7',
       image: item.poster || '',
       title: item.name || ''
     });
+  }
+
+  // Optional JSON summary mode for Admin Control Room Sitemap Inspector (?format=json)
+  const format = String(Array.isArray(req.query.format) ? req.query.format[0] : req.query.format || '').toLowerCase();
+  if (format === 'json') {
+    res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
+    res.status(200).json({
+      success: true,
+      primaryDomain: SITE_URL,
+      totalUrls: entries.length,
+      imageUrls: entries.filter((e) => e.image).length,
+      staticRoutes: STATIC_ROUTES.length,
+      dynamicTitles: seenIds.size,
+      generatedAt: new Date().toISOString(),
+      sampleUrls: entries.slice(0, 12).map((e) => e.loc)
+    });
+    return;
   }
 
   const urlsXml = entries

@@ -238,14 +238,234 @@ async function fetchYouTubeMusic(query, limit = 16) {
   return { success: true, source: 'youtube', data: { results } };
 }
 
+/* ---- YOUTUBE MUSIC DIRECT AUDIO (MP3 / M4A / OPUS) FAST EXTRACTOR ----
+   Races multiple direct audio sources in parallel via Promise.any():
+   1) YouTube Innertube (/youtubei/v1/player ANDROID_VR / IOS) audio-only streams
+   2) Fast public Piped / Invidious audio-only API mirrors
+   3) Smart 320kbps JioSaavn direct MP3/M4A match by title+artist (ultra-fast fallback
+      that never gets geo/datacenter-blocked on serverless edges!) */
+const PIPED_INSTANCES = [
+  'https://pipedapi.kavin.rocks',
+  'https://pipedapi.adminforge.de',
+  'https://api.piped.private.coffee'
+];
+
+const INVIDIOUS_INSTANCES = [
+  'https://inv.nadeko.net',
+  'https://yewtu.be'
+];
+
+async function extractViaInnertube(videoId) {
+  const clients = [
+    {
+      clientName: 'ANDROID_VR',
+      clientVersion: '1.60.19',
+      androidSdkVersion: 32,
+      userAgent: 'com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip'
+    },
+    {
+      clientName: 'IOS',
+      clientVersion: '19.45.4',
+      deviceModel: 'iPhone16,2',
+      userAgent: 'com.google.ios.youtube/19.45.4 (iPhone16,2; U; CPU iOS 18_1_0 like Mac OS X;)'
+    }
+  ];
+
+  const attempt = async (client) => {
+    const resp = await fetch('https://www.youtube.com/youtubei/v1/player?prettyPrint=false', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'User-Agent': client.userAgent
+      },
+      body: JSON.stringify({
+        videoId,
+        context: { client: { ...client, hl: 'en', gl: 'US' } },
+        contentCheckOk: true,
+        racyCheckOk: true
+      }),
+      signal: AbortSignal.timeout(3400)
+    });
+    if (!resp.ok) throw new Error(`Innertube ${resp.status}`);
+    const data = await resp.json();
+    const adaptive = Array.isArray(data?.streamingData?.adaptiveFormats)
+      ? data.streamingData.adaptiveFormats
+      : [];
+    const audioOnly = adaptive
+      .filter((f) => f?.url && /^audio\/(mp4|mpeg|webm)/i.test(String(f.mimeType || '')))
+      .sort((a, b) => {
+        // Prefer audio/mp4 (M4A/AAC) for universal Safari/iOS/Android/Chrome compatibility
+        const aMp4 = /audio\/mp4/i.test(a.mimeType) ? 1 : 0;
+        const bMp4 = /audio\/mp4/i.test(b.mimeType) ? 1 : 0;
+        if (aMp4 !== bMp4) return bMp4 - aMp4;
+        return (Number(b.bitrate) || 0) - (Number(a.bitrate) || 0);
+      });
+    const best = audioOnly[0];
+    if (!best?.url) throw new Error('No direct audio format');
+    return {
+      audioUrl: best.url,
+      mimeType: String(best.mimeType || 'audio/mp4').split(';')[0],
+      quality: best.bitrate ? `${Math.round(Number(best.bitrate) / 1000)}kbps` : '128kbps',
+      engine: `yt-${client.clientName.toLowerCase()}`,
+      useProxy: true
+    };
+  };
+
+  return Promise.any(clients.map(attempt));
+}
+
+async function extractViaPiped(base, videoId) {
+  const resp = await fetch(`${base}/streams/${encodeURIComponent(videoId)}`, {
+    headers: REQUEST_HEADERS,
+    signal: AbortSignal.timeout(3200)
+  });
+  if (!resp.ok) throw new Error(`Piped ${resp.status}`);
+  const data = await resp.json();
+  const list = Array.isArray(data?.audioStreams) ? data.audioStreams : [];
+  const best = list
+    .filter((s) => s?.url && /^https:\/\//i.test(s.url))
+    .sort((a, b) => {
+      const aM4a = /m4a|mp4|mpeg/i.test(String(a.mimeType || a.format || '')) ? 1 : 0;
+      const bM4a = /m4a|mp4|mpeg/i.test(String(b.mimeType || b.format || '')) ? 1 : 0;
+      if (aM4a !== bM4a) return bM4a - aM4a;
+      return (Number(b.bitrate) || 0) - (Number(a.bitrate) || 0);
+    })[0];
+  if (!best?.url) throw new Error('No Piped audioStreams');
+  return {
+    audioUrl: best.url,
+    mimeType: String(best.mimeType || 'audio/mp4').split(';')[0],
+    quality: best.quality || (best.bitrate ? `${Math.round(Number(best.bitrate) / 1000)}kbps` : '128kbps'),
+    engine: 'piped-audio',
+    useProxy: false
+  };
+}
+
+async function extractViaInvidious(base, videoId) {
+  const resp = await fetch(`${base}/api/v1/videos/${encodeURIComponent(videoId)}?fields=adaptiveFormats`, {
+    headers: REQUEST_HEADERS,
+    signal: AbortSignal.timeout(3200)
+  });
+  if (!resp.ok) throw new Error(`Invidious ${resp.status}`);
+  const data = await resp.json();
+  const list = Array.isArray(data?.adaptiveFormats) ? data.adaptiveFormats : [];
+  const best = list
+    .filter((f) => f?.url && /^audio\/(mp4|mpeg|webm)/i.test(String(f.type || '')))
+    .sort((a, b) => (Number(b.bitrate) || 0) - (Number(a.bitrate) || 0))[0];
+  if (!best?.url) throw new Error('No Invidious audio');
+  return {
+    audioUrl: best.url,
+    mimeType: String(best.type || 'audio/mp4').split(';')[0],
+    quality: best.bitrate ? `${Math.round(Number(best.bitrate) / 1000)}kbps` : '128kbps',
+    engine: 'invidious-audio',
+    useProxy: false
+  };
+}
+
+function cleanTrackTitleForMatch(rawTitle, rawArtist) {
+  const cleanTitle = String(rawTitle || '')
+    .replace(/\[[^\]]*\]|\([^)]*(official|video|audio|lyrics|hd|4k|full|song|music|mv|status|slowed|reverb)[^)]*\)/gi, ' ')
+    .replace(/\b(official\s+(music\s+)?video|official\s+audio|full\s+song|lyrical|lyrics|hd|4k|mv|ft\.?|feat\.?)\b/gi, ' ')
+    .replace(/[|•–—-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const cleanArtist = String(rawArtist || '')
+    .replace(/\b(official|vevo|music|records|t-series|sony\s*music|zee\s*music|tips|yrf|coke\s*studio)\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return `${cleanTitle} ${cleanArtist}`.trim().slice(0, 90);
+}
+
+async function extractDirectSaavnMatch(title, artist, mirrors) {
+  const q = cleanTrackTitleForMatch(title, artist);
+  if (!q || q.length < 2) throw new Error('No title for Saavn match');
+  const saavn = await Promise.any([
+    ...mirrors.map((base) => fetchFromMirror(base, q, 4)),
+    fetchDirectJioSaavn(q, 4)
+  ]);
+  const hit = (saavn?.data?.results || []).find((s) => Array.isArray(s.downloadUrl) && s.downloadUrl.length > 0);
+  if (!hit) throw new Error('No Saavn direct audio match');
+  const best = hit.downloadUrl[hit.downloadUrl.length - 1];
+  const url = String(best?.url || '').replace(/^http:\/\//i, 'https://');
+  if (!url) throw new Error('Empty Saavn url');
+  return {
+    audioUrl: url,
+    mimeType: url.endsWith('.mp3') ? 'audio/mpeg' : 'audio/mp4',
+    quality: best.quality || '320kbps',
+    engine: 'direct-mp3-hd',
+    matchedTitle: hit.name || '',
+    useProxy: true
+  };
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Range');
 
   if (req.method === 'OPTIONS') {
     res.status(204).end();
     return;
+  }
+
+  const action = String(Array.isArray(req.query.action) ? req.query.action[0] : req.query.action || '').toLowerCase();
+  const customBase = isSafeHttpsBase(Array.isArray(req.query.base) ? req.query.base[0] : req.query.base);
+  const mirrors = [];
+  if (customBase) mirrors.push(customBase);
+  for (const m of DEFAULT_MIRRORS) {
+    if (!mirrors.includes(m)) mirrors.push(m);
+  }
+
+  // Fast Direct Audio Stream Resolver for ANY YouTube Music track (MP3 / M4A / Opus)
+  if (action === 'stream') {
+    const rawVid = Array.isArray(req.query.videoId) ? req.query.videoId[0] : req.query.videoId;
+    const videoId = String(rawVid || '').trim();
+    const title = String(Array.isArray(req.query.title) ? req.query.title[0] : req.query.title || '').trim();
+    const artist = String(Array.isArray(req.query.artist) ? req.query.artist[0] : req.query.artist || '').trim();
+
+    if (!videoId && !title) {
+      res.status(400).json({ success: false, error: 'Missing videoId or title' });
+      return;
+    }
+
+    const racers = [];
+    if (/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
+      racers.push(extractViaInnertube(videoId));
+      for (const p of PIPED_INSTANCES) racers.push(extractViaPiped(p, videoId));
+      for (const inv of INVIDIOUS_INSTANCES) racers.push(extractViaInvidious(inv, videoId));
+    }
+    if (title) {
+      racers.push(extractDirectSaavnMatch(title, artist, mirrors));
+    }
+
+    try {
+      const winner = await Promise.any(racers);
+      const proxiedUrl = winner.useProxy
+        ? `/api/stream?url=${encodeURIComponent(winner.audioUrl)}`
+        : winner.audioUrl;
+      res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=3600');
+      res.status(200).json({
+        success: true,
+        videoId,
+        audioUrl: winner.audioUrl,
+        proxiedUrl,
+        mimeType: winner.mimeType,
+        quality: winner.quality,
+        engine: winner.engine,
+        fallbackEmbedUrl: /^[a-zA-Z0-9_-]{11}$/.test(videoId)
+          ? `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1&playsinline=1`
+          : ''
+      });
+      return;
+    } catch {
+      res.status(200).json({
+        success: false,
+        videoId,
+        fallbackEmbedUrl: /^[a-zA-Z0-9_-]{11}$/.test(videoId)
+          ? `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1&playsinline=1`
+          : ''
+      });
+      return;
+    }
   }
 
   const rawQuery = Array.isArray(req.query.query) ? req.query.query[0] : req.query.query;
@@ -258,7 +478,6 @@ export default async function handler(req, res) {
   const rawLimit = Number(Array.isArray(req.query.limit) ? req.query.limit[0] : req.query.limit);
   const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(Math.floor(rawLimit), 1), 40) : 20;
   const source = String(Array.isArray(req.query.source) ? req.query.source[0] : req.query.source || 'auto').toLowerCase();
-  const action = String(Array.isArray(req.query.action) ? req.query.action[0] : req.query.action || '').toLowerCase();
 
   // Direct YouTube match for any song (1-click "Watch / Play on YouTube Music" button)
   if (action === 'yt_match' || source === 'yt' || source === 'youtube') {
@@ -274,13 +493,6 @@ export default async function handler(req, res) {
     }
     res.status(502).json({ success: false, error: 'YouTube Music search unavailable', data: { results: [] } });
     return;
-  }
-
-  const customBase = isSafeHttpsBase(Array.isArray(req.query.base) ? req.query.base[0] : req.query.base);
-  const mirrors = [];
-  if (customBase) mirrors.push(customBase);
-  for (const m of DEFAULT_MIRRORS) {
-    if (!mirrors.includes(m)) mirrors.push(m);
   }
 
   // Race all mirrors + direct JioSaavn in parallel via Promise.any() so the

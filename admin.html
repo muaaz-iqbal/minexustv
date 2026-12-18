@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
+<script src="/mx-domain.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MINEXUS TV — Official Admin & Control Center</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -387,9 +389,23 @@ tr:hover td{background:var(--bg-card-hover)}
 
   <div class="content-body">
 
-    <!-- 1. OVERVIEW -->
+    <!-- 1. OVERVIEW COMMAND CENTER -->
     <div class="tab-content active" id="tab-dashboard">
       <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon" style="color:var(--green)"><i class="fas fa-circle-dot"></i></div>
+          <div>
+            <div class="stat-val" id="dashOnlineNow">0</div>
+            <div class="stat-label">Online Right Now</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="color:var(--cyan)"><i class="fas fa-eye"></i></div>
+          <div>
+            <div class="stat-val" id="dashTodayVisits">0</div>
+            <div class="stat-label">Today's Visits</div>
+          </div>
+        </div>
         <div class="stat-card">
           <div class="stat-icon" style="color:var(--cyan)"><i class="fas fa-users"></i></div>
           <div>
@@ -402,6 +418,13 @@ tr:hover td{background:var(--bg-card-hover)}
           <div>
             <div class="stat-val" id="statCustomChannels">0</div>
             <div class="stat-label">Live Channels</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="color:var(--purple)"><i class="fas fa-server"></i></div>
+          <div>
+            <div class="stat-val" id="dashCustomServers">0</div>
+            <div class="stat-label">Custom Stream Servers</div>
           </div>
         </div>
         <div class="stat-card">
@@ -418,10 +441,32 @@ tr:hover td{background:var(--bg-card-hover)}
             <div class="stat-label">Broadcast Alerts</div>
           </div>
         </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="color:var(--gold)"><i class="fas fa-globe"></i></div>
+          <div>
+            <div class="stat-val" id="dashPrimaryDomain" style="font-size:13.5px;word-break:break-all">minexustvs.web.app</div>
+            <div class="stat-label">Primary Public Domain</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-header">
+          <h2 class="card-title"><i class="fas fa-sliders" style="color:var(--cyan)"></i> Control Room Quick Actions</h2>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button type="button" class="btn btn-primary" onclick="activateAdminTab('analytics','Public Analytics')"><i class="fas fa-chart-line"></i> Live Analytics</button>
+          <button type="button" class="btn btn-outline" onclick="activateAdminTab('seo','SEO & Domain Bridge')"><i class="fas fa-sitemap"></i> Sitemaps &amp; Domain Bridge</button>
+          <button type="button" class="btn btn-outline" onclick="activateAdminTab('channels','Live TV Channels & M3U')"><i class="fas fa-tv"></i> Live TV Channels</button>
+          <button type="button" class="btn btn-outline" onclick="activateAdminTab('version','App Version & Update')"><i class="fas fa-database"></i> Servers, Keys &amp; Backup</button>
+          <button type="button" class="btn btn-outline" onclick="activateAdminTab('monetization','Monetization / Ads')"><i class="fas fa-dollar-sign"></i> Ads &amp; Revenue</button>
+          <a href="https://minexustvs.web.app" target="_blank" rel="noopener" class="btn btn-outline" style="border-color:rgba(0,230,118,.4);color:var(--green)"><i class="fas fa-arrow-up-right-from-square"></i> minexustvs.web.app</a>
+          <a href="https://minexustv.vercel.app?stay=vercel" target="_blank" rel="noopener" class="btn btn-outline" style="border-color:rgba(0,210,255,.4);color:var(--cyan)"><i class="fas fa-bolt"></i> Vercel Backend</a>
+        </div>
       </div>
     </div>
 
-    <!-- 1.5 PUBLIC ANALYTICS (v4) -->
+    <!-- 1.5 PUBLIC ANALYTICS (v5 Pro) -->
     <div class="tab-content" id="tab-analytics">
       <div id="analyticsDiagnosticBanner" style="display:none;background:linear-gradient(135deg,#3d1a1a,#2a1414);border:1px solid #e5091455;border-radius:12px;padding:14px 16px;margin-bottom:16px;font-size:12.5px;line-height:1.6;color:#ffb0b0">
         <i class="fas fa-triangle-exclamation" style="color:#ff6b6b;margin-right:6px"></i>
@@ -435,7 +480,8 @@ tr:hover td{background:var(--bg-card-hover)}
           <button class="analytics-range-btn" data-range="90">90 Days</button>
         </div>
         <button type="button" class="btn" id="refreshAnalyticsBtn" style="background:var(--bg-card);border:1px solid var(--border);color:var(--text);padding:7px 12px;font-size:11.5px"><i class="fas fa-rotate"></i> Refresh</button>
-        <span id="analyticsLiveNote" style="font-size:11px;color:var(--text-muted)"><i class="fas fa-circle" style="color:var(--green);font-size:7px"></i> Live from Firebase — every visit, click &amp; watch is tracked automatically</span>
+        <button type="button" class="btn" id="exportAnalyticsCsvBtn" style="background:var(--bg-card);border:1px solid var(--border);color:var(--cyan);padding:7px 12px;font-size:11.5px"><i class="fas fa-file-csv"></i> Export CSV</button>
+        <span id="analyticsLiveNote" style="font-size:11px;color:var(--text-muted)"><i class="fas fa-circle" style="color:var(--green);font-size:7px"></i> Live from Firebase — visits, watches, music, live TV, casts &amp; YouTube clips</span>
       </div>
 
       <div class="stats-grid">
@@ -460,6 +506,10 @@ tr:hover td{background:var(--bg-card-hover)}
           <div><div class="stat-val" id="anStatLive">0</div><div class="stat-label">Live TV Watches</div></div>
         </div>
         <div class="stat-card">
+          <div class="stat-icon" style="color:var(--cyan)"><i class="fas fa-music"></i></div>
+          <div><div class="stat-val" id="anStatMusic">0</div><div class="stat-label">Music &amp; YT MP3 Plays</div></div>
+        </div>
+        <div class="stat-card">
           <div class="stat-icon" style="color:#a78bfa"><i class="fas fa-magnifying-glass"></i></div>
           <div><div class="stat-val" id="anStatSearches">0</div><div class="stat-label">Searches Made</div></div>
         </div>
@@ -468,7 +518,11 @@ tr:hover td{background:var(--bg-card-hover)}
           <div><div class="stat-val" id="anStatShares">0</div><div class="stat-label">Shares (movie + invite)</div></div>
         </div>
         <div class="stat-card">
-          <div class="stat-icon" style="color:var(--cyan)"><i class="fas fa-circle-dot"></i></div>
+          <div class="stat-icon" style="color:#ff4d6d"><i class="fab fa-youtube"></i></div>
+          <div><div class="stat-val" id="anStatYtCast">0</div><div class="stat-label">Cast Profiles &amp; YT Clips</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="color:var(--green)"><i class="fas fa-circle-dot"></i></div>
           <div><div class="stat-val" id="anStatOnlineNow">0</div><div class="stat-label">Online in Last 5 Min</div></div>
         </div>
       </div>
@@ -560,6 +614,37 @@ tr:hover td{background:var(--bg-card-hover)}
           <table>
             <thead><tr><th>#</th><th>Search Term</th><th>Times Searched</th></tr></thead>
             <tbody id="analyticsTopSearchTable"><tr><td colspan="3" style="text-align:center;color:var(--text-muted)">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px" class="analytics-grid-2">
+        <div class="card">
+          <div class="card-header"><h2 class="card-title"><i class="fas fa-satellite-dish" style="color:#ff6b6b"></i> Top Live TV Channels</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Channel</th><th>Country</th><th>Plays</th></tr></thead>
+              <tbody id="analyticsTopLiveTable"><tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h2 class="card-title"><i class="fas fa-music" style="color:var(--cyan)"></i> Top Songs &amp; YT Music Played</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Track</th><th>Artist</th><th>Plays</th></tr></thead>
+              <tbody id="analyticsTopMusicTable"><tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-header"><h2 class="card-title"><i class="fas fa-globe" style="color:var(--green)"></i> Domain &amp; Host Traffic (minexustvs.web.app vs Vercel)</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Domain / Hostname</th><th>Sessions</th><th>Share</th></tr></thead>
+            <tbody id="analyticsTopHostsTable"><tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Loading...</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -1270,25 +1355,44 @@ tr:hover td{background:var(--bg-card-hover)}
       </div>
     </div>
 
-    <!-- SEO, GOOGLE SEARCH CONSOLE & MASTER SITEMAP -->
+    <!-- SEO, DOMAIN BRIDGE (FIREBASE <-> VERCEL) & MASTER SITEMAP -->
     <div class="tab-content" id="tab-seo">
-      <div class="card">
+      <div class="card" style="border-color:rgba(0,210,255,.28)">
         <div class="card-header">
-          <h2 class="card-title"><i class="fas fa-magnifying-glass-chart" style="color:var(--green)"></i> Google Search Console &amp; Webmaster Verification</h2>
+          <h2 class="card-title"><i class="fas fa-globe" style="color:var(--cyan)"></i> Firebase Domain (minexustvs.web.app) &harr; Vercel Fast Backend Bridge</h2>
         </div>
         <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:16px;line-height:1.65">
-          Verify <strong>https://minexustv.vercel.app</strong> directly from this panel — zero coding or redeployment required!
-          For <strong>instant 100% Googlebot verification</strong>, choose <strong>HTML File</strong> in Google Search Console, copy the filename (e.g. <code>google1a2b3c4d5e6f7890.html</code>), paste it below, click <strong>Save SEO Settings</strong>, then click <strong>Verify</strong> in Google Search Console.
+          Run your public website, browser URLs, canonical SEO, share links, and sitemaps on <strong>https://minexustvs.web.app</strong> while keeping ALL heavy APIs (<code>/api/music</code>, <code>/api/youtube</code>, <code>/api/stream</code>, <code>/api/sitemap</code>, <code>/api/seo-verify</code>) running at edge speed on <strong>https://minexustv.vercel.app</strong>!
         </p>
 
         <form id="seoConfigForm" class="form-grid">
+          <div class="form-group">
+            <label>Primary Public Domain (Browser, Sitemap, Canonical &amp; Share Links)</label>
+            <input type="text" class="form-control" id="seoPrimaryDomain" placeholder="https://minexustvs.web.app">
+          </div>
+
+          <div class="form-group">
+            <label>Vercel Serverless Backend Origin (Fast APIs &amp; Media Proxy)</label>
+            <input type="text" class="form-control" id="seoBackendOrigin" placeholder="https://minexustv.vercel.app">
+          </div>
+
           <div class="form-group" style="grid-column:1/-1">
-            <label>Google Search Console — HTML Verification Filename <span style="color:var(--green);font-weight:700">(Recommended • Server-Side Instant)</span></label>
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:11px 14px;border-radius:10px;background:rgba(0,210,255,.07);border:1px solid rgba(0,210,255,.24)">
+              <input type="checkbox" id="seoRedirectPrimary" style="width:18px;height:18px;accent-color:var(--cyan)">
+              <span>
+                <strong style="color:#fff">Auto-Cover Vercel Links &rarr; Primary Domain (minexustvs.web.app)</strong><br>
+                <span style="font-size:11.5px;color:var(--text-muted);font-weight:400">Turn ON after deploying Firebase Hosting (<code>npx firebase deploy --only hosting</code>). Every visitor opening <code>minexustv.vercel.app/...</code> automatically lands on <code>minexustvs.web.app/...</code> while <code>/admin</code>, <code>/api/*</code> &amp; <code>?stay=vercel</code> always stay safely accessible.</span>
+              </span>
+            </label>
+          </div>
+
+          <div class="form-group" style="grid-column:1/-1;margin-top:8px">
+            <label>Google Search Console — HTML Verification Filename <span style="color:var(--green);font-weight:700">(Server-Side Instant)</span></label>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               <input type="text" class="form-control" id="seoGscHtmlFile" placeholder="google1234567890abcdef.html" style="flex:1;min-width:240px">
               <button type="button" class="btn btn-outline" id="seoTestHtmlFileBtn"><i class="fas fa-arrow-up-right-from-square"></i> Test File Live</button>
             </div>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Served automatically at <code>https://minexustv.vercel.app/&lt;filename&gt;</code> via <code>/api/seo-verify</code>.</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Served automatically at <code>/&lt;filename&gt;</code> on Vercel (<code>/api/seo-verify</code>) and emitted by <code>scripts/build-firebase.mjs</code> onto <code>minexustvs.web.app</code>.</div>
           </div>
 
           <div class="form-group" style="grid-column:1/-1">
@@ -1309,42 +1413,44 @@ tr:hover td{background:var(--bg-card-hover)}
           <div class="form-group" style="grid-column:1/-1">
             <label>Extra Custom Sitemap URLs (one path per line, optional)</label>
             <textarea class="form-control" id="seoExtraUrls" rows="3" placeholder="/blog/my-new-article&#10;/movies"></textarea>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Automatically merged into <code>/sitemap.xml</code> alongside all core pages, 5 blog articles, and 150–200+ live trending movies &amp; series with poster image tags.</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Automatically merged into <code>/sitemap.xml</code> using your Primary Public Domain alongside all core pages, 5 blog articles, and 200+ live trending movies &amp; series with poster <code>&lt;image:image&gt;</code> tags.</div>
           </div>
 
           <div style="grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-            <button type="submit" class="btn btn-primary" id="saveSeoBtn"><i class="fas fa-save"></i> Save SEO Settings</button>
+            <button type="submit" class="btn btn-primary" id="saveSeoBtn"><i class="fas fa-save"></i> Save Domain &amp; SEO Settings</button>
             <span id="seoSaveStatus" style="font-size:12px;color:var(--text-muted)"></span>
           </div>
         </form>
       </div>
 
       <div class="card">
-        <div class="card-header">
-          <h2 class="card-title"><i class="fas fa-sitemap" style="color:var(--cyan)"></i> Master Sitemap &amp; Indexing Quick Tools</h2>
+        <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+          <h2 class="card-title"><i class="fas fa-sitemap" style="color:var(--cyan)"></i> Master Sitemap &amp; Edge Backend Health Inspector</h2>
+          <button type="button" class="btn btn-primary" id="runSitemapAuditBtn"><i class="fas fa-stethoscope"></i> Run Live Sitemap &amp; API Audit</button>
         </div>
         <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:14px;line-height:1.6">
-          Your dynamic sitemap automatically pulls live trending &amp; top-rated movies/series from TMDB (when TMDB key is configured) + Cinemeta with <code>&lt;image:image&gt;</code> tags, plus every core route and blog post. Submit this exact URL in Google Search Console → <strong>Sitemaps</strong>:
+          Every sitemap URL dynamically matches your configured Primary Domain (<strong>https://minexustvs.web.app</strong>) with Google Image tags. Submit in Google Search Console &rarr; <strong>Sitemaps</strong>:
         </p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
-          <input type="text" class="form-control" value="https://minexustv.vercel.app/sitemap.xml" readonly style="flex:1;min-width:240px;font-family:monospace;font-size:12.5px">
-          <button type="button" class="btn btn-primary" onclick="navigator.clipboard.writeText('https://minexustv.vercel.app/sitemap.xml');toast('Sitemap URL copied!')"><i class="fas fa-copy"></i> Copy Sitemap URL</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+          <input type="text" class="form-control" id="seoSitemapPreviewUrl" value="https://minexustvs.web.app/sitemap.xml" readonly style="flex:1;min-width:240px;font-family:monospace;font-size:12.5px">
+          <button type="button" class="btn btn-primary" onclick="const v=document.getElementById('seoSitemapPreviewUrl').value;navigator.clipboard.writeText(v);toast('Sitemap URL copied!')"><i class="fas fa-copy"></i> Copy Sitemap URL</button>
         </div>
+        <div id="sitemapAuditResults" style="display:none;margin-bottom:14px;padding:12px 14px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--border);font-size:12px;line-height:1.7"></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <a href="https://minexustv.vercel.app/sitemap.xml" target="_blank" class="btn btn-outline"><i class="fas fa-code"></i> Open sitemap.xml</a>
-          <a href="https://minexustv.vercel.app/robots.txt" target="_blank" class="btn btn-outline"><i class="fas fa-robot"></i> Open robots.txt</a>
-          <a href="https://minexustv.vercel.app/feed.xml" target="_blank" class="btn btn-outline"><i class="fas fa-rss"></i> Open feed.xml</a>
-          <a href="https://search.google.com/search-console" target="_blank" class="btn btn-outline" style="border-color:rgba(0,212,255,.4);color:var(--cyan)"><i class="fab fa-google"></i> Open Google Search Console</a>
+          <a href="https://minexustv.vercel.app/sitemap.xml" target="_blank" class="btn btn-outline"><i class="fas fa-code"></i> Live Dynamic sitemap.xml</a>
+          <a href="https://minexustv.vercel.app/robots.txt" target="_blank" class="btn btn-outline"><i class="fas fa-robot"></i> Dynamic robots.txt</a>
+          <a href="https://minexustv.vercel.app/feed.xml" target="_blank" class="btn btn-outline"><i class="fas fa-rss"></i> RSS feed.xml</a>
+          <a href="https://search.google.com/search-console" target="_blank" class="btn btn-outline" style="border-color:rgba(0,212,255,.4);color:var(--cyan)"><i class="fab fa-google"></i> Google Search Console</a>
         </div>
       </div>
 
       <div class="card" style="border-color:rgba(46,213,115,.25)">
         <div class="card-header">
-          <h2 class="card-title"><i class="fas fa-shield-halved" style="color:var(--green)"></i> HTTPS Security &amp; Chrome Safe Browsing Status</h2>
+          <h2 class="card-title"><i class="fas fa-shield-halved" style="color:var(--green)"></i> HTTPS Security &amp; Hybrid Deployment Checklist</h2>
         </div>
-        <p style="font-size:12.5px;color:var(--text-muted);line-height:1.7;margin:0">
-          ✅ <strong>HSTS + CSP <code>upgrade-insecure-requests</code> + HTTPS Ad Script Enforcement</strong> are active site-wide so mixed content never triggers a warning.<br>
-          ⚠️ If Chrome ever shows a red <strong>"Not secure"</strong> badge on your browser, verify your site above in Google Search Console, open <strong>Security &amp; Manual Actions → Security Issues</strong>, temporarily turn off aggressive popunder/social-bar ad toggles in <strong>Monetization / Ads</strong> if flagged, and click <strong>Request Review</strong> (usually clears within 24–72 hours).
+        <p style="font-size:12.5px;color:var(--text-muted);line-height:1.75;margin:0">
+          ✅ <strong>HSTS + CSP <code>upgrade-insecure-requests</code> + Full CORS</strong> are active across both Vercel Backend and Firebase Hosting.<br>
+          ✅ <strong>1-Command Firebase Hosting Sync:</strong> run <code>npm run build:firebase &amp;&amp; npx firebase-tools deploy --only hosting</code> (or add <code>FIREBASE_SERVICE_ACCOUNT_MINEXUSTVS</code> in GitHub Actions Secrets for automatic deployment to <code>https://minexustvs.web.app</code> on every commit!).
         </p>
       </div>
     </div>
@@ -1457,6 +1563,7 @@ function activateAdminTab(tabKey, label) {
   document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === `tab-${tabKey}`));
   if (label) document.getElementById('pageTitle').textContent = label;
   window.scrollTo({ top: 0, behavior: 'instant' });
+  if (typeof window._onAdminTabChange === 'function') window._onAdminTabChange(tabKey);
 }
 
 // ---- Mobile drawer (sidebar) open/close ----
@@ -2413,12 +2520,15 @@ async function loadAnalyticsRange(days, forceDiag = false) {
   const dayKeys = _lastNDays(days);
   const perDaySnaps = await Promise.all(dayKeys.map(k => db.ref(`analytics/daily/${k}`).once('value').then(s => s.val() || {}).catch(() => ({}))));
 
-  let totalVisits = 0, totalClicks = 0, totalWatches = 0, totalLive = 0, totalSearches = 0, totalShares = 0;
+  let totalVisits = 0, totalClicks = 0, totalWatches = 0, totalLive = 0, totalMusic = 0, totalSearches = 0, totalShares = 0, totalYtCast = 0;
   const uniqueUids = new Set();
   const sourceCounts = {};
   const deviceCounts = {};
   const tabCounts = {};
   const topWatchedMap = {};
+  const topLiveMap = {};
+  const topMusicMap = {};
+  const hostCounts = {};
   const searchTermCounts = {};
   const visitsPerDay = [];
   const recentEvents = [];
@@ -2439,11 +2549,34 @@ async function loadAnalyticsRange(days, forceDiag = false) {
     });
 
     Object.entries(events).forEach(([eid, ev]) => {
+      if (!ev || typeof ev !== 'object') return;
       totalClicks++;
       if (ev.uid) uniqueUids.add(ev.uid);
-      if (ev.type === 'tab_click') tabCounts[ev.tab] = (tabCounts[ev.tab] || 0) + 1;
+      if (ev.type === 'session_start') {
+        const host = String(ev.host || 'minexustv.vercel.app').toLowerCase();
+        hostCounts[host] = (hostCounts[host] || 0) + 1;
+      }
+      if (ev.type === 'tab_click' && ev.tab) tabCounts[ev.tab] = (tabCounts[ev.tab] || 0) + 1;
       if (ev.type === 'watch_start') totalWatches++;
-      if (ev.type === 'live_watch') totalLive++;
+      if (ev.type === 'live_watch') {
+        totalLive++;
+        const chName = String(ev.channel || '').trim();
+        if (chName) {
+          const k = chName.toLowerCase();
+          if (!topLiveMap[k]) topLiveMap[k] = { channel: chName, country: ev.country || 'PK', count: 0 };
+          topLiveMap[k].count++;
+        }
+      }
+      if (ev.type === 'music_play') {
+        totalMusic++;
+        const t = String(ev.title || '').trim();
+        if (t) {
+          const k = t.toLowerCase();
+          if (!topMusicMap[k]) topMusicMap[k] = { title: t, artist: ev.artist || 'Unknown', count: 0 };
+          topMusicMap[k].count++;
+        }
+      }
+      if (ev.type === 'cast_profile_view' || ev.type === 'yt_related_play') totalYtCast++;
       if (ev.type === 'search') {
         totalSearches++;
         if (ev.query) {
@@ -2456,49 +2589,57 @@ async function loadAnalyticsRange(days, forceDiag = false) {
     });
   });
 
-  document.getElementById('anStatVisits').textContent = totalVisits.toLocaleString();
-  document.getElementById('anStatUnique').textContent = uniqueUids.size.toLocaleString();
-  document.getElementById('anStatClicks').textContent = totalClicks.toLocaleString();
-  document.getElementById('anStatWatches').textContent = totalWatches.toLocaleString();
-  document.getElementById('anStatLive').textContent = totalLive.toLocaleString();
-  document.getElementById('anStatSearches').textContent = totalSearches.toLocaleString();
-  document.getElementById('anStatShares').textContent = totalShares.toLocaleString();
+  const setNum = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = Number(val || 0).toLocaleString(); };
+  setNum('anStatVisits', totalVisits);
+  setNum('anStatUnique', uniqueUids.size);
+  setNum('anStatClicks', totalClicks);
+  setNum('anStatWatches', totalWatches);
+  setNum('anStatLive', totalLive);
+  setNum('anStatMusic', totalMusic);
+  setNum('anStatSearches', totalSearches);
+  setNum('anStatShares', totalShares);
+  setNum('anStatYtCast', totalYtCast);
 
-  // ---- Chart: Visitors Over Time ----
-  const dayLabels = dayKeys.map(k => { const [, m, d] = k.split('-'); return `${d}/${m}`; });
-  if (_analyticsCharts.visits) _analyticsCharts.visits.destroy();
-  _analyticsCharts.visits = new Chart(document.getElementById('chartVisitsOverTime'), {
-    type: 'line',
-    data: { labels: dayLabels, datasets: [{ label: 'Visits', data: visitsPerDay, borderColor: '#e50914', backgroundColor: 'rgba(229,9,20,.15)', fill: true, tension: 0.35, pointRadius: 3 }] },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { color: '#8a8f9e' }, grid: { color: 'rgba(255,255,255,.05)' } }, x: { ticks: { color: '#8a8f9e' }, grid: { display: false } } } }
-  });
+  window._lastAnalyticsSnapshot = {
+    days, totalVisits, uniqueVisitors: uniqueUids.size, totalClicks, totalWatches,
+    totalLive, totalMusic, totalSearches, totalShares, totalYtCast,
+    dayKeys, visitsPerDay, topWatched: Object.values(topWatchedMap),
+    topLive: Object.values(topLiveMap), topMusic: Object.values(topMusicMap)
+  };
 
-  // ---- Chart: Traffic Sources ----
-  const srcLabels = Object.keys(sourceCounts);
-  if (_analyticsCharts.source) _analyticsCharts.source.destroy();
-  _analyticsCharts.source = new Chart(document.getElementById('chartTrafficSource'), {
-    type: 'doughnut',
-    data: { labels: srcLabels.length ? srcLabels : ['No data yet'], datasets: [{ data: srcLabels.length ? srcLabels.map(s => sourceCounts[s]) : [1], backgroundColor: ['#e50914', '#00e676', '#ffb648', '#00d9ff', '#a78bfa', '#f472b6', '#8a8f9e', '#ff6b6b'] }] },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#c8ccd6', boxWidth: 12, font: { size: 10.5 } } } } }
-  });
+  if (typeof Chart !== 'undefined') {
+    const dayLabels = dayKeys.map(k => { const [, m, d] = k.split('-'); return `${d}/${m}`; });
+    if (_analyticsCharts.visits) _analyticsCharts.visits.destroy();
+    _analyticsCharts.visits = new Chart(document.getElementById('chartVisitsOverTime'), {
+      type: 'line',
+      data: { labels: dayLabels, datasets: [{ label: 'Visits', data: visitsPerDay, borderColor: '#e50914', backgroundColor: 'rgba(229,9,20,.15)', fill: true, tension: 0.35, pointRadius: 3 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { color: '#8a8f9e' }, grid: { color: 'rgba(255,255,255,.05)' } }, x: { ticks: { color: '#8a8f9e' }, grid: { display: false } } } }
+    });
 
-  // ---- Chart: Device Breakdown ----
-  const devLabels = Object.keys(deviceCounts);
-  if (_analyticsCharts.device) _analyticsCharts.device.destroy();
-  _analyticsCharts.device = new Chart(document.getElementById('chartDevice'), {
-    type: 'pie',
-    data: { labels: devLabels.length ? devLabels : ['No data yet'], datasets: [{ data: devLabels.length ? devLabels.map(d => deviceCounts[d]) : [1], backgroundColor: ['#00d9ff', '#e50914', '#ffb648'] }] },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#c8ccd6', boxWidth: 12, font: { size: 10.5 } } } } }
-  });
+    const srcLabels = Object.keys(sourceCounts);
+    if (_analyticsCharts.source) _analyticsCharts.source.destroy();
+    _analyticsCharts.source = new Chart(document.getElementById('chartTrafficSource'), {
+      type: 'doughnut',
+      data: { labels: srcLabels.length ? srcLabels : ['No data yet'], datasets: [{ data: srcLabels.length ? srcLabels.map(s => sourceCounts[s]) : [1], backgroundColor: ['#e50914', '#00e676', '#ffb648', '#00d9ff', '#a78bfa', '#f472b6', '#8a8f9e', '#ff6b6b'] }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#c8ccd6', boxWidth: 12, font: { size: 10.5 } } } } }
+    });
 
-  // ---- Chart: Section/Tab Clicks ----
-  const tabLabels = Object.keys(tabCounts).sort((a, b) => tabCounts[b] - tabCounts[a]);
-  if (_analyticsCharts.tabs) _analyticsCharts.tabs.destroy();
-  _analyticsCharts.tabs = new Chart(document.getElementById('chartTabClicks'), {
-    type: 'bar',
-    data: { labels: tabLabels.length ? tabLabels : ['No data yet'], datasets: [{ label: 'Clicks', data: tabLabels.length ? tabLabels.map(t => tabCounts[t]) : [0], backgroundColor: '#e50914', borderRadius: 6 }] },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { color: '#8a8f9e' }, grid: { color: 'rgba(255,255,255,.05)' } }, x: { ticks: { color: '#8a8f9e' }, grid: { display: false } } } }
-  });
+    const devLabels = Object.keys(deviceCounts);
+    if (_analyticsCharts.device) _analyticsCharts.device.destroy();
+    _analyticsCharts.device = new Chart(document.getElementById('chartDevice'), {
+      type: 'pie',
+      data: { labels: devLabels.length ? devLabels : ['No data yet'], datasets: [{ data: devLabels.length ? devLabels.map(d => deviceCounts[d]) : [1], backgroundColor: ['#00d9ff', '#e50914', '#ffb648'] }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#c8ccd6', boxWidth: 12, font: { size: 10.5 } } } } }
+    });
+
+    const tabLabels = Object.keys(tabCounts).sort((a, b) => tabCounts[b] - tabCounts[a]);
+    if (_analyticsCharts.tabs) _analyticsCharts.tabs.destroy();
+    _analyticsCharts.tabs = new Chart(document.getElementById('chartTabClicks'), {
+      type: 'bar',
+      data: { labels: tabLabels.length ? tabLabels : ['No data yet'], datasets: [{ label: 'Clicks', data: tabLabels.length ? tabLabels.map(t => tabCounts[t]) : [0], backgroundColor: '#e50914', borderRadius: 6 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { color: '#8a8f9e' }, grid: { color: 'rgba(255,255,255,.05)' } }, x: { ticks: { color: '#8a8f9e' }, grid: { display: false } } } }
+    });
+  }
 
   // ---- Table: Most Watched ----
   const topWatched = Object.values(topWatchedMap).sort((a, b) => b.count - a.count).slice(0, 15);
@@ -2512,15 +2653,45 @@ async function loadAnalyticsRange(days, forceDiag = false) {
     ? topSearches.map(([term, count], i) => `<tr><td>${i + 1}</td><td><strong>${escapeHtml(term)}</strong></td><td>${count.toLocaleString()}</td></tr>`).join('')
     : '<tr><td colspan="3" style="text-align:center;color:var(--text-muted)">No searches in this range yet</td></tr>';
 
-  // ---- Table: Recent Activity Feed (most recent 25) ----
-  const recent = recentEvents.filter(e => e.ts).sort((a, b) => b.ts - a.ts).slice(0, 25);
+  // ---- Table: Top Live TV Channels ----
+  const topLiveEl = document.getElementById('analyticsTopLiveTable');
+  if (topLiveEl) {
+    const topLive = Object.values(topLiveMap).sort((a, b) => b.count - a.count).slice(0, 12);
+    topLiveEl.innerHTML = topLive.length
+      ? topLive.map((c, i) => `<tr><td>${i + 1}</td><td><strong>${escapeHtml(c.channel)}</strong></td><td><span class="admin-badge">${escapeHtml(c.country)}</span></td><td>${c.count.toLocaleString()}</td></tr>`).join('')
+      : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">No Live TV plays in this range yet</td></tr>';
+  }
+
+  // ---- Table: Top Songs Played ----
+  const topMusicEl = document.getElementById('analyticsTopMusicTable');
+  if (topMusicEl) {
+    const topMusic = Object.values(topMusicMap).sort((a, b) => b.count - a.count).slice(0, 12);
+    topMusicEl.innerHTML = topMusic.length
+      ? topMusic.map((m, i) => `<tr><td>${i + 1}</td><td><strong>${escapeHtml(m.title)}</strong></td><td style="color:var(--text-muted)">${escapeHtml(m.artist)}</td><td>${m.count.toLocaleString()}</td></tr>`).join('')
+      : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">No song plays in this range yet</td></tr>';
+  }
+
+  // ---- Table: Domain & Host Traffic ----
+  const topHostsEl = document.getElementById('analyticsTopHostsTable');
+  if (topHostsEl) {
+    const hostList = Object.entries(hostCounts).sort((a, b) => b[1] - a[1]);
+    const totalHostSess = hostList.reduce((acc, [, c]) => acc + c, 0) || 1;
+    topHostsEl.innerHTML = hostList.length
+      ? hostList.map(([h, c], i) => `<tr><td>${i + 1}</td><td><strong>${escapeHtml(h)}</strong></td><td>${c.toLocaleString()}</td><td><span style="color:var(--green);font-weight:800">${Math.round((c / totalHostSess) * 100)}%</span></td></tr>`).join('')
+      : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Domain host stats populate as visitors load minexustvs.web.app or Vercel</td></tr>';
+  }
+
+  // ---- Table: Recent Activity Feed (most recent 30) ----
+  const recent = recentEvents.filter(e => e.ts).sort((a, b) => b.ts - a.ts).slice(0, 30);
   document.getElementById('analyticsRecentFeed').innerHTML = recent.length
     ? recent.map(ev => {
         const time = new Date(ev.ts).toLocaleString();
         const detailMap = {
           tab_click: ev.tab, watch_start: ev.title, live_watch: ev.channel, search: ev.query,
           share: ev.title, invite_share: 'invite link', music_play: `${ev.title || ''} — ${ev.artist || ''}`,
-          session_start: `via ${ev.source || 'direct'}`
+          cast_profile_view: `Actor: ${ev.name || ''}`,
+          yt_related_play: `${ev.isShort ? 'Short' : 'YT'}: ${ev.title || ''}`,
+          session_start: `${ev.host || 'web'} via ${ev.source || 'direct'}`
         };
         return `<tr><td style="font-size:11px;color:var(--text-muted)">${time}</td><td><span class="admin-badge">${escapeHtml(ev.type || '')}</span></td><td>${escapeHtml(detailMap[ev.type] || '—')}</td><td>${escapeHtml(ev.device || '')}</td></tr>`;
       }).join('')
@@ -2674,21 +2845,34 @@ async function loadAdReliability() {
   }
 }
 
-// Debounced live analytics refresh (max once per 10 seconds so heavy traffic never freezes Admin Panel)
+// Debounced live analytics refresh + live Overview Command Center KPIs
 let _analyticsRefreshTimer = null;
-db.ref(`analytics/daily/${_fmtDay(new Date())}/events`).limitToLast(200).on('value', snap => {
+db.ref(`analytics/daily/${_fmtDay(new Date())}/events`).limitToLast(250).on('value', snap => {
   const events = snap.val() || {};
   const cutoff = Date.now() - 5 * 60 * 1000;
   const recentUids = new Set();
   Object.values(events).forEach(ev => { if (ev && ev.ts && ev.ts > cutoff && ev.uid) recentUids.add(ev.uid); });
+  const countStr = recentUids.size.toLocaleString();
   const el = document.getElementById('anStatOnlineNow');
-  if (el) el.textContent = recentUids.size.toLocaleString();
+  if (el) el.textContent = countStr;
+  const dashOn = document.getElementById('dashOnlineNow');
+  if (dashOn) dashOn.textContent = countStr;
   if (_analyticsLoaded && !_analyticsRefreshTimer) {
     _analyticsRefreshTimer = setTimeout(() => {
       _analyticsRefreshTimer = null;
       loadAnalyticsRange(_analyticsRangeDays, false);
     }, 10000);
   }
+});
+
+db.ref(`analytics/daily/${_fmtDay(new Date())}/summary/visits`).on('value', snap => {
+  const el = document.getElementById('dashTodayVisits');
+  if (el) el.textContent = Number(snap.val() || 0).toLocaleString();
+});
+
+db.ref('custom_servers').on('value', snap => {
+  const el = document.getElementById('dashCustomServers');
+  if (el) el.textContent = Object.keys(snap.val() || {}).length.toLocaleString();
 });
 
 document.querySelectorAll('.analytics-range-btn').forEach(btn => {
@@ -2700,12 +2884,43 @@ if (_refreshAnBtn) {
   _refreshAnBtn.addEventListener('click', () => loadAnalyticsRange(_analyticsRangeDays, true));
 }
 
-// Load analytics the first time the admin actually opens that tab (not on
-// dashboard load) — keeps initial admin panel load fast.
-const _origActivateAdminTab = window.activateAdminTab;
-window.activateAdminTab = function (tabKey, label) {
-  _origActivateAdminTab(tabKey, label);
-  if (tabKey === 'analytics' && !_analyticsLoaded) loadAnalyticsRange(_analyticsRangeDays);
+const _exportCsvBtn = document.getElementById('exportAnalyticsCsvBtn');
+if (_exportCsvBtn) {
+  _exportCsvBtn.addEventListener('click', () => {
+    const snap = window._lastAnalyticsSnapshot;
+    if (!snap) { toast('Load analytics data first'); return; }
+    const rows = [
+      ['Date', 'Visits'],
+      ...snap.dayKeys.map((d, i) => [d, snap.visitsPerDay[i] || 0]),
+      [],
+      ['Metric', 'Value'],
+      ['Total Visits', snap.totalVisits],
+      ['Unique Visitors', snap.uniqueVisitors],
+      ['Total Events', snap.totalClicks],
+      ['Movie/Series Watches', snap.totalWatches],
+      ['Live TV Watches', snap.totalLive],
+      ['Music Plays', snap.totalMusic],
+      ['Searches', snap.totalSearches],
+      ['Shares', snap.totalShares],
+      ['Cast Profiles & YT Clips', snap.totalYtCast]
+    ];
+    const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `minexustv-analytics-${snap.days}d-${_fmtDay(new Date())}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast('Analytics CSV exported!');
+  });
+}
+
+// Clean tab hook: guaranteed to run whenever Analytics tab opens
+window._onAdminTabChange = function (tabKey) {
+  if (tabKey === 'analytics') loadAnalyticsRange(_analyticsRangeDays, !_analyticsLoaded);
 };
 
 
@@ -2910,7 +3125,7 @@ document.getElementById('adminLoginForm').onsubmit = async (e) => {
   }
 };
 
-/* ================= SEO & GOOGLE SEARCH CONSOLE MANAGER ================= */
+/* ================= SEO, DOMAIN BRIDGE & MASTER SITEMAP MANAGER ================= */
 function _extractMetaToken(raw) {
   const s = String(raw || '').trim();
   if (!s) return '';
@@ -2918,14 +3133,31 @@ function _extractMetaToken(raw) {
   return (m ? m[1] : s).trim();
 }
 
+function _normDomainInput(raw, fallback) {
+  let s = String(raw || '').trim().replace(/\/+$/, '');
+  if (!s) return fallback;
+  if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
+  try { return 'https://' + new URL(s).host; } catch (_) { return fallback; }
+}
+
 db.ref('app_config/seo').on('value', snap => {
   const seo = snap.val() || {};
   const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
+  const primary = _normDomainInput(seo.primaryDomain, 'https://minexustvs.web.app');
+  const backend = _normDomainInput(seo.backendOrigin, 'https://minexustv.vercel.app');
+  setVal('seoPrimaryDomain', primary);
+  setVal('seoBackendOrigin', backend);
+  const redirEl = document.getElementById('seoRedirectPrimary');
+  if (redirEl) redirEl.checked = Boolean(seo.redirectToPrimaryDomain);
   setVal('seoGscHtmlFile', seo.gscHtmlFile || '');
   setVal('seoGscMetaToken', seo.gscMetaToken || '');
   setVal('seoBingMetaToken', seo.bingMetaToken || '');
   setVal('seoYandexMetaToken', seo.yandexMetaToken || '');
   setVal('seoExtraUrls', seo.extraUrls || '');
+  const smPreview = document.getElementById('seoSitemapPreviewUrl');
+  if (smPreview) smPreview.value = `${primary}/sitemap.xml`;
+  const dashDom = document.getElementById('dashPrimaryDomain');
+  if (dashDom) dashDom.textContent = primary.replace(/^https?:\/\//, '');
 });
 
 document.getElementById('seoTestHtmlFileBtn')?.addEventListener('click', () => {
@@ -2934,13 +3166,17 @@ document.getElementById('seoTestHtmlFileBtn')?.addEventListener('click', () => {
     toast('Enter a valid filename like google1a2b3c4d5e6f7890.html first');
     return;
   }
-  window.open(`https://minexustv.vercel.app/${encodeURIComponent(raw)}`, '_blank', 'noopener');
+  const backend = _normDomainInput(document.getElementById('seoBackendOrigin')?.value, 'https://minexustv.vercel.app');
+  window.open(`${backend}/${encodeURIComponent(raw)}`, '_blank', 'noopener');
 });
 
 document.getElementById('seoConfigForm')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const btn = document.getElementById('saveSeoBtn');
   const statusEl = document.getElementById('seoSaveStatus');
+  const primaryDomain = _normDomainInput(document.getElementById('seoPrimaryDomain')?.value, 'https://minexustvs.web.app');
+  const backendOrigin = _normDomainInput(document.getElementById('seoBackendOrigin')?.value, 'https://minexustv.vercel.app');
+  const redirectToPrimaryDomain = Boolean(document.getElementById('seoRedirectPrimary')?.checked);
   const gscHtmlFile = (document.getElementById('seoGscHtmlFile')?.value || '').trim().replace(/^\/+/, '');
   const gscMetaToken = _extractMetaToken(document.getElementById('seoGscMetaToken')?.value);
   const bingMetaToken = _extractMetaToken(document.getElementById('seoBingMetaToken')?.value);
@@ -2954,9 +3190,12 @@ document.getElementById('seoConfigForm')?.addEventListener('submit', async (e) =
   }
 
   if (btn) btn.disabled = true;
-  if (statusEl) statusEl.textContent = 'Saving SEO & Search Console settings...';
+  if (statusEl) statusEl.textContent = 'Saving Domain Bridge & SEO settings...';
   try {
     await db.ref('app_config/seo').set({
+      primaryDomain,
+      backendOrigin,
+      redirectToPrimaryDomain,
       gscHtmlFile,
       gscMetaToken,
       bingMetaToken,
@@ -2964,14 +3203,60 @@ document.getElementById('seoConfigForm')?.addEventListener('submit', async (e) =
       extraUrls,
       updatedAt: Date.now()
     });
-    if (statusEl) statusEl.innerHTML = '<span style="color:var(--green)">✅ Saved live! Your verification file &amp; sitemap are active immediately.</span>';
-    toast('SEO & Search Console settings saved!');
+    if (statusEl) statusEl.innerHTML = `<span style="color:var(--green)">✅ Saved live! Sitemap, canonicals &amp; API bridge now synced for ${escapeHtml(primaryDomain)}.</span>`;
+    toast('Domain Bridge & SEO settings saved!');
   } catch (err) {
     if (statusEl) statusEl.innerHTML = '<span style="color:#ff6b6b">❌ Save failed: ' + escapeHtml(err.message || 'Check admin permissions') + '</span>';
     toast('Failed to save SEO settings');
   } finally {
     if (btn) btn.disabled = false;
   }
+});
+
+// Live Master Sitemap & Vercel Edge Backend Health Inspector
+document.getElementById('runSitemapAuditBtn')?.addEventListener('click', async () => {
+  const box = document.getElementById('sitemapAuditResults');
+  const btn = document.getElementById('runSitemapAuditBtn');
+  if (!box) return;
+  const backend = _normDomainInput(document.getElementById('seoBackendOrigin')?.value, 'https://minexustv.vercel.app');
+  box.style.display = 'block';
+  box.innerHTML = '<i class="fas fa-spinner fa-spin" style="color:var(--cyan)"></i> Auditing live Sitemap, Robots, Music Direct-MP3 API &amp; YouTube API...';
+  if (btn) btn.disabled = true;
+
+  const probe = async (label, url, parser) => {
+    const t0 = performance.now();
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(9000) });
+      const ms = Math.round(performance.now() - t0);
+      if (!r.ok) return `<div style="color:#ff6b6b">❌ <strong>${label}</strong>: HTTP ${r.status} (${ms}ms)</div>`;
+      const detail = await parser(r);
+      return `<div style="color:var(--green)">✅ <strong>${label}</strong>: ${detail} <span style="color:var(--text-muted)">(${ms}ms)</span></div>`;
+    } catch (e) {
+      return `<div style="color:#ff6b6b">❌ <strong>${label}</strong>: ${escapeHtml(e.message || 'unreachable')}</div>`;
+    }
+  };
+
+  const results = await Promise.all([
+    probe('Dynamic Master Sitemap', `${backend}/api/sitemap?format=json`, async (r) => {
+      const j = await r.json();
+      return `${j.totalUrls} URLs • ${j.imageUrls} Image Tags • Domain: <code>${escapeHtml(j.primaryDomain)}</code>`;
+    }),
+    probe('Edge Domain & SEO Bridge', `${backend}/api/seo-verify?mode=health`, async (r) => {
+      const j = await r.json();
+      return `Primary: <code>${escapeHtml(j.primaryDomain)}</code> • Auto-Cover: <strong>${j.redirectToPrimaryDomain ? 'ON' : 'OFF'}</strong>`;
+    }),
+    probe('Music Direct Audio API', `${backend}/api/music?query=Pasoori&limit=1`, async (r) => {
+      const j = await r.json();
+      return `${(j.data?.results || []).length} track(s) via <strong>${escapeHtml(j.source || 'saavn')}</strong>`;
+    }),
+    probe('Movie Related YouTube & Shorts API', `${backend}/api/youtube?q=Inception&limit=4`, async (r) => {
+      const j = await r.json();
+      return `${(j.videos || []).length} videos + ${(j.shorts || []).length} Shorts`;
+    })
+  ]);
+
+  box.innerHTML = results.join('');
+  if (btn) btn.disabled = false;
 });
 
 // Logout button (added to sidebar bottom — see markup) 

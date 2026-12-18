@@ -4,6 +4,15 @@ const ALLOWED_HOST_SUFFIXES = [
   'saavncdn.com',
   'jiosaavn.com',
   'saavn.com',
+  'jio.com',
+  'googlevideo.com',
+  'ytimg.com',
+  'ggpht.com',
+  'kavin.rocks',
+  'adminforge.de',
+  'private.coffee',
+  'nadeko.net',
+  'yewtu.be',
   'images.metahub.space',
   'image.tmdb.org'
 ];
@@ -48,10 +57,12 @@ export default async function handler(req, res) {
     return;
   }
 
+  const parsedHost = new URL(targetUrl).hostname.toLowerCase();
+  const isYtHost = parsedHost.endsWith('googlevideo.com') || parsedHost.endsWith('ytimg.com') || parsedHost.endsWith('ggpht.com');
   const upstreamHeaders = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
     Accept: '*/*',
-    Referer: 'https://www.jiosaavn.com/'
+    Referer: isYtHost ? 'https://www.youtube.com/' : 'https://www.jiosaavn.com/'
   };
 
   if (req.headers.range) {

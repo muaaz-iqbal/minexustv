@@ -1,7 +1,10 @@
 User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /admin.html
+Disallow: /admin-recover
 Disallow: /admin-recover.html
 Disallow: /api/stream
 
+Sitemap: https://minexustvs.web.app/sitemap.xml
 Sitemap: https://minexustv.vercel.app/sitemap.xml

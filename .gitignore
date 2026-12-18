@@ -1,5 +1,7 @@
 node_modules/
 .vercel/
+firebase-dist/
+.firebase/
 .env
 .env.*
 *.log

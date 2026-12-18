@@ -3,7 +3,7 @@
    version instead of a stale cached build. Static assets (icons/manifest) still
    cache for speed & offline fallback. */
 
-const CACHE_VERSION = 'minexus-v11-' + '20261217';
+const CACHE_VERSION = 'minexus-v12-' + '20261217';
 const STATIC_CACHE = CACHE_VERSION + '-static';
 
 const PRECACHE_ASSETS = [
@@ -12,7 +12,7 @@ const PRECACHE_ASSETS = [
 
 // Hosts/paths that must NEVER be cached or intercepted (live data, auth, streams)
 const BYPASS_PATTERNS = [
-  'firebase', 'firebaseio', 'googleapis', '/api/',
+  'firebase', 'firebaseio', 'googleapis', '/api/', 'minexustv.vercel.app/api/',
   'multiembed', 'autoembed', 'vidlink', 'vidsrc', 'smashystream', '2embed', 'kriss424',
   'youtube', 'ytimg', 'googlevideo',
   'cinemeta', 'strem.io',

@@ -1,26 +1,11 @@
-const SITE_URL = 'https://minexustv.vercel.app';
+import { getSeoRuntimeConfig, resolvePublicSiteUrl, setCorsHeaders } from '../lib/domain.js';
 
 const POSTS = [
-  {
-    title: 'Best Pakistani Movies to Watch in 2026',
-    path: '/blog/best-pakistani-movies-2026'
-  },
-  {
-    title: 'Best Web Series to Binge in 2026',
-    path: '/blog/best-web-series-2026'
-  },
-  {
-    title: 'How to Watch Live TV Online for Free',
-    path: '/blog/how-to-watch-live-tv-free'
-  },
-  {
-    title: 'Daily Quran Ayat with Urdu and English Translation',
-    path: '/blog/daily-quran-ayat'
-  },
-  {
-    title: 'Muaaz Iqbal — Developer, Entrepreneur and Educator behind MINEXUS TV',
-    path: '/blog/muaaz-iqbal'
-  }
+  { title: 'Best Pakistani Movies to Watch in 2026', path: '/blog/best-pakistani-movies-2026' },
+  { title: 'Best Web Series to Binge in 2026', path: '/blog/best-web-series-2026' },
+  { title: 'How to Watch Live TV Online for Free', path: '/blog/how-to-watch-live-tv-free' },
+  { title: 'Daily Quran Ayat with Urdu and English Translation', path: '/blog/daily-quran-ayat' },
+  { title: 'Muaaz Iqbal — Developer, Entrepreneur and Educator behind MINEXUS TV', path: '/blog/muaaz-iqbal' }
 ];
 
 function escapeXml(str) {
@@ -32,7 +17,15 @@ function escapeXml(str) {
     .replace(/'/g, '&apos;');
 }
 
-export default function handler(req, res) {
+export default async function handler(req, res) {
+  setCorsHeaders(res, 'GET, OPTIONS');
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+
+  const seo = await getSeoRuntimeConfig();
+  const SITE_URL = resolvePublicSiteUrl(req, seo);
   const pubDate = new Date().toUTCString();
   const items = POSTS.map((post) => {
     const link = `${SITE_URL}${post.path}`;
@@ -44,7 +37,7 @@ export default function handler(req, res) {
     `<rss version="2.0"><channel>` +
     `<title>MINEXUS TV</title>` +
     `<link>${SITE_URL}</link>` +
-    `<description>Movies, series, live TV and daily Quran ayat</description>` +
+    `<description>Movies, series, live TV, YouTube Music and daily Quran ayat</description>` +
     `<language>en</language>` +
     items +
     `</channel></rss>`;
