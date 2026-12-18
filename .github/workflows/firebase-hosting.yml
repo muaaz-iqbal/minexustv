@@ -1,0 +1,28 @@
+name: Deploy MINEXUS TV to Firebase Hosting (minexustvs.web.app)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # Refresh live sitemap.xml on minexustvs.web.app daily at 03:00 UTC
+    - cron: '0 3 * * *'
+
+jobs:
+  deploy_firebase_hosting:
+    if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MINEXUSTVS != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build Firebase Hosting bundle + live Sitemap from Vercel Backend
+        run: node scripts/build-firebase.mjs
+      - name: Deploy to Firebase Hosting (minexustvs.web.app)
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MINEXUSTVS }}
+          projectId: minexustvs
+          channelId: live

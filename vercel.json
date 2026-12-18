@@ -57,6 +57,7 @@
   ],
   "rewrites": [
     { "source": "/:file(google[a-zA-Z0-9_-]+\\.html)", "destination": "/api/seo-verify?file=:file" },
+    { "source": "/robots.txt", "destination": "/api/seo-verify?mode=robots" },
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
     { "source": "/feed.xml", "destination": "/api/feed" },
     { "source": "/rss.xml", "destination": "/api/feed" },

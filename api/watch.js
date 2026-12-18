@@ -1,4 +1,5 @@
-const SITE_URL = 'https://minexustv.vercel.app';
+import { getSeoRuntimeConfig, resolvePublicSiteUrl, setCorsHeaders } from '../lib/domain.js';
+
 const IMGB = 'https://images.metahub.space';
 
 function escHtml(str) {
@@ -49,6 +50,12 @@ async function fetchMeta(type, id) {
 }
 
 export default async function handler(req, res) {
+  setCorsHeaders(res, 'GET, OPTIONS');
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+
   const rawId = Array.isArray(req.query.id) ? req.query.id[0] : req.query.id;
   const id = sanitizeId(rawId);
   if (!id) {
@@ -59,7 +66,9 @@ export default async function handler(req, res) {
   const reqType = req.query.type === 'series' ? 'series' : 'movie';
   const ref = sanitizeRef(Array.isArray(req.query.ref) ? req.query.ref[0] : req.query.ref);
 
-  const { kind, meta } = await fetchMeta(reqType, id);
+  const [seoCfg, metaRes] = await Promise.all([getSeoRuntimeConfig(), fetchMeta(reqType, id)]);
+  const SITE_URL = resolvePublicSiteUrl(req, seoCfg);
+  const { kind, meta } = metaRes;
   const isSeries = kind === 'series';
 
   const title = meta?.name || `Watch on MINEXUS TV (${id})`;
@@ -86,7 +95,8 @@ export default async function handler(req, res) {
   targetParams.set('watch', id);
   targetParams.set('type', kind);
   if (ref) targetParams.set('ref', ref);
-  const redirectTarget = `/?${targetParams.toString()}`;
+  const targetOrigin = seoCfg.redirectToPrimaryDomain ? SITE_URL : '';
+  const redirectTarget = `${targetOrigin}/?${targetParams.toString()}`;
 
   const shareUrlParams = new URLSearchParams();
   shareUrlParams.set('type', kind);

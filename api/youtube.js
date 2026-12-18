@@ -1,0 +1,266 @@
+import { setCorsHeaders } from '../lib/domain.js';
+
+const REQUEST_HEADERS = {
+  'User-Agent':
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+  'Accept-Language': 'en-US,en;q=0.9'
+};
+
+function extractText(obj) {
+  if (!obj) return '';
+  if (typeof obj === 'string') return obj;
+  if (typeof obj.simpleText === 'string') return obj.simpleText;
+  if (Array.isArray(obj.runs)) return obj.runs.map((r) => r.text || '').join('');
+  if (typeof obj.content === 'string') return obj.content;
+  return '';
+}
+
+function parseDurationSeconds(durText) {
+  if (!durText) return null;
+  const parts = String(durText).trim().split(':').map(Number);
+  if (parts.some((n) => !Number.isFinite(n))) return null;
+  if (parts.length === 2) return parts[0] * 60 + parts[1];
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  return null;
+}
+
+function normalizeVideoItem({ videoId, title, channel, durationText, views, publishedTime, isShort }) {
+  if (!videoId || !/^[a-zA-Z0-9_-]{11}$/.test(videoId)) return null;
+  const secs = parseDurationSeconds(durationText);
+  const shortFlag = Boolean(isShort || (secs !== null && secs > 0 && secs <= 65));
+  return {
+    videoId,
+    title: String(title || 'YouTube Video').trim(),
+    channel: String(channel || 'YouTube').replace(/\s*-\s*Topic$/i, '').trim(),
+    durationText: String(durationText || (shortFlag ? 'SHORTS' : '')).trim(),
+    durationSec: secs,
+    views: String(views || '').trim(),
+    publishedTime: String(publishedTime || '').trim(),
+    isShort: shortFlag,
+    thumb: `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`,
+    thumbHq: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+    embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1&playsinline=1`,
+    watchUrl: shortFlag
+      ? `https://www.youtube.com/shorts/${videoId}`
+      : `https://www.youtube.com/watch?v=${videoId}`
+  };
+}
+
+function walkYouTubeData(node, videos, shorts, maxVideos, maxShorts, seen) {
+  if (!node || typeof node !== 'object') return;
+  if (videos.length >= maxVideos && shorts.length >= maxShorts) return;
+
+  // Standard 16:9 videoRenderer
+  if (node.videoRenderer && node.videoRenderer.videoId) {
+    const v = node.videoRenderer;
+    const vid = String(v.videoId || '');
+    if (!seen.has(vid)) {
+      const durationText = extractText(v.lengthText);
+      const navUrl = v.navigationEndpoint?.commandMetadata?.webCommandMetadata?.url || '';
+      const isShort = navUrl.includes('/shorts/');
+      const item = normalizeVideoItem({
+        videoId: vid,
+        title: extractText(v.title),
+        channel: extractText(v.ownerText) || extractText(v.longBylineText) || extractText(v.shortBylineText),
+        durationText,
+        views: extractText(v.shortViewCountText) || extractText(v.viewCountText),
+        publishedTime: extractText(v.publishedTimeText),
+        isShort
+      });
+      if (item) {
+        seen.add(vid);
+        if (item.isShort && shorts.length < maxShorts) shorts.push(item);
+        else if (videos.length < maxVideos) videos.push(item);
+      }
+    }
+    return;
+  }
+
+  // Classic reelItemRenderer (YouTube Shorts shelf)
+  if (node.reelItemRenderer && node.reelItemRenderer.videoId) {
+    const r = node.reelItemRenderer;
+    const vid = String(r.videoId || '');
+    if (!seen.has(vid) && shorts.length < maxShorts) {
+      const item = normalizeVideoItem({
+        videoId: vid,
+        title: extractText(r.headline) || extractText(r.title),
+        channel: extractText(r.navigationEndpoint?.reelWatchEndpoint?.overlay?.reelPlayerOverlayRenderer?.reelPlayerHeaderSupportedRenderers?.reelPlayerHeaderRenderer?.channelTitleText) || 'YouTube Shorts',
+        durationText: 'SHORTS',
+        views: extractText(r.viewCountText),
+        publishedTime: '',
+        isShort: true
+      });
+      if (item) {
+        seen.add(vid);
+        shorts.push(item);
+      }
+    }
+    return;
+  }
+
+  // Modern 2025/2026 shortsLockupViewModel
+  if (node.shortsLockupViewModel) {
+    const s = node.shortsLockupViewModel;
+    const vid =
+      s.onTap?.innertubeCommand?.reelWatchEndpoint?.videoId ||
+      String(s.entityId || '').replace(/^shorts-shelf-item-/, '');
+    if (vid && /^[a-zA-Z0-9_-]{11}$/.test(vid) && !seen.has(vid) && shorts.length < maxShorts) {
+      const item = normalizeVideoItem({
+        videoId: vid,
+        title:
+          extractText(s.overlayMetadata?.primaryText) ||
+          String(s.accessibilityText || '').split(',')[0] ||
+          'YouTube Short',
+        channel: 'YouTube Shorts',
+        durationText: 'SHORTS',
+        views: extractText(s.overlayMetadata?.secondaryText),
+        publishedTime: '',
+        isShort: true
+      });
+      if (item) {
+        seen.add(vid);
+        shorts.push(item);
+      }
+    }
+    return;
+  }
+
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      if (videos.length >= maxVideos && shorts.length >= maxShorts) break;
+      walkYouTubeData(child, videos, shorts, maxVideos, maxShorts, seen);
+    }
+  } else {
+    for (const val of Object.values(node)) {
+      if (videos.length >= maxVideos && shorts.length >= maxShorts) break;
+      if (val && typeof val === 'object') {
+        walkYouTubeData(val, videos, shorts, maxVideos, maxShorts, seen);
+      }
+    }
+  }
+}
+
+async function searchYouTubeRaw(query, { sp = '', maxVideos = 14, maxShorts = 12 } = {}) {
+  const url =
+    `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}` +
+    (sp ? `&sp=${encodeURIComponent(sp)}` : '');
+  const resp = await fetch(url, {
+    headers: REQUEST_HEADERS,
+    signal: AbortSignal.timeout(6500)
+  });
+  if (!resp.ok) throw new Error(`YouTube HTTP ${resp.status}`);
+  const html = await resp.text();
+  const match =
+    html.match(/var\s+ytInitialData\s*=\s*(\{[\s\S]*?\});\s*<\/script>/) ||
+    html.match(/window\["ytInitialData"\]\s*=\s*(\{[\s\S]*?\});/);
+  if (!match) throw new Error('ytInitialData missing');
+
+  const data = JSON.parse(match[1]);
+  const videos = [];
+  const shorts = [];
+  const seen = new Set();
+  walkYouTubeData(data, videos, shorts, maxVideos, maxShorts, seen);
+  return { videos, shorts };
+}
+
+export default async function handler(req, res) {
+  setCorsHeaders(res, 'GET, OPTIONS');
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+
+  const rawQ = Array.isArray(req.query.q) ? req.query.q[0] : req.query.q || req.query.query;
+  const q = String(rawQ || '').trim();
+  if (!q) {
+    res.status(400).json({ success: false, error: 'Missing q parameter', videos: [], shorts: [] });
+    return;
+  }
+
+  const year = String(Array.isArray(req.query.year) ? req.query.year[0] : req.query.year || '').trim().slice(0, 4);
+  const tab = String(Array.isArray(req.query.tab) ? req.query.tab[0] : req.query.tab || 'all').toLowerCase();
+  const type = String(Array.isArray(req.query.type) ? req.query.type[0] : req.query.type || 'movie').toLowerCase();
+  const rawLimit = Number(Array.isArray(req.query.limit) ? req.query.limit[0] : req.query.limit);
+  const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(Math.floor(rawLimit), 4), 24) : 14;
+
+  const yearPart = /^\d{4}$/.test(year) ? ` ${year}` : '';
+  const mediaWord = type === 'series' ? 'series' : 'movie';
+
+  try {
+    let videos = [];
+    let shorts = [];
+
+    if (tab === 'shorts') {
+      const [r1, r2] = await Promise.all([
+        searchYouTubeRaw(`${q}${yearPart} ${mediaWord} #shorts`, { maxVideos: 6, maxShorts: limit }).catch(() => ({ videos: [], shorts: [] })),
+        searchYouTubeRaw(`${q} shorts edits scenes`, { sp: 'EgIYAQ%3D%3D', maxVideos: 8, maxShorts: limit }).catch(() => ({ videos: [], shorts: [] }))
+      ]);
+      const seen = new Set();
+      for (const item of [...r1.shorts, ...r2.shorts, ...r1.videos, ...r2.videos]) {
+        if (!item?.videoId || seen.has(item.videoId)) continue;
+        seen.add(item.videoId);
+        shorts.push({ ...item, isShort: true });
+        if (shorts.length >= limit) break;
+      }
+    } else if (tab === 'full') {
+      const r = await searchYouTubeRaw(`${q}${yearPart} full ${mediaWord} hindi urdu english`, { maxVideos: limit, maxShorts: 4 });
+      videos = r.videos;
+      shorts = r.shorts;
+    } else if (tab === 'trailers') {
+      const r = await searchYouTubeRaw(`${q}${yearPart} official trailer teaser clips`, { maxVideos: limit, maxShorts: 6 });
+      videos = r.videos;
+      shorts = r.shorts;
+    } else if (tab === 'ost') {
+      const r = await searchYouTubeRaw(`${q}${yearPart} official songs ost soundtrack theme`, { maxVideos: limit, maxShorts: 4 });
+      videos = r.videos;
+      shorts = r.shorts;
+    } else {
+      // 'all' — race general movie videos (trailers, full clips, reviews, related movies) + dedicated Shorts in parallel!
+      const [mainRes, shortsRes] = await Promise.all([
+        searchYouTubeRaw(`${q}${yearPart} ${mediaWord} trailer full movie scenes`, { maxVideos: limit, maxShorts: 10 }).catch(() => ({ videos: [], shorts: [] })),
+        searchYouTubeRaw(`${q} ${mediaWord} #shorts`, { maxVideos: 4, maxShorts: 12 }).catch(() => ({ videos: [], shorts: [] }))
+      ]);
+
+      const seenV = new Set();
+      for (const v of mainRes.videos) {
+        if (!v?.videoId || seenV.has(v.videoId)) continue;
+        seenV.add(v.videoId);
+        videos.push(v);
+      }
+
+      const seenS = new Set();
+      for (const s of [...mainRes.shorts, ...shortsRes.shorts]) {
+        if (!s?.videoId || seenS.has(s.videoId)) continue;
+        seenS.add(s.videoId);
+        shorts.push({ ...s, isShort: true });
+        if (shorts.length >= 12) break;
+      }
+      // If YouTube didn't render a Shorts shelf, promote short clips from shortsRes.videos
+      if (shorts.length < 4) {
+        for (const v of shortsRes.videos) {
+          if (!v?.videoId || seenS.has(v.videoId)) continue;
+          seenS.add(v.videoId);
+          shorts.push({ ...v, isShort: true });
+          if (shorts.length >= 8) break;
+        }
+      }
+    }
+
+    res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=86400');
+    res.status(200).json({
+      success: true,
+      query: q,
+      tab,
+      videos,
+      shorts
+    });
+  } catch (err) {
+    res.status(502).json({
+      success: false,
+      error: err?.message || 'YouTube search unavailable',
+      videos: [],
+      shorts: []
+    });
+  }
+}

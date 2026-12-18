@@ -1,19 +1,54 @@
-const RTDB_BASE = 'https://minexustvs-default-rtdb.asia-southeast1.firebasedatabase.app';
-
-async function fetchSeoConfig() {
-  try {
-    const resp = await fetch(`${RTDB_BASE}/app_config/seo.json`, {
-      signal: AbortSignal.timeout(3000)
-    });
-    if (!resp.ok) return {};
-    const data = await resp.json();
-    return data && typeof data === 'object' ? data : {};
-  } catch {
-    return {};
-  }
-}
+import { getSeoRuntimeConfig, resolvePublicSiteUrl, setCorsHeaders } from '../lib/domain.js';
 
 export default async function handler(req, res) {
+  setCorsHeaders(res, 'GET, OPTIONS');
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+
+  const mode = String(Array.isArray(req.query.mode) ? req.query.mode[0] : req.query.mode || '').toLowerCase();
+
+  // Dynamic robots.txt pointing to active Primary Domain (minexustvs.web.app)
+  if (mode === 'robots') {
+    const seo = await getSeoRuntimeConfig();
+    const siteUrl = resolvePublicSiteUrl(req, seo);
+    const lines = [
+      'User-agent: *',
+      'Allow: /',
+      'Disallow: /admin',
+      'Disallow: /admin.html',
+      'Disallow: /admin-recover',
+      'Disallow: /admin-recover.html',
+      'Disallow: /api/stream',
+      '',
+      `Sitemap: ${siteUrl}/sitemap.xml`
+    ];
+    if (siteUrl !== seo.backendOrigin) {
+      lines.push(`Sitemap: ${seo.backendOrigin}/sitemap.xml`);
+    }
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
+    res.status(200).send(lines.join('\n') + '\n');
+    return;
+  }
+
+  // Health & Runtime Domain Status JSON (?mode=health) for Admin Control Room
+  if (mode === 'health') {
+    const seo = await getSeoRuntimeConfig(true);
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json({
+      ok: true,
+      service: 'MINEXUS TV Edge Backend',
+      primaryDomain: seo.primaryDomain,
+      backendOrigin: seo.backendOrigin,
+      redirectToPrimaryDomain: seo.redirectToPrimaryDomain,
+      gscHtmlFileConfigured: Boolean(seo.gscHtmlFile),
+      timestamp: new Date().toISOString()
+    });
+    return;
+  }
+
   const rawFile = Array.isArray(req.query.file) ? req.query.file[0] : req.query.file;
   let requested = String(rawFile || '').trim().replace(/^\/+/, '');
   if (requested && !requested.endsWith('.html')) requested = `${requested}.html`;
@@ -23,7 +58,7 @@ export default async function handler(req, res) {
     return;
   }
 
-  const seo = await fetchSeoConfig();
+  const seo = await getSeoRuntimeConfig(true);
   let configured = String(seo.gscHtmlFile || '').trim().replace(/^\/+/, '');
   if (configured && !configured.endsWith('.html')) configured = `${configured}.html`;
 

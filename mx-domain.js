@@ -1,0 +1,164 @@
+/* MINEXUS TV — Hybrid Firebase Domain (minexustvs.web.app) <-> Vercel Edge Backend Runtime
+   - Frontend can run on https://minexustvs.web.app (Firebase Hosting CDN) OR https://minexustv.vercel.app
+   - ALL /api/* serverless calls automatically hit the ultra-fast Vercel Edge Backend with CORS
+   - Canonical tags, sitemaps, share links & optional Vercel -> Firebase domain cover stay 100% synced
+     from Firebase RTDB app_config/seo (Admin Control Room -> SEO & Domain Bridge). */
+(function (win) {
+  'use strict';
+
+  var DEFAULT_PRIMARY = 'https://minexustvs.web.app';
+  var DEFAULT_BACKEND = 'https://minexustv.vercel.app';
+  var STORAGE_KEY = 'mx_domain_cfg';
+
+  function normOrigin(raw, fallback) {
+    if (!raw || typeof raw !== 'string') return fallback;
+    var s = raw.trim().replace(/\/+$/, '');
+    if (!s) return fallback;
+    if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
+    try {
+      var u = new URL(s);
+      return 'https://' + u.host;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function readCached() {
+    try {
+      var raw = win.localStorage && win.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch (_) {}
+    return {};
+  }
+
+  var state = {
+    primaryDomain: normOrigin(readCached().primaryDomain, DEFAULT_PRIMARY),
+    backendOrigin: normOrigin(readCached().backendOrigin, DEFAULT_BACKEND),
+    redirectToPrimaryDomain: Boolean(readCached().redirectToPrimaryDomain)
+  };
+
+  function isLocalHost() {
+    var h = (win.location && win.location.hostname) || '';
+    return h === 'localhost' || h === '127.0.0.1' || h.endsWith('.local');
+  }
+
+  function isVercelHost() {
+    var h = ((win.location && win.location.hostname) || '').toLowerCase();
+    try {
+      var backendHost = new URL(state.backendOrigin).hostname.toLowerCase();
+      return h === backendHost || h.endsWith('.vercel.app');
+    } catch (_) {
+      return h.endsWith('.vercel.app');
+    }
+  }
+
+  function isPrimaryHost() {
+    var h = ((win.location && win.location.hostname) || '').toLowerCase();
+    try {
+      return h === new URL(state.primaryDomain).hostname.toLowerCase();
+    } catch (_) {
+      return h === 'minexustvs.web.app';
+    }
+  }
+
+  /* Resolves any /api/... path to the fastest Vercel Backend origin when hosted on
+     minexustvs.web.app (or any custom domain), and stays same-origin on Vercel/localhost. */
+  function apiUrl(path) {
+    var p = String(path || '');
+    if (/^https?:\/\//i.test(p)) return p;
+    if (!p.startsWith('/')) p = '/' + p;
+    if (isLocalHost() || isVercelHost()) return p;
+    return state.backendOrigin + p;
+  }
+
+  /* Public canonical origin used for SEO canonical tags, sitemaps, and share links. */
+  function publicOrigin() {
+    if (isPrimaryHost()) return win.location.origin;
+    if (state.redirectToPrimaryDomain) return state.primaryDomain;
+    return win.location.origin || state.primaryDomain;
+  }
+
+  /* Share origin: uses primaryDomain (minexustvs.web.app) when hosted there or when
+     domain cover is enabled; otherwise uses the active accessible origin so shared
+     links ALWAYS open reliably for every recipient. */
+  function shareOrigin() {
+    if (isPrimaryHost() || state.redirectToPrimaryDomain) return state.primaryDomain;
+    return win.location.origin || state.primaryDomain;
+  }
+
+  function shouldBridgeToPrimary() {
+    if (!state.redirectToPrimaryDomain) return false;
+    if (isLocalHost() || isPrimaryHost()) return false;
+    if (!isVercelHost()) return false;
+    var path = (win.location && win.location.pathname) || '/';
+    var search = (win.location && win.location.search) || '';
+    // Never redirect Admin Control Room, API endpoints, verification files, or explicit ?stay=vercel
+    if (/^\/(admin|admin-recover|api\/|google[a-zA-Z0-9_-]+\.html)/i.test(path)) return false;
+    if (/[?&]stay=vercel\b/i.test(search)) return false;
+    return true;
+  }
+
+  function maybeRedirectToPrimary() {
+    if (!shouldBridgeToPrimary()) return false;
+    try {
+      var target = state.primaryDomain + win.location.pathname + win.location.search + win.location.hash;
+      win.location.replace(target);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function syncHeadCanonical() {
+    try {
+      var canonicalBase = state.primaryDomain;
+      var path = win.location.pathname || '/';
+      var cleanPath = path === '/index.html' ? '/' : path;
+      var canonicalHref = canonicalBase + cleanPath;
+      var link = win.document.querySelector('link[rel="canonical"]');
+      if (link) link.setAttribute('href', canonicalHref);
+      var ogUrl = win.document.querySelector('meta[property="og:url"]');
+      if (ogUrl && !win.location.search.includes('watch=')) {
+        ogUrl.setAttribute('content', canonicalHref);
+      }
+    } catch (_) {}
+  }
+
+  function applyRuntimeConfig(seo) {
+    if (!seo || typeof seo !== 'object') return;
+    state.primaryDomain = normOrigin(seo.primaryDomain, DEFAULT_PRIMARY);
+    state.backendOrigin = normOrigin(seo.backendOrigin, DEFAULT_BACKEND);
+    state.redirectToPrimaryDomain = Boolean(seo.redirectToPrimaryDomain);
+    try {
+      if (win.localStorage) {
+        win.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+    } catch (_) {}
+    syncHeadCanonical();
+    maybeRedirectToPrimary();
+  }
+
+  // Run immediate cached check on load for 0ms seamless domain cover when enabled
+  if (state.redirectToPrimaryDomain) {
+    maybeRedirectToPrimary();
+  }
+
+  win.MX_DOMAIN = {
+    DEFAULT_PRIMARY: DEFAULT_PRIMARY,
+    DEFAULT_BACKEND: DEFAULT_BACKEND,
+    get primaryDomain() { return state.primaryDomain; },
+    get backendOrigin() { return state.backendOrigin; },
+    get redirectToPrimaryDomain() { return state.redirectToPrimaryDomain; },
+    isPrimaryHost: isPrimaryHost,
+    isVercelHost: isVercelHost,
+    api: apiUrl,
+    publicOrigin: publicOrigin,
+    shareOrigin: shareOrigin,
+    applyRuntimeConfig: applyRuntimeConfig,
+    syncHeadCanonical: syncHeadCanonical
+  };
+  win.MX_API = apiUrl;
+})(window);

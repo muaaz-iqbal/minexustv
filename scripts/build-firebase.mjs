@@ -1,0 +1,124 @@
+#!/usr/bin/env node
+/**
+ * Builds `firebase-dist/` for deploying MINEXUS TV to https://minexustvs.web.app
+ * while all serverless APIs (/api/music, /api/youtube, /api/stream, /api/sitemap, etc.)
+ * stay blazing-fast on Vercel (https://minexustv.vercel.app).
+ *
+ * Also fetches live sitemap.xml, feed.xml, robots.txt, and Google Search Console
+ * HTML verification file from the Vercel backend so minexustvs.web.app serves them natively!
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = process.cwd();
+const OUT = path.join(ROOT, 'firebase-dist');
+const BACKEND = process.env.MX_BACKEND_ORIGIN || 'https://minexustv.vercel.app';
+const PRIMARY = process.env.MX_PRIMARY_DOMAIN || 'https://minexustvs.web.app';
+const RTDB = 'https://minexustvs-default-rtdb.asia-southeast1.firebasedatabase.app';
+
+const STATIC_FILES = [
+  'index.html',
+  'admin.html',
+  'admin-recover.html',
+  'about.html',
+  'privacy-policy.html',
+  'terms-of-service.html',
+  'ads-engine.js',
+  'mx-domain.js',
+  'ads.txt',
+  'manifest.json',
+  'robots.txt',
+  'sw.js'
+];
+
+const STATIC_DIRS = ['blog', 'icons'];
+
+function copyRecursive(src, dest) {
+  if (!fs.existsSync(src)) return;
+  const stat = fs.statSync(src);
+  if (stat.isDirectory()) {
+    fs.mkdirSync(dest, { recursive: true });
+    for (const entry of fs.readdirSync(src)) {
+      copyRecursive(path.join(src, entry), path.join(dest, entry));
+    }
+  } else {
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(src, dest);
+  }
+}
+
+async function fetchTextSafe(url) {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(12000) });
+    if (!res.ok) return null;
+    return await res.text();
+  } catch {
+    return null;
+  }
+}
+
+async function main() {
+  fs.rmSync(OUT, { recursive: true, force: true });
+  fs.mkdirSync(OUT, { recursive: true });
+
+  for (const file of STATIC_FILES) {
+    copyRecursive(path.join(ROOT, file), path.join(OUT, file));
+  }
+  for (const dir of STATIC_DIRS) {
+    copyRecursive(path.join(ROOT, dir), path.join(OUT, dir));
+  }
+
+  // Pull fresh dynamic sitemap.xml, feed.xml & robots.txt scoped to PRIMARY domain
+  const [sitemapXml, feedXml, seoJson] = await Promise.all([
+    fetchTextSafe(`${BACKEND}/api/sitemap?domain=${encodeURIComponent(PRIMARY)}`),
+    fetchTextSafe(`${BACKEND}/api/feed?domain=${encodeURIComponent(PRIMARY)}`),
+    fetchTextSafe(`${RTDB}/app_config/seo.json`)
+  ]);
+
+  if (sitemapXml && sitemapXml.includes('<urlset')) {
+    fs.writeFileSync(path.join(OUT, 'sitemap.xml'), sitemapXml, 'utf8');
+    console.log(`[firebase-build] Synced live sitemap.xml for ${PRIMARY}`);
+  }
+  if (feedXml && feedXml.includes('<rss')) {
+    fs.writeFileSync(path.join(OUT, 'feed.xml'), feedXml, 'utf8');
+    fs.writeFileSync(path.join(OUT, 'rss.xml'), feedXml, 'utf8');
+    console.log(`[firebase-build] Synced live feed.xml for ${PRIMARY}`);
+  }
+
+  // Write robots.txt pointing to PRIMARY domain sitemap
+  const robotsTxt = [
+    'User-agent: *',
+    'Allow: /',
+    'Disallow: /admin',
+    'Disallow: /admin.html',
+    'Disallow: /admin-recover',
+    'Disallow: /admin-recover.html',
+    'Disallow: /api/stream',
+    '',
+    `Sitemap: ${PRIMARY}/sitemap.xml`,
+    `Sitemap: ${BACKEND}/sitemap.xml`
+  ].join('\n') + '\n';
+  fs.writeFileSync(path.join(OUT, 'robots.txt'), robotsTxt, 'utf8');
+
+  // Auto-emit Google Search Console HTML verification file if configured in Admin Panel
+  if (seoJson) {
+    try {
+      const seo = JSON.parse(seoJson);
+      let gscFile = String(seo?.gscHtmlFile || '').trim().replace(/^\/+/, '');
+      if (gscFile && !gscFile.endsWith('.html')) gscFile += '.html';
+      if (/^google[a-zA-Z0-9_-]{8,64}\.html$/.test(gscFile)) {
+        fs.writeFileSync(path.join(OUT, gscFile), `google-site-verification: ${gscFile}`, 'utf8');
+        console.log(`[firebase-build] Emitted GSC verification file: ${gscFile}`);
+      }
+    } catch {
+      // ignore invalid JSON
+    }
+  }
+
+  console.log(`[firebase-build] Ready in ${OUT} -> run: npx firebase-tools deploy --only hosting`);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

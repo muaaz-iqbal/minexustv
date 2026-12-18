@@ -1,4 +1,5 @@
-const SITE_URL = 'https://minexustv.vercel.app';
+import { getSeoRuntimeConfig, resolvePublicSiteUrl, setCorsHeaders } from '../lib/domain.js';
+
 const IMGB = 'https://images.metahub.space';
 
 function escHtml(str) {
@@ -49,6 +50,12 @@ async function fetchMeta(type, id) {
 }
 
 export default async function handler(req, res) {
+  setCorsHeaders(res, 'GET, OPTIONS');
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+
   const reqType = req.query.type === 'series' ? 'series' : 'movie';
   const rawId = Array.isArray(req.query.id) ? req.query.id[0] : req.query.id;
   const imdbId = extractImdbId(rawId);
@@ -58,7 +65,9 @@ export default async function handler(req, res) {
     return;
   }
 
-  const { kind, meta } = await fetchMeta(reqType, imdbId);
+  const [seoCfg, metaRes] = await Promise.all([getSeoRuntimeConfig(), fetchMeta(reqType, imdbId)]);
+  const SITE_URL = resolvePublicSiteUrl(req, seoCfg);
+  const { kind, meta } = metaRes;
   const isSeries = kind === 'series';
   const label = isSeries ? 'Series' : 'Movie';
 
@@ -77,9 +86,10 @@ export default async function handler(req, res) {
   const slug = slugify(title);
   const canonicalPath = `/${kind}/${imdbId}${slug ? `-${slug}` : ''}`;
   const canonicalUrl = `${SITE_URL}${canonicalPath}`;
+  const targetOrigin = seoCfg.redirectToPrimaryDomain ? SITE_URL : '';
   const redirectTarget = isSeries
-    ? `/?watch=${encodeURIComponent(imdbId)}&type=series`
-    : `/?watch=${encodeURIComponent(imdbId)}`;
+    ? `${targetOrigin}/?watch=${encodeURIComponent(imdbId)}&type=series`
+    : `${targetOrigin}/?watch=${encodeURIComponent(imdbId)}`;
 
   const yearSuffix = year ? ` (${year})` : '';
   const pageTitle = `Watch ${title}${yearSuffix} Online Free — ${label} | MINEXUS TV`;

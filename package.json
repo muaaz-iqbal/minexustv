@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "description": "MINEXUS TV — Movies, Web Series, Live TV, Music & Islamic Content",
+  "scripts": {
+    "build:firebase": "node scripts/build-firebase.mjs"
+  },
   "engines": {
     "node": "24.x"
   }
