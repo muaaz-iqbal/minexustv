@@ -6,13 +6,24 @@
 
 ---
 
+## Step 0: Realtime Database بنائیں (`minexustvs` — Singapore Region)
+
+1. [Firebase Console](https://console.firebase.google.com/) کھولیں → اپنا نیا project (**`minexustvs`**) منتخب کریں
+2. Left sidebar میں **Build → Realtime Database** → **Create Database** پر click کریں
+3. Region میں لازمی **Singapore (`asia-southeast1`)** منتخب کریں (تاکہ URL یہ بنے: `https://minexustvs-default-rtdb.asia-southeast1.firebasedatabase.app`)
+4. **Start in locked mode** منتخب کر کے **Enable** کریں
+
+---
+
 ## Step 1: Firebase میں Admin Account بنائیں
 
-1. [Firebase Console](https://console.firebase.google.com/) کھولیں → اپنا project (`minexustv-a23ba`) منتخب کریں
-2. Left sidebar میں **Authentication** → **Users** tab کھولیں
-3. **Add User** پر click کریں
-4. اپنا email اور ایک مضبوط password ڈالیں (یہ آپ کا admin panel login ہوگا)
-5. یاد رکھیں: یہ email/password آپ کے admin panel (`/admin`) میں login کرنے کے لیے استعمال ہوگا
+1. [Firebase Console](https://console.firebase.google.com/) کھولیں → اپنا project (**`minexustvs`**) منتخب کریں
+2. Left sidebar میں **Authentication → Get started → Sign-in method** کھولیں اور یہ تینوں enable کریں:
+   - **Email/Password** → Enable
+   - **Google** → Enable (Support email منتخب کر کے Save)
+   - **Anonymous** → Enable (Public Analytics کے لیے لازمی)
+3. اب **Authentication → Users** tab کھولیں → **Add User** پر click کریں
+4. اپنا admin email اور ایک مضبوط password ڈالیں (یہ آپ کا `/admin` login ہوگا) اور اس کا **User UID** copy کر لیں
 
 ## Step 2: اس User کو Admin کے طور پر Register کریں
 
@@ -81,6 +92,13 @@ Public Analytics (Admin Panel → Analytics tab میں traffic, clicks, graphs) 
 2. اگر وہاں یہ error نظر آئے: `Failed to sync leaderboard entry — check that database.rules.json is published...` تو یہ confirm ہے کہ rules publish نہیں ہوئیں
 3. Firebase Console → Realtime Database → **Rules** میں جائیں، اس repo کی `database.rules.json` کا پورا content دوبارہ paste کر کے **Publish** کریں
 4. Admin Panel → Registered Users tab → **"Sync All Users to Leaderboard"** پر click کریں — یہ پرانے/موجودہ سب users کو ایک ساتھ leaderboard میں شامل کر دے گا
+
+## Step 6: پرانے سارے Servers، Channels اور Admin Settings (1-Click Restore)
+
+1. `https://minexustv.vercel.app/admin` کھولیں اور اپنے Step 1 والے admin email/password سے login کریں
+2. Left menu میں **App Version & Settings** (یا App Config) tab کھولیں
+3. نیچے **Firebase Backup & One-Click Recovery** کارڈ میں **"Restore Recovered Backup (1-Click)"** پر click کریں — اس سے آپ کے پرانے Firebase کے سارے **7 Custom Servers**, **88 Live TV Channels**, **Adsterra Keys & Toggles**, **Developer Profile**, **Default Server**, اور **Leaderboard** ایک کلک میں restore ہو جائیں گے
+4. اوپر موجود **TMDB API Key** اور **Groq API Key** فارمز میں اپنی API keys پیسٹ کر کے Save کر دیں
 
 ## اہم نوٹ
 

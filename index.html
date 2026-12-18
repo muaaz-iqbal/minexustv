@@ -105,6 +105,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics-compat.js" defer></script>
 
 <style>
 /* ===== DESIGN SYSTEM ===== */
@@ -2490,19 +2491,20 @@ body{overscroll-behavior-y:none}
 <!-- ===== FIREBASE SDK ===== -->
 <script>
 const firebaseConfig = {
-  apiKey: "AIzaSyCe9EAy36fx3RHy_cHOKP9BG8F_zkkTd4c",
-  authDomain: "minexustv-a23ba.firebaseapp.com",
-  databaseURL: "https://minexustv-a23ba-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "minexustv-a23ba",
-  storageBucket: "minexustv-a23ba.firebasestorage.app",
-  messagingSenderId: "33081080111",
-  appId: "1:33081080111:web:cd23b4fe22c0b7c18e09da",
-  measurementId: "G-CRYG4T0FDT"
+  apiKey: "AIzaSyAgjxJcPAhqtT2AlmE4xSyfzzA1f9b7IcY",
+  authDomain: "minexustvs.firebaseapp.com",
+  databaseURL: "https://minexustvs-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "minexustvs",
+  storageBucket: "minexustvs.firebasestorage.app",
+  messagingSenderId: "525018595285",
+  appId: "1:525018595285:web:d2c443e2734a66e357475c",
+  measurementId: "G-TY14QWHQDJ"
 };
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.database();
 const googleProvider = new firebase.auth.GoogleAuthProvider();
+window.addEventListener('load', () => { try { if (firebase.analytics) firebase.analytics(); } catch (_) {} });
 
 /* Forces Firebase Auth to persist the session in IndexedDB/localStorage
    (survives closing the tab, restarting the browser, and reopening the
@@ -2633,12 +2635,17 @@ function logSessionStart() {
   const source = _detectTrafficSource();
   const device = _detectDeviceType();
   logAnalyticsEvent('session_start', { source, device, path: window.location.pathname });
-  // Increment simple rollup counters used for fast dashboard totals without
-  // needing to scan the full events list every time the admin opens it.
-  db.ref(`analytics/daily/${day}/summary/visits`).transaction(c => (c || 0) + 1).catch(() => {});
-  db.ref(`analytics/daily/${day}/summary/bySource/${source}`).transaction(c => (c || 0) + 1).catch(() => {});
-  db.ref(`analytics/daily/${day}/summary/byDevice/${device}`).transaction(c => (c || 0) + 1).catch(() => {});
-  db.ref(`analytics/totals/visits`).transaction(c => (c || 0) + 1).catch(() => {});
+  // Use atomic write-only ServerValue.increment(1) instead of .transaction()
+  // (.transaction requires .read on /analytics, which is admin-only under database.rules.json).
+  const inc = firebase.database.ServerValue.increment(1);
+  const safeSrc = String(source || 'direct').replace(/[.#$/\[\]]/g, '_');
+  const safeDev = String(device || 'desktop').replace(/[.#$/\[\]]/g, '_');
+  db.ref(`analytics/daily/${day}/summary`).update({
+    visits: inc,
+    [`bySource/${safeSrc}`]: inc,
+    [`byDevice/${safeDev}`]: inc
+  }).catch(() => {});
+  db.ref('analytics/totals').update({ visits: inc }).catch(() => {});
 }
 
 /* Anonymous sign-in so guests get a stable uid to attach analytics to,
@@ -2918,7 +2925,7 @@ function mergeCustomServers(customServersObj) {
       buildUrl: (ids, t, se, ep) => {
         const chosenId = idType === 'tmdb' ? ids.tmdb : ids.imdb;
         const pattern = t === 'series' ? s.seriesUrl : s.movieUrl;
-        return pattern.replace(/\{id\}/g, chosenId).replace(/\{s\}/g, se).replace(/\{e\}/g, ep);
+        return pattern.replace(/\{id\}/gi, chosenId).replace(/\{s\}/gi, se).replace(/\{e\}/gi, ep);
       }
     };
   });
@@ -4381,7 +4388,11 @@ async function openPlayer(item, forceRestart) {
   });
   const day = _dayKey();
   db.ref(`analytics/daily/${day}/summary/topWatched/${(item.id || 'unknown').replace(/[.#$/\[\]]/g, '_')}`)
-    .transaction(v => ({ count: ((v && v.count) || 0) + 1, title: item.title || '', type: item.type || 'movie' }))
+    .update({
+      count: firebase.database.ServerValue.increment(1),
+      title: item.title || '',
+      type: item.type || 'movie'
+    })
     .catch(() => {});
 }
 
@@ -4649,7 +4660,7 @@ function recordServerSuccess(item, serverKey) {
   // the "Most Reliable Servers" ranking in Admin → Public Analytics, so
   // Muaaz can see at a glance which embed providers are actually working
   // for real viewers most often overall, not just per-title.
-  db.ref(`serverHealth/_globalStats/${serverKey}/successCount`).transaction(c => (c || 0) + 1).catch(() => {});
+  db.ref(`serverHealth/_globalStats/${serverKey}/successCount`).set(firebase.database.ServerValue.increment(1)).catch(() => {});
 }
 
 function buildPlayerUI() {
@@ -4901,7 +4912,7 @@ function autoAdvanceServer(item, reason) {
   // Count this as a failure for the server we're leaving — combined with
   // the success counter in recordServerSuccess, this gives Admin →
   // Analytics a real success-rate ranking per server, not just raw counts.
-  db.ref(`serverHealth/_globalStats/${S.activeServer}/failCount`).transaction(c => (c || 0) + 1).catch(() => {});
+  db.ref(`serverHealth/_globalStats/${S.activeServer}/failCount`).set(firebase.database.ServerValue.increment(1)).catch(() => {});
 
   const keys = [...SERVER_FALLBACK_ORDER.filter(k => SERVERS[k]), ...Object.keys(SERVERS).filter(k => !SERVER_FALLBACK_ORDER.includes(k))];
   const untried = keys.find(k => !S._triedServers.has(k));
@@ -6622,30 +6633,29 @@ async function renderNewsMode(el) {
 function renderLeaderboard() {
   const podiumEl = document.getElementById('leaderPodium');
   const listEl = document.getElementById('leaderboardList');
+  if (!podiumEl || !listEl) return;
 
-  // Reads the PUBLIC leaderboard node (name/points/watchCount only) rather
-  // than the full users/ tree — under the current database rules, only an
-  // admin account can read other users' private data, so a plain visitor
-  // reading db.ref('users') would get a permission-denied error and the
-  // leaderboard would silently stay empty. Each user's own stats listener
-  // keeps their leaderboard/{uid} entry in sync (see auth state handler).
-  db.ref('leaderboard').once('value', snap => {
+  listEl.innerHTML = `<div style="text-align:center;padding:20px;color:var(--text3)"><div class="spinner" style="margin:0 auto 8px"></div>Loading leaderboard...</div>`;
+
+  db.ref('leaderboard').once('value').then(snap => {
     const users = snap.val() || {};
     const rankList = Object.entries(users).map(([uid, u]) => ({
       uid,
-      name: u.name || 'Anonymous',
-      watchCount: u.watchCount || 0,
-      points: u.points || 0
-    })).sort((a, b) => b.points - a.points);
+      name: String((u && u.name) || 'Member'),
+      watchCount: Number((u && u.watchCount) || 0),
+      points: Number((u && u.points) || 0)
+    })).sort((a, b) => b.points - a.points || b.watchCount - a.watchCount);
 
     if (!rankList.length) {
-      listEl.innerHTML = `<div style="text-align:center;padding:20px;color:var(--text3)">No ranked streamers yet. Start watching to rank #1!</div>`;
+      podiumEl.innerHTML = '';
+      listEl.innerHTML = `<div style="text-align:center;padding:24px;color:var(--text3)">No ranked streamers yet. Start watching to claim #1!</div>`;
       return;
     }
 
     if (S.user) {
       const myIdx = rankList.findIndex(r => r.uid === S.user.uid);
-      if (myIdx > -1) document.getElementById('navRankPill').textContent = `#${myIdx + 1} Rank`;
+      const pill = document.getElementById('navRankPill');
+      if (myIdx > -1 && pill) pill.textContent = `#${myIdx + 1} Rank`;
     }
 
     const top1 = rankList[0];
@@ -6655,38 +6665,45 @@ function renderLeaderboard() {
     podiumEl.innerHTML = `
       ${top2 ? `
         <div class="podium-item second">
-          <div class="podium-avatar">${top2.name.charAt(0).toUpperCase()}</div>
-          <div class="podium-name">${top2.name}</div>
-          <div class="podium-hours">${top2.points} pts</div>
+          <div class="podium-avatar">${esc(top2.name.charAt(0).toUpperCase())}</div>
+          <div class="podium-name">${esc(top2.name)}</div>
+          <div class="podium-hours">${top2.points.toLocaleString()} pts</div>
         </div>
       ` : ''}
       ${top1 ? `
         <div class="podium-item first">
           <i class="fas fa-crown crown-icon"></i>
-          <div class="podium-avatar">${top1.name.charAt(0).toUpperCase()}</div>
-          <div class="podium-name">${top1.name}</div>
-          <div class="podium-hours">${top1.points} pts</div>
+          <div class="podium-avatar">${esc(top1.name.charAt(0).toUpperCase())}</div>
+          <div class="podium-name">${esc(top1.name)}</div>
+          <div class="podium-hours">${top1.points.toLocaleString()} pts</div>
         </div>
       ` : ''}
       ${top3 ? `
         <div class="podium-item third">
-          <div class="podium-avatar">${top3.name.charAt(0).toUpperCase()}</div>
-          <div class="podium-name">${top3.name}</div>
-          <div class="podium-hours">${top3.points} pts</div>
+          <div class="podium-avatar">${esc(top3.name.charAt(0).toUpperCase())}</div>
+          <div class="podium-name">${esc(top3.name)}</div>
+          <div class="podium-hours">${top3.points.toLocaleString()} pts</div>
         </div>
       ` : ''}
     `;
 
-    listEl.innerHTML = rankList.map((u, i) => `
-      <div class="leader-row">
+    listEl.innerHTML = rankList.map((u, i) => {
+      const isMe = !!(S.user && S.user.uid === u.uid);
+      return `
+      <div class="leader-row" style="${isMe ? 'border-color:rgba(229,9,20,.55);background:rgba(229,9,20,.08)' : ''}">
         <div class="leader-rank">#${i + 1}</div>
         <div class="leader-user-info">
-          <div class="leader-uname">${esc(u.name)} ${i === 0 ? '👑' : ''}</div>
-          <div class="leader-umeta">${u.watchCount} Titles Streamed</div>
+          <div class="leader-uname">${esc(u.name)} ${i === 0 ? '👑' : ''} ${isMe ? '<span style="font-size:10px;background:var(--accent);color:#fff;padding:1px 6px;border-radius:4px;margin-left:4px">YOU</span>' : ''}</div>
+          <div class="leader-umeta">${u.watchCount.toLocaleString()} Titles Streamed</div>
         </div>
-        <div class="leader-score">${u.points} PTS</div>
+        <div class="leader-score">${u.points.toLocaleString()} PTS</div>
       </div>
-    `).join('');
+    `;
+    }).join('');
+  }).catch(err => {
+    console.warn('[MINEXUS] Leaderboard load failed:', err);
+    podiumEl.innerHTML = '';
+    listEl.innerHTML = `<div style="text-align:center;padding:24px;color:var(--text3)">Couldn't load leaderboard right now — <a href="#" onclick="renderLeaderboard();return false;" style="color:var(--accent);font-weight:700">Tap to retry</a></div>`;
   });
 }
 
@@ -6933,9 +6950,8 @@ async function processReferralCredit(user) {
     if (!referrerUid || referrerUid === user.uid) return;
 
     await db.ref(`users/${user.uid}/referredBy`).set(referrerUid);
-    await db.ref(`users/${user.uid}/stats/points`).transaction(p => (p || 0) + 50);
-    await db.ref(`users/${referrerUid}/stats/points`).transaction(p => (p || 0) + 50);
-    await db.ref(`users/${referrerUid}/stats/referralCount`).transaction(c => (c || 0) + 1);
+    await db.ref(`users/${user.uid}/stats/points`).set(firebase.database.ServerValue.increment(50));
+    db.ref(`users/${referrerUid}/stats/referralCount`).set(firebase.database.ServerValue.increment(1)).catch(() => {});
 
     toast('🎉 Welcome bonus: +50 points for joining via invite!', 'success');
   } catch (e) { /* referral is a nice-to-have, never block sign-in on failure */ }
@@ -7249,8 +7265,11 @@ db.ref('app_config').on('value', snap => {
   GROQ_API_KEY = (cfg && cfg.groq_api_key) || '';
   GROQ_MODEL = (cfg && cfg.groq_model) || 'openai/gpt-oss-120b';
 
-  // Live-sync Music API base URL from admin panel.
-  MUSIC_API_BASE = (cfg && cfg.music_api_base) || 'https://saavn.dev/api';
+  // Live-sync Music API base URL from admin panel (guard against malformed raw api.php URLs).
+  const rawMusicBase = (cfg && cfg.music_api_base) ? String(cfg.music_api_base).trim() : '';
+  MUSIC_API_BASE = (rawMusicBase && !/YOUR_SEARCH_QUERY|api\.php/i.test(rawMusicBase))
+    ? rawMusicBase
+    : 'https://saavn.dev/api';
 
   if (S.view === 'developer') renderDeveloperPage();
 });

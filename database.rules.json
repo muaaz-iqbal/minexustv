@@ -26,12 +26,12 @@
     "inviteCodes": {
       ".read": "auth !== null",
       "$code": {
-        ".write": "auth !== null && (!data.exists() || data.val() === auth.uid)"
+        ".write": "auth !== null && (!data.exists() || data.val() === auth.uid || root.child('admins').child(auth.uid).val() === true)"
       }
     },
 
     "admins": {
-      ".read": "root.child('admins').child(auth.uid).val() === true",
+      ".read": "auth !== null && root.child('admins').child(auth.uid).val() === true",
       ".write": false
     },
 
@@ -39,10 +39,14 @@
       ".read": "auth !== null && root.child('admins').child(auth.uid).val() === true",
       "$uid": {
         ".read": "auth !== null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
-        ".write": "auth !== null && auth.uid === $uid",
+        ".write": "auth !== null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
 
         "stats": {
-          ".write": "auth !== null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)"
+          ".write": "auth !== null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
+          "referralCount": {
+            ".write": "auth !== null",
+            ".validate": "newData.isNumber()"
+          }
         },
         "referredBy": {
           ".write": "auth !== null && auth.uid === $uid && !data.exists()"
@@ -52,14 +56,16 @@
 
     "leaderboard": {
       ".read": true,
+      ".write": "auth !== null && root.child('admins').child(auth.uid).val() === true",
       "$uid": {
-        ".write": "auth !== null && auth.uid === $uid",
-        ".validate": "newData.hasChildren(['name', 'points', 'watchCount'])"
+        ".write": "auth !== null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
+        ".validate": "newData.hasChildren(['name', 'points', 'watchCount']) && newData.child('points').isNumber() && newData.child('watchCount').isNumber()"
       }
     },
 
     "analytics": {
       ".read": "auth !== null && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth !== null && root.child('admins').child(auth.uid).val() === true",
       "daily": {
         "$day": {
           "events": {
@@ -79,6 +85,13 @@
 
     "serverHealth": {
       ".read": true,
+      ".write": "auth !== null && root.child('admins').child(auth.uid).val() === true",
+      "_globalStats": {
+        "$serverKey": {
+          "successCount": { ".write": "auth !== null" },
+          "failCount": { ".write": "auth !== null" }
+        }
+      },
       "$titleId": {
         "lastGood": { ".write": "auth !== null" },
         "lastGoodAt": { ".write": "auth !== null" },
@@ -88,8 +101,9 @@
     },
 
     "adAnalytics": {
-      "_comment": "Written by ads-engine.js from EVERY page that shows ads, including the standalone Privacy Policy and Terms of Service pages — those pages don't run Firebase Auth at all (no sign-in flow, no anonymous auth), so this intentionally allows unauthenticated writes, unlike every other write path in this app. Scoped narrowly (append-only child pushes under 'loads'/'errors' only, never any read) so the worst a bad actor could do is push junk log entries — they can never read anyone's data or affect any other part of the app through this path.",
+      "_comment": "Written by ads-engine.js from every page that shows ads (including public legal/blog pages without Firebase Auth). Append-only child writes under loads/errors; admins can read and prune logs.",
       ".read": "auth !== null && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth !== null && root.child('admins').child(auth.uid).val() === true",
       "loads": {
         "$entryId": { ".write": "!data.exists()" }
       },

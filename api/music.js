@@ -13,6 +13,7 @@ const REQUEST_HEADERS = {
 
 function isSafeHttpsBase(raw) {
   if (!raw || typeof raw !== 'string') return null;
+  if (/YOUR_SEARCH_QUERY|api\.php/i.test(raw)) return null;
   try {
     const parsed = new URL(raw.trim());
     if (parsed.protocol !== 'https:') return null;
