@@ -494,18 +494,18 @@ input,select{font-family:inherit}
 .card-sub{font-size:10px;color:var(--text3);margin-top:2px}
 .card-rating{
   position:absolute;top:6px;right:6px;
-  background:rgba(0,0,0,.8);backdrop-filter:blur(4px);
+  background:rgba(5,8,16,.88);
   border-radius:4px;padding:2px 5px;font-size:10px;font-weight:800;color:var(--gold);
   display:flex;align-items:center;gap:3px;
 }
 .card-type{
   position:absolute;top:6px;left:6px;
-  background:rgba(229,9,20,.9);border-radius:3px;padding:2px 5px;
+  background:rgba(229,9,20,.92);border-radius:3px;padding:2px 5px;
   font-size:8px;font-weight:800;color:#fff;letter-spacing:.4px;
 }
 .card-resume-badge{
   position:absolute;bottom:34px;left:6px;right:6px;
-  background:rgba(0,0,0,.75);backdrop-filter:blur(4px);
+  background:rgba(5,8,16,.88);
   border:1px solid rgba(255,71,87,.5);border-radius:5px;
   padding:3px 6px;font-size:9px;font-weight:700;color:#fff;
   display:flex;align-items:center;gap:4px;
@@ -600,12 +600,12 @@ input,select{font-family:inherit}
 .cal-card{position:relative;border-radius:10px;overflow:hidden;background:var(--bg3)}
 .cal-card-poster{width:100%;aspect-ratio:2/3;object-fit:cover;-webkit-user-drag:none}
 .cal-card-date{
-  position:absolute;top:6px;right:6px;background:rgba(0,0,0,.75);backdrop-filter:blur(4px);
+  position:absolute;top:6px;right:6px;background:rgba(5,8,16,.88);
   border-radius:5px;padding:3px 7px;font-size:9.5px;font-weight:800;color:var(--gold);
 }
 .cal-card-soon{
-  position:absolute;bottom:34px;left:0;right:0;background:rgba(229,9,20,.85);
-  backdrop-filter:blur(4px);padding:3px 6px;font-size:9px;font-weight:800;
+  position:absolute;bottom:34px;left:0;right:0;background:rgba(229,9,20,.9);
+  padding:3px 6px;font-size:9px;font-weight:800;
   color:#fff;text-align:center;letter-spacing:.3px;
 }
 .cal-card-info{padding:8px}
@@ -1104,10 +1104,10 @@ input,select{font-family:inherit}
   position:fixed;inset:0;z-index:350;
   background:var(--bg);padding:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
 }
-#viewPlayer.active, #viewLivePlayer.active.active{display:flex;flex-direction:column}
+#viewPlayer.active, #viewLivePlayer.active{display:flex;flex-direction:column}
 .player-topbar{
   display:flex;align-items:center;gap:10px;padding:10px 14px;
-  background:rgba(7,8,12,.96);backdrop-filter:blur(14px);
+  background:rgba(7,8,12,.97);
   border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20;flex-shrink:0;
 }
 .player-back{
@@ -1119,7 +1119,15 @@ input,select{font-family:inherit}
 .player-topbar-title{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .player-topbar-meta{font-size:10px;color:var(--text3);margin-top:1px}
 
-.player-frame-wrap{width:100%;background:#000;position:relative;flex-shrink:0;max-height:75vh}
+/* FIXED DESKTOP OVERLAP BUG: previously .player-frame-wrap used ::before { padding-top:56.25% }
+   with max-height:75vh and NO overflow:hidden, so on every desktop/laptop screen (width > 1200px)
+   ::before overflowed 135-300px BELOW the player container directly ON TOP of .server-section,
+   blocking every mouse click on the server buttons. Using aspect-ratio + overflow:hidden + z-index
+   guarantees the player never overlaps controls on any screen size. */
+.player-frame-wrap{
+  width:100%;aspect-ratio:16/9;max-height:min(70vh,calc(100vh - 200px));
+  background:#000;position:relative;flex-shrink:0;overflow:hidden;z-index:1;
+}
 
 /* ===== DEDICATED FULLSCREEN BUTTON =====
    Embed providers each ship their own inconsistent (sometimes missing)
@@ -1130,21 +1138,20 @@ input,select{font-family:inherit}
 .player-fullscreen-btn{
   position:absolute;bottom:12px;right:12px;z-index:20;
   width:38px;height:38px;border-radius:9px;
-  background:rgba(0,0,0,.55);backdrop-filter:blur(6px);
-  border:1px solid rgba(255,255,255,.15);color:#fff;
+  background:rgba(0,0,0,.65);
+  border:1px solid rgba(255,255,255,.18);color:#fff;
   display:flex;align-items:center;justify-content:center;font-size:15px;
   transition:background .15s, transform .15s;
 }
 .player-fullscreen-btn:active{transform:scale(.92)}
-.player-fullscreen-btn:hover{background:rgba(0,0,0,.75)}
+.player-fullscreen-btn:hover{background:rgba(0,0,0,.85)}
 /* When the frame wrapper itself is the fullscreen element, let it fill the
    screen edge-to-edge and stretch the iframe to match. */
-.player-frame-wrap:fullscreen{max-height:100vh;height:100vh;display:flex;align-items:center;justify-content:center}
+.player-frame-wrap:fullscreen{max-height:100vh;height:100vh;aspect-ratio:auto;display:flex;align-items:center;justify-content:center}
 .player-frame-wrap:fullscreen #cinemaFrame{width:100%;height:100%}
-.player-frame-wrap:-webkit-full-screen{max-height:100vh;height:100vh}
+.player-frame-wrap:-webkit-full-screen{max-height:100vh;height:100vh;aspect-ratio:auto}
 .player-frame-wrap:-webkit-full-screen #cinemaFrame{width:100%;height:100%}
-.player-frame-wrap::before{content:'';display:block;padding-top:56.25%}
-.player-frame-wrap iframe, .player-frame-wrap video{position:absolute;inset:0;width:100%;height:100%;border:none}
+.player-frame-wrap iframe, .player-frame-wrap video{position:absolute;inset:0;width:100%;height:100%;border:none;display:block}
 
 .player-loader{
   position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -1183,8 +1190,8 @@ input,select{font-family:inherit}
 .live-chan-pill:active{transform:scale(.95)}
 .live-chan-counter{font-size:10.5px;color:var(--text3);font-weight:700;letter-spacing:.3px;white-space:nowrap}
 
-/* All Servers Bar */
-.server-section{padding:12px 14px 6px;flex-shrink:0}
+/* All Servers Bar — elevated z-index + solid background so it always stays clickable above/below player */
+.server-section{padding:12px 14px 8px;flex-shrink:0;position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--border)}
 
 /* ===== AD SLOT CONTAINERS =====
    Populated at runtime from Firebase app_config/ad_slots (see Admin Panel →
@@ -1306,13 +1313,19 @@ input,select{font-family:inherit}
 .server-label i{color:var(--accent)}
 .servers-row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .servers-row::-webkit-scrollbar{display:none}
+@media(min-width:769px){
+  .servers-row{flex-wrap:wrap;overflow-x:visible;max-height:118px;overflow-y:auto;scrollbar-width:thin;padding-bottom:4px;gap:7px}
+}
 .srv-btn{
   padding:7px 12px;border-radius:8px;font-size:11px;font-weight:700;
   white-space:nowrap;background:var(--bg3);color:var(--text2);border:1px solid var(--border);
-  flex-shrink:0;transition:.2s;display:flex;align-items:center;gap:5px;
+  flex-shrink:0;transition:background .15s,border-color .15s,color .15s,transform .12s;display:flex;align-items:center;gap:5px;
+  cursor:pointer;position:relative;z-index:2;
 }
+.srv-btn:hover{background:var(--bg4);color:var(--text);border-color:rgba(255,255,255,.22)}
+.srv-btn:active{transform:scale(.96)}
 .srv-btn.active{
-  background:rgba(229,9,20,.15);color:var(--accent);border-color:rgba(229,9,20,.5);
+  background:rgba(229,9,20,.18);color:var(--accent);border-color:rgba(229,9,20,.65);
 }
 .srv-btn-limited{opacity:.55}
 
@@ -1580,8 +1593,9 @@ body{background:radial-gradient(1200px 500px at 50% -120px,rgba(110,190,255,.14)
 /* ===== SPEED / SMOOTH SCROLL ===== */
 html{scroll-behavior:auto!important}
 body{overscroll-behavior-y:none}
-.card{contain:layout paint style;transform:translateZ(0)}
-.card-poster{content-visibility:auto;background:var(--bg3)}
+.card{contain:layout paint style}
+.section{content-visibility:auto;contain-intrinsic-size:1px 270px}
+.card-poster{background:var(--bg3)}
 [class*="row"],[class*="scroll"]{overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 .view:not(.active){content-visibility:hidden}
 @media(max-width:768px){.card-overlay,.nav-badge-btn{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
@@ -2684,12 +2698,12 @@ if ('serviceWorker' in navigator) {
       });
     });
     if (reg.waiting) reg.waiting.postMessage('SKIP_WAITING');
-    setInterval(() => reg.update(), 60000);
+    setInterval(() => { if (!document.hidden) reg.update().catch(() => {}); }, 30 * 60 * 1000);
   }).catch(() => {});
 
   let refreshing = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (refreshing) return;
+    if (refreshing || document.body.classList.contains('in-player')) return;
     refreshing = true;
     window.location.reload();
   });
@@ -3057,14 +3071,28 @@ async function _fetchNet(url, retries = 2, cacheMs = LIVE_CACHE_MS) {
    a fresh copy is fetched in the background for the next view. */
 const _inflight = new Map();
 const _PERSIST_MAX_AGE = 6 * 3600 * 1000;
+const _PERSIST_MAX_KEYS = 25;
 function _persistGet(url) { try { const s = JSON.parse(localStorage.getItem('mxc:' + url) || 'null'); return s && s.d ? s : null; } catch (e) { return null; } }
 function _persistSet(url, d) {
-  try {
-    const s = JSON.stringify({ t: Date.now(), d });
-    if (s.length > 400000) return;
-    try { localStorage.setItem('mxc:' + url, s); }
-    catch (q) { Object.keys(localStorage).filter(k => k.startsWith('mxc:')).forEach(k => localStorage.removeItem(k)); localStorage.setItem('mxc:' + url, s); }
-  } catch (e) {}
+  const run = () => {
+    try {
+      const s = JSON.stringify({ t: Date.now(), d });
+      if (s.length > 120000) return;
+      const keys = Object.keys(localStorage).filter(k => k.startsWith('mxc:'));
+      if (keys.length >= _PERSIST_MAX_KEYS) {
+        // Evict oldest persisted entries rather than wiping all cache at once
+        const timed = keys.map(k => {
+          try { return { k, t: JSON.parse(localStorage.getItem(k) || '{}').t || 0 }; }
+          catch (e) { return { k, t: 0 }; }
+        }).sort((a, b) => a.t - b.t);
+        timed.slice(0, Math.max(1, keys.length - _PERSIST_MAX_KEYS + 4)).forEach(x => localStorage.removeItem(x.k));
+      }
+      try { localStorage.setItem('mxc:' + url, s); }
+      catch (q) { keys.slice(0, 10).forEach(k => localStorage.removeItem(k)); try { localStorage.setItem('mxc:' + url, s); } catch (_) {} }
+    } catch (e) {}
+  };
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 1500 });
+  else setTimeout(run, 0);
 }
 function _netDedup(url, retries, cacheMs) {
   if (_inflight.has(url)) return _inflight.get(url);
@@ -3117,23 +3145,31 @@ function mapTmdb(m, type) {
     rating: m.vote_average ? m.vote_average.toFixed(1) : '8.0',
     genres: (m.genres || []).map(g => g.name),
     runtime: type === 'series' ? 'TV Series' : (m.runtime ? `${m.runtime}m` : 'HD Movie'),
-    poster: m.poster_path ? `${TMDB_IMG}/w780${m.poster_path}` : '',
-    backdrop: m.backdrop_path ? `${TMDB_IMG}/original${m.backdrop_path}` : '',
+    poster: m.poster_path ? `${TMDB_IMG}/w342${m.poster_path}` : '',
+    backdrop: m.backdrop_path ? `${TMDB_IMG}/w1280${m.backdrop_path}` : '',
     synopsis: m.overview || 'Watch now in full HD on MINEXUS TV.',
     videos: []
   };
 }
 
-async function tmdbResolveImdbIds(list, type) {
-  // TMDB discover/trending results don't include imdb_id directly — resolve
-  // it via external_ids in parallel, drop anything that fails (rare).
-  const results = await Promise.all(list.map(async m => {
-    try {
-      const ext = await _fetch(`${TMDB_BASE}/${type}/${m.id}/external_ids?api_key=${TMDB_API_KEY}`, 1, LIVE_CACHE_MS);
-      return ext && ext.imdb_id ? { ...m, imdb_id: ext.imdb_id } : null;
-    } catch (e) { return null; }
-  }));
-  return results.filter(Boolean);
+async function tmdbResolveImdbIds(list, type, concurrency = 6) {
+  // Concurrency-limited batching (max 6 in-flight instead of flooding 20-80+
+  // simultaneous network calls on startup or scroll).
+  const out = new Array(list.length);
+  let idx = 0;
+  const worker = async () => {
+    while (idx < list.length) {
+      const i = idx++;
+      const m = list[i];
+      if (!m || !m.id) { out[i] = null; continue; }
+      try {
+        const ext = await _fetch(`${TMDB_BASE}/${type}/${m.id}/external_ids?api_key=${TMDB_API_KEY}`, 1, 3600000);
+        out[i] = ext && ext.imdb_id ? { ...m, imdb_id: ext.imdb_id } : null;
+      } catch (e) { out[i] = null; }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, list.length) }, worker));
+  return out.filter(Boolean);
 }
 
 const API = {
@@ -3217,14 +3253,14 @@ const API = {
       return items.sort((a, b) => b.sortTime - a.sortTime);
     } catch (e) { return []; }
   },
-  async getReleases(mode) {
+  async getReleases(mode, limit = 16) {
     // mode: 'new' = already released, most recent first
     //       'upcoming' = future release dates, soonest first
     if (!tmdbEnabled()) {
       // Without TMDB there's no reliable release-date field to sort by —
       // fall back to the regular trending catalog so the row/page still
       // shows something reasonable instead of being empty.
-      return this.catalog('movie', 'top', null, 0);
+      return this.catalog('movie', 'top', null, 0, limit);
     }
     try {
       const today = new Date().toISOString().slice(0, 10);
@@ -3232,7 +3268,7 @@ const API = {
         ? `primary_release_date.gte=${today}&sort_by=primary_release_date.asc`
         : `primary_release_date.lte=${today}&sort_by=primary_release_date.desc`;
       const d = await _fetch(`${TMDB_BASE}/discover/movie?api_key=${TMDB_API_KEY}&${params}&vote_count.gte=${mode === 'upcoming' ? 0 : 5}`);
-      const results = (d.results || []).slice(0, 24);
+      const results = (d.results || []).slice(0, limit);
 
       if (mode === 'upcoming') {
         // Unreleased titles almost never have an IMDb id assigned yet (that
@@ -3254,7 +3290,7 @@ const API = {
       return withIds.map(m => mapTmdb(m, 'movie'));
     } catch (e) { return []; }
   },
-  async regional(type, langCode, skip) {
+  async regional(type, langCode, skip, limit = 14) {
     // Live "Bollywood row" via TMDB's with_original_language discover filter
     // — always reflects what's actually popular right now instead of a
     // fixed hand-picked list. Falls back to a Cinemeta genre catalog when
@@ -3265,13 +3301,13 @@ const API = {
         const page = Math.floor((skip || 0) / 20) + 1;
         const endpoint = `${TMDB_BASE}/discover/${tmdbType}?api_key=${TMDB_API_KEY}&sort_by=popularity.desc&page=${page}&with_original_language=${langCode}`;
         const d = await _fetch(endpoint);
-        const withIds = await tmdbResolveImdbIds((d.results || []).slice(0, 20), tmdbType);
+        const withIds = await tmdbResolveImdbIds((d.results || []).slice(0, limit), tmdbType);
         return withIds.map(m => mapTmdb(m, type));
       } catch (e) { /* fall through */ }
     }
-    return this.catalog(type, 'top', 'Romance', skip);
+    return this.catalog(type, 'top', 'Romance', skip, limit);
   },
-  async catalog(type, catalogId, genre, skip) {
+  async catalog(type, catalogId, genre, skip, limit = 20) {
     if (tmdbEnabled()) {
       try {
         const tmdbType = type === 'series' ? 'tv' : 'movie';
@@ -3283,7 +3319,7 @@ const API = {
           endpoint = `${TMDB_BASE}/trending/${tmdbType}/day?api_key=${TMDB_API_KEY}&page=${page}`;
         }
         const d = await _fetch(endpoint);
-        const withIds = await tmdbResolveImdbIds((d.results || []).slice(0, 20), tmdbType);
+        const withIds = await tmdbResolveImdbIds((d.results || []).slice(0, limit), tmdbType);
         return withIds.map(m => mapTmdb(m, type));
       } catch (e) { /* fall through to Cinemeta */ }
     }
@@ -3547,14 +3583,23 @@ function switchView(name) {
     if (S.hlsInstance) { S.hlsInstance.destroy(); S.hlsInstance = null; }
     // Only clear frame if actually leaving player view
     if (S.prevView === 'player' || S.prevView === 'livePlayer') {
+      S.playToken = (S.playToken || 0) + 1;
+      if (S._failoverTimer) { clearTimeout(S._failoverTimer); S._failoverTimer = null; }
       const cf = document.getElementById('cinemaFrame');
-      if (cf) cf.src = '';
+      if (cf) {
+        cf.onload = null;
+        cf.src = 'about:blank';
+      }
       resetShareMeta();
       applyAutoRotate(false);
       const exitFs = document.exitFullscreen || document.webkitExitFullscreen || document.webkitCancelFullScreen;
       if ((document.fullscreenElement || document.webkitFullscreenElement) && exitFs) {
         exitFs.call(document);
       }
+    }
+    if (liveVid) {
+      liveVid.removeAttribute('src');
+      try { liveVid.load(); } catch (_) {}
     }
   }
 
@@ -3598,14 +3643,11 @@ const _fallbackPosterSvg = `data:image/svg+xml,${encodeURIComponent('<svg xmlns=
    ad cards on "Load More"/infinite scroll get filled the same way the
    very first batch does. */
 let _gridAdSeq = 0;
-function buildGridWithAds(items, size, everyN = 4) {
+function buildGridWithAds(items, size, everyN = 8) {
   let html = '';
   items.forEach((item, i) => {
     html += buildCard(item, size);
     if ((i + 1) % everyN === 0) {
-      // Alternates 320x50 / native every other ad break, so a long grid
-      // shows a mix of formats instead of the exact same box repeating —
-      // better overall fill rate and less visually repetitive.
       const cls = (_gridAdSeq % 2 === 0) ? 'ad-banner-slot' : 'ad-banner-slot-native';
       html += `<div class="${cls} ad-banner-slot-grid-${_gridAdSeq++}"></div>`;
     }
@@ -3613,16 +3655,13 @@ function buildGridWithAds(items, size, everyN = 4) {
   return html;
 }
 
-/* Same idea as buildGridWithAds, but for horizontal-scroll rows (Home page
-   Trending/Bollywood/Series/Live/Music carousels): wraps the ad in
-   .card-ad-inline so it matches the poster-card width/aspect-ratio and
-   scrolls naturally inline with real cards, instead of the full-width
-   banner style used in vertical grids. */
-function buildRowWithAds(items, size, everyN = 4) {
+function buildRowWithAds(items, size, everyN = 8) {
   let html = '';
+  let rowAds = 0;
   items.forEach((item, i) => {
     html += buildCard(item, size);
-    if ((i + 1) % everyN === 0) {
+    if ((i + 1) % everyN === 0 && rowAds < 2) {
+      rowAds++;
       const cls = (_gridAdSeq % 2 === 0) ? 'ad-banner-slot' : 'ad-banner-slot-native';
       html += `<div class="card-ad-inline ${size}"><div class="${cls} ad-banner-slot-grid-${_gridAdSeq++}"></div></div>`;
     }
@@ -3630,15 +3669,13 @@ function buildRowWithAds(items, size, everyN = 4) {
   return html;
 }
 
-/* For rows with hand-built markup (channel-card, music-card — not
-   buildCard-based), same "every N" interleave but taking an array of
-   ALREADY-RENDERED html strings instead of raw items, since those two
-   rows build their own per-item markup inline rather than via buildCard. */
-function interleaveAdCards(htmlPieces, wrapClass, everyN = 4) {
+function interleaveAdCards(htmlPieces, wrapClass, everyN = 8) {
   let html = '';
+  let rowAds = 0;
   htmlPieces.forEach((piece, i) => {
     html += piece;
-    if ((i + 1) % everyN === 0) {
+    if ((i + 1) % everyN === 0 && rowAds < 2) {
+      rowAds++;
       const cls = (_gridAdSeq % 2 === 0) ? 'ad-banner-slot' : 'ad-banner-slot-native';
       html += `<div class="${wrapClass}"><div class="${cls} ad-banner-slot-grid-${_gridAdSeq++}"></div></div>`;
     }
@@ -3658,11 +3695,9 @@ function buildCard(item, size = 'standard') {
   let primaryPoster = item.poster || `${IMGB}/poster/medium/${item.id}/img`;
   const altPoster = `${IMGB}/poster/medium/${item.id}/img`;
 
-  // Data Saver: downgrade TMDB posters from w780 to w342 (roughly 1/4 the
-  // file size) when the setting is on. Cinemeta posters are already a
-  // fairly small fixed size, so only TMDB URLs need adjusting.
+  // Data Saver: downgrade TMDB posters to w185 when the setting is on.
   if (S.settings.dataSaver && primaryPoster.includes('image.tmdb.org')) {
-    primaryPoster = primaryPoster.replace('/w780/', '/w342/');
+    primaryPoster = primaryPoster.replace(/\/w\d+\//, '/w185/');
   }
 
   // "Continue Watching" resume badge — shown for history cards that have a
@@ -3709,13 +3744,18 @@ function withValidIds(list) {
 
 async function initHero(retry = true) {
   try {
-    const [mv, sv] = await Promise.all([API.catalog('movie', 'top'), API.catalog('series', 'top')]);
-    S.heroItems = [...withValidIds(mv).slice(0, 8), ...withValidIds(sv).slice(0, 6)].sort(() => Math.random() - .5);
+    const mv = await API.catalog('movie', 'top', null, 0, 12);
+    S.heroItems = withValidIds(mv).slice(0, 8);
+    if (!S.heroItems.length) throw new Error('empty hero');
+    S.heroIdx = 0;
     renderHero();
     const dots = document.getElementById('heroDots');
     dots.innerHTML = S.heroItems.map((_, i) => `<span class="hero-dot${i === 0 ? ' active' : ''}" onclick="setHero(${i})"></span>`).join('');
     clearInterval(S.heroTimer);
-    S.heroTimer = setInterval(() => setHero((S.heroIdx + 1) % S.heroItems.length), 6500);
+    S.heroTimer = setInterval(() => {
+      if (document.hidden || S.view !== 'home' || !S.heroItems.length) return;
+      setHero((S.heroIdx + 1) % S.heroItems.length);
+    }, 7500);
   } catch (e) {
     if (retry) setTimeout(() => initHero(false), 2500);
   }
@@ -3746,6 +3786,18 @@ function rowSkeleton() {
   return Array.from({ length: 6 }).map(() => `<div class="card-skeleton"></div>`).join('');
 }
 
+let _homeRowIO = null;
+function _renderHomeRowList(id, list) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const items = withValidIds(list).slice(0, 12);
+  if (items.length) {
+    el.innerHTML = buildRowWithAds(items, 'featured', 8);
+  } else {
+    el.innerHTML = `<div style="padding:16px;color:var(--text3);font-size:12px">Couldn't load — <a href="#" onclick="loadRows();return false;" style="color:var(--accent)">tap to retry</a></div>`;
+  }
+}
+
 async function loadRows(retry = true) {
   const ids = ['trendingRow', 'releasesRow', 'bollywoodRow', 'seriesRow'];
   ids.forEach(id => {
@@ -3753,108 +3805,122 @@ async function loadRows(retry = true) {
     if (el && !el.innerHTML.trim()) el.innerHTML = rowSkeleton();
   });
 
+  if (_homeRowIO) { _homeRowIO.disconnect(); _homeRowIO = null; }
+
+  // 1. Load above-the-fold Trending row IMMEDIATELY (reuses initHero's cached fetch — 0 extra calls!)
   try {
-    const defs = [
-      ['trendingRow', () => API.catalog('movie', 'top', null, 0)],
-      ['releasesRow', () => API.getReleases('new')],
-      ['bollywoodRow', () => API.regional('movie', 'hi', 0)],
-      ['seriesRow', () => API.catalog('series', 'top', null, 0)]
-    ];
-    let okRows = 0;
-    await Promise.all(defs.map(([id, fn]) => fn().then(list => {
-      const el = document.getElementById(id);
-      if (el) el.innerHTML = buildRowWithAds(withValidIds(list).slice(0, 16), 'featured', 4);
-      okRows++;
-    }).catch(() => {})));
-    if (!okRows) throw new Error('all rows failed');
+    const trending = await API.catalog('movie', 'top', null, 0, 12);
+    _renderHomeRowList('trendingRow', trending);
   } catch (e) {
     if (retry) { setTimeout(() => loadRows(false), 2500); return; }
-    ids.forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.innerHTML = `<div style="padding:20px;color:var(--text3);font-size:12px">Couldn't load — <a href="#" onclick="loadRows();return false;" style="color:var(--accent)">tap to retry</a></div>`;
-    });
+    _renderHomeRowList('trendingRow', []);
   }
 
-  loadHomeLiveAndMusicPreviews();
+  // 2. Lazy-load lower Home rows ONLY when they approach the viewport (eliminates
+  //    80+ simultaneous startup fetches and keeps initial page load instant!)
+  const lazyLoaders = {
+    releasesRow: () => API.getReleases('new', 12).then(l => _renderHomeRowList('releasesRow', l)).catch(() => _renderHomeRowList('releasesRow', [])),
+    bollywoodRow: () => API.regional('movie', 'hi', 0, 12).then(l => _renderHomeRowList('bollywoodRow', l)).catch(() => _renderHomeRowList('bollywoodRow', [])),
+    seriesRow: () => API.catalog('series', 'top', null, 0, 12).then(l => _renderHomeRowList('seriesRow', l)).catch(() => _renderHomeRowList('seriesRow', [])),
+    livePrevRow: () => renderHomeLivePreview(),
+    musicPrevRow: () => loadHomeMusicPreview()
+  };
+
+  if (typeof IntersectionObserver === 'function') {
+    const triggered = new Set();
+    _homeRowIO = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const id = entry.target.id;
+        if (triggered.has(id)) continue;
+        triggered.add(id);
+        _homeRowIO.unobserve(entry.target);
+        if (lazyLoaders[id]) lazyLoaders[id]();
+      }
+    }, { rootMargin: '260px 0px', threshold: 0.01 });
+
+    Object.keys(lazyLoaders).forEach(id => {
+      const el = document.getElementById(id);
+      if (el) _homeRowIO.observe(el);
+    });
+  } else {
+    // Fallback for ancient browsers without IntersectionObserver
+    Object.values(lazyLoaders).forEach((fn, i) => setTimeout(fn, (i + 1) * 350));
+  }
 }
 
-/* ---- HOME PAGE: LIVE TV + MUSIC PREVIEW ROWS (v6) ----
-   Previously #livePrevRow existed in the HTML but nothing ever populated
-   it — the Home page's "Live Channels" row was a permanently-empty
-   placeholder. This fills it from S.customChannels (Admin-configured
-   channels, already live-synced via the custom_channels Firebase listener
-   at page load — see near the bottom of this file — so it's available
-   almost immediately without waiting on an M3U fetch), and adds an
-   equivalent Music preview row so Home surfaces all four content types
-   (Movies, Series, Live TV, Music) the way Muaaz asked for, instead of
-   Music having zero presence on the main landing page. */
-async function loadHomeLiveAndMusicPreviews() {
+function renderHomeLivePreview() {
   const liveRow = document.getElementById('livePrevRow');
-  if (liveRow) {
-    const preview = (S.customChannels || []).slice(0, 12);
-    if (preview.length) {
-      const pieces = preview.map(ch => {
-        const key = registerItem(ch);
-        ch._key = key;
-        return `
-        <div class="channel-card" data-key="${key}" style="flex-shrink:0;width:150px;scroll-snap-align:start" data-home-live-key="${key}">
-          <div class="channel-logo-wrap">
-            ${ch.logo ? `<img class="channel-logo" src="${esc(ch.logo)}" alt="${esc(ch.name)}" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
-            <div class="channel-logo-fallback">${esc((ch.name || '?').slice(0, 3).toUpperCase())}</div>
-            <div class="channel-live-badge">LIVE</div>
-          </div>
-          <div class="channel-info">
-            <div class="channel-name">${esc(ch.name)}</div>
-            <div class="channel-country">${esc(ch.country || '')} • Live Stream</div>
-          </div>
+  if (!liveRow) return;
+  const preview = (S.customChannels || []).slice(0, 12);
+  if (preview.length) {
+    const pieces = preview.map(ch => {
+      const key = registerItem(ch);
+      ch._key = key;
+      return `
+      <div class="channel-card" data-key="${key}" style="flex-shrink:0;width:150px;scroll-snap-align:start" data-home-live-key="${key}">
+        <div class="channel-logo-wrap">
+          ${ch.logo ? `<img class="channel-logo" src="${esc(ch.logo)}" alt="${esc(ch.name)}" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
+          <div class="channel-logo-fallback">${esc((ch.name || '?').slice(0, 3).toUpperCase())}</div>
+          <div class="channel-live-badge">LIVE</div>
         </div>
-      `;
+        <div class="channel-info">
+          <div class="channel-name">${esc(ch.name)}</div>
+          <div class="channel-country">${esc(ch.country || '')} • Live Stream</div>
+        </div>
+      </div>
+    `;
+    });
+    liveRow.innerHTML = interleaveAdCards(pieces, 'channel-card-ad', 8);
+    liveRow.querySelectorAll('[data-home-live-key]').forEach(el => {
+      el.addEventListener('click', () => {
+        const ch = getRegisteredItem(el.dataset.homeLiveKey);
+        if (ch) { switchView('live'); setTimeout(() => openLivePlayer(ch), 50); }
       });
-      liveRow.innerHTML = interleaveAdCards(pieces, 'channel-card-ad', 4);
-      liveRow.querySelectorAll('[data-home-live-key]').forEach(el => {
+    });
+  } else {
+    liveRow.innerHTML = `<div style="padding:14px;color:var(--text3);font-size:11.5px">No channels configured yet — check back soon.</div>`;
+  }
+}
+
+async function loadHomeMusicPreview() {
+  const musicRow = document.getElementById('musicPrevRow');
+  if (!musicRow) return;
+  try {
+    const seeds = ['Bollywood hits 2026', 'Punjabi hits 2026', 'Pakistani hits'];
+    const seed = seeds[Math.floor(Math.random() * seeds.length)];
+    const data = await musicApiGet(`/search/songs?query=${encodeURIComponent(seed)}&limit=10`);
+    const results = data?.data?.results || data?.results || [];
+    const songs = results.map(normalizeSong).filter(s => s.audioUrl);
+    if (songs.length) {
+      const pieces = songs.map((s, i) => `
+        <div class="music-card" data-home-music-idx="${i}" style="scroll-snap-align:start">
+          <div class="music-card-art-wrap">
+            <img src="${esc(s.image)}" alt="" loading="lazy" decoding="async" onerror="this.style.opacity=0">
+            <div class="music-card-playbtn"><i class="fas fa-play"></i></div>
+          </div>
+          <div class="music-card-title">${esc(s.title)}</div>
+          <div class="music-card-artist">${esc(s.artist)}</div>
+        </div>
+      `);
+      musicRow.innerHTML = interleaveAdCards(pieces, 'music-card-ad', 8);
+      musicRow.querySelectorAll('[data-home-music-idx]').forEach(el => {
         el.addEventListener('click', () => {
-          const ch = getRegisteredItem(el.dataset.homeLiveKey);
-          if (ch) { switchView('live'); setTimeout(() => openLivePlayer(ch), 50); }
+          switchView('music');
+          setTimeout(() => { musicState.queue = songs; playMusicAt(+el.dataset.homeMusicIdx); }, 50);
         });
       });
     } else {
-      liveRow.innerHTML = `<div style="padding:14px;color:var(--text3);font-size:11.5px">No channels configured yet — check back soon.</div>`;
-    }
-  }
-
-  const musicRow = document.getElementById('musicPrevRow');
-  if (musicRow) {
-    try {
-      const seeds = ['Bollywood hits 2026', 'Punjabi hits 2026', 'Pakistani hits'];
-      const seed = seeds[Math.floor(Math.random() * seeds.length)];
-      const data = await musicApiGet(`/search/songs?query=${encodeURIComponent(seed)}&limit=12`);
-      const results = data?.data?.results || data?.results || [];
-      const songs = results.map(normalizeSong).filter(s => s.audioUrl);
-      if (songs.length) {
-        const pieces = songs.map((s, i) => `
-          <div class="music-card" data-home-music-idx="${i}" style="scroll-snap-align:start">
-            <div class="music-card-art-wrap">
-              <img src="${esc(s.image)}" alt="" loading="lazy" decoding="async" onerror="this.style.opacity=0">
-              <div class="music-card-playbtn"><i class="fas fa-play"></i></div>
-            </div>
-            <div class="music-card-title">${esc(s.title)}</div>
-            <div class="music-card-artist">${esc(s.artist)}</div>
-          </div>
-        `);
-        musicRow.innerHTML = interleaveAdCards(pieces, 'music-card-ad', 4);
-        musicRow.querySelectorAll('[data-home-music-idx]').forEach(el => {
-          el.addEventListener('click', () => {
-            switchView('music');
-            setTimeout(() => { musicState.queue = songs; playMusicAt(+el.dataset.homeMusicIdx); }, 50);
-          });
-        });
-      } else {
-        musicRow.innerHTML = `<div style="padding:14px;color:var(--text3);font-size:11.5px">Music preview unavailable right now.</div>`;
-      }
-    } catch (e) {
       musicRow.innerHTML = `<div style="padding:14px;color:var(--text3);font-size:11.5px">Music preview unavailable right now.</div>`;
     }
+  } catch (e) {
+    musicRow.innerHTML = `<div style="padding:14px;color:var(--text3);font-size:11.5px">Music preview unavailable right now.</div>`;
   }
+}
+
+function loadHomeLiveAndMusicPreviews() {
+  renderHomeLivePreview();
+  loadHomeMusicPreview();
 }
 
 /* ---- GRIDS ----
@@ -3900,7 +3966,7 @@ async function loadMoviesGrid(append = false) {
       </div>`;
       return;
     }
-    grid.innerHTML += buildGridWithAds(items, 'big', 4);
+    grid.insertAdjacentHTML('beforeend', buildGridWithAds(items, 'big', 8));
     S.moviesSkip += 20;
     document.getElementById('moviesLoadMoreWrap').style.display = items.length >= 5 ? 'block' : 'none';
   } catch (e) {
@@ -3937,7 +4003,7 @@ async function loadSeriesGrid(append = false) {
     items.forEach(i => S.seriesSeenIds.add(i.id));
 
     if (!append) grid.innerHTML = '';
-    grid.innerHTML += buildGridWithAds(items, 'big', 4);
+    grid.insertAdjacentHTML('beforeend', buildGridWithAds(items, 'big', 8));
     S.seriesSkip += 20;
     document.getElementById('seriesLoadMoreWrap').style.display = items.length >= 5 ? 'block' : 'none';
   } catch (e) {
@@ -4086,8 +4152,15 @@ function openLivePlayer(ch) {
 
   if (S.hlsInstance) { S.hlsInstance.destroy(); S.hlsInstance = null; }
 
-  if (Hls.isSupported() && ch.streamUrl.endsWith('.m3u8')) {
-    const hls = new Hls({ enableWorker: true, maxBufferLength: 30 });
+  if (Hls.isSupported() && ch.streamUrl.includes('.m3u8')) {
+    const hls = new Hls({
+      enableWorker: true,
+      maxBufferLength: 20,
+      maxMaxBufferLength: 30,
+      backBufferLength: 15
+    });
+    let netRetries = 0;
+    let mediaRetries = 0;
     hls.loadSource(ch.streamUrl);
     hls.attachMedia(video);
     hls.on(Hls.Events.MANIFEST_PARSED, () => {
@@ -4095,15 +4168,21 @@ function openLivePlayer(ch) {
       loader.style.display = 'none';
     });
     hls.on(Hls.Events.ERROR, (_evt, data) => {
-      if (!data || !data.fatal) return; // ignore recoverable/minor buffering blips
-      if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-        hls.startLoad(); // auto-retry network hiccups
-      } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+      if (!data || !data.fatal) return;
+      if (data.type === Hls.ErrorTypes.NETWORK_ERROR && netRetries < 3) {
+        netRetries++;
+        hls.startLoad();
+      } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetries < 2) {
+        mediaRetries++;
         hls.recoverMediaError();
       } else {
+        hls.destroy();
+        if (S.hlsInstance === hls) S.hlsInstance = null;
         loader.style.display = 'flex';
         loader.innerHTML = `<span style="color:#ff6b6b">Channel unavailable right now.</span>
-          <button class="filter-pill" style="margin-top:8px" onclick="openLivePlayer(${JSON.stringify(ch).replace(/"/g, '&quot;')})">Retry</button>`;
+          <button class="filter-pill" id="liveRetryBtn" style="margin-top:8px">Retry</button>`;
+        const rb = document.getElementById('liveRetryBtn');
+        if (rb) rb.onclick = () => openLivePlayer(ch);
       }
     });
     S.hlsInstance = hls;
@@ -4211,7 +4290,15 @@ window.open = function(...args) {
 // hidden behind our tab instead of stealing attention.
 window.addEventListener('blur', () => {
   if (document.body.classList.contains('in-player')) {
-    setTimeout(() => { try { window.focus(); } catch(e){} }, 50);
+    // Only reclaim focus when a genuine popup/new-tab stole it — NEVER fight
+    // with the user clicking inside their own #cinemaFrame video player!
+    const cf = document.getElementById('cinemaFrame');
+    if (document.activeElement === cf) return;
+    setTimeout(() => {
+      if (document.activeElement !== document.getElementById('cinemaFrame')) {
+        try { window.focus(); } catch(e){}
+      }
+    }, 80);
   }
 });
 
@@ -4238,6 +4325,7 @@ async function openPlayer(item, forceRestart) {
   S.activeServer = S.defaultServer; // Admin-configured default (Firebase app_config/default_server) — used as the very first paint before the smart pick below resolves
   S._triedServers = new Set(); // fresh auto-failover cascade for this title
   S._autoCascadeActive = false;
+  S._manualServerChosen = false;
 
   // Resume from where the user left off: if this title is already in their
   // watch history with a saved season/episode, pick up there instead of
@@ -4263,7 +4351,7 @@ async function openPlayer(item, forceRestart) {
   if (!_quick) {
     _smartP.then(late => {
       const ld = document.getElementById('playerLoader');
-      if (S.activeItem === item && late && SERVERS[late] && late !== S.activeServer && ld && ld.style.display !== 'none') { S.activeServer = late; playStream(); }
+      if (S.activeItem === item && !S._manualServerChosen && late && SERVERS[late] && late !== S.activeServer && ld && ld.style.display !== 'none') { S.activeServer = late; playStream(); }
     }).catch(() => {});
   }
 
@@ -4722,75 +4810,79 @@ async function ensureIdForServer(item, srv) {
 async function playStream(isAutoFallback) {
   const item = S.activeItem;
   if (!item) return;
-  const srv = SERVERS[S.activeServer];
+  const serverKey = S.activeServer;
+  const srv = SERVERS[serverKey];
   if (!srv) return;
 
+  // Bump playToken IMMEDIATELY BEFORE any await so a slow ID lookup from an
+  // earlier click can NEVER overwrite a newer manual server switch!
+  const token = (S.playToken = (S.playToken || 0) + 1);
+  if (S._failoverTimer) { clearTimeout(S._failoverTimer); S._failoverTimer = null; }
+
+  // Highlight active server button synchronously for instant UI response
+  document.querySelectorAll('.srv-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.server === serverKey);
+  });
+
+  const loader = document.getElementById('playerLoader');
+  if (loader) {
+    loader.style.display = 'flex';
+    loader.innerHTML = `<div class="spinner"></div><span>${isAutoFallback ? `Trying ${esc(srv.name)}...` : `Connecting to ${esc(srv.name)}...`}</span>`;
+  }
+
   await ensureIdForServer(item, srv);
-  if (S.activeItem !== item) return; // user navigated away while the ID lookup was in flight
+  if (S.activeItem !== item || S.playToken !== token) return; // user navigated away or picked another server
 
   const ids = { imdb: item.id, tmdb: item.tmdbId };
   const neededId = srv.idType === 'tmdb' ? ids.tmdb : ids.imdb;
-  const frame = document.getElementById('cinemaFrame');
-  const loader = document.getElementById('playerLoader');
 
   if (!neededId) {
-    // Genuinely can't build a URL for this server + title combo (e.g. a
-    // TMDB-only server with no TMDB API key configured in Admin, so there's
-    // no way to resolve the id at all) — auto-advance past it exactly like
-    // a load timeout, since from the viewer's perspective this server is
-    // just as unusable as a dead one, and manual servers picked from the
-    // dropdown still get an explicit message rather than silently jumping.
     if (isAutoFallback || S._autoCascadeActive) {
       autoAdvanceServer(item, `${srv.name} needs a ${srv.idType === 'tmdb' ? 'TMDB' : 'IMDb'} ID`);
       return;
     }
-    loader.style.display = 'flex';
-    loader.innerHTML = `<span style="color:#ffb648">${esc(srv.name)} needs a ${srv.idType === 'tmdb' ? 'TMDB' : 'IMDb'} ID we don't have for this title${srv.idType === 'tmdb' && !tmdbEnabled() ? ' (set a TMDB API key in Admin Panel to enable this server)' : ''}.</span>
-      <button class="filter-pill" style="margin-top:10px" onclick="tryNextServer()"><i class="fas fa-forward"></i> Try Next Server</button>`;
+    if (loader) {
+      loader.style.display = 'flex';
+      loader.innerHTML = `<span style="color:#ffb648">${esc(srv.name)} needs a ${srv.idType === 'tmdb' ? 'TMDB' : 'IMDb'} ID we don't have for this title${srv.idType === 'tmdb' && !tmdbEnabled() ? ' (set a TMDB API key in Admin Panel to enable this server)' : ''}.</span>
+        <button class="filter-pill" style="margin-top:10px" onclick="tryNextServer()"><i class="fas fa-forward"></i> Try Next Server</button>`;
+    }
     return;
   }
 
   const url = srv.buildUrl(ids, item.type, S.activeSeason, S.activeEpisode);
 
-  // Bump a token so a stale/slow previous load can't hide the loader for the new one
-  const token = (S.playToken = (S.playToken || 0) + 1);
+  // Replace the <iframe> element cleanly instead of mutating oldFrame.src:
+  // 1. Frees previous cross-origin embed DOM/video decoder/ad timers immediately (prevents RAM growth)
+  // 2. Avoids pushing bogus history entries on every server switch (Back button stays clean)
+  // 3. Prevents false onload fires from setting src='about:blank'
+  const oldFrame = document.getElementById('cinemaFrame');
+  if (!oldFrame) return;
+  oldFrame.onload = null;
+  oldFrame.src = 'about:blank';
 
-  loader.style.display = 'flex';
-  loader.innerHTML = `<div class="spinner"></div><span>${isAutoFallback ? `Trying ${esc(srv.name)}...` : 'Connecting to Stream...'}</span>`;
-  frame.src = 'about:blank';
+  const newFrame = document.createElement('iframe');
+  newFrame.id = 'cinemaFrame';
+  newFrame.title = 'MINEXUS Cinema Player';
+  newFrame.allowFullscreen = true;
+  newFrame.setAttribute('allowfullscreen', '');
+  newFrame.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write; screen-wake-lock; display-capture');
+  newFrame.setAttribute('referrerpolicy', 'origin');
+  newFrame.onload = () => {
+    if (S.playToken !== token) return;
+    if (S._failoverTimer) { clearTimeout(S._failoverTimer); S._failoverTimer = null; }
+    if (loader) loader.style.display = 'none';
+    S._autoCascadeActive = false;
+    recordServerSuccess(item, serverKey);
+  };
+  oldFrame.replaceWith(newFrame);
+  newFrame.src = url;
 
-  requestAnimationFrame(() => {
-    frame.src = url;
-    frame.onload = () => {
-      if (S.playToken !== token) return;
-      loader.style.display = 'none';
-      S._autoCascadeActive = false;
-      // A real viewer's iframe just loaded on this server for this title —
-      // remember it so the NEXT person to open this same title starts
-      // here first instead of re-discovering server health from scratch.
-      // This is the only place server health is ever written: purely as a
-      // side effect of a genuine viewer's genuine successful play, never
-      // from a background probe.
-      recordServerSuccess(item, S.activeServer);
-    };
-    // AUTOMATIC cascade: if nothing confirms loaded within the timeout,
-    // silently advance to the next server ourselves — no tap required.
-    // This is what turns "some servers are down for some people" from a
-    // visible, per-person interruption into an invisible retry that
-    // resolves on its own almost every time, which is what matters once
-    // the audience is large enough that "someone's active server is down
-    // right now" is constantly true for a rotating subset of viewers.
-    setTimeout(() => {
-      if (S.playToken !== token) return;
-      if (loader.style.display === 'none') return; // it loaded fine
-      autoAdvanceServer(item, `${srv.name} is slow or unavailable`);
-    }, AUTO_FAILOVER_TIMEOUT_MS);
-  });
-
-  // Highlight active server button
-  document.querySelectorAll('.srv-btn').forEach(b => {
-    b.classList.toggle('active', b.dataset.server === S.activeServer);
-  });
+  S._failoverTimer = setTimeout(() => {
+    S._failoverTimer = null;
+    if (S.playToken !== token) return;
+    if (loader && loader.style.display === 'none') return;
+    autoAdvanceServer(item, `${srv.name} is slow or unavailable`);
+  }, AUTO_FAILOVER_TIMEOUT_MS);
 }
 
 /* Advances to the next untried server for the CURRENT playback attempt and
@@ -5217,9 +5309,9 @@ async function initMusicView() {
   // not just on the Liked tab itself).
   if (S.user && !S._likedSongsListenerAttached) {
     S._likedSongsListenerAttached = true;
-    db.ref(`users/${S.user.uid}/music/liked`).on('value', snap => {
+    _watchUserDb(`users/${S.user.uid}/music/liked`, snap => {
       S.likedSongs = snap.val() || {};
-      renderMusicList(musicState.queue); // refresh heart icons on whatever's showing
+      if (S.view === 'music') renderMusicList(musicState.queue);
     });
   }
   renderMusicSubtab(musicState.activeTab);
@@ -5259,8 +5351,18 @@ async function renderMusicSubtab(tab) {
   if (tab === 'downloaded') {
     resultsTitle.textContent = 'Downloaded (Offline)';
     list.innerHTML = `<div style="text-align:center;padding:24px"><div class="spinner" style="margin:0 auto"></div></div>`;
+    // Revoke previously created object URLs so offline art blobs don't leak RAM
+    if (Array.isArray(window._mxDlBlobUrls)) {
+      window._mxDlBlobUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (_) {} });
+    }
+    window._mxDlBlobUrls = [];
     const songs = await getAllOfflineSongs();
-    musicState.queue = songs.map(s => ({ ...s, image: s.imageBlob ? URL.createObjectURL(s.imageBlob) : s.image }));
+    musicState.queue = songs.map(s => {
+      if (!s.imageBlob) return s;
+      const u = URL.createObjectURL(s.imageBlob);
+      window._mxDlBlobUrls.push(u);
+      return { ...s, image: u };
+    });
     if (!songs.length) { list.innerHTML = emptyMusicState('No downloads yet — tap ⬇️ on any song to save it for offline.'); return; }
     renderMusicList(musicState.queue);
     return;
@@ -5383,26 +5485,36 @@ const MUSIC_GENRES = [
   { key: 'lofi', label: '🌙 Lo-fi & Chill', seed: 'lofi chill hindi' }
 ];
 
+let _musicDiscoverCache = { t: 0, validGenres: null };
 async function loadTrendingSongs() {
   const pane = document.getElementById('musicDiscoverPane');
+  // Reuse rendered discovery rows for 5 minutes so switching tabs back & forth
+  // is instant and doesn't fire 5 parallel music API requests every click.
+  if (_musicDiscoverCache.validGenres && (Date.now() - _musicDiscoverCache.t < 300000) && pane.dataset.rendered === '1') {
+    return;
+  }
   pane.innerHTML = `<div style="text-align:center;padding:40px"><div class="spinner" style="margin:0 auto"></div></div>`;
 
   try {
-    // Fetch all genre rows in parallel — much faster than one at a time,
-    // and each row degrades independently (one slow/failed genre doesn't
-    // block the others from showing).
-    const genreResults = await Promise.all(MUSIC_GENRES.map(async (g) => {
+    // Fetch in 2 gentle batches (2 then 3) instead of blasting all 5 music
+    // searches + 60 album-art proxies simultaneously.
+    const fetchGenre = async (g) => {
       try {
-        const data = await musicApiGet(`/search/songs?query=${encodeURIComponent(g.seed)}&limit=12`);
+        const data = await musicApiGet(`/search/songs?query=${encodeURIComponent(g.seed)}&limit=10`);
         const results = data?.data?.results || data?.results || [];
         return { ...g, songs: results.map(normalizeSong).filter(s => s.audioUrl) };
       } catch (e) {
         return { ...g, songs: [] };
       }
-    }));
+    };
+    const batch1 = await Promise.all(MUSIC_GENRES.slice(0, 2).map(fetchGenre));
+    const batch2 = await Promise.all(MUSIC_GENRES.slice(2).map(fetchGenre));
+    const genreResults = [...batch1, ...batch2];
 
     const validGenres = genreResults.filter(g => g.songs.length);
     if (!validGenres.length) throw new Error('empty');
+    _musicDiscoverCache = { t: Date.now(), validGenres };
+    pane.dataset.rendered = '1';
 
     // Build one flat "master queue" across all genres so tapping any card
     // anywhere on this page plays correctly with working next/previous —
@@ -5777,25 +5889,33 @@ function playMusicAt(idx) {
   musicState.playing = true;
   const audio = document.getElementById('musicAudio');
 
+  // Revoke previous playing track's Blob URLs before allocating new ones
+  if (window._mxActiveAudioBlobUrl) {
+    try { URL.revokeObjectURL(window._mxActiveAudioBlobUrl); } catch (_) {}
+    window._mxActiveAudioBlobUrl = null;
+  }
+  if (window._mxActiveArtBlobUrl) {
+    try { URL.revokeObjectURL(window._mxActiveArtBlobUrl); } catch (_) {}
+    window._mxActiveArtBlobUrl = null;
+  }
+
   // If this exact song was downloaded for offline use, play the stored
   // Blob directly — zero network required, works fully offline. Every
   // other song streams normally through the CDN proxy.
   if (song.audioBlob) {
     const blobUrl = URL.createObjectURL(song.audioBlob);
+    window._mxActiveAudioBlobUrl = blobUrl;
     audio.src = blobUrl;
     audio.play().catch(() => {});
   } else {
-    // Some JioSaavn CDN edge nodes intermittently 403/redirect a specific
-    // quality URL even though the API returned it as valid — rather than
-    // silently failing (the old `.catch(() => {})` swallowed every error,
-    // which is why nothing appeared to happen when a song failed to play),
-    // this now listens for the actual media error and retries once against
-    // the same song's OTHER available qualities before giving up and
-    // telling the user exactly what went wrong.
     attemptPlayback(audio, song, 0);
   }
 
-  const artSrc = song.imageBlob ? URL.createObjectURL(song.imageBlob) : song.image;
+  let artSrc = song.image;
+  if (song.imageBlob) {
+    artSrc = URL.createObjectURL(song.imageBlob);
+    window._mxActiveArtBlobUrl = artSrc;
+  }
   document.getElementById('miniPlayer').style.display = 'block';
   document.getElementById('miniPlayerArt').src = artSrc;
   document.getElementById('miniPlayerArt').onerror = function () { this.style.opacity = '0'; };
@@ -7056,8 +7176,17 @@ function applyTheme(theme) {
 }
 
 /* ---- FIREBASE LISTENERS ---- */
+let _appConfigReadyResolve;
+const _appConfigReady = new Promise(r => { _appConfigReadyResolve = r; });
+
 db.ref('custom_channels').on('value', snap => {
   S.customChannels = Object.values(snap.val() || {});
+  if (S.view === 'home' && typeof renderHomeLivePreview === 'function') {
+    const liveRow = document.getElementById('livePrevRow');
+    if (liveRow && (!liveRow.querySelector('.channel-card') || S.customChannels.length)) {
+      renderHomeLivePreview();
+    }
+  }
 });
 
 db.ref('notifications').limitToLast(1).on('child_added', snap => {
@@ -7100,12 +7229,20 @@ db.ref('app_config').on('value', snap => {
   // If it changes mid-session, clear the API cache and reload current data
   // so the switch between TMDB-live and Cinemeta-fallback takes effect now.
   const newKey = (cfg && cfg.tmdb_api_key) || '';
+  const isInitialConfig = !S._appConfigLoadedOnce;
+  S._appConfigLoadedOnce = true;
+  if (_appConfigReadyResolve) { _appConfigReadyResolve(); _appConfigReadyResolve = null; }
   if (newKey !== TMDB_API_KEY) {
     TMDB_API_KEY = newKey;
     _cache.clear();
-    if (S.view === 'home') { initHero(); loadRows(); }
-    if (S.view === 'movies') loadMoviesGrid();
-    if (S.view === 'series') loadSeriesGrid();
+    // Skip redundant double-load on initial boot (DOMContentLoaded waits briefly
+    // for app_config before starting initHero/loadRows). Only reload if Admin
+    // actually changes the key mid-session or if Home already finished loading.
+    if (!isInitialConfig || S._homeBootStarted) {
+      if (S.view === 'home') { initHero(); loadRows(); }
+      if (S.view === 'movies') loadMoviesGrid();
+      if (S.view === 'series') loadSeriesGrid();
+    }
   }
 
   // Live-sync Groq AI-search key/model from admin panel.
@@ -7142,22 +7279,27 @@ db.ref('custom_servers').on('value', snap => {
 
 /* ---- AUTH STATE ---- */
 let _authStateSettled = false;
+let _userDbListeners = [];
+function _detachUserDbListeners() {
+  _userDbListeners.forEach(({ ref, cb }) => { try { ref.off('value', cb); } catch (_) {} });
+  _userDbListeners = [];
+  S._likedSongsListenerAttached = false;
+}
+function _watchUserDb(path, cb, limitLast) {
+  const ref = limitLast ? db.ref(path).limitToLast(limitLast) : db.ref(path);
+  ref.on('value', cb);
+  _userDbListeners.push({ ref, cb });
+}
+
 auth.onAuthStateChanged(user => {
-  // The first time this fires per page load, Firebase has just finished
-  // its restore attempt (real user found in storage, or genuinely none) —
-  // THIS is the safe, correct moment to decide whether to fall back to an
-  // anonymous analytics identity, never before (see the long comment on
-  // ensureAnalyticsIdentity() above for why calling it any earlier used to
-  // silently discard real logins on refresh).
+  // Always detach any previous user's Firebase listeners before re-attaching
+  // so token refreshes or sign-out/sign-in never stack duplicate listeners.
+  _detachUserDbListeners();
   if (!_authStateSettled) {
     _authStateSettled = true;
     if (!user) ensureAnalyticsIdentity();
   }
 
-  // Anonymous users (see ensureAnalyticsIdentity) also fire this callback
-  // with user.isAnonymous === true. We only treat REAL accounts (Google/
-  // email) as "signed in" for app purposes — anonymous auth is invisible
-  // to the rest of the app and exists purely to authorize analytics writes.
   S.user = (user && !user.isAnonymous) ? user : null;
   const lock = document.getElementById('authLockOverlay');
 
@@ -7176,49 +7318,32 @@ auth.onAuthStateChanged(user => {
     document.getElementById('desktopNavAvatar').textContent = init;
     document.getElementById('desktopNavUname').textContent = uname;
 
-    db.ref(`users/${user.uid}/watchlist`).on('value', s => {
+    _watchUserDb(`users/${user.uid}/watchlist`, s => {
       S.watchlist = s.val() || {};
       if (S.view === 'account' && S.accountSubTab === 'watchlist') renderAccountView();
       refreshAccountCounts();
-      // Note: intentionally NOT calling buildPlayerUI() here. The Watchlist
-      // button's own visual state is already updated instantly and
-      // correctly by updateActionButtonState() in toggleWatchlist() —
-      // rebuilding the whole player UI on every Firebase echo of our own
-      // write (or from another tab/device) is what caused the "takes 4-5
-      // clicks" bug: the button would get torn down and replaced mid-click.
     });
-    db.ref(`users/${user.uid}/likes`).on('value', s => {
+    _watchUserDb(`users/${user.uid}/likes`, s => {
       S.likes = s.val() || {};
       if (S.view === 'account' && S.accountSubTab === 'likes') renderAccountView();
       refreshAccountCounts();
-      // See note above — same fix applies to Like.
     });
-    db.ref(`users/${user.uid}/history`).on('value', s => {
+    _watchUserDb(`users/${user.uid}/history`, s => {
       S.history = s.val() || {};
       if (S.view === 'account' && S.accountSubTab === 'history') renderAccountView();
       refreshAccountCounts();
     });
-    db.ref(`users/${user.uid}/searches`).limitToLast(20).on('value', s => {
+    _watchUserDb(`users/${user.uid}/searches`, s => {
       S.searches = Object.values(s.val() || {}).reverse();
       if (S.view === 'account' && S.accountSubTab === 'searches') renderAccountView();
-    });
-    db.ref(`users/${user.uid}/stats`).on('value', s => {
+    }, 20);
+    _watchUserDb(`users/${user.uid}/stats`, s => {
       S.userStats = s.val() || {};
-      // Keep this user's public leaderboard entry in sync. Each user can
-      // only write their OWN leaderboard/{uid} entry (see database.rules.json)
-      // — this is what lets the leaderboard work without any user needing
-      // read access to other users' private data.
       db.ref(`leaderboard/${user.uid}`).set({
         name: uname,
         points: S.userStats.points || 0,
         watchCount: S.userStats.watchCount || 0
       }).catch(err => {
-        // If this fails (most commonly: database.rules.json hasn't been
-        // published in Firebase Console yet, or an older ruleset is still
-        // active there), the leaderboard will only ever show whoever's
-        // write succeeds — logged clearly here since that's exactly the
-        // "leaderboard only shows my own entry" symptom, and a silent
-        // failure here was hard to diagnose from the UI alone.
         console.error('[MINEXUS] Failed to sync leaderboard entry — check that database.rules.json is published in Firebase Console:', err);
       });
     });
@@ -7363,12 +7488,18 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // ---- Server Switch Buttons ----
-  document.getElementById('serversRow').addEventListener('click', e => {
+  const serversRowEl = document.getElementById('serversRow');
+  serversRowEl.addEventListener('click', e => {
     const btn = e.target.closest('.srv-btn');
     if (!btn) return;
-    S.activeServer = btn.dataset.server;
-    playStream();
-    toast(`✅ ${SERVERS[S.activeServer]?.name} Selected`, 'info');
+    const nextKey = btn.dataset.server;
+    if (!nextKey || !SERVERS[nextKey]) return;
+    S._manualServerChosen = true;
+    S._autoCascadeActive = false;
+    S._triedServers = new Set();
+    S.activeServer = nextKey;
+    playStream(false);
+    toast(`✅ ${SERVERS[nextKey].name} Selected`, 'info');
   });
 
   // ---- Movies Filter Pills ----
@@ -7628,8 +7759,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e && e.code !== 'auth/no-auth-event') toast('❌ Google sign-in failed: ' + e.message, 'error');
   });
 
-  initHero();
-  loadRows();
+  // Wait up to 350ms for Firebase app_config (TMDB key) so Home doesn't load
+  // twice in a row (first Cinemeta, then wiping and reloading 80+ TMDB calls).
+  Promise.race([_appConfigReady, new Promise(r => setTimeout(r, 350))]).then(() => {
+    if (S._homeBootStarted) return;
+    S._homeBootStarted = true;
+    initHero();
+    loadRows();
+  });
 
   // ---- DIRECT URL ROUTING: /movies, /series, /live, /leaderboard ----
   // REAL BUG FIXED HERE: this app never had ANY code that read
@@ -7685,18 +7822,37 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-/* ===== WINTER SNOW (lightweight canvas; off for reduced-motion / low-end / data saver) ===== */
+/* ===== WINTER SNOW (lightweight, desktop-only, paused during playback/hidden tab) ===== */
 (function(){try{
-  if(matchMedia('(prefers-reduced-motion:reduce)').matches||(navigator.hardwareConcurrency||4)<=2||(S.settings&&S.settings.dataSaver))return;
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches||innerWidth<769||(navigator.hardwareConcurrency||4)<=2||(navigator.deviceMemory&&navigator.deviceMemory<=4)||(S.settings&&S.settings.dataSaver))return;
   const c=document.createElement('canvas');c.id='snowCv';document.body.appendChild(c);const x=c.getContext('2d');
-  let w,h,f=[];const N=(innerWidth<700)?28:55;
-  const rs=()=>{w=c.width=innerWidth;h=c.height=innerHeight};rs();addEventListener('resize',rs);
-  for(let i=0;i<N;i++)f.push({x:Math.random()*w,y:Math.random()*h,r:Math.random()*2+.6,v:Math.random()*.7+.3,d:Math.random()*6});
-  let run=true;document.addEventListener('visibilitychange',()=>{run=!document.hidden;if(run)t()});
-  function t(){if(!run)return;x.clearRect(0,0,w,h);x.fillStyle='rgba(255,255,255,.75)';x.beginPath();
-    for(const p of f){p.y+=p.v;p.d+=.01;p.x+=Math.sin(p.d)*.4;if(p.y>h){p.y=-5;p.x=Math.random()*w}x.moveTo(p.x,p.y);x.arc(p.x,p.y,p.r,0,6.283)}
-    x.fill();requestAnimationFrame(t)}
-  t();}catch(e){}})();
+  let w,h,f=[];const N=32;
+  const rs=()=>{w=c.width=innerWidth;h=c.height=innerHeight};rs();addEventListener('resize',rs,{passive:true});
+  for(let i=0;i<N;i++)f.push({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.8+.6,v:Math.random()*.6+.25,d:Math.random()*6});
+  let rafId=0,lastTs=0;
+  function schedule(){if(!rafId&&!document.hidden&&!document.body.classList.contains('in-player'))rafId=requestAnimationFrame(t)}
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(rafId);rafId=0}else schedule()});
+  function t(ts){
+    rafId=0;
+    if(document.hidden||document.body.classList.contains('in-player'))return;
+    if(ts-lastTs>=33){
+      lastTs=ts;
+      x.clearRect(0,0,w,h);x.fillStyle='rgba(255,255,255,.65)';x.beginPath();
+      for(const p of f){p.y+=p.v;p.d+=.012;p.x+=Math.sin(p.d)*.35;if(p.y>h){p.y=-5;p.x=Math.random()*w}x.moveTo(p.x,p.y);x.arc(p.x,p.y,p.r,0,6.283)}
+      x.fill();
+    }
+    rafId=requestAnimationFrame(t);
+  }
+  const _origSwitchView=window.switchView;
+  if(typeof _origSwitchView==='function'){
+    window.switchView=function(name){
+      const r=_origSwitchView.apply(this,arguments);
+      if(name==='player'||name==='livePlayer'){cancelAnimationFrame(rafId);rafId=0;x.clearRect(0,0,w,h)}
+      else schedule();
+      return r;
+    };
+  }
+  schedule();}catch(e){}})();
 
 /* ===== ISLAMIC AYAT FEED (text comes live from the Al-Quran Cloud API — nothing typed by hand) ===== */
 const ISL_REFS=['2:255','94:5','94:6','65:3','13:28','2:286','3:139','39:53','2:152','2:153','2:186','20:25','20:26','93:3','93:5','59:22','112:1','103:1','103:2','103:3','55:13','24:35','33:56','40:60','17:80','25:63','3:159','8:46','9:51','14:7','16:97','49:13','2:216','12:87','29:69'];
@@ -7723,18 +7879,8 @@ async function loadIslamicFeed(n){
     try{box.insertAdjacentHTML('beforeend',_islCard(await _islFetch(ref)))}catch(e){}}
 }
 
-/* ===== SAFETY NET: a failing section retries once and shows a friendly message instead of a blank/broken view ===== */
-['renderCalendarView','renderLeaderboard','renderAccountView','loadLiveTV','loadMoviesGrid','loadSeriesGrid','loadRows'].forEach(n=>{
-  const f=window[n];if(typeof f!=='function')return;
-  window[n]=async function(...a){try{return await f.apply(this,a)}catch(e){console.warn(n,e);setTimeout(()=>{try{Promise.resolve(f.apply(this,a)).catch(()=>toast('Loading failed — check connection','error'))}catch(_){}},1500)}};
-});
+/* ===== SAFETY NET: prevent unhandled promise noise ===== */
 window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reason);e.preventDefault()});
-
-/* ===== WARM-UP: preload what the user is most likely to open next ===== */
-setTimeout(() => { try {
-  API.catalog('movie', 'top', null, 0).catch(() => {}); API.catalog('series', 'top', null, 0).catch(() => {});
-  if (S.activeCountry && S.activeCountry !== 'WORLD') fetchM3UWithFallback(S.activeCountry.toLowerCase()).catch(() => {});
-} catch (e) {} }, 1800);
 </script>
 </body>
 </html>
