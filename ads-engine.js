@@ -1,60 +1,48 @@
-/* ==================== MINEXUS TV — SHARED ADS ENGINE (v7) ====================
-   One reliable ad-loading script, shared by index.html AND the standalone
-   privacy-policy.html / terms-of-service.html pages — so a Zone ID entered
-   once in Admin Panel → Monetization goes live everywhere the app shows
-   ads, including pages that aren't part of the main single-page app.
+/* ==================== MINEXUS TV — SHARED ADS ENGINE (v8) ====================
+   One reliable, memory-safe ad-loading script shared by index.html and
+   standalone policy pages.
 
-   WHY THIS FILE EXISTS SEPARATELY:
-   Previously all ad logic lived inline inside index.html only. Privacy
-   Policy and Terms of Service are separate static HTML files (they don't
-   load index.html's Firebase config or JS at all), so they showed zero
-   ads even though Muaaz wants ads reliably present on every page. Rather
-   than copy-pasting the ad logic three times (which would drift out of
-   sync the next time it's updated), this single file is loaded by all
-   three pages via a <script src="/ads-engine.js"> tag, with each page
-   only needing to also load the Firebase SDK + call initFirebaseForAds()
-   with its own project config first.
-
-   RELIABILITY IMPROVEMENTS (v7):
-   1. Ad-blocker detection — a tiny bait element is created that ad-blocker
-      filter lists specifically target (class names like "ad-slot",
-      "adsbygoogle" are commonly blocked). If it gets hidden/removed within
-      a short window, we know an ad-blocker is active and can show a
-      polite, non-blocking notice instead of leaving a confusing blank gap
-      that looks like the app itself is broken.
-   2. Load confirmation ("proof") — every ad slot gets a small MutationObserver
-      that confirms real content (an iframe or non-empty element) actually
-      appeared inside it, and logs that confirmation to Firebase
-      (adAnalytics/loads) so Admin Panel can show real proof of ads
-      rendering, not just "we tried to load a script" is confirmed to
-      have injected an actual iframe.
-   3. Retry with backoff — if a slot is still empty after a grace period
-      (script loaded but ad network returned nothing, a common transient
-      issue with any CPM network), it retries a limited number of times
-      instead of leaving a permanently blank gap.
-   4. Central error logging — any exception during ad setup is caught and
-      logged to Firebase (adAnalytics/errors) rather than allowed to throw
-      and potentially break unrelated page functionality, and rather than
-      silently vanishing with no way for Muaaz to know something's wrong. */
+   v8 PERFORMANCE & MEMORY FIXES:
+   - Fixes the exponential retry fork bomb in _confirmOrRetry() where
+     renderBanner()/renderDirectScript() called _confirmOrRetry() which called
+     renderBanner() again (spawning 2^N concurrent iframe rebuild loops until
+     the browser tab ran out of memory and froze).
+   - Uses IntersectionObserver to lazy-load inline .ad-banner-slot containers
+     ONLY when they are visible and approaching the viewport (zero off-screen /
+     hidden-tab ad iframe storms).
+   - Caps simultaneous active inline ad iframes so long browsing sessions stay
+     lightweight on mobile and desktop RAM.
+   - Cancels pending retry timers whenever a slot is hidden, toggled off, or
+     detached from the DOM, and skips retries when an ad-blocker is detected.
+   - Rate-limits Firebase adAnalytics/loads and adAnalytics/errors writes so a
+     single session can never flood RTDB. */
 
 (function () {
   'use strict';
+
+  const MAX_ACTIVE_INLINE_ADS = 10;
+  const MAX_PROOF_LOGS_PER_SESSION = 15;
+  const MAX_ERROR_LOGS_PER_SESSION = 15;
 
   const AdsEngine = {
     _db: null,
     _adBlockDetected: false,
     _loadedMonetagZones: new Set(),
     _socialBarLoaded: false,
-
-    /* Call once, after firebase.initializeApp() has already run on the
-       page. Kept separate from firebase.initializeApp() itself since
-       index.html and the standalone policy pages each set up Firebase
-       slightly differently (index.html also sets up auth/analytics;
-       the policy pages only need the database for reading ad config). */
-    _toggles: {}, // cached from app_config/adToggles — see _watchToggles()
+    _toggles: {},
+    _lastBannerKey: null,
+    _lastNativeScriptSrc: null,
+    _last160x300Key: null,
+    _io: null,
+    _activeInlineSlots: new Set(),
+    _proofLogsSent: 0,
+    _errorLogsSent: 0,
 
     init(databaseInstance) {
+      if (this._initialized) return;
+      this._initialized = true;
       this._db = databaseInstance;
+      this._setupVisibilityObserver();
       this._detectAdBlocker();
       this._watchToggles();
       this._watchMonetag();
@@ -63,77 +51,179 @@
       this._observeNewBannerSlots();
     },
 
-    /* Reads Admin Panel's per-ad-type on/off switches (app_config/adToggles)
-       — added so Muaaz can kill any single ad type/size from Admin without
-       needing a code change or redeploy, e.g. to isolate which specific
-       placement is causing a problem, or to turn off a network entirely if
-       it's misbehaving. Missing/undefined for a given key defaults to ON
-       (true) so existing deployments that predate this feature keep
-       working exactly as before until someone actively switches something
-       off in Admin. Re-runs every render function whenever a toggle
-       changes, so flipping a switch in Admin takes effect live without
-       the visitor needing to refresh. */
+    _setupVisibilityObserver() {
+      if (typeof IntersectionObserver !== 'function') return;
+      this._io = new IntersectionObserver(
+        entries => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            const el = entry.target;
+            this._io.unobserve(el);
+            this._hydrateSlot(el);
+          }
+        },
+        { rootMargin: '240px 0px', threshold: 0.01 }
+      );
+    },
+
+    _pruneDetachedInlineSlots() {
+      for (const el of this._activeInlineSlots) {
+        if (!el.isConnected) {
+          this._clearRetryTimer(el);
+          this._activeInlineSlots.delete(el);
+        }
+      }
+    },
+
+    _canHydrateInlineSlot(el) {
+      if (!el || !el.isConnected) return false;
+      this._pruneDetachedInlineSlots();
+      if (this._activeInlineSlots.has(el)) return true;
+      if (this._activeInlineSlots.size < MAX_ACTIVE_INLINE_ADS) return true;
+      // Recycle the oldest off-screen slot when cap is hit so newly scrolled
+      // slots still show ads without growing memory unbounded.
+      for (const old of this._activeInlineSlots) {
+        const rect = old.getBoundingClientRect();
+        const farOffscreen = rect.bottom < -600 || rect.top > window.innerHeight + 600 || old.offsetParent === null;
+        if (farOffscreen) {
+          this._clearSlot(old);
+          this._activeInlineSlots.delete(old);
+          return true;
+        }
+      }
+      return false;
+    },
+
+    _clearRetryTimer(container) {
+      if (container && container._adRetryTimer) {
+        clearTimeout(container._adRetryTimer);
+        container._adRetryTimer = null;
+      }
+    },
+
+    _clearSlot(el) {
+      if (!el) return;
+      this._clearRetryTimer(el);
+      el.innerHTML = '';
+      el.style.display = 'none';
+      el.classList.remove('ad-banner-visible');
+      delete el.dataset.bannerKey;
+      delete el.dataset.nativeLoaded;
+      delete el.dataset.adsterraLoaded;
+      delete el.dataset.adQueued;
+    },
+
+    _queueSlot(el) {
+      if (!el || !el.isConnected) return;
+      if (el.dataset.adQueued === '1') return;
+      el.dataset.adQueued = '1';
+      if (this._io) {
+        this._io.observe(el);
+      } else {
+        this._hydrateSlot(el);
+      }
+    },
+
+    _hydrateSlot(el) {
+      if (!el || !el.isConnected) return;
+      delete el.dataset.adQueued;
+
+      // Skip slots inside hidden tabs/views until that view actually opens
+      if (el.offsetParent === null) {
+        if (this._io) {
+          el.dataset.adQueued = '1';
+          this._io.observe(el);
+        }
+        return;
+      }
+
+      if (el.classList.contains('ad-banner-slot-160x300')) {
+        if (!this._last160x300Key || !this._isOn('adsterraBanners')) return;
+        if (el.dataset.bannerKey === this._last160x300Key) return;
+        if (!this._canHydrateInlineSlot(el)) return;
+        el.dataset.bannerKey = this._last160x300Key;
+        this._activeInlineSlots.add(el);
+        this.renderBanner(el, this._last160x300Key, 160, 300);
+        el.classList.add('ad-banner-visible');
+        return;
+      }
+
+      if (el.classList.contains('ad-banner-slot-native')) {
+        if (!this._isOn('adsterraNative')) return;
+        if (this._lastNativeScriptSrc) {
+          if (el.dataset.nativeLoaded === this._lastNativeScriptSrc) return;
+          if (!this._canHydrateInlineSlot(el)) return;
+          el.dataset.nativeLoaded = this._lastNativeScriptSrc;
+          this._activeInlineSlots.add(el);
+          this.renderDirectScript(el, this._lastNativeScriptSrc, 'ad-banner-slot-native');
+          el.classList.add('ad-banner-visible');
+        } else if (this._lastBannerKey && this._isOn('adsterraBanners')) {
+          if (el.dataset.bannerKey === this._lastBannerKey) return;
+          if (!this._canHydrateInlineSlot(el)) return;
+          el.dataset.bannerKey = this._lastBannerKey;
+          this._activeInlineSlots.add(el);
+          this.renderBanner(el, this._lastBannerKey, 320, 50);
+          el.classList.add('ad-banner-visible');
+        }
+        return;
+      }
+
+      if (el.classList.contains('ad-banner-slot')) {
+        if (!this._lastBannerKey || !this._isOn('adsterraBanners')) return;
+        if (el.dataset.bannerKey === this._lastBannerKey) return;
+        if (!this._canHydrateInlineSlot(el)) return;
+        el.dataset.bannerKey = this._lastBannerKey;
+        this._activeInlineSlots.add(el);
+        this.renderBanner(el, this._lastBannerKey, 320, 50);
+        el.classList.add('ad-banner-visible');
+      }
+    },
+
     _watchToggles() {
       if (!this._db) return;
       this._db.ref('app_config/adToggles').on('value', snap => {
         this._toggles = snap.val() || {};
-        // Re-apply immediately so a toggle flip is visible without a
-        // page refresh — re-running these is safe/idempotent even when
-        // nothing actually changed, since each fill function already
-        // skips slots that are already correctly filled.
         this._reapplyAll();
       }, err => this._logError('ad-toggles-firebase-read', err));
     },
 
     _isOn(key) {
-      return this._toggles[key] !== false; // default ON unless explicitly disabled
+      return this._toggles[key] !== false;
     },
 
-    /* Hides every element belonging to an ad type the moment it's toggled
-       off, and re-fills everything from cached values the moment it's
-       toggled back on — called both right after a toggle change and from
-       key parts of the normal render flow.
-
-       REAL BUG FIXED HERE: turning a toggle off used to only set
-       `el.style.display = 'none'` on the container — which hides it
-       visually, but leaves the iframe/script that was already inside it
-       completely intact and still running. `display:none` only affects
-       rendering, not JavaScript execution: an ad network's script
-       (tracking pixels, popunder triggers, redirect timers) keeps firing
-       from inside that hidden iframe exactly as before, which is why ads
-       kept "loading" (running/tracking/serving) even after being switched
-       off in Admin. Fixed by actually clearing each container's content
-       (`innerHTML = ''`) before hiding it — this destroys the iframe/
-       script node entirely, which stops its JavaScript execution
-       immediately, not just its visibility. Also clears the
-       dataset.bannerKey / dataset.nativeLoaded markers so that turning
-       the toggle back ON is correctly treated as "this slot needs a fresh
-       load" instead of being skipped as "already filled with this key". */
     _reapplyAll() {
       if (!this._isOn('monetag')) this._hideAllMonetag();
       if (!this._isOn('adsterraBanners')) {
         ['adsterraSlot320x50', 'adsterraSlot468x60', 'adsterraSlot160x300'].forEach(id => {
           const el = document.getElementById(id);
-          if (el) { el.innerHTML = ''; el.style.display = 'none'; }
+          if (el) {
+            this._clearRetryTimer(el);
+            el.innerHTML = '';
+            el.style.display = 'none';
+            delete el.dataset.bannerKey320x50;
+            delete el.dataset.bannerKey468x60;
+            delete el.dataset.bannerKey160x300;
+          }
         });
-        document.querySelectorAll('.ad-banner-slot').forEach(el => {
-          el.innerHTML = ''; el.style.display = 'none'; el.classList.remove('ad-banner-visible');
-          delete el.dataset.bannerKey;
+        document.querySelectorAll('.ad-banner-slot, .ad-banner-slot-160x300').forEach(el => {
+          this._clearSlot(el);
+          this._activeInlineSlots.delete(el);
         });
-        document.querySelectorAll('.ad-banner-slot-160x300').forEach(el => {
-          el.innerHTML = ''; el.style.display = 'none'; el.classList.remove('ad-banner-visible');
-          delete el.dataset.bannerKey;
-        });
-      } else if (this._lastBannerKey) {
-        this._fillAllBannerSlots(this._lastBannerKey);
+      } else {
+        if (this._lastBannerKey) this._fillAllBannerSlots(this._lastBannerKey);
         if (this._last160x300Key) this._fillAll160x300Slots(this._last160x300Key);
       }
       if (!this._isOn('adsterraNative')) {
         const el = document.getElementById('adsterraSlotNative');
-        if (el) { el.innerHTML = ''; el.style.display = 'none'; delete el.dataset.adsterraLoaded; }
+        if (el) {
+          this._clearRetryTimer(el);
+          el.innerHTML = '';
+          el.style.display = 'none';
+          delete el.dataset.adsterraLoaded;
+        }
         document.querySelectorAll('.ad-banner-slot-native').forEach(el2 => {
-          el2.innerHTML = ''; el2.style.display = 'none'; el2.classList.remove('ad-banner-visible');
-          delete el2.dataset.nativeLoaded; delete el2.dataset.bannerKey;
+          this._clearSlot(el2);
+          this._activeInlineSlots.delete(el2);
         });
       } else if (this._lastNativeScriptSrc || this._lastBannerKey) {
         this._fillAllNativeSlots(this._lastNativeScriptSrc, this._lastBannerKey);
@@ -143,68 +233,57 @@
     },
 
     _hideAllMonetag() {
-      // Fully removes the injected script/wrapper nodes (not just hiding
-      // them) so any polling/tracking/popunder logic those scripts started
-      // actually stops running, not just stops being visible.
       document.querySelectorAll('[data-monetag-raw]').forEach(el => el.remove());
       document.querySelectorAll('script[data-monetag-zone]').forEach(el => el.remove());
       this._loadedMonetagZones.clear();
     },
 
     _removeSocialBar() {
-      // The Social Bar script, once loaded, may manage its own DOM outside
-      // any container we control (some networks inject directly into
-      // document.body with their own wrapper div/iframe). This removes
-      // the script tag we injected AND any Adsterra social-bar wrapper
-      // elements it created, so switching the toggle off actually stops
-      // it rather than just preventing a future load.
       document.querySelectorAll('script[data-adsterra-social-bar]').forEach(el => el.remove());
-      // Adsterra's social bar script commonly wraps its output in a
-      // container with an id/class containing "social-bar" or injects a
-      // fixed-position iframe — remove anything matching that pattern as
-      // a best-effort cleanup, since the exact structure isn't controlled
-      // by us and can vary by account/campaign.
       document.querySelectorAll('[id*="social-bar" i], [class*="social-bar" i]').forEach(el => el.remove());
-      this._socialBarLoaded = false; // allow it to load again if re-enabled
+      this._socialBarLoaded = false;
     },
 
     _hideCustomSlots() {
       ['adSlotHomeTop', 'adSlotHomeMid', 'adSlotPlayer', 'adSlotPolicyPage'].forEach(slotId => {
         const el = document.getElementById(slotId);
-        if (el) { el.innerHTML = ''; el.style.display = 'none'; delete el.dataset.customSlotHtml; }
+        if (el) {
+          this._clearRetryTimer(el);
+          el.innerHTML = '';
+          el.style.display = 'none';
+          delete el.dataset.customSlotHtml;
+        }
       });
     },
 
     _logError(context, err) {
       try {
+        if (this._errorLogsSent >= MAX_ERROR_LOGS_PER_SESSION) return;
+        this._errorLogsSent++;
         console.warn('[AdsEngine]', context, err);
         if (this._db) {
           this._db.ref('adAnalytics/errors').push({
-            context, message: String(err && err.message || err),
-            page: location.pathname, ts: Date.now()
+            context,
+            message: String((err && err.message) || err),
+            page: location.pathname,
+            ts: Date.now()
           }).catch(() => {});
         }
-      } catch (e) { /* logging must never itself throw */ }
+      } catch (e) {}
     },
 
     _logLoadConfirmed(slotName) {
       try {
-        if (!this._db) return;
+        if (!this._db || this._proofLogsSent >= MAX_PROOF_LOGS_PER_SESSION) return;
+        this._proofLogsSent++;
         this._db.ref('adAnalytics/loads').push({
-          slot: slotName, page: location.pathname, ts: Date.now()
+          slot: slotName,
+          page: location.pathname,
+          ts: Date.now()
         }).catch(() => {});
-      } catch (e) { /* proof-logging must never break ad rendering itself */ }
+      } catch (e) {}
     },
 
-    /* Ad-blocker detection: creates an off-screen element using class
-       names that essentially every ad-blocker filter list targets, then
-       checks shortly after whether the browser actually rendered it with
-       real dimensions. Ad-blockers work by hiding/collapsing elements
-       matching known ad-related selectors, so a collapsed bait element is
-       a reliable signal — this is the same technique most ad-blocker
-       detection scripts use, and it's read-only (never tries to fight or
-       circumvent the blocker), it just lets the app show an honest,
-       polite message instead of confusing blank gaps. */
     _detectAdBlocker() {
       const bait = document.createElement('div');
       bait.className = 'adsbox ad-slot ad-banner adsbygoogle';
@@ -212,7 +291,11 @@
       document.body.appendChild(bait);
       setTimeout(() => {
         const rect = bait.getBoundingClientRect();
-        this._adBlockDetected = (rect.height === 0 || bait.offsetParent === null || getComputedStyle(bait).display === 'none');
+        this._adBlockDetected = (
+          rect.height === 0 ||
+          bait.offsetParent === null ||
+          getComputedStyle(bait).display === 'none'
+        );
         bait.remove();
         if (this._adBlockDetected) {
           document.dispatchEvent(new CustomEvent('minexus:adblock-detected'));
@@ -220,88 +303,60 @@
       }, 300);
     },
 
-    /* Watches a container for real ad content actually appearing inside
-       it (an iframe, or any non-empty child), confirms/logs it as proof,
-       and retries loading if nothing shows up within the grace period —
-       this is what turns "we inserted a script tag and hoped for the
-       best" into an actually-monitored, self-healing ad slot.
-
-       REAL BUG FIXED HERE: the old check was `container.children.length >
-       0`, but renderBanner() always synchronously appends an iframe to
-       the container the instant it's called — BEFORE the ad network has
-       had any chance to actually respond. That meant this check was
-       structurally guaranteed to always pass (an iframe element is always
-       there), regardless of whether the ad network returned real content
-       or nothing at all. The practical effect: any Adsterra key that was
-       invalid, misconfigured, or simply had no fill for a given
-       visitor/region logged as "confirmed" and NEVER retried — the ad
-       slot just sat there permanently blank with no visible sign anything
-       was wrong. Fixed to actually measure the iframe's rendered content
-       area (its contentWindow document body's scroll size) instead of
-       just checking that a DOM node exists — a truly empty/failed ad
-       network response renders an effectively empty body, which this now
-       correctly detects as "no content" and retries. Falls back to the
-       old "any child present" check only for non-iframe cases (native ad
-       scripts that inject `.native-ad-wrapper` divs directly, which don't
-       have this same false-positive risk since they're same-origin DOM
-       content we can already see is non-empty). */
+    /* Safe non-recursive confirmation check.
+       NEVER triggers a new _confirmOrRetry from inside retryFn (passes
+       isRetry=true so at most 1 retry ever runs per slot). Also bails out
+       immediately if the container was detached, hidden, or adblock is active. */
     _confirmOrRetry(container, slotName, retryFn, attempt) {
-      if (!container) return;
+      if (!container || !container.isConnected || this._adBlockDetected) return;
       attempt = attempt || 0;
-      const maxAttempts = 3;
-      const graceMs = 2500;
+      const maxAttempts = 1;
+      const graceMs = 4000;
 
-      setTimeout(() => {
+      this._clearRetryTimer(container);
+      container._adRetryTimer = setTimeout(() => {
+        container._adRetryTimer = null;
+        if (!container.isConnected || container.offsetParent === null || this._adBlockDetected) return;
+
         const iframe = container.querySelector('iframe');
         let hasContent = false;
         if (iframe) {
           try {
-            // A same-origin-accessible srcdoc iframe lets us actually
-            // measure whether the ad network rendered real content
-            // (non-trivial body size) vs. an effectively empty page.
             const doc = iframe.contentDocument || (iframe.contentWindow && iframe.contentWindow.document);
             const body = doc && doc.body;
             hasContent = !!(body && (body.scrollHeight > 5 || body.scrollWidth > 5) && body.children.length > 0);
           } catch (e) {
-            // Cross-origin iframe content (can happen once the ad
-            // network's own script navigates the iframe to its own
-            // origin to serve the creative) can't be inspected from here
-            // at all — that's actually a strong signal the ad DID load
-            // (a same-origin blank iframe would never throw), so treat
-            // the security exception itself as a success signal rather
-            // than a failure.
             hasContent = true;
           }
         } else {
-          hasContent = container.querySelector('ins, .native-ad-wrapper') || container.children.length > 0;
+          hasContent = !!(container.querySelector('ins, .native-ad-wrapper') || container.children.length > 0);
         }
 
         if (hasContent) {
           this._logLoadConfirmed(slotName);
           return;
         }
-        if (attempt < maxAttempts) {
-          this._logError(`${slotName}: empty after load, retrying (${attempt + 1}/${maxAttempts})`, 'no content rendered');
+
+        if (attempt < maxAttempts && typeof retryFn === 'function') {
           retryFn();
-          this._confirmOrRetry(container, slotName, retryFn, attempt + 1);
-        } else {
-          this._logError(`${slotName}: gave up after ${maxAttempts} retries`, 'ad network returned nothing');
+          this._confirmOrRetry(container, slotName, null, attempt + 1);
         }
       }, graceMs);
     },
 
-    /* ---- MONETAG (Vignette Banner + In-Page Push) ---- */
+    /* ---- MONETAG ---- */
     _loadMonetagScript(zoneId, kind) {
       if (!zoneId || this._loadedMonetagZones.has(zoneId)) return;
       try {
         this._loadedMonetagZones.add(zoneId);
         const script = document.createElement('script');
         script.src = '//libtl.com/sdk.js';
+        script.async = true;
         script.dataset.zone = zoneId;
         script.dataset.monetagZone = zoneId;
         script.dataset.monetagKind = kind;
         script.setAttribute('data-cfasync', 'false');
-        script.onerror = () => this._logError(`monetag-${kind}`, 'script failed to load (network or ad-blocker)');
+        script.onerror = () => this._logError(`monetag-${kind}`, 'script failed to load');
         document.body.appendChild(script);
       } catch (e) { this._logError(`monetag-${kind}`, e); }
     },
@@ -329,15 +384,8 @@
       if (!this._db) return;
       this._db.ref('app_config/monetag').on('value', snap => {
         try {
-          if (!this._isOn('monetag')) return; // Admin toggle: Monetag off
+          if (!this._isOn('monetag')) return;
           const cfg = snap.val() || {};
-          // Fallback to the zone IDs that used to be hardcoded directly in
-          // index.html's <head> (11656016 = vignette, 11656097 = in-page
-          // push) — only used when Admin hasn't saved anything yet, so
-          // ad revenue keeps flowing exactly as before while this now
-          // goes through the toggle-respecting path instead of bypassing
-          // it entirely like the old hardcoded <script> tags did. Once
-          // Muaaz saves real values in Admin, those take over completely.
           const vignetteZone = cfg.vignetteZone || (cfg.vignetteRaw ? '' : '11656016');
           const ippZone = cfg.ippZone || (cfg.ippRaw ? '' : '11656097');
           if (cfg.vignetteRaw) this._loadMonetagRaw(cfg.vignetteRaw, 'vignette');
@@ -348,23 +396,20 @@
       }, err => this._logError('monetag-firebase-read', err));
     },
 
-    /* ---- ADSTERRA (Banner sizes, Native Banner, Social Bar, SmartLink) ---- */
-    renderBanner(container, key, width, height) {
-      if (!container) return;
-      if (!key) { container.style.display = 'none'; return; }
+    /* ---- ADSTERRA ---- */
+    renderBanner(container, key, width, height, isRetry) {
+      if (!container || !container.isConnected) return;
+      if (!key) {
+        this._clearRetryTimer(container);
+        container.style.display = 'none';
+        return;
+      }
       try {
         const closeTag = '</scr' + 'ipt>';
-        const srcdoc = `
-          <html><head><style>body{margin:0;display:flex;align-items:center;justify-content:center;background:transparent}</style></head>
-          <body>
-            <script type="text/javascript">
-              atOptions = { 'key': '${key}', 'format': 'iframe', 'height': ${height}, 'width': ${width}, 'params': {} };
-            ${closeTag}
-            <script type="text/javascript" src="//www.highperformanceformat.com/${key}/invoke.js">${closeTag}
-          </body></html>
-        `;
+        const srcdoc = `<!DOCTYPE html><html><head><style>body{margin:0;display:flex;align-items:center;justify-content:center;background:transparent;overflow:hidden}</style></head><body><script type="text/javascript">atOptions={'key':'${key}','format':'iframe','height':${height},'width':${width},'params':{}};${closeTag}<script type="text/javascript" src="//www.highperformanceformat.com/${key}/invoke.js">${closeTag}</body></html>`;
         const iframe = document.createElement('iframe');
         iframe.srcdoc = srcdoc;
+        iframe.loading = 'lazy';
         iframe.style.cssText = `width:${width}px;height:${height}px;border:none;overflow:hidden;max-width:100%`;
         iframe.setAttribute('scrolling', 'no');
         iframe.onerror = () => this._logError(`adsterra-${width}x${height}`, 'iframe failed to load');
@@ -372,25 +417,43 @@
         container.appendChild(iframe);
         container.style.display = 'flex';
         container.style.justifyContent = 'center';
-        this._confirmOrRetry(container, `adsterra-${width}x${height}`, () => this.renderBanner(container, key, width, height));
+        if (!isRetry) {
+          this._confirmOrRetry(
+            container,
+            `adsterra-${width}x${height}`,
+            () => this.renderBanner(container, key, width, height, true),
+            0
+          );
+        }
       } catch (e) { this._logError(`adsterra-${width}x${height}`, e); }
     },
 
-    renderDirectScript(container, scriptSrc, slotName) {
-      if (!container) return;
-      if (!scriptSrc) { container.style.display = 'none'; return; }
-      if (container.dataset.adsterraLoaded === scriptSrc) return;
+    renderDirectScript(container, scriptSrc, slotName, isRetry) {
+      if (!container || !container.isConnected) return;
+      if (!scriptSrc) {
+        this._clearRetryTimer(container);
+        container.style.display = 'none';
+        return;
+      }
+      if (!isRetry && container.dataset.adsterraLoaded === scriptSrc) return;
       try {
         container.innerHTML = '';
         const script = document.createElement('script');
         script.async = true;
         script.setAttribute('data-cfasync', 'false');
         script.src = scriptSrc;
-        script.onerror = () => this._logError(slotName, 'script failed to load (network or ad-blocker)');
+        script.onerror = () => this._logError(slotName, 'script failed to load');
         container.appendChild(script);
         container.dataset.adsterraLoaded = scriptSrc;
         container.style.display = 'block';
-        this._confirmOrRetry(container, slotName, () => this.renderDirectScript(container, scriptSrc, slotName));
+        if (!isRetry) {
+          this._confirmOrRetry(
+            container,
+            slotName,
+            () => this.renderDirectScript(container, scriptSrc, slotName, true),
+            0
+          );
+        }
       } catch (e) { this._logError(slotName, e); }
     },
 
@@ -413,34 +476,20 @@
       this._db.ref('app_config/adsterra').on('value', snap => {
         try {
           const cfg = snap.val() || {};
+          this._lastBannerKey = cfg.key320x50 || null;
+          this._lastNativeScriptSrc = cfg.nativeScriptSrc || null;
+          this._last160x300Key = cfg.key160x300 || null;
+
           if (this._isOn('adsterraBanners')) {
-            // REAL BUG FIXED HERE — this is the actual cause of the
-            // browser/tab becoming unresponsive ("Page Unresponsive").
-            // Firebase's .on('value', ...) listener fires again on every
-            // reconnect (network blip, tab regaining focus, even just a
-            // periodic keep-alive) — NOT only when the data actually
-            // changes. Every one of those fires used to unconditionally
-            // call renderBanner() on all 3 fixed slots, which tears down
-            // and recreates each iframe from scratch. Recreating an
-            // iframe is itself a DOM mutation, which re-triggers this
-            // ads engine's OWN MutationObserver (see
-            // _observeNewBannerSlots below) that scans the whole page for
-            // .ad-banner-slot elements to fill — which, on a slow
-            // connection with frequent reconnects, could cascade into a
-            // tight cycle of iframe-teardown → mutation → observer-fires
-            // → more work, repeatedly, fast enough to make the tab
-            // genuinely lock up. The .ad-banner-slot class-based fills
-            // elsewhere already guarded against this via
-            // dataset.bannerKey; these three fixed-ID elements never had
-            // that same guard. Adding it here means a Firebase re-fire
-            // with the SAME key is now a no-op — iframes only ever get
-            // torn down and rebuilt when a key has genuinely changed.
             this._renderBannerIfChanged(document.getElementById('adsterraSlot320x50'), cfg.key320x50, 320, 50);
             this._renderBannerIfChanged(document.getElementById('adsterraSlot468x60'), cfg.key468x60, 468, 60);
             this._renderBannerIfChanged(document.getElementById('adsterraSlot160x300'), cfg.key160x300, 160, 300);
+            this._fillAllBannerSlots(this._lastBannerKey);
+            this._fillAll160x300Slots(this._last160x300Key);
           }
           if (this._isOn('adsterraNative')) {
             this.renderDirectScript(document.getElementById('adsterraSlotNative'), cfg.nativeScriptSrc, 'adsterra-native');
+            this._fillAllNativeSlots(this._lastNativeScriptSrc, this._lastBannerKey);
           }
           if (this._isOn('adsterraSocialBar')) this.loadSocialBar(cfg.socialBarScriptSrc);
 
@@ -449,21 +498,10 @@
             if (cfg.smartlinkUrl) { supportLink.href = cfg.smartlinkUrl; supportLink.style.display = 'inline-flex'; }
             else supportLink.style.display = 'none';
           }
-          // Note: the repeatable .ad-banner-slot placements (see the CSS
-          // comment above and _observeNewBannerSlots below) are filled by
-          // their OWN dedicated key320x50 listener, not from here — kept
-          // separate so a grid re-render's MutationObserver callback can
-          // re-fill instantly from a cached value instead of needing a
-          // fresh Firebase read every time.
         } catch (e) { this._logError('adsterra-config-listener', e); }
       }, err => this._logError('adsterra-firebase-read', err));
     },
 
-    /* Only calls renderBanner (which unconditionally tears down and
-       rebuilds the iframe) when the key has actually changed since the
-       last time this exact container was filled — see the long comment
-       above for why this guard is what actually stops the runaway
-       teardown/rebuild cycle that was freezing the page. */
     _renderBannerIfChanged(container, key, width, height) {
       if (!container) return;
       const cacheAttr = `bannerKey${width}x${height}`;
@@ -472,154 +510,74 @@
       this.renderBanner(container, key, width, height);
     },
 
-    /* Fills every .ad-banner-slot element currently in the DOM. Re-run on
-       every re-render (see the MutationObserver setup below) since views
-       like Movies/Series/Account rebuild their grid's innerHTML on tab
-       switch, filter change, or infinite scroll — which destroys and
-       recreates these elements, so a one-time fill at page load would
-       only ever have caught the very first render. */
     _fillAllBannerSlots(key) {
       if (!key || !this._isOn('adsterraBanners')) return;
       document.querySelectorAll('.ad-banner-slot').forEach(el => {
-        // Skip ones already filled with this exact key — renderBanner
-        // already rebuilds the iframe unconditionally, so this check
-        // avoids needlessly tearing down and reloading an ad that's
-        // already showing correctly every time this function re-runs.
         if (el.dataset.bannerKey === key) return;
-        el.dataset.bannerKey = key;
-        this.renderBanner(el, key, 320, 50);
-        el.classList.add('ad-banner-visible');
+        this._queueSlot(el);
       });
     },
 
-    /* Fills every .ad-banner-slot-native element — the SECOND ad placed
-       next to every .ad-banner-slot across the app (Muaaz asked to double
-       up every existing placement with a different size/format for
-       variety and better overall fill rate). Falls back to a second
-       320x50 banner using the same key if no native script is configured
-       in Admin, so doubling never leaves an empty gap just because Native
-       specifically hasn't been set up yet. */
     _fillAllNativeSlots(nativeScriptSrc, fallbackKey) {
       if (!this._isOn('adsterraNative')) return;
+      if (!nativeScriptSrc && !fallbackKey) return;
       document.querySelectorAll('.ad-banner-slot-native').forEach(el => {
-        if (nativeScriptSrc) {
-          if (el.dataset.nativeLoaded === nativeScriptSrc) return;
-          el.dataset.nativeLoaded = nativeScriptSrc;
-          this.renderDirectScript(el, nativeScriptSrc, 'ad-banner-slot-native');
-          el.classList.add('ad-banner-visible');
-        } else if (fallbackKey) {
-          if (el.dataset.bannerKey === fallbackKey) return;
-          el.dataset.bannerKey = fallbackKey;
-          this.renderBanner(el, fallbackKey, 320, 50);
-          el.classList.add('ad-banner-visible');
-        }
+        if (nativeScriptSrc && el.dataset.nativeLoaded === nativeScriptSrc) return;
+        if (!nativeScriptSrc && el.dataset.bannerKey === fallbackKey) return;
+        this._queueSlot(el);
       });
     },
 
-    /* Fills every .ad-banner-slot-160x300 element — used where there's
-       enough vertical room for a taller, higher-CPM box format instead of
-       a thin banner (e.g. as the second ad in a two-ad pairing). */
     _fillAll160x300Slots(key) {
       if (!key || !this._isOn('adsterraBanners')) return;
       document.querySelectorAll('.ad-banner-slot-160x300').forEach(el => {
         if (el.dataset.bannerKey === key) return;
-        el.dataset.bannerKey = key;
-        this.renderBanner(el, key, 160, 300);
-        el.classList.add('ad-banner-visible');
+        this._queueSlot(el);
       });
     },
 
-    /* Watches for new .ad-banner-slot elements being added anywhere in the
-       page (grid re-renders, tab switches, infinite scroll appending more
-       cards) and fills them automatically — without this, a slot added to
-       the DOM after the initial Firebase config read would stay empty
-       forever, since _watchAdsterra's listener only re-fires when the
-       CONFIG changes in Firebase, not when new markup appears locally. */
     _observeNewBannerSlots() {
       let debounceTimer = null;
-      let pendingScan = false;
-      const obs = new MutationObserver(mutationList => {
-        // REAL BUG FIXED HERE — this is the second half of what was
-        // causing the browser tab to freeze/become unresponsive. The old
-        // version reacted to ANY DOM change ANYWHERE on the page
-        // (childList + subtree on document.body catches literally
-        // everything — video player progress updates, live channel list
-        // refreshes, the music player's now-playing bar, chat/comment
-        // updates, quite literally every single innerHTML write the rest
-        // of the app ever does), then did a full querySelectorAll scan of
-        // the ENTIRE document three separate times (once each for
-        // .ad-banner-slot, .ad-banner-slot-native, .ad-banner-slot-
-        // 160x300) after every batch. On a content-heavy, highly dynamic
-        // page like this one, that adds up to a very large number of
-        // full-document scans doing essentially nothing useful the vast
-        // majority of the time — and since rendering an ad banner is
-        // ITSELF a DOM mutation (see renderBanner's innerHTML rebuild),
-        // it could retrigger this same observer, compounding into a
-        // cycle that can genuinely lock up a slower device.
-        // Fixed by first checking whether any mutation record in this
-        // batch actually added a node that IS or CONTAINS one of the ad
-        // slot classes — only then is a scan scheduled at all. This
-        // turns "scan on literally everything" into "scan only when a
-        // new ad slot placeholder could plausibly exist," which is the
-        // only case this observer ever needed to handle in the first
-        // place (grids adding new cards on Load More/infinite scroll/tab
-        // switch).
-        if (pendingScan) return; // a scan is already queued from an earlier mutation in this same debounce window
-        const relevant = mutationList.some(m =>
-          Array.from(m.addedNodes).some(node =>
-            node.nodeType === 1 && (
-              node.matches?.('.ad-banner-slot, .ad-banner-slot-native, .ad-banner-slot-160x300') ||
-              node.querySelector?.('.ad-banner-slot, .ad-banner-slot-native, .ad-banner-slot-160x300')
-            )
-          )
-        );
-        if (!relevant) return;
+      const pendingNodes = new Set();
+      const selector = '.ad-banner-slot, .ad-banner-slot-native, .ad-banner-slot-160x300';
 
-        pendingScan = true;
+      const obs = new MutationObserver(mutationList => {
+        for (const m of mutationList) {
+          for (const node of m.addedNodes) {
+            if (node.nodeType !== 1) continue;
+            if (node.matches && node.matches(selector)) {
+              pendingNodes.add(node);
+            } else if (node.querySelectorAll) {
+              const found = node.querySelectorAll(selector);
+              for (let i = 0; i < found.length; i++) pendingNodes.add(found[i]);
+            }
+          }
+        }
+        if (!pendingNodes.size) return;
         clearTimeout(debounceTimer);
         debounceTimer = setTimeout(() => {
-          pendingScan = false;
-          if (this._lastBannerKey) this._fillAllBannerSlots(this._lastBannerKey);
-          this._fillAllNativeSlots(this._lastNativeScriptSrc, this._lastBannerKey);
-          if (this._last160x300Key) this._fillAll160x300Slots(this._last160x300Key);
-        }, 150);
+          const batch = Array.from(pendingNodes);
+          pendingNodes.clear();
+          for (const el of batch) {
+            if (el.isConnected) this._queueSlot(el);
+          }
+        }, 180);
       });
+
       obs.observe(document.body, { childList: true, subtree: true });
-      // Cache the keys separately from the main config listener's closure
-      // so this observer (which fires on unrelated DOM churn constantly)
-      // can re-fill instantly from cached values instead of needing a
-      // fresh Firebase read every time.
-      this._db.ref('app_config/adsterra/key320x50').on('value', snap => {
-        this._lastBannerKey = snap.val() || null;
-        this._fillAllBannerSlots(this._lastBannerKey);
-        this._fillAllNativeSlots(this._lastNativeScriptSrc, this._lastBannerKey);
-      });
-      this._db.ref('app_config/adsterra/nativeScriptSrc').on('value', snap => {
-        this._lastNativeScriptSrc = snap.val() || null;
-        this._fillAllNativeSlots(this._lastNativeScriptSrc, this._lastBannerKey);
-      });
-      this._db.ref('app_config/adsterra/key160x300').on('value', snap => {
-        this._last160x300Key = snap.val() || null;
-        this._fillAll160x300Slots(this._last160x300Key);
-      });
     },
 
-    /* ---- CUSTOM AD SLOTS (AdSense or other verified banner embeds) ---- */
+    /* ---- CUSTOM AD SLOTS ---- */
     _watchCustomSlots() {
       if (!this._db) return;
       this._db.ref('app_config/ad_slots').on('value', snap => {
         try {
-          if (!this._isOn('customSlots')) return; // Admin toggle: Custom HTML slots off
+          if (!this._isOn('customSlots')) return;
           const slots = snap.val() || {};
           ['adSlotHomeTop', 'adSlotHomeMid', 'adSlotPlayer', 'adSlotPolicyPage'].forEach(slotId => {
             const el = document.getElementById(slotId);
             if (!el) return;
             const html = slots[slotId] || '';
-            // Same fix as _watchAdsterra above — skip the rebuild
-            // entirely when the HTML hasn't actually changed since last
-            // time, so a Firebase reconnect that resends identical data
-            // is a no-op instead of tearing down and reinjecting
-            // (potentially ad-network) scripts on every reconnect.
             if (el.dataset.customSlotHtml === html) return;
             el.dataset.customSlotHtml = html;
             if (html.trim()) {
@@ -632,8 +590,9 @@
                 newScript.onerror = () => this._logError(slotId, 'custom slot script failed to load');
                 oldScript.replaceWith(newScript);
               });
-              this._confirmOrRetry(el, slotId, () => { /* custom slots are admin-managed HTML; no automatic retry beyond re-running scripts */ });
+              this._confirmOrRetry(el, slotId, null, 0);
             } else {
+              this._clearRetryTimer(el);
               el.innerHTML = '';
               el.style.display = 'none';
             }
@@ -643,11 +602,6 @@
     }
   };
 
-  // Show a small, honest, non-blocking notice if an ad-blocker is
-  // detected — never tries to block the page or nag the person, just
-  // explains why some ad slots might look empty (helps Muaaz's users
-  // understand it's not the app being broken, and helps Muaaz himself
-  // understand why revenue might be lower than expected on some visits).
   document.addEventListener('minexus:adblock-detected', () => {
     console.info('[AdsEngine] Ad-blocker detected — some ad slots may not display.');
   });

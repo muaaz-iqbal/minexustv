@@ -433,7 +433,8 @@ tr:hover td{background:var(--bg-card-hover)}
           <button class="analytics-range-btn" data-range="30">30 Days</button>
           <button class="analytics-range-btn" data-range="90">90 Days</button>
         </div>
-        <span id="analyticsLiveNote" style="font-size:11px;color:var(--text-muted)"><i class="fas fa-circle" style="color:var(--green);font-size:7px"></i> Live from Firebase — every visit, click & watch is tracked automatically</span>
+        <button type="button" class="btn" id="refreshAnalyticsBtn" style="background:var(--bg-card);border:1px solid var(--border);color:var(--text);padding:7px 12px;font-size:11.5px"><i class="fas fa-rotate"></i> Refresh</button>
+        <span id="analyticsLiveNote" style="font-size:11px;color:var(--text-muted)"><i class="fas fa-circle" style="color:var(--green);font-size:7px"></i> Live from Firebase — every visit, click &amp; watch is tracked automatically</span>
       </div>
 
       <div class="stats-grid">
@@ -504,8 +505,17 @@ tr:hover td{background:var(--bg-card-hover)}
       </div>
 
       <div class="card" style="margin-top:16px">
-        <div class="card-header"><h2 class="card-title"><i class="fas fa-shield-halved" style="color:var(--gold)"></i> Ad Reliability — Proof of Delivery</h2></div>
-        <p style="padding:0 16px;font-size:11.5px;color:var(--text-muted)">Every ad slot (Monetag, Adsterra, custom AdSense) is monitored by the shared ads-engine.js — a "load" is only counted after real content (an iframe or ad element) is confirmed to have actually appeared in the slot, not just that a script tag was inserted. This is genuine proof ads are rendering, not just an attempt log.</p>
+        <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+          <h2 class="card-title"><i class="fas fa-sack-dollar" style="color:var(--gold)"></i> Ad Earnings &amp; Reliability — Proof of Delivery</h2>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <label style="font-size:11px;color:var(--text-muted);display:flex;align-items:center;gap:5px">
+              Est. eCPM ($):
+              <input type="number" id="adEcpmInput" min="0.05" max="100" step="0.05" value="1.50" style="width:70px;padding:4px 7px;background:var(--bg-input,#171a26);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:11.5px">
+            </label>
+            <button type="button" class="btn btn-danger" id="clearAdLogsBtn" style="padding:5px 10px;font-size:11px"><i class="fas fa-broom"></i> Prune Ad Logs</button>
+          </div>
+        </div>
+        <p style="padding:0 16px;font-size:11.5px;color:var(--text-muted)">Every ad slot (Monetag, Adsterra, custom AdSense) is monitored by ads-engine.js — a "load" is counted only after real ad content renders. Fill Rate and Estimated Earnings update live from your confirmed impressions &amp; eCPM setting.</p>
         <div class="stats-grid" style="padding:0 16px 16px">
           <div class="stat-card">
             <div class="stat-icon" style="color:var(--green)"><i class="fas fa-circle-check"></i></div>
@@ -513,9 +523,18 @@ tr:hover td{background:var(--bg-card-hover)}
           </div>
           <div class="stat-card">
             <div class="stat-icon" style="color:#ff6b6b"><i class="fas fa-triangle-exclamation"></i></div>
-            <div><div class="stat-val" id="adStatErrors">0</div><div class="stat-label">Ad Errors (7d)</div></div>
+            <div><div class="stat-val" id="adStatErrors">0</div><div class="stat-label">Blocked / Failed (7d)</div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon" style="color:var(--cyan)"><i class="fas fa-percent"></i></div>
+            <div><div class="stat-val" id="adStatFillRate">0%</div><div class="stat-label">Ad Fill Rate</div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon" style="color:var(--gold)"><i class="fas fa-dollar-sign"></i></div>
+            <div><div class="stat-val" id="adStatEstEarnings">$0.00</div><div class="stat-label">Est. Earnings (7d)</div></div>
           </div>
         </div>
+        <div id="adSlotBreakdown" style="padding:0 16px 12px;display:flex;flex-wrap:wrap;gap:8px"></div>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Time</th><th>Type</th><th>Slot / Context</th><th>Page</th></tr></thead>
@@ -845,6 +864,25 @@ tr:hover td{background:var(--bg-card-hover)}
           <button type="button" class="btn" style="background:var(--bg3);margin-bottom:6px" onclick="quickAddServer('VidKing','tmdb','https://www.vidking.net/embed/movie/{id}','https://www.vidking.net/embed/tv/{id}/{s}/{e}')">+ VidKing</button>
           <p style="font-size:10.5px;color:var(--text-muted);margin-top:6px">These 4 already ship built-in (server26–29) — use this only if you want an editable/reorderable copy instead.</p>
         </div>
+      </div>
+
+      <!-- BACKUP & ONE-CLICK MIGRATION RESTORE -->
+      <div class="card" style="margin-top:20px;border-color:rgba(0,230,118,.28)">
+        <div class="card-header">
+          <h2 class="card-title"><i class="fas fa-database" style="color:var(--green)"></i> Firebase Backup &amp; One-Click Recovery</h2>
+        </div>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;line-height:1.6">
+          Migrating to the new <code>minexustvs</code> Firebase database? Click <strong>Restore Recovered Backup</strong> once to populate all <strong>7 recovered Custom Servers</strong>, <strong>88 Pakistani &amp; International Live TV Channels</strong>, <strong>Adsterra Keys &amp; Toggles</strong>, <strong>Developer Profile &amp; Partners</strong>, <strong>Default Server (MultiEmbed)</strong>, and <strong>Leaderboard</strong> automatically. (Then paste your TMDB &amp; Groq API keys in the forms above — private keys are never committed to Git.)
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="btn btn-primary" id="restoreRecoveredBtn" style="background:linear-gradient(135deg,#00c853,#009624)"><i class="fas fa-wand-magic-sparkles"></i> Restore Recovered Backup (1-Click)</button>
+          <button type="button" class="btn" id="exportBackupBtn" style="background:var(--bg3);color:var(--text)"><i class="fas fa-download"></i> Download Full JSON Backup</button>
+          <label class="btn" style="background:var(--bg3);color:var(--text);cursor:pointer;margin:0">
+            <i class="fas fa-upload"></i> Import JSON Backup
+            <input type="file" id="importBackupFile" accept=".json,application/json" style="display:none">
+          </label>
+        </div>
+        <div id="backupActionStatus" style="margin-top:10px;font-size:11.5px;color:var(--text-muted)"></div>
       </div>
     </div>
 
@@ -1285,18 +1323,22 @@ tr:hover td{background:var(--bg-card-hover)}
 let _customServersCache = {};
 
 const firebaseConfig = {
-  apiKey: "AIzaSyCe9EAy36fx3RHy_cHOKP9BG8F_zkkTd4c",
-  authDomain: "minexustv-a23ba.firebaseapp.com",
-  databaseURL: "https://minexustv-a23ba-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "minexustv-a23ba",
-  storageBucket: "minexustv-a23ba.firebasestorage.app",
-  messagingSenderId: "33081080111",
-  appId: "1:33081080111:web:cd23b4fe22c0b7c18e09da",
-  measurementId: "G-CRYG4T0FDT"
+  apiKey: "AIzaSyAgjxJcPAhqtT2AlmE4xSyfzzA1f9b7IcY",
+  authDomain: "minexustvs.firebaseapp.com",
+  databaseURL: "https://minexustvs-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "minexustvs",
+  storageBucket: "minexustvs.firebasestorage.app",
+  messagingSenderId: "525018595285",
+  appId: "1:525018595285:web:d2c443e2734a66e357475c",
+  measurementId: "G-TY14QWHQDJ"
 };
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
 const auth = firebase.auth();
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
 </script>
 <script src="/ads-engine.js"></script>
 <script>
@@ -1507,45 +1549,54 @@ db.ref('users').on('value', snap => {
   document.getElementById('usersTableBody').innerHTML = entries.map(([uid, u]) => {
     const wl = Object.keys(u.watchlist || {}).length;
     const hist = Object.keys(u.history || {}).length;
-    const pts = u.stats?.points || (hist * 15);
+    const pts = (u.stats && typeof u.stats.points === 'number') ? u.stats.points : (hist * 15);
     return `
       <tr>
-        <td style="font-family:monospace;font-size:11px;color:var(--text-muted)">${uid.slice(0,8)}...</td>
-        <td><strong>${u.name || 'Member'}</strong></td>
-        <td>${u.email || '—'}</td>
+        <td style="font-family:monospace;font-size:11px;color:var(--text-muted)">${escapeHtml(uid.slice(0,8))}...</td>
+        <td><strong>${escapeHtml(u.name || 'Member')}</strong></td>
+        <td>${escapeHtml(u.email || '—')}</td>
         <td>${wl} Saved</td>
         <td>${hist} Streamed</td>
-        <td><span class="admin-badge">${pts} PTS</span></td>
+        <td><span class="admin-badge">${pts.toLocaleString()} PTS</span></td>
       </tr>
     `;
   }).join('');
 
   // Render Leaderboard Table
   const sorted = entries.map(([uid, u]) => {
-    const wCount = u.stats?.watchCount || (u.history ? Object.keys(u.history).length : 0);
-    const points = u.stats?.points || (wCount * 15);
-    return { uid, name: u.name || u.email?.split('@')[0] || 'User', email: u.email || '', wCount, points };
-  }).sort((a, b) => b.points - a.points);
+    const wCount = (u.stats && u.stats.watchCount) || (u.history ? Object.keys(u.history).length : 0);
+    const points = (u.stats && typeof u.stats.points === 'number') ? u.stats.points : (wCount * 15);
+    return { uid, name: u.name || (u.email ? u.email.split('@')[0] : 'Member'), email: u.email || '', wCount, points };
+  }).sort((a, b) => b.points - a.points || b.wCount - a.wCount);
 
   if (sorted[0]) document.getElementById('statTopStreamer').textContent = sorted[0].name;
 
   document.getElementById('leaderboardAdminTable').innerHTML = sorted.map((u, i) => `
     <tr>
       <td><strong>#${i + 1}</strong></td>
-      <td><strong>${u.name}</strong> ${i === 0 ? '👑' : ''}</td>
-      <td>${u.email}</td>
-      <td>${u.wCount} Titles</td>
-      <td><span class="admin-badge">${u.points} PTS</span></td>
+      <td><strong>${escapeHtml(u.name)}</strong> ${i === 0 ? '👑' : ''}</td>
+      <td>${escapeHtml(u.email)}</td>
+      <td>${u.wCount.toLocaleString()} Titles</td>
+      <td><span class="admin-badge">${u.points.toLocaleString()} PTS</span></td>
       <td>
-        <button class="btn btn-primary" style="padding:4px 8px;font-size:11px" onclick="addBonusPoints('${u.uid}')">+50 PTS</button>
+        <button class="btn btn-primary" style="padding:4px 8px;font-size:11px" onclick="addBonusPoints('${escapeHtml(u.uid)}')">+50 PTS</button>
       </td>
     </tr>
   `).join('');
 });
 
-function addBonusPoints(uid) {
-  db.ref(`users/${uid}/stats/points`).transaction(p => (p || 0) + 50);
-  toast('Added 50 Bonus Points to User!');
+async function addBonusPoints(uid) {
+  try {
+    const u = _allUsersCache[uid] || {};
+    const watchCount = (u.stats && u.stats.watchCount) || (u.history ? Object.keys(u.history).length : 0);
+    const name = u.name || (u.email ? u.email.split('@')[0] : 'Member');
+    const res = await db.ref(`users/${uid}/stats/points`).transaction(p => (p || 0) + 50);
+    const newPoints = res && res.snapshot ? (res.snapshot.val() || 50) : ((u.stats && u.stats.points) || 0) + 50;
+    await db.ref(`leaderboard/${uid}`).set({ name, points: newPoints, watchCount });
+    toast(`Added +50 Bonus Points to ${name} (synced to public leaderboard)!`);
+  } catch (e) {
+    toast('Failed to add bonus points: ' + (e.message || 'check Firebase rules'));
+  }
 }
 
 document.getElementById('syncLeaderboardBtn').addEventListener('click', async () => {
@@ -1560,13 +1611,9 @@ document.getElementById('syncLeaderboardBtn').addEventListener('click', async ()
 
   let done = 0;
   try {
-    // Admin has read access to the full users/ tree (see database.rules.json)
-    // and write access to any leaderboard/{uid} entry — this backfills
-    // everyone's public leaderboard row in one pass, covering users who
-    // registered before the per-login leaderboard sync existed.
     for (const [uid, u] of entries) {
-      const points = (u.stats && u.stats.points) || 0;
       const watchCount = (u.stats && u.stats.watchCount) || (u.history ? Object.keys(u.history).length : 0);
+      const points = (u.stats && typeof u.stats.points === 'number') ? u.stats.points : (watchCount * 15);
       const name = u.name || (u.email ? u.email.split('@')[0] : 'Member');
       await db.ref(`leaderboard/${uid}`).set({ name, points, watchCount });
       done++;
@@ -1574,7 +1621,7 @@ document.getElementById('syncLeaderboardBtn').addEventListener('click', async ()
     }
     toast(`Synced ${done} users to the public leaderboard!`);
   } catch (e) {
-    toast('Sync failed: ' + (e.message || 'unknown error'));
+    toast('Sync failed: ' + (e.message || 'Publish database.rules.json in Firebase Console'));
   } finally {
     btn.disabled = false;
     btn.innerHTML = '<i class="fas fa-arrows-rotate"></i> Sync All Users to Leaderboard';
@@ -1643,7 +1690,12 @@ document.getElementById('groqForm').onsubmit = async (e) => {
 
 document.getElementById('musicApiForm').onsubmit = async (e) => {
   e.preventDefault();
-  const base = document.getElementById('musicApiBase').value.trim().replace(/\/$/, '') || 'https://saavn.dev/api';
+  let base = document.getElementById('musicApiBase').value.trim().replace(/\/$/, '') || 'https://saavn.dev/api';
+  if (/YOUR_SEARCH_QUERY|api\.php/i.test(base)) {
+    base = 'https://saavn.dev/api';
+    document.getElementById('musicApiBase').value = base;
+    toast('Reset invalid raw api.php URL to default REST mirror (https://saavn.dev/api)');
+  }
   await db.ref('app_config').update({ music_api_base: base });
   toast('Music API setting saved!');
 };
@@ -1951,10 +2003,6 @@ db.ref('app_config/custom_games').on('value', snap => {
   });
 });
 
-function escapeHtml(s) {
-  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
-
 document.getElementById('addGameForm').onsubmit = async (e) => {
   e.preventDefault();
   const name = document.getElementById('gameName').value.trim();
@@ -2183,10 +2231,6 @@ function renderNotifHistory(items) {
   `).join('');
 }
 
-function escapeHtml(s) {
-  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
 let _notifCache = {};
 window.editNotifFromHistory = (id) => enterNotifEditMode(id, _notifCache[id] || {});
 
@@ -2277,10 +2321,14 @@ async function runAnalyticsDiagnostic() {
   }
 }
 
-async function loadAnalyticsRange(days) {
+let _analyticsDiagnosticDone = false;
+async function loadAnalyticsRange(days, forceDiag = false) {
   _analyticsRangeDays = days;
   document.querySelectorAll('.analytics-range-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.range) === days));
-  runAnalyticsDiagnostic();
+  if (!_analyticsDiagnosticDone || forceDiag) {
+    _analyticsDiagnosticDone = true;
+    runAnalyticsDiagnostic();
+  }
 
   const dayKeys = _lastNDays(days);
   const perDaySnaps = await Promise.all(dayKeys.map(k => db.ref(`analytics/daily/${k}`).once('value').then(s => s.val() || {}).catch(() => ({}))));
@@ -2443,29 +2491,93 @@ async function loadServerReliability() {
    (limitToLast) rather than scanning the whole node forever, since every
    page view across every ad slot on every page (including Privacy Policy
    and Terms of Service) writes here continuously. */
+let _lastAdConfirmedLoads = 0;
+function _updateAdEarningsDisplay() {
+  const ecpmInput = document.getElementById('adEcpmInput');
+  const earnEl = document.getElementById('adStatEstEarnings');
+  if (!earnEl) return;
+  const ecpm = Math.max(0, parseFloat(ecpmInput ? ecpmInput.value : '1.50') || 1.50);
+  const est = (_lastAdConfirmedLoads / 1000) * ecpm;
+  earnEl.textContent = '$' + est.toFixed(2);
+}
+
+const _ecpmInputEl = document.getElementById('adEcpmInput');
+if (_ecpmInputEl) {
+  const savedEcpm = localStorage.getItem('mx_admin_ecpm');
+  if (savedEcpm) _ecpmInputEl.value = savedEcpm;
+  _ecpmInputEl.addEventListener('input', () => {
+    localStorage.setItem('mx_admin_ecpm', _ecpmInputEl.value);
+    _updateAdEarningsDisplay();
+  });
+}
+
+const _clearAdLogsBtn = document.getElementById('clearAdLogsBtn');
+if (_clearAdLogsBtn) {
+  _clearAdLogsBtn.addEventListener('click', async () => {
+    if (!confirm('Clear old adAnalytics/loads and adAnalytics/errors logs?')) return;
+    try {
+      await db.ref('adAnalytics').remove();
+      toast('Ad logs cleared!');
+      loadAdReliability();
+    } catch (e) {
+      toast('Failed to clear ad logs: ' + (e.message || 'check Firebase rules'));
+    }
+  });
+}
+
 async function loadAdReliability() {
   const tbody = document.getElementById('adReliabilityTable');
   const confirmedEl = document.getElementById('adStatConfirmedLoads');
   const errorsEl = document.getElementById('adStatErrors');
+  const fillRateEl = document.getElementById('adStatFillRate');
+  const breakdownEl = document.getElementById('adSlotBreakdown');
   if (!tbody) return;
 
   try {
     const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
     const [loadsSnap, errorsSnap] = await Promise.all([
-      db.ref('adAnalytics/loads').limitToLast(200).once('value'),
-      db.ref('adAnalytics/errors').limitToLast(200).once('value')
+      db.ref('adAnalytics/loads').limitToLast(500).once('value'),
+      db.ref('adAnalytics/errors').limitToLast(500).once('value')
     ]);
 
-    const loads = Object.values(loadsSnap.val() || {}).filter(l => l.ts && l.ts > cutoff);
-    const errors = Object.values(errorsSnap.val() || {}).filter(e => e.ts && e.ts > cutoff);
+    const loads = Object.values(loadsSnap.val() || {}).filter(l => l && l.ts && l.ts > cutoff);
+    const errors = Object.values(errorsSnap.val() || {}).filter(e => e && e.ts && e.ts > cutoff);
+
+    _lastAdConfirmedLoads = loads.length;
+    const totalAttempts = loads.length + errors.length;
+    const fillRate = totalAttempts ? Math.round((loads.length / totalAttempts) * 100) : 0;
 
     if (confirmedEl) confirmedEl.textContent = loads.length.toLocaleString();
     if (errorsEl) errorsEl.textContent = errors.length.toLocaleString();
+    if (fillRateEl) fillRateEl.textContent = fillRate + '%';
+    _updateAdEarningsDisplay();
+
+    // Per-slot breakdown badges
+    if (breakdownEl) {
+      const perSlot = {};
+      loads.forEach(l => {
+        const k = l.slot || 'banner';
+        perSlot[k] = perSlot[k] || { ok: 0, err: 0 };
+        perSlot[k].ok++;
+      });
+      errors.forEach(e => {
+        const k = e.context || e.slot || 'banner';
+        perSlot[k] = perSlot[k] || { ok: 0, err: 0 };
+        perSlot[k].err++;
+      });
+      const slotEntries = Object.entries(perSlot).sort((a, b) => (b[1].ok + b[1].err) - (a[1].ok + a[1].err)).slice(0, 8);
+      breakdownEl.innerHTML = slotEntries.map(([slot, s]) => {
+        const rate = (s.ok + s.err) ? Math.round((s.ok / (s.ok + s.err)) * 100) : 0;
+        return `<span style="font-size:11px;padding:4px 9px;border-radius:7px;background:rgba(255,255,255,.04);border:1px solid var(--border);color:var(--text-muted)">
+          <strong style="color:var(--text)">${escapeHtml(slot)}</strong>: <span style="color:var(--green)">${s.ok} ok</span> / <span style="color:#ff6b6b">${s.err} err</span> (${rate}%)
+        </span>`;
+      }).join('');
+    }
 
     const combined = [
       ...loads.map(l => ({ ...l, _type: 'load' })),
       ...errors.map(e => ({ ...e, _type: 'error' }))
-    ].sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 30);
+    ].sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 35);
 
     tbody.innerHTML = combined.length ? combined.map(entry => `
       <tr>
@@ -2478,28 +2590,35 @@ async function loadAdReliability() {
       </tr>
     `).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">No ad activity recorded yet — this fills in as visitors load pages with ads enabled</td></tr>';
   } catch (e) {
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Couldn\'t load ad reliability data</td></tr>';
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:#ff6b6b">Couldn't load ad reliability data (${escapeHtml(e.code || e.message || 'check database.rules.json')})</td></tr>`;
   }
 }
 
-// "Online now" — approximated as unique uids with a session_start or any
-// event logged in the last 5 minutes, from TODAY's live event stream.
+// Debounced live analytics refresh (max once per 10 seconds so heavy traffic never freezes Admin Panel)
+let _analyticsRefreshTimer = null;
 db.ref(`analytics/daily/${_fmtDay(new Date())}/events`).limitToLast(200).on('value', snap => {
   const events = snap.val() || {};
   const cutoff = Date.now() - 5 * 60 * 1000;
   const recentUids = new Set();
-  Object.values(events).forEach(ev => { if (ev.ts && ev.ts > cutoff && ev.uid) recentUids.add(ev.uid); });
+  Object.values(events).forEach(ev => { if (ev && ev.ts && ev.ts > cutoff && ev.uid) recentUids.add(ev.uid); });
   const el = document.getElementById('anStatOnlineNow');
   if (el) el.textContent = recentUids.size.toLocaleString();
-  // Also refresh the full range view live so new events show up without
-  // needing a manual refresh, but only if the Analytics tab has already
-  // been opened once (avoids doing this work for admins who never visit it).
-  if (_analyticsLoaded) loadAnalyticsRange(_analyticsRangeDays);
+  if (_analyticsLoaded && !_analyticsRefreshTimer) {
+    _analyticsRefreshTimer = setTimeout(() => {
+      _analyticsRefreshTimer = null;
+      loadAnalyticsRange(_analyticsRangeDays, false);
+    }, 10000);
+  }
 });
 
 document.querySelectorAll('.analytics-range-btn').forEach(btn => {
-  btn.addEventListener('click', () => loadAnalyticsRange(Number(btn.dataset.range)));
+  btn.addEventListener('click', () => loadAnalyticsRange(Number(btn.dataset.range), false));
 });
+
+const _refreshAnBtn = document.getElementById('refreshAnalyticsBtn');
+if (_refreshAnBtn) {
+  _refreshAnBtn.addEventListener('click', () => loadAnalyticsRange(_analyticsRangeDays, true));
+}
 
 // Load analytics the first time the admin actually opens that tab (not on
 // dashboard load) — keeps initial admin panel load fast.
@@ -2508,6 +2627,113 @@ window.activateAdminTab = function (tabKey, label) {
   _origActivateAdminTab(tabKey, label);
   if (tabKey === 'analytics' && !_analyticsLoaded) loadAnalyticsRange(_analyticsRangeDays);
 };
+
+
+/* ================= FIREBASE BACKUP & 1-CLICK RECOVERY ================= */
+const RECOVERED_BACKUP_DATA = {"app_config": {"adToggles": {"adsterraBanners": true, "adsterraNative": false, "adsterraSocialBar": false, "customSlots": false, "monetag": false}, "ad_slots": {"adSlotHomeMid": "", "adSlotHomeTop": "", "adSlotPlayer": ""}, "adsterra": {"key160x300": "01ecf547c02cda3e3879119c739c6b50", "key320x50": "fd45ced07a5e502599f5bd00162decb2", "key468x60": "f0f125fbf25244385ed4ba7e92edb001", "nativeScriptSrc": "//pl30888513.profitableratecpmnetwork.com/506bb257702f2a6beb6452ec4e1b98cb/invoke.js", "smartlinkUrl": "", "socialBarScriptSrc": "//pl30888514.profitableratecpmnetwork.com/2a/31/a7/2a31a72a19cc74027f8f3c8e9dd444e0.js"}, "default_server": "server2", "developer_page": {"about": "Building MINEXUS TV to bring high-quality streaming to everyone — movies, series, live TV, music, and Islamic content in one fast app.", "androidApkUrl": "", "androidApkVersion": "1.0.0", "avatarUrl": "https://i.ibb.co/ycDrk5Hp/file-00000000eca48208bff02ce8e3e3bdf0.png", "contacts": [{"label": "CONTACT VIA EMAIL", "type": "email", "url": "muaaziqbal.vip@gmail.com"}, {"label": "CONTACT VIA WHATSAPP", "type": "whatsapp", "url": "923062015326"}], "name": "MUAAZ IQBAL", "partners": [{"avatarUrl": "https://i.ibb.co/x8sNdn2D/IMG-20260827-165502.jpg", "name": "M.AWAIS", "role": "Co-Founder || SEO Helper"}], "role": "FOUNDER AND LEAD DEVELOPER"}, "force_update": false, "groq_model": "groq/compound-mini", "monetag": {"ippRaw": "", "ippZone": "", "vignetteRaw": "", "vignetteZone": ""}, "music_api_base": "https://saavn.dev/api", "update_msg": "", "update_url": "https://minexustv.vercel.app", "version": "1.0.0"}, "custom_servers": {"custom1787257944729": {"name": "VidKing", "idType": "tmdb", "order": 1, "movieUrl": "https://www.vidking.net/embed/movie/{id}", "seriesUrl": "https://www.vidking.net/embed/tv/{id}/{s}/{e}"}, "custom1787258036844": {"name": "Arrow TV", "idType": "tmdb", "order": 2, "movieUrl": "https://arrowtv.net/watch/movie/{id}", "seriesUrl": "https://arrowtv.net/watch/tv/{id}/{s}/{e}"}, "custom1787325825422": {"name": "BingeBox", "idType": "tmdb", "order": 3, "movieUrl": "https://bingebox.ac/watch/movie/{id}", "seriesUrl": "https://bingebox.ac/watch/tv/{id}/{s}/{e}"}, "custom1787326094882": {"name": "HEXA", "idType": "tmdb", "order": 4, "movieUrl": "https://hexa.su/watch/movie/{id}", "seriesUrl": "https://hexa.su/watch/tv/{id}/{s}/{e}"}, "custom1787243389767": {"name": "CineJoy", "idType": "tmdb", "order": 5, "movieUrl": "https://cinejoy.to/watch/movie/{id}", "seriesUrl": "https://cinejoy.to/watch/tv/{id}/{s}/{e}"}, "custom1787243479621": {"name": "Flixer", "idType": "tmdb", "order": 6, "movieUrl": "https://flixer.gd/watch/movie/{id}", "seriesUrl": "https://flixer.gd/watch/tv/{id}/{s}/{e}"}, "custom1787243731811": {"name": "67 Movies", "idType": "tmdb", "order": 7, "movieUrl": "https://67movies.nl/watch/movie/{id}", "seriesUrl": "https://67movies.nl/watch/tv/{id}/{s}/{e}"}}, "custom_channels": {"ch01": {"id": "ch01", "country": "PK", "name": "24 News", "logo": "", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/24News-abr/playlist.m3u8"}, "ch02": {"id": "ch02", "country": "PK", "name": "365 News", "logo": "", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/365News-abr/playlist.m3u8"}, "ch03": {"id": "ch03", "country": "PK", "name": "8XM Music", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/8xm-live.webp", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/8xm-abr/playlist.m3u8"}, "ch04": {"id": "ch04", "country": "PK", "name": "A1 TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/a1-tv-live.webp", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/A1TV-abr/playlist.m3u8"}, "ch05": {"id": "ch05", "country": "PK", "name": "Aaj Entertainment", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/aaj-entertainment-live.webp", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/AajEntertainment-abr/playlist.m3u8"}, "ch06": {"id": "ch06", "country": "PK", "name": "Aaj News", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/aaj-news-live.webp", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/AajNews-abr/playlist.m3u8"}, "ch07": {"id": "ch07", "country": "PK", "name": "AAN TV", "logo": "", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/AAN-TV-abr/playlist.m3u8"}, "ch08": {"id": "ch08", "country": "PK", "name": "Abb Takk News", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/abb-takk-news-live.webp", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/abbtak-abr/playlist.m3u8"}, "ch09": {"id": "ch09", "country": "PK", "name": "ABN News", "logo": "", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/ABNnews-abr/playlist.m3u8"}, "ch10": {"id": "ch10", "country": "PK", "name": "Al Jazeera", "logo": "", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/AL-Jazeera-abr/playlist.m3u8"}, "ch11": {"id": "ch11", "country": "PK", "name": "Animal Planet", "logo": "", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/AnimalPlanet-abr/playlist.m3u8"}, "ch12": {"id": "ch12", "country": "PK", "name": "ARY Digital", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/ary-digital-live-logo.webp", "streamUrl": "https://cdn07lhr.tamashaweb.com:8087/jazzauth/vsat-arydigital-abr/playlist.m3u8"}, "ch13": {"id": "ch13", "country": "PK", "name": "ARY News", "logo": "", "streamUrl": "https://cdn07lhr.tamashaweb.com:8087/jazzauth/vsat-arynews-abr/playlist.m3u8"}, "ch14": {"id": "ch14", "country": "PK", "name": "ARY Zindagi", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/ary-zindagi-live-logo.webp", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/ARYzindagi-abr/playlist.m3u8"}, "ch15": {"id": "ch15", "country": "PK", "name": "Aur Life", "logo": "", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/AurLife-abr/playlist.m3u8"}, "ch16": {"id": "ch16", "country": "PK", "name": "AVT Khyber TV", "logo": "", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/AVTkhyberTV-abr/playlist.m3u8"}, "ch17": {"id": "ch17", "country": "PK", "name": "Baby TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/baby-tv-live.webp", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/BabyTV-abr/playlist.m3u8"}, "ch18": {"id": "ch18", "country": "PK", "name": "Bol News", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/bol-news-live.webp", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/BolNews-abr/playlist.m3u8"}, "ch19": {"id": "ch19", "country": "PK", "name": "CGTN Documentary", "logo": "", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/CgtnDocumentary-abr/playlist.m3u8"}, "ch20": {"id": "ch20", "country": "PK", "name": "CGTN HD", "logo": "", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/CgtnHD-abr/playlist.m3u8"}, "ch21": {"id": "ch21", "country": "PK", "name": "Champion TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/champion-tv-live.webp", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/championtv-abr/playlist.m3u8"}, "ch22": {"id": "ch22", "country": "PK", "name": "Channel 5", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/channel-24-live.webp", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/Channel5-abr/playlist.m3u8"}, "ch23": {"id": "ch23", "country": "PK", "name": "City 21", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/city-42-live.webp", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/city21-abr/playlist.m3u8"}, "ch24": {"id": "ch24", "country": "PK", "name": "City 41 News", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/city-42-live.webp", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/city41News-abr/playlist.m3u8"}, "ch25": {"id": "ch25", "country": "PK", "name": "City 42", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/city-42-live.webp", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/city42(vnw)-abr/playlist.m3u8"}, "ch26": {"id": "ch26", "country": "PK", "name": "CNN International", "logo": "", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/Livecnn-abr/playlist.m3u8"}, "ch27": {"id": "ch27", "country": "PK", "name": "Dawn News", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/dawn-news-live.webp", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/DawnNews-abr/playlist.m3u8"}, "ch28": {"id": "ch28", "country": "PK", "name": "Digital Pakistan", "logo": "", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/Digital-pak-abr/playlist.m3u8"}, "ch29": {"id": "ch29", "country": "PK", "name": "Discovery HD", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/discover-pakistan-live-logo.webp", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/DiscoveryHD-abr/playlist.m3u8"}, "ch30": {"id": "ch30", "country": "PK", "name": "Discovery Pakistan", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/discover-pakistan-live-logo.webp", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/DiscoveryPakistan-abr/playlist.m3u8"}, "ch31": {"id": "ch31", "country": "PK", "name": "Eurosport", "logo": "", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/Eurosport-abr/playlist.m3u8"}, "ch32": {"id": "ch32", "country": "PK", "name": "Express Entertainment", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/express-entertainment-live.webp", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/ExpressEntertainment-abr/playlist.m3u8"}, "ch33": {"id": "ch33", "country": "PK", "name": "FIH World Cup 2026", "logo": "", "streamUrl": "https://cdn02isb-n.tamashaweb.com:8087/jazzauth/FIH-WC2026-abr/playlist.m3u8"}, "ch34": {"id": "ch34", "country": "PK", "name": "Filmax", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/filmax-live.webp", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/Filmax-abr/playlist.m3u8"}, "ch35": {"id": "ch35", "country": "PK", "name": "GEO Entertainment", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/geo-entertainment-live.webp", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/GeoEntertainment-abr/playlist.m3u8"}, "ch36": {"id": "ch36", "country": "PK", "name": "GEO News", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/geo-news-live.webp", "streamUrl": "https://cdn07isb.tamashaweb.com:8087/jazzauth/vsat-geonews-abr/playlist.m3u8"}, "ch37": {"id": "ch37", "country": "PK", "name": "GNN", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/gnn-live.webp", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/GNN-abr/playlist.m3u8"}, "ch38": {"id": "ch38", "country": "PK", "name": "Green Entertainment", "logo": "", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/Green_Entertainment-abr/playlist.m3u8"}, "ch39": {"id": "ch39", "country": "PK", "name": "GTV News", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/gtv-new-logo.webp", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/GTVNews-abr/playlist.m3u8"}, "ch40": {"id": "ch40", "country": "PK", "name": "Hum Masala", "logo": "", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/hummasala-abr/playlist.m3u8"}, "ch41": {"id": "ch41", "country": "PK", "name": "Hum Sitaray", "logo": "", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/HumSitaray-abr/playlist.m3u8"}, "ch42": {"id": "ch42", "country": "PK", "name": "Hum TV", "logo": "", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/humTV-abr/playlist.m3u8"}, "ch43": {"id": "ch43", "country": "PK", "name": "In Plus", "logo": "", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/Inplus-abr/playlist.m3u8"}, "ch44": {"id": "ch44", "country": "PK", "name": "Jalwa TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/jalwa-tv-live.webp", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/jalwa-abr/playlist.m3u8"}, "ch45": {"id": "ch45", "country": "PK", "name": "Kashish TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/kashish-live.webp", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/KashishTV-abr/playlist.m3u8"}, "ch46": {"id": "ch46", "country": "PK", "name": "Khyber News", "logo": "", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/KhyberNews-abr/playlist.m3u8"}, "ch47": {"id": "ch47", "country": "PK", "name": "Kohinoor TV", "logo": "", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/KohinoorTV-abr/playlist.m3u8"}, "ch48": {"id": "ch48", "country": "PK", "name": "KTN Entertainment", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/ktn-entertainment-live.webp", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/ktnEntertainment-abr/playlist.m3u8"}, "ch49": {"id": "ch49", "country": "PK", "name": "KTN News", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/ktn-news-live.webp", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/ktnNews-abr/playlist.m3u8"}, "ch50": {"id": "ch50", "country": "PK", "name": "Lahore Rung", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/lahore-rang-logo.webp", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/LahoreRung-abr/playlist.m3u8"}, "ch51": {"id": "ch51", "country": "PK", "name": "LTN Family", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/ltn-family-live.webp", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/LTNFamily-abr/playlist.m3u8"}, "ch52": {"id": "ch52", "country": "PK", "name": "Madani Channel", "logo": "", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/Madni-abr/playlist.m3u8"}, "ch53": {"id": "ch53", "country": "PK", "name": "Madinah TV HD", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/saudi-quran-makkah-tv-hd-live.webp", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/SaudiSunnah(NW)-abr/playlist.m3u8"}, "ch54": {"id": "ch54", "country": "PK", "name": "Makkah TV HD", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/saudi-quran-makkah-tv-hd-live.webp", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/Saudimakkah(nw)-abr/playlist.m3u8"}, "ch55": {"id": "ch55", "country": "PK", "name": "Mashriq TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/mashriq-tv-live.webp", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/mashriqtv-abr/playlist.m3u8"}, "ch56": {"id": "ch56", "country": "PK", "name": "Mehran TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/mehran-tv-logo.webp", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/MehranTV-abr/playlist.m3u8"}, "ch57": {"id": "ch57", "country": "PK", "name": "Metro 1 News", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/metro-1-news-live.webp", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/Metro1News-abr/playlist.m3u8"}, "ch58": {"id": "ch58", "country": "PK", "name": "Minimax", "logo": "", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/Minimax-abr/playlist.m3u8"}, "ch59": {"id": "ch59", "country": "PK", "name": "NCC 2026", "logo": "", "streamUrl": "https://cdn03isb-n.tamashaweb.com:8087/jazzauth/NCC-2026-abr/playlist.m3u8"}, "ch60": {"id": "ch60", "country": "PK", "name": "Neo News", "logo": "", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/NeoNews-abr/playlist.m3u8"}, "ch61": {"id": "ch61", "country": "PK", "name": "News One", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/news-one-live.webp", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/NewsOne-abr/playlist.m3u8"}, "ch62": {"id": "ch62", "country": "PK", "name": "Paigham TV", "logo": "", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/PaighamTV-abr/playlist.m3u8"}, "ch63": {"id": "ch63", "country": "PK", "name": "Play TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/play-tv-live.webp", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/play-abr/playlist.m3u8"}, "ch64": {"id": "ch64", "country": "PK", "name": "PTV Bolan", "logo": "", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/PTVBolan-abr/playlist.m3u8"}, "ch65": {"id": "ch65", "country": "PK", "name": "PTV Home", "logo": "", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/PTVHome-abr/playlist.m3u8"}, "ch66": {"id": "ch66", "country": "PK", "name": "PTV National", "logo": "", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/PTVNational-abr/playlist.m3u8"}, "ch67": {"id": "ch67", "country": "PK", "name": "PTV News", "logo": "", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/PTVNews-abr/playlist.m3u8"}, "ch68": {"id": "ch68", "country": "PK", "name": "PTV Sports", "logo": "", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/PTVSports-abr/playlist.m3u8"}, "ch69": {"id": "ch69", "country": "PK", "name": "PTV World", "logo": "", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/PTVWorld-abr/playlist.m3u8"}, "ch70": {"id": "ch70", "country": "PK", "name": "Public News", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/public-news-live.webp", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/PublicTV-abr/playlist.m3u8"}, "ch71": {"id": "ch71", "country": "PK", "name": "Rohi TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/rohi-live.webp", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/RohiTV-abr/playlist.m3u8"}, "ch72": {"id": "ch72", "country": "PK", "name": "Roz News", "logo": "", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/RozNews-abr/playlist.m3u8"}, "ch73": {"id": "ch73", "country": "PK", "name": "SAB TV", "logo": "", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/SabTV-abr/playlist.m3u8"}, "ch74": {"id": "ch74", "country": "PK", "name": "Samaa TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/samaa-tv-live.webp", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/samaaTV-abr/playlist.m3u8"}, "ch75": {"id": "ch75", "country": "PK", "name": "See TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/see-tv-live.webp", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/seeTV-abr/playlist.m3u8"}, "ch76": {"id": "ch76", "country": "PK", "name": "SET Entertainment", "logo": "", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/SetEntertainment-abr/playlist.m3u8"}, "ch77": {"id": "ch77", "country": "PK", "name": "Sindh TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/sindh-tv-live.webp", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/sindhTV-abr/playlist.m3u8"}, "ch78": {"id": "ch78", "country": "PK", "name": "Sindh TV News", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/sindh-tv-live.webp", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/SindhNews-abr/playlist.m3u8"}, "ch79": {"id": "ch79", "country": "PK", "name": "Such TV", "logo": "", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/SachTV/playlist.m3u8"}, "ch80": {"id": "ch80", "country": "PK", "name": "Sun News", "logo": "", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/SUN-NEWS-abr/playlist.m3u8"}, "ch81": {"id": "ch81", "country": "PK", "name": "Suno News", "logo": "", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/Suno_News-abr/playlist.m3u8"}, "ch82": {"id": "ch82", "country": "PK", "name": "Tamasha Life HD", "logo": "", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/Tamasha-Life-HD-abr/playlist.m3u8"}, "ch83": {"id": "ch83", "country": "PK", "name": "Tamasha News", "logo": "", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/Tamasha-News-abr/playlist.m3u8"}, "ch84": {"id": "ch84", "country": "PK", "name": "Tamasha Women", "logo": "", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/Tamasha-Women-abr/playlist.m3u8"}, "ch85": {"id": "ch85", "country": "PK", "name": "Time News", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/time-news-live.webp", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/TimeNews-abr/playlist.m3u8"}, "ch86": {"id": "ch86", "country": "PK", "name": "TV One", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/tv-one-live.webp", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/TVOne-abr/playlist.m3u8"}, "ch87": {"id": "ch87", "country": "PK", "name": "TV Today", "logo": "", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/TvToday-abr/playlist.m3u8"}, "ch88": {"id": "ch88", "country": "PK", "name": "Waseeb TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/waseb-live.webp", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/waseeb-abr/playlist.m3u8"}}, "leaderboard": {"okTYzbonKLNilCk7UuGo5Ve37HA3": {"name": "MUAAZ IQBAL", "points": 3285, "watchCount": 219}, "x6E7GTn3qjNQWpACUoGcNPiqhjz1": {"name": "hina trder", "points": 345, "watchCount": 23}, "dcQVRcikZMdtREzn5HxBtJkEs4C2": {"name": "Awais", "points": 75, "watchCount": 5}, "oP1tsBPrexOUz5FkSuoSR9tv8P62": {"name": "muaazipbal+1", "points": 60, "watchCount": 4}, "plIMKGVjolYeRhDNBLQdDmA9E6J3": {"name": "ALI AHMAD", "points": 45, "watchCount": 3}}};
+
+const _restoreBtn = document.getElementById('restoreRecoveredBtn');
+const _exportBtn = document.getElementById('exportBackupBtn');
+const _importInput = document.getElementById('importBackupFile');
+const _backupStatus = document.getElementById('backupActionStatus');
+
+if (_restoreBtn) {
+  _restoreBtn.addEventListener('click', async () => {
+    if (!confirm('Restore all 7 Custom Servers, 88 Live TV Channels, Adsterra keys/toggles, Developer Profile, Default Server, and Leaderboard into the active Firebase database? (Existing TMDB/Groq keys will be preserved.)')) return;
+    _restoreBtn.disabled = true;
+    _backupStatus.textContent = 'Restoring recovered backup to Firebase...';
+    try {
+      const existingCfgSnap = await db.ref('app_config').once('value');
+      const existingCfg = existingCfgSnap.val() || {};
+      const mergedCfg = {
+        ...RECOVERED_BACKUP_DATA.app_config,
+        ...(existingCfg.tmdb_api_key ? { tmdb_api_key: existingCfg.tmdb_api_key } : {}),
+        ...(existingCfg.groq_api_key ? { groq_api_key: existingCfg.groq_api_key } : {})
+      };
+      await Promise.all([
+        db.ref('app_config').update(mergedCfg),
+        db.ref('custom_servers').update(RECOVERED_BACKUP_DATA.custom_servers),
+        db.ref('custom_channels').update(RECOVERED_BACKUP_DATA.custom_channels),
+        db.ref('leaderboard').update(RECOVERED_BACKUP_DATA.leaderboard)
+      ]);
+      _backupStatus.innerHTML = '<span style="color:var(--green)">✅ Restored 7 Custom Servers, 88 Live TV Channels, Adsterra config, Developer Profile &amp; Leaderboard! Now paste your TMDB &amp; Groq API keys in the forms above.</span>';
+      toast('Recovered backup restored successfully!');
+    } catch (e) {
+      _backupStatus.innerHTML = '<span style="color:#ff6b6b">❌ Restore failed: ' + escapeHtml(e.message || 'Check database.rules.json & admin UID') + '</span>';
+      toast('Restore failed: ' + (e.message || 'unknown error'));
+    } finally {
+      _restoreBtn.disabled = false;
+    }
+  });
+}
+
+if (_exportBtn) {
+  _exportBtn.addEventListener('click', async () => {
+    _exportBtn.disabled = true;
+    _backupStatus.textContent = 'Exporting live Firebase backup...';
+    try {
+      const [cfg, srv, ch, lb, sh, nt] = await Promise.all([
+        db.ref('app_config').once('value'),
+        db.ref('custom_servers').once('value'),
+        db.ref('custom_channels').once('value'),
+        db.ref('leaderboard').once('value'),
+        db.ref('serverHealth').once('value'),
+        db.ref('notifications').once('value')
+      ]);
+      const data = {
+        exportedAt: new Date().toISOString(),
+        projectId: firebaseConfig.projectId,
+        app_config: cfg.val() || {},
+        custom_servers: srv.val() || {},
+        custom_channels: ch.val() || {},
+        leaderboard: lb.val() || {},
+        serverHealth: sh.val() || {},
+        notifications: nt.val() || {}
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'minexustv-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      _backupStatus.innerHTML = '<span style="color:var(--green)">✅ Full backup JSON downloaded!</span>';
+      toast('Backup JSON downloaded!');
+    } catch (e) {
+      _backupStatus.innerHTML = '<span style="color:#ff6b6b">❌ Export failed: ' + escapeHtml(e.message || 'error') + '</span>';
+    } finally {
+      _exportBtn.disabled = false;
+    }
+  });
+}
+
+if (_importInput) {
+  _importInput.addEventListener('change', async (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    _backupStatus.textContent = 'Importing ' + file.name + '...';
+    try {
+      const parsed = JSON.parse(await file.text());
+      const ops = [];
+      if (parsed.app_config) ops.push(db.ref('app_config').update(parsed.app_config));
+      if (parsed.custom_servers) ops.push(db.ref('custom_servers').update(parsed.custom_servers));
+      if (parsed.custom_channels) ops.push(db.ref('custom_channels').update(parsed.custom_channels));
+      if (parsed.leaderboard) ops.push(db.ref('leaderboard').update(parsed.leaderboard));
+      if (parsed.serverHealth) ops.push(db.ref('serverHealth').update(parsed.serverHealth));
+      if (parsed.notifications) ops.push(db.ref('notifications').update(parsed.notifications));
+      if (!ops.length) throw new Error('JSON file did not contain recognized MINEXUS TV sections');
+      await Promise.all(ops);
+      _backupStatus.innerHTML = '<span style="color:var(--green)">✅ Imported backup from ' + escapeHtml(file.name) + '!</span>';
+      toast('Backup imported successfully!');
+    } catch (e) {
+      _backupStatus.innerHTML = '<span style="color:#ff6b6b">❌ Import failed: ' + escapeHtml(e.message || 'invalid JSON') + '</span>';
+    } finally {
+      _importInput.value = '';
+    }
+  });
+}
 
 } // end initAdminListeners()
 
