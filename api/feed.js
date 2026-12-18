@@ -1,4 +1,4 @@
-import { getSeoRuntimeConfig, resolvePublicSiteUrl, setCorsHeaders } from '../lib/domain.js';
+import { getSeoRuntimeConfig, resolveSameHostSiteUrl, setCorsHeaders } from '../lib/domain.js';
 
 const POSTS = [
   { title: 'Best Pakistani Movies to Watch in 2026', path: '/blog/best-pakistani-movies-2026' },
@@ -25,7 +25,7 @@ export default async function handler(req, res) {
   }
 
   const seo = await getSeoRuntimeConfig();
-  const SITE_URL = resolvePublicSiteUrl(req, seo);
+  const SITE_URL = resolveSameHostSiteUrl(req, seo);
   const pubDate = new Date().toUTCString();
   const items = POSTS.map((post) => {
     const link = `${SITE_URL}${post.path}`;

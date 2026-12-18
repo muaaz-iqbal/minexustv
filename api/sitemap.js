@@ -1,4 +1,4 @@
-import { getSeoRuntimeConfig, resolvePublicSiteUrl, setCorsHeaders, RTDB_BASE } from '../lib/domain.js';
+import { getSeoRuntimeConfig, resolveSameHostSiteUrl, setCorsHeaders, RTDB_BASE } from '../lib/domain.js';
 
 const IMGB = 'https://images.metahub.space';
 
@@ -107,7 +107,7 @@ export default async function handler(req, res) {
     fetchCinemetaCatalog('series', 'year', 35)
   ]);
 
-  const SITE_URL = resolvePublicSiteUrl(req, seoCfg);
+  const SITE_URL = resolveSameHostSiteUrl(req, seoCfg);
   const tmdbKey = String(appConfig?.tmdb_api_key || '').trim();
   let tmdbItems = [];
   if (tmdbKey) {
@@ -134,7 +134,7 @@ export default async function handler(req, res) {
       if (!clean) continue;
       let loc = '';
       if (clean.startsWith('/')) loc = `${SITE_URL}${clean}`;
-      else if (/^https?:\/\//i.test(clean)) loc = clean;
+      else if (/^https?:\/\//i.test(clean) && clean.startsWith(`${SITE_URL}/`)) loc = clean;
       if (loc && !entries.some((e) => e.loc === loc)) {
         entries.push({ loc, lastmod: today, changefreq: 'weekly', priority: '0.75' });
       }

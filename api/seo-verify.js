@@ -1,4 +1,4 @@
-import { getSeoRuntimeConfig, resolvePublicSiteUrl, setCorsHeaders } from '../lib/domain.js';
+import { getSeoRuntimeConfig, resolveSameHostSiteUrl, setCorsHeaders } from '../lib/domain.js';
 
 export default async function handler(req, res) {
   setCorsHeaders(res, 'GET, OPTIONS');
@@ -9,10 +9,10 @@ export default async function handler(req, res) {
 
   const mode = String(Array.isArray(req.query.mode) ? req.query.mode[0] : req.query.mode || '').toLowerCase();
 
-  // Dynamic robots.txt pointing to active Primary Domain (minexustvs.web.app)
+  // Dynamic robots.txt matching the serving host (prevents cross-domain GSC sitemap warnings)
   if (mode === 'robots') {
     const seo = await getSeoRuntimeConfig();
-    const siteUrl = resolvePublicSiteUrl(req, seo);
+    const siteUrl = resolveSameHostSiteUrl(req, seo);
     const lines = [
       'User-agent: *',
       'Allow: /',
@@ -24,9 +24,6 @@ export default async function handler(req, res) {
       '',
       `Sitemap: ${siteUrl}/sitemap.xml`
     ];
-    if (siteUrl !== seo.backendOrigin) {
-      lines.push(`Sitemap: ${seo.backendOrigin}/sitemap.xml`);
-    }
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
     res.status(200).send(lines.join('\n') + '\n');
