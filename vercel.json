@@ -1,5 +1,5 @@
 {
-  "cleanUrls": true,
+  "cleanUrls": false,
   "trailingSlash": false,
   "headers": [
     {
@@ -63,6 +63,13 @@
     { "source": "/movie/:id", "destination": "/api/title-page?type=movie&id=:id" },
     { "source": "/series/:id", "destination": "/api/title-page?type=series&id=:id" },
     { "source": "/watch/:id", "destination": "/api/watch?id=:id" },
+    { "source": "/about", "destination": "/about.html" },
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/admin-recover", "destination": "/admin-recover.html" },
+    { "source": "/privacy-policy", "destination": "/privacy-policy.html" },
+    { "source": "/terms-of-service", "destination": "/terms-of-service.html" },
+    { "source": "/blog", "destination": "/blog/index.html" },
+    { "source": "/blog/:slug", "destination": "/blog/:slug.html" },
     { "source": "/movies", "destination": "/index.html" },
     { "source": "/series", "destination": "/index.html" },
     { "source": "/live", "destination": "/index.html" },
