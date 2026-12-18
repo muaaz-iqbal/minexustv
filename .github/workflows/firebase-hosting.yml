@@ -2,24 +2,48 @@ name: Deploy MINEXUS TV to Firebase Hosting (minexustvs.web.app)
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
   schedule:
     # Refresh live sitemap.xml on minexustvs.web.app daily at 03:00 UTC
     - cron: '0 3 * * *'
 
+permissions:
+  contents: read
+
 jobs:
   deploy_firebase_hosting:
-    if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MINEXUSTVS != '' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Check Firebase Service Account secret
+        id: check
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MINEXUSTVS }}
+        run: |
+          if [ -n "$FIREBASE_SA" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::FIREBASE_SERVICE_ACCOUNT_MINEXUSTVS secret is not set yet. Add it in GitHub Repo Settings -> Secrets and variables -> Actions to enable live deployment to https://minexustvs.web.app"
+          fi
+
+      - name: Checkout repository
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/setup-node@v4
         with:
           node-version: '22'
+
       - name: Build Firebase Hosting bundle + live Sitemap from Vercel Backend
+        if: steps.check.outputs.configured == 'true'
         run: node scripts/build-firebase.mjs
+
       - name: Deploy to Firebase Hosting (minexustvs.web.app)
+        if: steps.check.outputs.configured == 'true'
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}

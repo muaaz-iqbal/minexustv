@@ -46,9 +46,9 @@
     ],
     "redirects": [
       {
-        "source": "/api/:path*",
-        "destination": "https://minexustv.vercel.app/api/:path*",
-        "type": 307
+        "regex": "^/api/(.*)$",
+        "destination": "https://minexustv.vercel.app/api/:1",
+        "type": 302
       }
     ],
     "rewrites": [
