@@ -6,9 +6,9 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
 <script>if(location.protocol==='http:'&&location.hostname!=='localhost'&&location.hostname!=='127.0.0.1'){location.replace('https:'+location.href.slice(5));}</script>
-<script src="/mx-domain.js?v=20261219e"></script>
-<script src="/js/seasonal-events.js?v=20261219e" defer></script>
-<script src="/js/calendar-ui.js?v=20261219e" defer></script>
+<script src="/mx-domain.js?v=20261219f"></script>
+<script src="/js/seasonal-events.js?v=20261219f" defer></script>
+<script src="/js/calendar-ui.js?v=20261219f" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>MINEXUS CINEMA — Movies, Web Series, Verified Release Calendar &amp; Live TV</title>
 <meta name="description" content="Explore Pakistani, Indian, Punjabi &amp; international movies, web series, a trustworthy movies &amp; episodes release calendar, Live TV, Music and daily Quran ayat on MINEXUS CINEMA.">
@@ -31,7 +31,6 @@
 <link rel="preconnect" href="https://www.youtube-nocookie.com" crossorigin>
 <link rel="dns-prefetch" href="https://i.ytimg.com">
 <link rel="dns-prefetch" href="https://iptv-org.github.io">
-<link rel="dns-prefetch" href="https://multiembed.mov"><link rel="dns-prefetch" href="https://vidsrc.cc"><link rel="dns-prefetch" href="https://vidlink.pro">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -3294,7 +3293,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <!-- DIRECT PLAY BAR -->
   <section>
     <div class="direct-bar">
-      <div class="direct-bar-title"><i class="fas fa-bolt"></i> Instant IMDb Streamer (MultiEmbed Default)</div>
+      <div class="direct-bar-title"><i class="fas fa-bolt"></i> Instant IMDb Streamer (Firebase Servers)</div>
       <div class="direct-form">
         <input type="text" class="direct-input" id="directInput" placeholder="Enter IMDb ID (e.g. tt1375666)...">
         <button class="btn-direct" id="directPlayBtn"><i class="fas fa-play"></i> Stream</button>
@@ -4120,7 +4119,7 @@ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(err => {
   console.warn('[MINEXUS] Could not set LOCAL auth persistence, using default:', err);
 });
 </script>
-<script src="/ads-engine.js?v=20261219e"></script>
+<script src="/ads-engine.js?v=20261219f"></script>
 <script>
 // Wire up the shared ads engine (see ads-engine.js) now that Firebase is
 // ready — this replaces the old inline Monetag/Adsterra loading logic
@@ -4422,98 +4421,37 @@ document.getElementById('btnPwaInstall')?.addEventListener('click', async () => 
   });
 })();
 
-/* ---- MULTI-SERVER STREAMING ENGINES ----
-   List verified against the official VidSrc domain registry (vidsrc.domains)
-   and current 2026 scraper/aggregator projects (which only bother targeting
-   domains that are actually still live) — dead mirrors confirmed by the
-   registry (vidsrc.to, vidsrc.net, vidsrc.tw, vidsrc.pm, vidsrc.xyz,
-   vidsrc.vc, vidsrc.mn) have been removed, and vidsrc.me (registry marks it
-   "retiring, use new") replaced with its verified-active successor domain.
-   Per Muaaz's request: kriss424 is server #1 (first tried), MultiEmbed is
-   #2, everything else follows. Default server is still overridable from the
-   Admin Panel (Live Servers tab) and synced live via Firebase — no code
-   edits needed. If a server fails, the player shows a one-tap "Try Next
-   Server" so a single dead host never blocks playback.
+/* ---- FIREBASE-ONLY STREAMING SERVERS ----
+   All legacy hardcoded built-in servers (server1..server29) were removed and
+   archived in backups/legacy-builtin-servers-backup.json.
+   MINEXUS CINEMA loads movie & series servers EXCLUSIVELY from Firebase RTDB
+   (`custom_servers/{key}`), managed live from Admin Panel → App Config & Backups.
+   A lightweight localStorage snapshot (`mx_firebase_servers_cache`) hydrates
+   known Firebase servers synchronously on boot while live Firebase sync updates
+   them in real time. */
+const SERVERS = {};
+let _customServersLoaded = false;
+let _customServersReadyResolve = null;
+const _customServersReady = new Promise(r => { _customServersReadyResolve = r; });
 
-   ID TYPES: every buildUrl now receives an `ids` object — { imdb, tmdb } —
-   instead of a single id, because different embed providers key off
-   different ID systems (older VidSrc-family mirrors use the IMDb "tt..."
-   id; several newer providers — ShuttleTV, MeowTV, CineJoy, VidKing — key
-   off the plain numeric TMDB id instead). Each server picks whichever one
-   it actually needs. This also means the Admin Panel's custom-server form
-   now has an "ID Type" selector so Muaaz can add a server that needs either
-   kind without touching code. */
-const SERVERS = {
-  server1:  { name: 'Kriss424 (Default)', buildUrl: (ids, t, s, e) => t === 'series' ? `https://kriss424did.com/play/${ids.imdb}/${s}/${e}` : `https://kriss424did.com/play/${ids.imdb}` },
-  server2:  { name: 'MultiEmbed',      buildUrl: (ids, t, s, e) => t === 'series' ? `https://multiembed.mov/?video_id=${ids.imdb}&s=${s}&e=${e}` : `https://multiembed.mov/?video_id=${ids.imdb}` },
-  server3:  { name: 'VidSrc.cc',       buildUrl: (ids, t, s, e) => t === 'series' ? `https://vidsrc.cc/v2/embed/tv/${ids.imdb}/${s}/${e}` : `https://vidsrc.cc/v2/embed/movie/${ids.imdb}` },
-  server4:  { name: 'VidSrc2.ru',      buildUrl: (ids, t, s, e) => t === 'series' ? `https://vidsrc2.ru/embed/tv/${ids.imdb}/${s}/${e}` : `https://vidsrc2.ru/embed/movie/${ids.imdb}` },
-  server5:  { name: 'VidSrc-Embed.su', buildUrl: (ids, t, s, e) => t === 'series' ? `https://vidsrc-embed.su/embed/tv/${ids.imdb}/${s}/${e}` : `https://vidsrc-embed.su/embed/movie/${ids.imdb}` },
-  server6:  { name: 'AutoEmbed',       buildUrl: (ids, t, s, e) => t === 'series' ? `https://player.autoembed.cc/embed/tv/${ids.imdb}/${s}/${e}` : `https://player.autoembed.cc/embed/movie/${ids.imdb}` },
-  server7:  { name: 'VidLink Pro',     buildUrl: (ids, t, s, e) => t === 'series' ? `https://vidlink.pro/tv/${ids.imdb}/${s}/${e}` : `https://vidlink.pro/movie/${ids.imdb}` },
-  server8:  { name: 'Embed.su',        buildUrl: (ids, t, s, e) => t === 'series' ? `https://embed.su/embed/tv/${ids.imdb}/${s}/${e}` : `https://embed.su/embed/movie/${ids.imdb}` },
-  server9:  { name: '2Embed.cc',       buildUrl: (ids, t, s, e) => t === 'series' ? `https://www.2embed.cc/embedtv/${ids.imdb}&s=${s}&e=${e}` : `https://www.2embed.cc/embed/${ids.imdb}` },
-  server10: { name: 'SmashyStream',    buildUrl: (ids, t, s, e) => t === 'series' ? `https://player.smashystream.com/tv/${ids.imdb}?s=${s}&e=${e}` : `https://player.smashystream.com/movie/${ids.imdb}` },
-  server11: { name: 'GoMo',            buildUrl: (ids, t, s, e) => t === 'series' ? `https://gomo.to/embed/tv/${ids.imdb}/${s}/${e}` : `https://gomo.to/embed/movie/${ids.imdb}` },
-  server12: { name: 'SuperEmbed',      buildUrl: (ids, t, s, e) => t === 'series' ? `https://www.superembed.stream/embed/tv?video_id=${ids.imdb}&s=${s}&e=${e}` : `https://www.superembed.stream/embed/movie?video_id=${ids.imdb}` },
-  server13: { name: 'VidFast',         buildUrl: (ids, t, s, e) => t === 'series' ? `https://vidfast.pro/tv/${ids.imdb}/${s}/${e}` : `https://vidfast.pro/movie/${ids.imdb}` },
-  server14: { name: 'Videasy',         buildUrl: (ids, t, s, e) => t === 'series' ? `https://player.videasy.net/tv/${ids.imdb}/${s}/${e}` : `https://player.videasy.net/movie/${ids.imdb}` },
-  server15: { name: 'MoviesAPI.club',  buildUrl: (ids, t, s, e) => t === 'series' ? `https://moviesapi.club/tv/${ids.imdb}-${s}-${e}` : `https://moviesapi.club/movie/${ids.imdb}` },
-  server16: { name: 'VidSrc.rip',      buildUrl: (ids, t, s, e) => t === 'series' ? `https://vidsrc.rip/embed/tv/${ids.imdb}/${s}/${e}` : `https://vidsrc.rip/embed/movie/${ids.imdb}` },
-  server17: { name: 'VidSrc.pro',      buildUrl: (ids, t, s, e) => t === 'series' ? `https://vidsrc.pro/embed/tv/${ids.imdb}/${s}/${e}` : `https://vidsrc.pro/embed/movie/${ids.imdb}` },
-  server18: { name: 'VidSrc.icu',      buildUrl: (ids, t, s, e) => t === 'series' ? `https://vidsrc.icu/embed/tv/${ids.imdb}/${s}/${e}` : `https://vidsrc.icu/embed/movie/${ids.imdb}` },
-  server19: { name: 'VidSrc.fyi',      buildUrl: (ids, t, s, e) => t === 'series' ? `https://vidsrc.fyi/embed/tv/${ids.imdb}/${s}/${e}` : `https://vidsrc.fyi/embed/movie/${ids.imdb}` },
-  server20: { name: 'VidSrc.hair',     buildUrl: (ids, t, s, e) => t === 'series' ? `https://vidsrc.hair/embed/tv/${ids.imdb}/${s}/${e}` : `https://vidsrc.hair/embed/movie/${ids.imdb}` },
-  server21: { name: 'Vid-Src.top',     buildUrl: (ids, t, s, e) => t === 'series' ? `https://vid-src.top/embed/tv/${ids.imdb}/${s}/${e}` : `https://vid-src.top/embed/movie/${ids.imdb}` },
-  server22: { name: 'AutoEmbed.cc',    buildUrl: (ids, t, s, e) => t === 'series' ? `https://autoembed.cc/embed/tv/${ids.imdb}/${s}/${e}` : `https://autoembed.cc/embed/movie/${ids.imdb}` },
-  server23: { name: 'Rive Stream',     buildUrl: (ids, t, s, e) => t === 'series' ? `https://rivestream.live/embed?type=tv&id=${ids.imdb}&season=${s}&episode=${e}` : `https://rivestream.live/embed?type=movie&id=${ids.imdb}` },
-  server24: { name: 'CinemaOS',        buildUrl: (ids, t, s, e) => t === 'series' ? `https://cinemaos-v2.vercel.app/embed?type=tv&id=${ids.imdb}&season=${s}&episode=${e}` : `https://cinemaos-v2.vercel.app/embed?type=movie&id=${ids.imdb}` },
-  server25: { name: 'Nunflix',         buildUrl: (ids, t, s, e) => t === 'series' ? `https://nunflix.org/embed/tv/${ids.imdb}/${s}/${e}` : `https://nunflix.org/embed/movie/${ids.imdb}` },
-  // ---- Added per Muaaz's request (2026-08-21) — these 4 key off the plain
-  // numeric TMDB id, not "tt..." IMDb id. Series URL patterns follow each
-  // provider's documented/observed movie-pattern convention; if a mirror
-  // domain ever changes, re-add it here or (simpler) as an editable Custom
-  // Server from the Admin Panel with the matching "TMDB" ID Type selected.
-  server26: { name: 'ShuttleTV',       idType: 'tmdb', buildUrl: (ids, t, s, e) => t === 'series' ? `https://shuttletv.su/watch/${ids.tmdb}/${s}/${e}` : `https://shuttletv.su/watch/${ids.tmdb}` },
-  server27: { name: 'MeowTV',          idType: 'tmdb', buildUrl: (ids, t, s, e) => t === 'series' ? `https://meowtv.ru/play/tv/${ids.tmdb}/${s}/${e}` : `https://meowtv.ru/play/movie/${ids.tmdb}` },
-  server28: { name: 'CineJoy',         idType: 'tmdb', buildUrl: (ids, t, s, e) => t === 'series' ? `https://cinejoy.to/watch/tv/${ids.tmdb}/${s}/${e}` : `https://cinejoy.to/watch/movie/${ids.tmdb}` },
-  server29: { name: 'VidKing',         idType: 'tmdb', buildUrl: (ids, t, s, e) => t === 'series' ? `https://www.vidking.net/embed/tv/${ids.tmdb}/${s}/${e}` : `https://www.vidking.net/embed/movie/${ids.tmdb}` }
-};
+function _resolveDefaultFirebaseServer() {
+  const keys = Object.keys(SERVERS);
+  if (!keys.length) return '';
+  if (S.pendingDefaultServer && SERVERS[S.pendingDefaultServer]) return S.pendingDefaultServer;
+  if (S.defaultServer && SERVERS[S.defaultServer]) return S.defaultServer;
+  return keys[0];
+}
 
-/* Removed from the previous list (confirmed dead/retiring per vidsrc.domains
-   official registry checked live on 2026-08-17): vidsrc.to (site owner
-   confirmed shutdown), vidsrc.net (Dead), vidsrc.tw (Dead), vidsrc.me
-   (registry says "Use New" — replaced above), vidsrc.dev / vidsrc.nl / 2Embed
-   .stream / CineScrape / WHVX / TheyAllSayFlix / MoviesAPI.to / SmashyStream
-   API / Watch.AutoEmbed (no longer showing up in any actively-maintained
-   2026 scraper/aggregator project, a reliable signal they've gone stale). */
-const SERVER_FALLBACK_ORDER = ['server1','server2','server3','server4','server6','server7','server8','server9','server13','server14','server29','server26'];
-
-/* Custom servers added from the Admin Panel (Live Servers → "Add / Manage
-   Custom Servers") sync in from Firebase `custom_servers/{key}` and get
-   merged directly into SERVERS here, so they behave identically to the
-   built-in list everywhere else in the app (server picker, fallback order,
-   default-server selection). See the db.ref('custom_servers') listener
-   further down for where this actually gets called.
-
-   Each custom server can now also carry:
-   - idType: 'imdb' (default) or 'tmdb' — which ID gets substituted for
-     {id} in the URL pattern. Set from the Admin Panel per-server, so a
-     provider that needs a TMDB id (like ShuttleTV/MeowTV/CineJoy/VidKing)
-     and one that needs an IMDb id can both live in the same list correctly.
-   - order: a sort number used to render/try servers in the order Muaaz
-     picked in the Admin Panel (drag-free — just Up/Down buttons there). */
-function mergeCustomServers(customServersObj) {
-  // Remove any previously-merged custom servers first (in case one was
-  // deleted from admin — Firebase 'value' events always send the full set).
-  Object.keys(SERVERS).forEach(k => { if (k.startsWith('custom')) delete SERVERS[k]; });
-  const entries = Object.entries(customServersObj || {}).sort((a, b) => (a[1].order ?? 0) - (b[1].order ?? 0));
+function mergeCustomServers(customServersObj, fromLiveFirebase) {
+  Object.keys(SERVERS).forEach(k => delete SERVERS[k]);
+  const entries = Object.entries(customServersObj || {}).sort((a, b) => (a[1]?.order ?? 0) - (b[1]?.order ?? 0));
   entries.forEach(([key, s]) => {
     if (!s || !s.name || !s.movieUrl || !s.seriesUrl) return;
     const idType = s.idType === 'tmdb' ? 'tmdb' : 'imdb';
     SERVERS[key] = {
       name: s.name,
       idType,
+      order: s.order ?? 0,
       buildUrl: (ids, t, se, ep) => {
         const chosenId = idType === 'tmdb' ? ids.tmdb : ids.imdb;
         const pattern = t === 'series' ? s.seriesUrl : s.movieUrl;
@@ -4521,10 +4459,37 @@ function mergeCustomServers(customServersObj) {
       }
     };
   });
-  // Re-render the server picker if the player is currently open, so a
-  // newly-added server shows up immediately without needing a reload.
-  if (S.view === 'player' && typeof initServerButtons === 'function') initServerButtons();
+
+  if (fromLiveFirebase) {
+    _customServersLoaded = true;
+    try { localStorage.setItem('mx_firebase_servers_cache', JSON.stringify(customServersObj || {})); } catch (_) {}
+    if (_customServersReadyResolve) { _customServersReadyResolve(); _customServersReadyResolve = null; }
+  }
+
+  // Always point defaultServer & activeServer at a valid Firebase server
+  if (typeof S !== 'undefined') {
+    S.defaultServer = _resolveDefaultFirebaseServer();
+    if (!S.activeServer || !SERVERS[S.activeServer]) {
+      S.activeServer = S.defaultServer;
+    }
+    if (S.view === 'player' && typeof initServerButtons === 'function') {
+      initServerButtons();
+      // If player opened before Firebase servers arrived, kick off playback now
+      const frame = document.getElementById('cinemaFrame');
+      if (S.activeItem && S.activeServer && frame && (!frame.src || frame.src === 'about:blank') && typeof playStream === 'function') {
+        playStream(false);
+      }
+    }
+  }
 }
+
+// Hydrate cached Firebase servers synchronously at 0ms (overwritten as soon as live Firebase responds)
+try {
+  const _cachedFbServers = JSON.parse(localStorage.getItem('mx_firebase_servers_cache') || 'null');
+  if (_cachedFbServers && typeof _cachedFbServers === 'object' && Object.keys(_cachedFbServers).length) {
+    mergeCustomServers(_cachedFbServers, false);
+  }
+} catch (_) {}
 
 /* ---- LIVE CATALOG API CLIENT (TMDB primary + Cinemeta fallback) ----
    TMDB (The Movie Database) gives real-time trending/now-playing/on-air data
@@ -5239,7 +5204,9 @@ const S = {
   view: 'home', prevView: 'home',
   user: null, watchlist: {}, likes: {}, history: {}, searches: [],
   heroItems: [], heroIdx: 0, heroTimer: null,
-  activeItem: null, activeServer: 'server1', defaultServer: 'server1',
+  activeItem: null,
+  activeServer: (_bootCfg.default_server && SERVERS[_bootCfg.default_server]) ? _bootCfg.default_server : (Object.keys(SERVERS)[0] || ''),
+  defaultServer: (_bootCfg.default_server && SERVERS[_bootCfg.default_server]) ? _bootCfg.default_server : (Object.keys(SERVERS)[0] || ''),
   activeSeason: 1, activeEpisode: 1, seriesMeta: null,
   likedSongs: {}, // synced from Firebase once signed in — see initMusicView()
   accountTypeFilter: 'all', // all | movie | series | live | music — see renderAccountView()
@@ -6240,12 +6207,26 @@ async function openPlayer(item, forceRestart) {
 
   switchView('player');
   buildPlayerUI();
+  // If this is a cold first-ever visit and Firebase custom_servers haven't arrived yet, wait up to 2.5s cleanly
+  if (!Object.keys(SERVERS).length && !_customServersLoaded) {
+    const ld0 = document.getElementById('playerLoader');
+    if (ld0) {
+      ld0.style.display = 'flex';
+      ld0.innerHTML = '<div class="spinner"></div><span>Loading Firebase streaming servers...</span>';
+    }
+    await Promise.race([_customServersReady, new Promise(r => setTimeout(r, 2500))]);
+    if (S.activeItem !== item) return;
+    S.defaultServer = _resolveDefaultFirebaseServer();
+    S.activeServer = S.defaultServer;
+    initServerButtons();
+  }
   // Ask for the last-known-good server with a tight 180ms cap so playback
   // starts instantaneously without noticeable pause on slow networks.
   const _smartP = chooseStartingServer(item);
   const _quick = await Promise.race([_smartP, new Promise(r => setTimeout(() => r(null), 180))]);
   if (S.activeItem !== item) return;
   if (_quick && SERVERS[_quick]) S.activeServer = _quick;
+  else if (!S.activeServer || !SERVERS[S.activeServer]) S.activeServer = _resolveDefaultFirebaseServer();
   playStream();
   loadPlayerMeta(item);
   loadMovieRelatedYouTube(item, 'all');
@@ -6846,8 +6827,8 @@ function closeYtRelModal() {
   document.body.classList.remove('no-scroll');
 }
 
-/* ---- DYNAMIC SERVER BUTTONS ----
-   Renders one button per entry in SERVERS (30+ verified embed sources).
+/* ---- DYNAMIC SERVER BUTTONS (FIREBASE-ONLY) ----
+   Renders one button per entry synced from Firebase `custom_servers`.
    The admin-selected default (from Firebase app_config/default_server) is
    marked ⭐ and used first for every new title. */
 function initServerButtons() {
@@ -6855,7 +6836,11 @@ function initServerButtons() {
   const countEl = document.getElementById('serverCount');
   if (!row) return;
   const keys = Object.keys(SERVERS);
-  countEl.textContent = `(${keys.length} sources)`;
+  if (countEl) countEl.textContent = `(${keys.length} Firebase source${keys.length === 1 ? '' : 's'})`;
+  if (!keys.length) {
+    row.innerHTML = `<span style="font-size:12px;color:var(--text2);padding:6px 10px">${_customServersLoaded ? 'No Firebase servers configured yet — add servers in Admin Panel.' : 'Loading Firebase servers...'}</span>`;
+    return;
+  }
   row.innerHTML = keys.map(k => {
     const needsTmdbButOff = SERVERS[k].idType === 'tmdb' && !tmdbEnabled();
     return `
@@ -7083,9 +7068,20 @@ async function ensureIdForServer(item, srv) {
 async function playStream(isAutoFallback) {
   const item = S.activeItem;
   if (!item) return;
+  if (!S.activeServer || !SERVERS[S.activeServer]) {
+    S.activeServer = _resolveDefaultFirebaseServer();
+  }
   const serverKey = S.activeServer;
   const srv = SERVERS[serverKey];
-  if (!srv) return;
+  if (!srv) {
+    const loader = document.getElementById('playerLoader');
+    if (loader) {
+      loader.style.display = 'flex';
+      loader.innerHTML = `<span style="color:#ffb648">${_customServersLoaded ? 'No Firebase streaming servers are configured yet. Add servers in Admin Panel → App Config &amp; Backups.' : 'Loading Firebase streaming servers...'}</span>`;
+    }
+    setPlayerStatus(false, _customServersLoaded ? 'No Firebase servers' : 'Loading servers...');
+    return;
+  }
 
   // Bump playToken IMMEDIATELY BEFORE any await so a slow ID lookup from an
   // earlier click can NEVER overwrite a newer manual server switch!
@@ -7170,7 +7166,7 @@ function setPlayerStatus(isLive, text) {
 function reloadActiveStream() {
   if (!S.activeItem || !S.activeServer) return;
   toast('🔄 Reloading stream...', 'info');
-  loadStream(S.activeItem, S.activeServer, false);
+  playStream(false);
 }
 
 function toggleCinemaLights(forceOff) {
@@ -7203,18 +7199,15 @@ function autoAdvanceServer(item, reason) {
   // Analytics a real success-rate ranking per server, not just raw counts.
   db.ref(`serverHealth/_globalStats/${S.activeServer}/failCount`).set(firebase.database.ServerValue.increment(1)).catch(() => {});
 
-  const keys = [...SERVER_FALLBACK_ORDER.filter(k => SERVERS[k]), ...Object.keys(SERVERS).filter(k => !SERVER_FALLBACK_ORDER.includes(k))];
+  const keys = Object.keys(SERVERS);
   const untried = keys.find(k => !S._triedServers.has(k));
 
   if (!untried) {
-    // Every server has been tried automatically and none worked — this is
-    // now a genuine "nothing available right now" state, not just one
-    // slow server, so a manual retry option (which resets the tried-set)
-    // is the honest thing to show.
+    // Every Firebase server has been tried automatically and none worked
     const loader = document.getElementById('playerLoader');
     S._triedServers = new Set();
     S._autoCascadeActive = false;
-    loader.innerHTML = `<span style="color:#ffb648">All servers are currently slow or unavailable.</span>
+    loader.innerHTML = `<span style="color:#ffb648">All Firebase servers are currently slow or unavailable.</span>
       <button class="filter-pill" style="margin-top:10px" onclick="tryNextServer()"><i class="fas fa-forward"></i> Retry</button>`;
     return;
   }
@@ -7229,6 +7222,10 @@ function tryNextServer() {
   S._triedServers = new Set();
   S._autoCascadeActive = false;
   const keys = Object.keys(SERVERS);
+  if (!keys.length) {
+    toast('No Firebase streaming servers configured yet', 'error');
+    return;
+  }
   const idx = keys.indexOf(S.activeServer);
   const next = keys[(idx + 1) % keys.length];
   S.activeServer = next;
@@ -8691,7 +8688,7 @@ function directPlay(rawId) {
   if (!id) return;
   if (/^\d+$/.test(id)) id = 'tt' + id;
   if (!id.startsWith('tt')) { toast('Enter valid IMDb ID', 'error'); return; }
-  toast('Connecting to MultiEmbed...', 'info');
+  toast('Connecting to Firebase stream server...', 'info');
   API.detect(id).then(m => openPlayer(m)).catch(() => {
     openPlayer({ id, title: `IMDb Stream (${id})`, type: 'movie', year: '', rating: '', genres: ['Cinema'], runtime: '', poster: `${IMGB}/poster/medium/${id}/img`, backdrop: `${IMGB}/background/medium/${id}/img`, synopsis: `Stream for ${id}` });
   });
@@ -10086,22 +10083,17 @@ db.ref('app_config').on('value', snap => {
     document.getElementById('forceUpdateOverlay').style.display = 'none';
   }
 
-  // Live-sync default streaming server from admin panel. Stored even if
-  // SERVERS[newDefaultServer] isn't populated yet (e.g. it's a custom
-  // server and the custom_servers listener below hasn't fired yet) — the
-  // pendingDefaultServer/mergeCustomServers flow re-applies it once ready.
-  const newDefaultServer = (cfg && cfg.default_server) || 'server2';
+  // Live-sync default streaming server from admin panel (Firebase custom_servers only).
+  const newDefaultServer = (cfg && cfg.default_server) || '';
   S.pendingDefaultServer = newDefaultServer;
-  if (SERVERS[newDefaultServer]) {
-    S.defaultServer = newDefaultServer;
-  }
+  S.defaultServer = _resolveDefaultFirebaseServer();
 
   // Persist lightweight boot config so subsequent page loads hydrate
   // TMDB_API_KEY + default_server synchronously at 0ms with ZERO double-load!
   try {
     localStorage.setItem('mx_boot_cfg', JSON.stringify({
       tmdb_api_key: (cfg && cfg.tmdb_api_key) || '',
-      default_server: newDefaultServer
+      default_server: S.defaultServer || newDefaultServer
     }));
   } catch (_) {}
 
@@ -10132,16 +10124,9 @@ db.ref('app_config').on('value', snap => {
   if (S.view === 'developer') renderDeveloperPage();
 });
 
-// Live-sync admin-added custom embed servers (Admin Panel → Live Servers →
-// "Add / Manage Custom Servers"). Merges into SERVERS so custom entries work
-// identically to built-in ones everywhere in the app.
+// Live-sync Firebase movie/series servers exclusively from Firebase RTDB `custom_servers`.
 db.ref('custom_servers').on('value', snap => {
-  mergeCustomServers(snap.val() || {});
-  // If the configured default server was a custom one that only just
-  // became available, apply it now instead of silently staying on server1.
-  if (S.pendingDefaultServer && SERVERS[S.pendingDefaultServer]) {
-    S.defaultServer = S.pendingDefaultServer;
-  }
+  mergeCustomServers(snap.val() || {}, true);
 });
 
 /* ---- ADS ----
