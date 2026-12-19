@@ -1675,14 +1675,15 @@ body.cinema-lights-off .player-frame-wrap{
 </style>
 <script>
 // Applied synchronously in <head>, before any content paints, so a
-// returning visitor with light mode saved never sees a flash of the dark
-// theme first. The full settings object (S.settings) is initialized later
-// in the main script and reads the same localStorage key.
+// returning visitor never sees a flash of the wrong theme.
 (function() {
   try {
-    if (localStorage.getItem('minexus_theme') === 'light') {
-      document.documentElement.classList.add('light-theme');
+    var saved = localStorage.getItem('minexus_cinema_theme');
+    if (!saved) {
+      saved = localStorage.getItem('minexus_theme') === 'light' ? 'daylight' : 'obsidian';
     }
+    document.documentElement.setAttribute('data-mx-theme', saved);
+    if (saved === 'daylight') document.documentElement.classList.add('light-theme');
   } catch (e) {}
 })();
 </script>
@@ -2124,9 +2125,197 @@ html.light-theme .navbar{background:rgba(255,255,255,0.88);border-bottom:1px sol
   background:rgba(16,18,25,.97);border:1px solid rgba(212,175,55,.4);border-radius:14px;padding:12px 14px;
   display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;box-shadow:0 16px 40px rgba(0,0,0,.6);font-size:12px;
 }
+
+/* ===== MINEXUS CINEMA 6-THEME LUXURY PALETTES ===== */
+html[data-mx-theme="obsidian"]{
+  --bg:#08090d;--bg2:#101219;--bg3:#171a23;--bg4:#202533;
+  --gold:#d4af37;--accent:#d62828;--cyan:#63d2ff;
+  --border:rgba(212,175,55,.14);--border-active:rgba(212,175,55,.48);
+  --text:#f4f5f8;--text2:#b3bac9;--text3:#768096;
+}
+html[data-mx-theme="obsidian"] body{
+  background:radial-gradient(1100px 480px at 50% -140px,rgba(212,175,55,.13),transparent 70%),
+             radial-gradient(900px 420px at 90% 10%,rgba(214,40,40,.08),transparent 70%),var(--bg);
+}
+
+html[data-mx-theme="crimson"]{
+  --bg:#0b0608;--bg2:#150a0e;--bg3:#201016;--bg4:#2c161f;
+  --gold:#f5c518;--accent:#e50914;--cyan:#ff8fa3;
+  --border:rgba(229,9,20,.2);--border-active:rgba(245,197,24,.5);
+  --text:#faf3f4;--text2:#ccb2b8;--text3:#8e6d75;
+}
+html[data-mx-theme="crimson"] body{
+  background:radial-gradient(1200px 520px at 50% -130px,rgba(229,9,20,.22),transparent 70%),
+             radial-gradient(800px 400px at 15% 20%,rgba(245,197,24,.09),transparent 70%),var(--bg);
+}
+
+html[data-mx-theme="sapphire"]{
+  --bg:#050b16;--bg2:#0a1426;--bg3:#101f3a;--bg4:#172d52;
+  --gold:#e0c068;--accent:#2563eb;--cyan:#00d2ff;
+  --border:rgba(0,210,255,.15);--border-active:rgba(0,210,255,.5);
+  --text:#eef6ff;--text2:#a6bedb;--text3:#6b84a6;
+}
+html[data-mx-theme="sapphire"] body{
+  background:radial-gradient(1200px 520px at 50% -120px,rgba(0,210,255,.17),transparent 70%),
+             radial-gradient(850px 420px at 85% 15%,rgba(37,99,235,.14),transparent 70%),var(--bg);
+}
+
+html[data-mx-theme="emerald"]{
+  --bg:#050e0b;--bg2:#0a1914;--bg3:#10251e;--bg4:#18352b;
+  --gold:#d4af37;--accent:#10b981;--cyan:#5eead4;
+  --border:rgba(16,185,129,.17);--border-active:rgba(212,175,55,.48);
+  --text:#eefaf5;--text2:#a7cabd;--text3:#698f81;
+}
+html[data-mx-theme="emerald"] body{
+  background:radial-gradient(1150px 500px at 50% -120px,rgba(16,185,129,.16),transparent 70%),
+             radial-gradient(800px 380px at 85% 10%,rgba(212,175,55,.09),transparent 70%),var(--bg);
+}
+
+html[data-mx-theme="oled"]{
+  --bg:#000000;--bg2:#08080a;--bg3:#111115;--bg4:#1a1a21;
+  --gold:#e2be52;--accent:#dc2626;--cyan:#7dd3fc;
+  --border:rgba(255,255,255,.1);--border-active:rgba(226,190,82,.55);
+  --text:#ffffff;--text2:#b8bcc8;--text3:#757a8a;
+}
+html[data-mx-theme="oled"] body{background:#000000}
+
+html[data-mx-theme="daylight"]{
+  --bg:#f4f3ef;--bg2:#ffffff;--bg3:#eae7df;--bg4:#ded9cd;
+  --gold:#a87c12;--accent:#c81e1e;--cyan:#0284c7;
+  --border:rgba(15,23,42,.1);--border-active:rgba(168,124,18,.48);
+  --text:#111827;--text2:#374151;--text3:#6b7280;
+}
+html[data-mx-theme="daylight"] body{background:var(--bg);color:var(--text)}
+
+/* Quick Theme Picker Popover & Account Swatches */
+.nav-theme-wrap{position:relative}
+.nav-theme-btn{
+  width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;
+  background:var(--bg3);border:1px solid var(--border);color:var(--gold);font-size:14px;cursor:pointer;transition:.2s;
+}
+.nav-theme-btn:hover{border-color:var(--gold);transform:translateY(-1px)}
+.mx-theme-popover{
+  position:absolute;top:calc(100% + 8px);right:0;width:236px;padding:10px;border-radius:14px;
+  background:var(--bg2);border:1px solid var(--border-active);box-shadow:0 18px 46px rgba(0,0,0,.62);
+  display:none;flex-direction:column;gap:6px;z-index:9950;
+}
+.mx-theme-popover.open{display:flex}
+.mx-theme-pop-head{font-size:10.5px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:var(--gold);padding:2px 4px 6px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.mx-theme-opt{
+  display:flex;align-items:center;gap:10px;padding:7px 9px;border-radius:9px;background:transparent;
+  border:1px solid transparent;color:var(--text);font-size:12px;font-weight:700;cursor:pointer;text-align:left;width:100%;transition:.15s;
+}
+.mx-theme-opt:hover{background:var(--bg3)}
+.mx-theme-opt.active{background:var(--bg3);border-color:var(--gold);color:var(--gold)}
+.mx-theme-dot{width:20px;height:20px;border-radius:50%;flex-shrink:0;border:2px solid rgba(255,255,255,.22);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.mx-theme-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:10px 0 14px}
+.mx-theme-card{
+  display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:11px;background:var(--bg3);
+  border:1.5px solid var(--border);cursor:pointer;text-align:left;transition:.2s;color:var(--text);
+}
+.mx-theme-card:hover{border-color:var(--gold);transform:translateY(-1px)}
+.mx-theme-card.active{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.mx-theme-swatch-bar{height:24px;border-radius:7px;display:flex;overflow:hidden;border:1px solid rgba(255,255,255,.12)}
+.mx-theme-swatch-bar span{flex:1}
+
+/* ===== TRAILER-STYLE CINEMATIC SPLASH SCREEN ===== */
+.mx-splash{
+  position:fixed;inset:0;z-index:100001;background:#040508;display:none;flex-direction:column;
+  align-items:center;justify-content:center;overflow:hidden;
+  transition:opacity .65s cubic-bezier(.22,1,.36,1),visibility .65s;
+}
+.mx-splash.active{display:flex;opacity:1;visibility:visible}
+.mx-splash.exiting{opacity:0;visibility:hidden;pointer-events:none}
+.mx-splash-bar{
+  position:absolute;left:0;right:0;height:11vh;background:#000;z-index:4;
+  transition:transform .7s cubic-bezier(.76,0,.24,1);
+}
+.mx-splash-bar-top{top:0;border-bottom:1px solid rgba(212,175,55,.16)}
+.mx-splash-bar-bot{bottom:0;border-top:1px solid rgba(212,175,55,.16)}
+.mx-splash.exiting .mx-splash-bar-top{transform:translateY(-100%)}
+.mx-splash.exiting .mx-splash-bar-bot{transform:translateY(100%)}
+.mx-splash-glow{
+  position:absolute;width:min(760px,130vw);height:min(760px,130vw);border-radius:50%;
+  background:radial-gradient(circle,rgba(212,175,55,.24) 0%,rgba(214,40,40,.11) 36%,transparent 70%);
+  filter:blur(28px);animation:mxSplashPulse 2.8s ease-out forwards;pointer-events:none;
+}
+.mx-splash-beam{
+  position:absolute;inset:-40%;background:linear-gradient(112deg,transparent 42%,rgba(255,236,170,.12) 50%,transparent 58%);
+  transform:translateX(-60%);animation:mxSplashSweep 2.1s cubic-bezier(.25,.8,.25,1) .15s forwards;pointer-events:none;
+}
+.mx-splash-stage{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 24px}
+.mx-splash-crest{
+  width:78px;height:78px;border-radius:22px;display:flex;align-items:center;justify-content:center;
+  font-size:38px;font-weight:900;color:#08090d;letter-spacing:-1px;position:relative;overflow:hidden;
+  background:linear-gradient(145deg,#f8e08e 0%,#d4af37 48%,#9c7315 100%);
+  box-shadow:0 0 0 1px rgba(255,244,196,.45),0 18px 50px rgba(212,175,55,.42),0 0 90px rgba(214,40,40,.25);
+  animation:mxCrestReveal .95s cubic-bezier(.16,1,.3,1) forwards;opacity:0;transform:scale(1.38);
+}
+.mx-splash-crest::after{
+  content:'';position:absolute;inset:-30%;
+  background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.75) 50%,transparent 65%);
+  transform:translateX(-110%);animation:mxCrestSheen 1.2s ease-out .55s forwards;
+}
+.mx-splash-wordmark{
+  margin-top:20px;font-size:clamp(28px,6.5vw,52px);font-weight:900;letter-spacing:10px;text-indent:10px;
+  background:linear-gradient(180deg,#fff9e6 0%,#f0d178 48%,#b88a1e 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  opacity:0;transform:translateY(14px) scale(.96);
+  animation:mxWordReveal .9s cubic-bezier(.16,1,.3,1) .35s forwards;
+}
+.mx-splash-sub{
+  margin-top:6px;font-size:clamp(11px,2.4vw,15px);font-weight:800;letter-spacing:7px;text-indent:7px;
+  color:#e8c766;text-transform:uppercase;opacity:0;
+  animation:mxSubReveal .85s ease-out .65s forwards;
+}
+.mx-splash-tagline{
+  margin-top:16px;font-size:11px;letter-spacing:2.4px;text-transform:uppercase;color:rgba(244,245,248,.66);
+  opacity:0;animation:mxSubReveal .8s ease-out .95s forwards;
+}
+.mx-splash-track{
+  margin-top:22px;width:min(240px,62vw);height:2px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;
+  opacity:0;animation:mxSubReveal .4s ease-out .5s forwards;
+}
+.mx-splash-fill{
+  width:100%;height:100%;background:linear-gradient(90deg,var(--accent),#f5d77f,#d4af37);
+  transform-origin:left center;transform:scaleX(0);animation:mxTrackFill 2.2s cubic-bezier(.33,1,.68,1) .35s forwards;
+}
+.mx-splash-skip{
+  position:absolute;right:20px;bottom:calc(13vh + 12px);z-index:5;padding:7px 14px;border-radius:999px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(212,175,55,.35);color:#f4e2a8;
+  font-size:11.5px;font-weight:700;letter-spacing:.6px;cursor:pointer;backdrop-filter:blur(6px);transition:.2s;
+}
+.mx-splash-skip:hover{background:rgba(212,175,55,.22);color:#fff}
+@keyframes mxSplashPulse{0%{opacity:0;transform:scale(.6)}40%{opacity:1;transform:scale(1)}100%{opacity:.78;transform:scale(1.12)}}
+@keyframes mxSplashSweep{0%{transform:translateX(-65%)}100%{transform:translateX(65%)}}
+@keyframes mxCrestReveal{0%{opacity:0;transform:scale(1.42)}100%{opacity:1;transform:scale(1)}}
+@keyframes mxCrestSheen{0%{transform:translateX(-110%)}100%{transform:translateX(120%)}}
+@keyframes mxWordReveal{0%{opacity:0;transform:translateY(14px) scale(.96);letter-spacing:16px}100%{opacity:1;transform:translateY(0) scale(1);letter-spacing:10px}}
+@keyframes mxSubReveal{0%{opacity:0;transform:translateY(6px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes mxTrackFill{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){
+  .mx-splash-glow,.mx-splash-beam,.mx-splash-crest,.mx-splash-crest::after,.mx-splash-wordmark,.mx-splash-sub,.mx-splash-tagline,.mx-splash-track,.mx-splash-fill{
+    animation:none!important;opacity:1!important;transform:none!important;
+  }
+}
 </style>
 </head>
 <body>
+<!-- ===== MINEXUS CINEMA TRAILER-STYLE SPLASH SCREEN ===== -->
+<div class="mx-splash" id="mxCinemaSplash" role="dialog" aria-modal="true" aria-label="MINEXUS CINEMA Intro">
+  <div class="mx-splash-bar mx-splash-bar-top" aria-hidden="true"></div>
+  <div class="mx-splash-bar mx-splash-bar-bot" aria-hidden="true"></div>
+  <div class="mx-splash-glow" aria-hidden="true"></div>
+  <div class="mx-splash-beam" aria-hidden="true"></div>
+  <div class="mx-splash-stage">
+    <div class="mx-splash-crest" aria-hidden="true">M</div>
+    <div class="mx-splash-wordmark">MINEXUS</div>
+    <div class="mx-splash-sub">C I N E M A</div>
+    <div class="mx-splash-tagline">Movies • Web Series • Verified Releases • Live TV</div>
+    <div class="mx-splash-track"><div class="mx-splash-fill"></div></div>
+  </div>
+  <button type="button" class="mx-splash-skip" id="mxSplashSkipBtn">Skip Intro <i class="fas fa-forward"></i></button>
+</div>
 
 <script>
 /* ---- PWA-MODE DETECTION (non-blocking) ----
@@ -2303,6 +2492,19 @@ html.light-theme .navbar{background:rgba(255,255,255,0.88);border-bottom:1px sol
     </div>
 
     <div class="nav-right">
+      <div class="nav-theme-wrap">
+        <button type="button" class="nav-theme-btn" id="navThemeBtn" title="Switch Cinema Theme" aria-label="Switch Cinema Theme" aria-expanded="false">
+          <i class="fas fa-palette"></i>
+        </button>
+        <div class="mx-theme-popover" id="mxThemePopover" role="menu" aria-label="Cinema Themes">
+          <div class="mx-theme-pop-head">
+            <span>Cinema Themes</span>
+            <button type="button" id="mxReplaySplashPopBtn" style="font-size:10px;color:var(--text2);cursor:pointer" title="Replay Trailer Intro"><i class="fas fa-film"></i> Intro</button>
+          </div>
+          <div id="mxThemePopoverList"></div>
+        </div>
+      </div>
+
       <button class="nav-badge-btn" onclick="switchView('leaderboard')">
         <i class="fas fa-crown"></i> <span id="navRankPill">Leaderboard</span>
       </button>
@@ -8625,13 +8827,26 @@ function renderSettingsTab(contentEl) {
         <i class="fas fa-arrow-up-right-from-square" style="color:var(--text3);flex-shrink:0"></i>
       </a>
 
+      <div class="settings-row" style="flex-direction:column;align-items:stretch;gap:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <div class="settings-row-text">
+            <div class="settings-row-title"><i class="fas fa-palette" style="color:var(--gold)"></i> Cinema Themes</div>
+            <div class="settings-row-sub">Pick your theater ambiance (saved instantly on this device)</div>
+          </div>
+          <button type="button" class="btn btn-secondary" id="setReplaySplashBtn" style="padding:6px 12px;font-size:11.5px">
+            <i class="fas fa-film"></i> Replay Trailer Intro
+          </button>
+        </div>
+        <div class="mx-theme-grid" id="accountThemeGrid"></div>
+      </div>
+
       <div class="settings-row">
         <div class="settings-row-text">
           <div class="settings-row-title"><i class="fas fa-moon"></i> Dark Mode</div>
-          <div class="settings-row-sub">Switch between dark and light theme</div>
+          <div class="settings-row-sub">Quick toggle between Obsidian Dark and Daylight Light</div>
         </div>
         <label class="switch">
-          <input type="checkbox" id="setDarkMode" ${s.theme === 'dark' ? 'checked' : ''}>
+          <input type="checkbox" id="setDarkMode" ${s.theme !== 'light' ? 'checked' : ''}>
           <span class="switch-slider"></span>
         </label>
       </div>
@@ -8683,8 +8898,13 @@ function renderSettingsTab(contentEl) {
   `;
 
   document.getElementById('setDarkMode').addEventListener('change', e => {
-    applyTheme(e.target.checked ? 'dark' : 'light');
+    applyCinemaTheme(e.target.checked ? 'obsidian' : 'daylight');
   });
+  const replayBtn = document.getElementById('setReplaySplashBtn');
+  if (replayBtn) {
+    replayBtn.addEventListener('click', () => playCinemaSplash(true));
+  }
+  renderAccountThemeGrid();
   document.getElementById('setAutoRotate').addEventListener('change', e => {
     S.settings.autoRotate = e.target.checked;
     localStorage.setItem('minexus_autorotate', e.target.checked ? 'on' : 'off');
@@ -8706,15 +8926,156 @@ function renderSettingsTab(contentEl) {
   });
 }
 
-/* Applies the dark/light theme by toggling a class on <html> — CSS variables
-   for the light theme live in the .light-theme block near the top of the
-   stylesheet. Persisted to localStorage so it survives reloads/reopens. */
-function applyTheme(theme) {
-  S.settings.theme = theme;
-  localStorage.setItem('minexus_theme', theme);
-  document.documentElement.classList.toggle('light-theme', theme === 'light');
-  toast(theme === 'light' ? '☀️ Light mode on' : '🌙 Dark mode on', 'info');
+/* ===== MINEXUS CINEMA 6-THEME ENGINE & TRAILER SPLASH CONTROLLER ===== */
+const MX_CINEMA_THEMES = [
+  { id: 'obsidian', name: 'Obsidian Gold', desc: 'Charcoal & Gold', meta: '#08090d', colors: ['#08090d', '#d4af37', '#d62828'] },
+  { id: 'crimson', name: 'Royal Crimson', desc: 'IMAX Velvet Red', meta: '#0b0608', colors: ['#0b0608', '#e50914', '#f5c518'] },
+  { id: 'sapphire', name: 'Midnight Sapphire', desc: 'Deep Navy & Cyan', meta: '#050b16', colors: ['#050b16', '#00d2ff', '#e0c068'] },
+  { id: 'emerald', name: 'Emerald Velvet', desc: 'Forest & Gold', meta: '#050e0b', colors: ['#050e0b', '#10b981', '#d4af37'] },
+  { id: 'oled', name: 'Pure OLED Black', desc: 'True AMOLED #000', meta: '#000000', colors: ['#000000', '#111115', '#e2be52'] },
+  { id: 'daylight', name: 'Daylight Studio', desc: 'Clean Light Mode', meta: '#f4f3ef', colors: ['#f4f3ef', '#ffffff', '#a87c12'] }
+];
+
+function getActiveCinemaTheme() {
+  const saved = localStorage.getItem('minexus_cinema_theme');
+  if (saved && MX_CINEMA_THEMES.some(t => t.id === saved)) return saved;
+  return localStorage.getItem('minexus_theme') === 'light' ? 'daylight' : 'obsidian';
 }
+
+function applyCinemaTheme(themeId, silent = false) {
+  const found = MX_CINEMA_THEMES.find(t => t.id === themeId) || MX_CINEMA_THEMES[0];
+  const isLight = found.id === 'daylight';
+  S.settings.theme = isLight ? 'light' : 'dark';
+  S.settings.cinemaTheme = found.id;
+  localStorage.setItem('minexus_cinema_theme', found.id);
+  localStorage.setItem('minexus_theme', isLight ? 'light' : 'dark');
+  document.documentElement.setAttribute('data-mx-theme', found.id);
+  document.documentElement.classList.toggle('light-theme', isLight);
+
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute('content', found.meta);
+
+  const darkToggle = document.getElementById('setDarkMode');
+  if (darkToggle) darkToggle.checked = !isLight;
+
+  if (S.user && typeof db !== 'undefined') {
+    db.ref(`users/${S.user.uid}/preferences/theme`).set(found.id).catch(() => {});
+  }
+  renderThemePopoverList();
+  renderAccountThemeGrid();
+  if (!silent) toast(`🎨 Theme: ${found.name}`, 'info');
+}
+
+function applyTheme(theme) {
+  applyCinemaTheme(theme === 'light' ? 'daylight' : 'obsidian');
+}
+
+function renderThemePopoverList() {
+  const listEl = document.getElementById('mxThemePopoverList');
+  if (!listEl) return;
+  const active = getActiveCinemaTheme();
+  listEl.innerHTML = MX_CINEMA_THEMES.map(t => `
+    <button type="button" class="mx-theme-opt${t.id === active ? ' active' : ''}" data-pick-theme="${t.id}" role="menuitem">
+      <span class="mx-theme-dot" style="background:linear-gradient(135deg,${t.colors[0]} 35%,${t.colors[1]} 70%,${t.colors[2]} 100%)"></span>
+      <span style="display:flex;flex-direction:column;line-height:1.25">
+        <span>${esc(t.name)}</span>
+        <span style="font-size:10px;font-weight:500;color:var(--text3)">${esc(t.desc)}</span>
+      </span>
+    </button>
+  `).join('');
+  listEl.querySelectorAll('[data-pick-theme]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      applyCinemaTheme(btn.dataset.pickTheme);
+      document.getElementById('mxThemePopover')?.classList.remove('open');
+      document.getElementById('navThemeBtn')?.setAttribute('aria-expanded', 'false');
+    });
+  });
+}
+
+function renderAccountThemeGrid() {
+  const gridEl = document.getElementById('accountThemeGrid');
+  if (!gridEl) return;
+  const active = getActiveCinemaTheme();
+  gridEl.innerHTML = MX_CINEMA_THEMES.map(t => `
+    <button type="button" class="mx-theme-card${t.id === active ? ' active' : ''}" data-acc-theme="${t.id}">
+      <div class="mx-theme-swatch-bar">
+        <span style="background:${t.colors[0]}"></span>
+        <span style="background:${t.colors[1]}"></span>
+        <span style="background:${t.colors[2]}"></span>
+      </div>
+      <div style="font-size:12px;font-weight:800">${esc(t.name)}</div>
+      <div style="font-size:10px;color:var(--text3)">${esc(t.desc)}</div>
+    </button>
+  `).join('');
+  gridEl.querySelectorAll('[data-acc-theme]').forEach(btn => {
+    btn.addEventListener('click', () => applyCinemaTheme(btn.dataset.accTheme));
+  });
+}
+
+let _mxSplashTimer = null;
+function closeCinemaSplash() {
+  const el = document.getElementById('mxCinemaSplash');
+  if (!el || !el.classList.contains('active')) return;
+  clearTimeout(_mxSplashTimer);
+  el.classList.add('exiting');
+  setTimeout(() => {
+    el.classList.remove('active', 'exiting');
+  }, 680);
+}
+
+function playCinemaSplash(force = false) {
+  const el = document.getElementById('mxCinemaSplash');
+  if (!el) return;
+  const params = new URLSearchParams(window.location.search);
+  const isDeepLink = Boolean(params.get('watch') || /^\/(movie|series|watch)\//i.test(window.location.pathname));
+  if (!force && (isDeepLink || sessionStorage.getItem('mx_splash_seen') === '1')) return;
+
+  sessionStorage.setItem('mx_splash_seen', '1');
+  el.classList.remove('exiting');
+  // Restart CSS animations cleanly when replayed
+  const stage = el.querySelector('.mx-splash-stage');
+  if (stage) {
+    const clone = stage.cloneNode(true);
+    stage.parentNode.replaceChild(clone, stage);
+  }
+  el.classList.add('active');
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  clearTimeout(_mxSplashTimer);
+  _mxSplashTimer = setTimeout(closeCinemaSplash, reduced ? 900 : 2750);
+}
+
+(function bindCinemaThemeAndSplashUi() {
+  applyCinemaTheme(getActiveCinemaTheme(), true);
+  const navBtn = document.getElementById('navThemeBtn');
+  const pop = document.getElementById('mxThemePopover');
+  if (navBtn && pop) {
+    navBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !pop.classList.contains('open');
+      pop.classList.toggle('open', willOpen);
+      navBtn.setAttribute('aria-expanded', String(willOpen));
+    });
+    document.addEventListener('click', (e) => {
+      if (!pop.contains(e.target) && e.target !== navBtn) {
+        pop.classList.remove('open');
+        navBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+  document.getElementById('mxReplaySplashPopBtn')?.addEventListener('click', () => {
+    pop?.classList.remove('open');
+    playCinemaSplash(true);
+  });
+  document.getElementById('mxSplashSkipBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeCinemaSplash();
+  });
+  document.getElementById('mxCinemaSplash')?.addEventListener('click', closeCinemaSplash);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeCinemaSplash();
+  });
+  playCinemaSplash(false);
+})();
 
 /* ---- FIREBASE LISTENERS ---- */
 let _appConfigReadyResolve;

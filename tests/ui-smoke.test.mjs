@@ -61,6 +61,14 @@ test('MINEXUS CINEMA branding is applied cleanly without fabricated 4K claims or
   assert.equal(/\b4K\b/i.test(idx), false, 'index.html must not contain unverified 4K claims');
   assert.equal(/\b4K\b/i.test(JSON.stringify(man)), false, 'manifest.json must not contain unverified 4K claims');
   assert.equal(idx.includes("return this.catalog(type, 'top', 'Romance'"), false, 'regional() must not silently fall back to Romance');
+
+  // Verify Cinematic Trailer Splash Screen & 6-Theme Switcher
+  assert.ok(idx.includes('id="mxCinemaSplash"'), 'index.html should include Cinematic Splash Screen');
+  assert.ok(idx.includes('id="mxSplashSkipBtn"'), 'index.html splash screen should include Skip Intro button');
+  assert.ok(idx.includes('prefers-reduced-motion:reduce') || idx.includes('prefers-reduced-motion: reduce'), 'splash screen must respect prefers-reduced-motion');
+  for (const themeId of ['obsidian', 'crimson', 'sapphire', 'emerald', 'oled', 'daylight']) {
+    assert.ok(idx.includes(`data-mx-theme="${themeId}"`), `index.html should define CSS palette for theme: ${themeId}`);
+  }
 });
 
 test('Firebase Hosting static build succeeds, includes all required static assets, and contains zero leaked secrets', () => {
