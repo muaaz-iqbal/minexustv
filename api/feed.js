@@ -35,7 +35,7 @@ export default async function handler(req, res) {
   const xml =
     `<?xml version="1.0" encoding="UTF-8"?>` +
     `<rss version="2.0"><channel>` +
-    `<title>MINEXUS TV</title>` +
+    `<title>MINEXUS CINEMA</title>` +
     `<link>${SITE_URL}</link>` +
     `<description>Movies, series, live TV, YouTube Music and daily Quran ayat</description>` +
     `<language>en</language>` +

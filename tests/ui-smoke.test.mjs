@@ -1,0 +1,98 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+
+function extractInlineScripts(htmlPath) {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const scripts = [];
+  const re = /<script(?![^>]*\bsrc=)(?![^>]*type="application\/ld\+json")[^>]*>([\s\S]*?)<\/script>/gi;
+  let m;
+  while ((m = re.exec(html)) !== null) {
+    if (m[1].trim()) scripts.push(m[1]);
+  }
+  return scripts;
+}
+
+test('all inline <script> blocks in index.html, admin.html, and admin-recover.html parse cleanly', () => {
+  for (const file of ['index.html', 'admin.html', 'admin-recover.html']) {
+    const scripts = extractInlineScripts(file);
+    assert.ok(scripts.length > 0, `Expected inline scripts in ${file}`);
+    for (let i = 0; i < scripts.length; i++) {
+      assert.doesNotThrow(() => new Function(scripts[i]), `Syntax error in ${file} inline script #${i + 1}`);
+    }
+  }
+});
+
+test('all API, lib, client js, and script modules pass node --check', () => {
+  const files = [
+    'lib/security.js',
+    'lib/calendar.js',
+    'lib/domain.js',
+    'api/stream.js',
+    'api/releases.js',
+    'api/music.js',
+    'api/youtube.js',
+    'api/sitemap.js',
+    'api/seo-verify.js',
+    'api/feed.js',
+    'api/title-page.js',
+    'api/watch.js',
+    'js/calendar-ui.js',
+    'js/seasonal-events.js',
+    'mx-domain.js',
+    'sw.js',
+    'scripts/build-firebase.mjs'
+  ];
+  for (const f of files) {
+    execFileSync(process.execPath, ['--check', f], { stdio: 'pipe' });
+  }
+});
+
+test('MINEXUS CINEMA branding is applied cleanly without fabricated 4K claims or misleading fallbacks', () => {
+  const idx = fs.readFileSync('index.html', 'utf8');
+  const adm = fs.readFileSync('admin.html', 'utf8');
+  const man = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
+
+  assert.ok(idx.includes('MINEXUS CINEMA'), 'index.html should feature MINEXUS CINEMA brand');
+  assert.ok(adm.includes('MINEXUS CINEMA'), 'admin.html should feature MINEXUS CINEMA brand');
+  assert.equal(man.short_name, 'MINEXUS CINEMA');
+
+  assert.equal(/\b4K\b/i.test(idx), false, 'index.html must not contain unverified 4K claims');
+  assert.equal(/\b4K\b/i.test(JSON.stringify(man)), false, 'manifest.json must not contain unverified 4K claims');
+  assert.equal(idx.includes("return this.catalog(type, 'top', 'Romance'"), false, 'regional() must not silently fall back to Romance');
+});
+
+test('Firebase Hosting static build succeeds, includes all required static assets, and contains zero leaked secrets', () => {
+  execFileSync(process.execPath, ['scripts/build-firebase.mjs'], { stdio: 'pipe' });
+
+  const requiredFiles = [
+    'firebase-dist/index.html',
+    'firebase-dist/admin.html',
+    'firebase-dist/admin-recover.html',
+    'firebase-dist/sw.js',
+    'firebase-dist/manifest.json',
+    'firebase-dist/js/calendar-ui.js',
+    'firebase-dist/js/seasonal-events.js',
+    'firebase-dist/google9110e6d939bb6342.html',
+    'firebase-dist/robots.txt',
+    'firebase-dist/about.html',
+    'firebase-dist/privacy-policy.html',
+    'firebase-dist/terms-of-service.html'
+  ];
+  for (const f of requiredFiles) {
+    assert.equal(fs.existsSync(f), true, `Missing required Firebase build artifact: ${f}`);
+  }
+
+  const secretPatterns = [
+    /-----BEGIN PRIVATE KEY-----/,
+    /FCM_SERVICE_ACCOUNT_JSON\s*=\s*\{/,
+    /TMDB_API_KEY\s*=\s*["'][a-f0-9]{20,}/i
+  ];
+  for (const f of ['firebase-dist/index.html', 'firebase-dist/admin.html', 'firebase-dist/js/calendar-ui.js', 'firebase-dist/js/seasonal-events.js']) {
+    const body = fs.readFileSync(f, 'utf8');
+    for (const pat of secretPatterns) {
+      assert.equal(pat.test(body), false, `Potential leaked secret matched ${pat} in ${f}`);
+    }
+  }
+});

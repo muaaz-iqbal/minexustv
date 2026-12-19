@@ -1,107 +1,79 @@
-# ⚠️ ADMIN SECURITY SETUP — پہلے یہ کریں / DO THIS FIRST
+# MINEXUS CINEMA — Security, Admin Provisioning & Migration Guide
 
-آپ نے کہا کوئی آپ کی فائلیں کاپی کر کے آپ کے Firebase میں notification set کر چکا ہے۔ اس کی وجہ یہ تھی کہ **admin.html میں کوئی password نہیں تھا، اور Firebase Database کے rules بھی کسی کو بھی لکھنے کی اجازت دے رہے تھے۔**
+This guide documents **owner-only** setup steps for securing **MINEXUS CINEMA** (formerly MINEXUS TV) without storing secrets in code, GitHub, chat, or publicly readable Firebase paths.
 
-اب دونوں چیزیں fix ہو چکی ہیں کوڈ میں، لیکن **3 چیزیں آپ کو خود Firebase Console میں manually کرنی ہوں گی** — یہ کوڈ سے نہیں ہو سکتیں:
-
----
-
-## Step 0: Realtime Database بنائیں (`minexustvs` — Singapore Region)
-
-1. [Firebase Console](https://console.firebase.google.com/) کھولیں → اپنا نیا project (**`minexustvs`**) منتخب کریں
-2. Left sidebar میں **Build → Realtime Database** → **Create Database** پر click کریں
-3. Region میں لازمی **Singapore (`asia-southeast1`)** منتخب کریں (تاکہ URL یہ بنے: `https://minexustvs-default-rtdb.asia-southeast1.firebasedatabase.app`)
-4. **Start in locked mode** منتخب کر کے **Enable** کریں
+> **IMPORTANT:** Do NOT deploy rules or modify production Firebase data until you have reviewed the preview deployment and taken a backup export.
 
 ---
 
-## Step 1: Firebase میں Admin Account بنائیں
+## 1. Provision the Owner Admin Account (`MINEXUS.ADMIN@GMAIL.COM`)
 
-1. [Firebase Console](https://console.firebase.google.com/) کھولیں → اپنا project (**`minexustvs`**) منتخب کریں
-2. Left sidebar میں **Authentication → Get started → Sign-in method** کھولیں اور یہ تینوں enable کریں:
-   - **Email/Password** → Enable
-   - **Google** → Enable (Support email منتخب کر کے Save)
-   - **Anonymous** → Enable (Public Analytics کے لیے لازمی)
-3. اب **Authentication → Users** tab کھولیں → **Add User** پر click کریں
-4. اپنا admin email اور ایک مضبوط password ڈالیں (یہ آپ کا `/admin` login ہوگا) اور اس کا **User UID** copy کر لیں
+Admin authorization is **strictly UID-based** (`/admins/{uid}: true` in Firebase RTDB + verified Firebase Auth token). Checking an email string on the client alone is **never** trusted.
 
-## Step 2: اس User کو Admin کے طور پر Register کریں
-
-1. اسی Firebase Console میں **Realtime Database** کھولیں
-2. سب سے اوپر root پر ایک نیا node بنائیں: `admins`
-3. اس کے اندر، اپنا **User UID** (جو Step 1 میں Authentication → Users میں نظر آئے گا) بطور key ڈالیں، اور value `true` رکھیں
-
-مثال:
-```json
-{
-  "admins": {
-    "AbCdEfGhIjKlMnOpQrStUvWxYz12": true
-  }
-}
-```
-
-بغیر اس step کے، آپ login تو کر پائیں گے لیکن admin panel نہیں کھلے گا (یہ جان بوجھ کر ہے — صرف password کافی نہیں، uid کو admins میں ہونا لازمی ہے)۔
-
-## Step 3: Database Rules Publish کریں
-
-1. Realtime Database → **Rules** tab کھولیں
-2. اس repo میں شامل `database.rules.json` کا پورا content copy کریں
-3. اسے Firebase Console کے Rules editor میں paste کر کے **Publish** کریں
-
-یہی اصل حفاظت ہے — یہ rules اب کسی کو بھی (چاہے وہ آپ کی websites کی files copy کر لے) آپ کے database میں لکھنے سے روک دیں گے، جب تک وہ آپ کا verified admin account نہ ہو۔ چاہے کوئی آپ کی `index.html`/`admin.html` copy کر کے اپنی website بنا لے، وہ آپ کے database میں کچھ نہیں لکھ سکے گا۔
-
-**⚠️ اہم: اگر آپ نے پہلے یہ rules publish کی تھیں تو دوبارہ publish کریں** — اس version میں `leaderboard` اور `users` rules میں بگ فکس ہوئی ہے (leaderboard خالی دکھ رہا تھا اور admin panel میں users کا ڈیٹا صحیح نہیں آ رہا تھا)۔ پرانی rules کے ساتھ یہ مسئلے جاری رہیں گے۔
-
-## Step 4: Google Sign-In کے لیے Authorized Domain
-
-اگر آپ کے app میں "Sign in with Google" کام نہیں کر رہا:
-
-1. Firebase Console → **Authentication** → **Settings** tab → **Authorized domains** کھولیں
-2. چیک کریں کہ `minexustv.vercel.app` (یا آپ کا اصل domain) اس list میں موجود ہے
-3. اگر نہیں ہے تو **Add domain** پر click کر کے شامل کریں
-4. یہ بھی چیک کریں: Authentication → **Sign-in method** میں **Google** provider **Enabled** ہونا چاہیے (بند ہو تو on کریں)
-
-## Step 5: Analytics کے لیے Anonymous Sign-In Enable کریں (نیا — v4)
-
-Public Analytics (Admin Panel → Analytics tab میں traffic, clicks, graphs) کام کرنے کے لیے یہ ضروری ہے:
-
-1. Firebase Console → **Authentication** → **Sign-in method** کھولیں
-2. **Anonymous** provider تلاش کریں اور اسے **Enable** کریں
-3. یہ ہر visitor (چاہے وہ login نہ کرے) کو ایک silent, بغیر پاسورڈ کے, بغیر کسی ذاتی معلومات کے session دیتا ہے — صرف اس لیے کہ analytics events لکھے جا سکیں (database.rules.json میں `auth !== null` درکار ہے)
-4. یہ enable نہ کیا تو باقی app بالکل نارمل چلے گی، صرف Analytics tab میں کوئی traffic نظر نہیں آئے گا
+1. Open **Firebase Console → Authentication → Users** (project: `minexustvs`).
+2. Create or verify the owner account for **`MINEXUS.ADMIN@GMAIL.COM`** with a strong, unique password (**never reuse any previously shared password**).
+3. Copy the account's **User UID** (e.g., `AbC123...`).
+4. Open **Firebase Console → Realtime Database → Data**.
+5. Under `/admins`, add:
+   ```json
+   {
+     "<OWNER_UID_FROM_STEP_3>": true
+   }
+   ```
+6. **Strongly Recommended — Enable Multi-Factor Authentication (MFA):**
+   - Enable **SMS or TOTP MFA** in Firebase Console → Authentication → Multi-factor authentication (or Google Cloud Identity Platform) and enroll the owner account.
+7. **Rotate password immediately** if it was ever typed in a non-private channel.
 
 ---
 
-1. `/admin` کھولیں — اب ایک login screen نظر آئے گی (پہلے سیدھا dashboard کھلتا تھا)
-2. Step 1 والا email/password ڈال کر sign in کریں
-3. اگر admin panel کھل جائے — سب صحیح ہے ✅
-4. اگر "This account does not have admin access" آئے — Step 2 دوبارہ چیک کریں (uid صحیح ہے یا نہیں)
-5. اگر "Could not verify admin access" کوئی error code کے ساتھ آئے — Step 3 دوبارہ چیک کریں (rules publish ہوئیں یا نہیں)
+## 2. Move `TMDB_API_KEY` Out of Public Firebase RTDB (Critical Security Fix)
 
-## Password بھول جائیں تو؟
+Currently in live RTDB, `app_config/tmdb_api_key` is publicly readable because `app_config/.read` is `true`.
 
-`/admin-recover.html` پر جائیں، اپنا email ڈالیں — Firebase آپ کو password reset link بھیج دے گا۔
+### Safe Zero-Downtime Migration Steps:
+1. Open **Vercel Dashboard → Project `minexustv` → Settings → Environment Variables**.
+2. Add the server-side environment variable (name only; paste your key in Vercel UI):
+   - `TMDB_API_KEY` (Production, Preview, Development)
+   - Optional: `GROQ_API_KEY` (if using server-side AI proxy)
+   - Optional: `FIREBASE_DATABASE_URL` (defaults to `https://minexustvs-default-rtdb.asia-southeast1.firebasedatabase.app`)
+   - Existing: `FCM_SERVICE_ACCOUNT_JSON` (keep as-is)
+3. Redeploy Vercel so `/api/releases` uses `process.env.TMDB_API_KEY`.
+4. Verify in **Admin Control Room → System Health & Audit → Run Live Checks** that `Release Calendar Provider (TMDB)` reports:
+   > `Reachable (...) using server-side env var TMDB_API_KEY`.
+5. Only AFTER confirming step 4, delete `app_config/tmdb_api_key` (and `app_config/groq_api_key` if present) in Firebase Console → Realtime Database, and rotate your TMDB key if it was ever exposed.
 
-عام صارفین (app کے اندر، admin نہیں) کے لیے بھی یہی سہولت موجود ہے — Login screen پر "Forgot your password?" لنک پر tap کریں۔
+---
 
-## Leaderboard میں صرف اپنی entry نظر آ رہی ہے؟
+## 3. Deploy & Roll Back Candidate Firebase RTDB Rules (`database.rules.json`)
 
-یہ 99% اس وجہ سے ہوتا ہے کہ **`database.rules.json` ابھی تک Firebase Console میں publish نہیں ہوئی** (یا پرانا version ابھی تک active ہے)۔ کیسے چیک کریں:
+### Before Deploying:
+1. Export a backup of current live rules from **Firebase Console → Realtime Database → Rules** (copy into a local safe file `database.rules.backup.json`).
+2. Download a database backup from **Admin Control Room → App Config & Backups → Export Backup JSON** (or Firebase Console → Export JSON).
 
-1. اپنی website کھولیں، سائن ان کریں، browser کا **Console** کھولیں (F12 → Console tab)
-2. اگر وہاں یہ error نظر آئے: `Failed to sync leaderboard entry — check that database.rules.json is published...` تو یہ confirm ہے کہ rules publish نہیں ہوئیں
-3. Firebase Console → Realtime Database → **Rules** میں جائیں، اس repo کی `database.rules.json` کا پورا content دوبارہ paste کر کے **Publish** کریں
-4. Admin Panel → Registered Users tab → **"Sync All Users to Leaderboard"** پر click کریں — یہ پرانے/موجودہ سب users کو ایک ساتھ leaderboard میں شامل کر دے گا
+### Deploy Candidate Rules (Owner Action Only):
+- **Option A (Firebase Console):** Paste `database.rules.json` into Realtime Database → Rules → **Publish**.
+- **Option B (Firebase CLI):**
+  ```bash
+  firebase login
+  firebase use minexustvs
+  firebase deploy --only database
+  ```
 
-## Step 6: پرانے سارے Servers، Channels اور Admin Settings (1-Click Restore)
+### Rollback Procedure:
+- In Firebase Console → Realtime Database → Rules → **History**, select the previous version and click **Restore**, OR run `firebase deploy --only database` after restoring `database.rules.backup.json`.
 
-1. `https://minexustv.vercel.app/admin` کھولیں اور اپنے Step 1 والے admin email/password سے login کریں
-2. Left menu میں **App Version & Settings** (یا App Config) tab کھولیں
-3. نیچے **Firebase Backup & One-Click Recovery** کارڈ میں **"Restore Recovered Backup (1-Click)"** پر click کریں — اس سے آپ کے پرانے Firebase کے سارے **7 Custom Servers**, **88 Live TV Channels**, **Adsterra Keys & Toggles**, **Developer Profile**, **Default Server**, اور **Leaderboard** ایک کلک میں restore ہو جائیں گے
-4. اوپر موجود **TMDB API Key** اور **Groq API Key** فارمز میں اپنی API keys پیسٹ کر کے Save کر دیں
+---
 
-## اہم نوٹ
+## 4. What the Candidate `database.rules.json` Hardens
 
-- یہ admin email/password کبھی بھی کسی اور کو نہ بتائیں
-- ایک سے زیادہ admins چاہئیں تو ہر ایک کے لیے Step 1 اور 2 دہرائیں (ہر ایک کی اپنی uid ہوگی)
-- `/admin` search engines میں index نہیں ہوگا (robots.txt اور noindex header دونوں لگے ہیں), لیکن URL خود secret نہیں ہے — اصل حفاظت password اور database rules سے آتی ہے، نہ کہ URL چھپانے سے
+| Path | Old Risk | New Protection |
+|------|----------|----------------|
+| `users/$uid` | Cascading `.write` allowed self-forgery of `stats`, `points`, `referredBy` | Child-scoped `.write` only on `profile`, `watchlist`, `history`, `likedSongs`, `musicHistory`, `reminders`, `preferences`; `stats` bounded & validated |
+| `users/$uid/stats/referralCount` | Any authenticated user could overwrite any other user's referral count | Admin-only write |
+| `leaderboard/$uid` | Any user could write arbitrary fake `points` or PII (`email`) | Bounded `points` (0..1000000), monotonic increase, `email`/`phone` explicitly rejected |
+| `analytics/daily/$day/summary` & `analytics/totals` | Any signed-in/anonymous user could overwrite/delete global aggregates | Admin-only write; authenticated clients can append write-once `events/$eventId` |
+| `adAnalytics/(loads|errors)` | Unauthenticated write flood | Authenticated write-once entries with payload size bounds |
+| `serverHealth/$id` | Any user could wipe or fake server health stats | Incremental `ok`/`fail` counters (`+1` only), admin-only delete |
+| `private_config` | N/A | Admin-only read/write for sensitive configuration |
+| `release_overrides`, `seasonal_events` | N/A | Public read, strict schema-validated admin-only write |
+| `admin_audit_logs` | N/A | Admin read, append-only write (`!data.exists()`), never deletable by client |

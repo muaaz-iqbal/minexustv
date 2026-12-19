@@ -77,7 +77,7 @@ export default async function handler(req, res) {
   const runtime = meta?.runtime ? String(meta.runtime) : '';
   const genres = Array.isArray(meta?.genres) ? meta.genres.filter(Boolean).slice(0, 5) : [];
   const synopsis = truncate(
-    meta?.description || `Watch ${title} online free in HD on MINEXUS TV.`,
+    meta?.description || `Explore & stream ${title} on MINEXUS CINEMA.`,
     230
   );
 
@@ -92,13 +92,14 @@ export default async function handler(req, res) {
     : `${targetOrigin}/?watch=${encodeURIComponent(imdbId)}`;
 
   const yearSuffix = year ? ` (${year})` : '';
-  const pageTitle = `Watch ${title}${yearSuffix} Online Free — ${label} | MINEXUS TV`;
-  const ogTitle = `${title}${yearSuffix} — MINEXUS TV`;
+  const pageTitle = `${title}${yearSuffix} — ${label} | MINEXUS CINEMA`;
+  const ogTitle = `${title}${yearSuffix} — MINEXUS CINEMA`;
   const keywords = [
     title,
-    `watch ${title} online`,
-    isSeries ? `${title} full series` : `${title} full movie`,
+    `${title} release date`,
+    isSeries ? `${title} series` : `${title} movie`,
     ...genres,
+    'MINEXUS CINEMA',
     'MINEXUS TV'
   ].join(', ');
 

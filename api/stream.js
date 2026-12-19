@@ -1,44 +1,21 @@
-import { Readable } from 'node:stream';
+import { Readable, Transform } from 'node:stream';
+import {
+  MAX_MEDIA_BYTES,
+  checkRateLimit,
+  fetchWithSafeRedirects,
+  getClientIp,
+  isSafeMediaContentType,
+  parseAllowedStreamUrl
+} from '../lib/security.js';
 
-const ALLOWED_HOST_SUFFIXES = [
-  'saavncdn.com',
-  'jiosaavn.com',
-  'saavn.com',
-  'jio.com',
-  'googlevideo.com',
-  'ytimg.com',
-  'ggpht.com',
-  'kavin.rocks',
-  'adminforge.de',
-  'private.coffee',
-  'nadeko.net',
-  'yewtu.be',
-  'images.metahub.space',
-  'image.tmdb.org'
-];
-
-function parseAllowedUrl(raw) {
-  if (!raw || typeof raw !== 'string') return null;
-  try {
-    const parsed = new URL(raw.trim());
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
-    const host = parsed.hostname.toLowerCase();
-    const allowed = ALLOWED_HOST_SUFFIXES.some(
-      (suffix) => host === suffix || host.endsWith(`.${suffix}`)
-    );
-    if (!allowed) return null;
-    parsed.protocol = 'https:';
-    return parsed.toString();
-  } catch {
-    return null;
-  }
-}
+const SAFE_RANGE_REGEX = /^bytes=\d*-\d*(?:,\s*\d*-\d*){0,2}$/;
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Range, Content-Type');
   res.setHeader('Access-Control-Expose-Headers', 'Content-Range, Accept-Ranges, Content-Length, Content-Type');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
 
   if (req.method === 'OPTIONS') {
     res.status(204).end();
@@ -50,49 +27,75 @@ export default async function handler(req, res) {
     return;
   }
 
+  // Per-IP burst rate limit (120 media requests / minute)
+  const ip = getClientIp(req);
+  const rl = checkRateLimit(ip, 'stream', 120, 60000);
+  if (!rl.allowed) {
+    res.setHeader('Retry-After', String(Math.ceil((rl.resetAt - Date.now()) / 1000)));
+    res.status(429).json({ error: 'Rate limit exceeded' });
+    return;
+  }
+
   const rawUrl = Array.isArray(req.query.url) ? req.query.url[0] : req.query.url;
-  const targetUrl = parseAllowedUrl(rawUrl);
+  const targetUrl = parseAllowedStreamUrl(rawUrl);
   if (!targetUrl) {
     res.status(400).json({ error: 'Invalid or disallowed upstream URL' });
     return;
   }
 
   const parsedHost = new URL(targetUrl).hostname.toLowerCase();
-  const isYtHost = parsedHost.endsWith('googlevideo.com') || parsedHost.endsWith('ytimg.com') || parsedHost.endsWith('ggpht.com');
+  const isYtHost =
+    parsedHost.endsWith('googlevideo.com') ||
+    parsedHost.endsWith('ytimg.com') ||
+    parsedHost.endsWith('ggpht.com');
+
   const upstreamHeaders = {
-    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-    Accept: '*/*',
+    'User-Agent':
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    Accept: 'audio/*,image/*,video/mp4,*/*;q=0.5',
     Referer: isYtHost ? 'https://www.youtube.com/' : 'https://www.jiosaavn.com/'
   };
 
-  if (req.headers.range) {
-    upstreamHeaders.Range = req.headers.range;
+  if (typeof req.headers.range === 'string' && SAFE_RANGE_REGEX.test(req.headers.range.trim())) {
+    upstreamHeaders.Range = req.headers.range.trim();
   }
 
   try {
-    const upstream = await fetch(targetUrl, {
+    const { response: upstream } = await fetchWithSafeRedirects(targetUrl, {
       method: req.method,
       headers: upstreamHeaders,
-      redirect: 'follow',
-      signal: AbortSignal.timeout(25000)
+      signal: AbortSignal.timeout(20000)
     });
 
     if (!upstream.ok && upstream.status !== 206) {
-      res.status(upstream.status).end();
+      res.status(upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502).end();
       return;
     }
 
     const contentType = upstream.headers.get('content-type') || 'application/octet-stream';
-    const contentLength = upstream.headers.get('content-length');
+    if (!isSafeMediaContentType(contentType)) {
+      res.status(415).json({ error: 'Disallowed upstream media content type' });
+      return;
+    }
+
+    const contentLengthHeader = upstream.headers.get('content-length');
+    if (contentLengthHeader) {
+      const parsedLen = Number(contentLengthHeader);
+      if (Number.isFinite(parsedLen) && parsedLen > MAX_MEDIA_BYTES) {
+        res.status(413).json({ error: 'Media exceeds proxy size limit' });
+        return;
+      }
+    }
+
     const contentRange = upstream.headers.get('content-range');
     const acceptRanges = upstream.headers.get('accept-ranges') || 'bytes';
-    const isImage = contentType.startsWith('image/');
+    const isImage = contentType.toLowerCase().startsWith('image/');
 
     res.status(upstream.status);
     res.setHeader('Content-Type', contentType);
     res.setHeader('Accept-Ranges', acceptRanges);
     res.setHeader('Cache-Control', isImage ? 'public, max-age=86400, s-maxage=86400' : 'public, max-age=3600');
-    if (contentLength) res.setHeader('Content-Length', contentLength);
+    if (contentLengthHeader) res.setHeader('Content-Length', contentLengthHeader);
     if (contentRange) res.setHeader('Content-Range', contentRange);
 
     if (req.method === 'HEAD' || !upstream.body) {
@@ -100,14 +103,34 @@ export default async function handler(req, res) {
       return;
     }
 
-    const nodeStream = Readable.fromWeb(upstream.body);
-    nodeStream.on('error', () => {
-      if (!res.writableEnded) res.end();
+    let transferred = 0;
+    const sizeLimiter = new Transform({
+      transform(chunk, _enc, cb) {
+        transferred += chunk.length;
+        if (transferred > MAX_MEDIA_BYTES) {
+          cb(new Error('Stream exceeded MAX_MEDIA_BYTES'));
+          return;
+        }
+        cb(null, chunk);
+      }
     });
-    nodeStream.pipe(res);
-  } catch {
+
+    const nodeStream = Readable.fromWeb(upstream.body);
+    const cleanup = () => {
+      nodeStream.destroy();
+      sizeLimiter.destroy();
+      if (!res.writableEnded) res.end();
+    };
+    nodeStream.on('error', cleanup);
+    sizeLimiter.on('error', cleanup);
+    nodeStream.pipe(sizeLimiter).pipe(res);
+  } catch (err) {
+    const msg = String(err?.message || '');
+    const isBlocked = /allowlist|non-public|redirect|IP/i.test(msg);
     if (!res.headersSent) {
-      res.status(502).json({ error: 'Upstream media stream failed' });
+      res.status(isBlocked ? 403 : 502).json({
+        error: isBlocked ? 'Upstream media target blocked by security policy' : 'Upstream media stream failed'
+      });
     } else if (!res.writableEnded) {
       res.end();
     }

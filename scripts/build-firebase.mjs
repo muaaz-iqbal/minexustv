@@ -31,7 +31,7 @@ const STATIC_FILES = [
   'sw.js'
 ];
 
-const STATIC_DIRS = ['blog', 'icons'];
+const STATIC_DIRS = ['blog', 'icons', 'js'];
 
 function copyRecursive(src, dest) {
   if (!fs.existsSync(src)) return;
@@ -66,6 +66,12 @@ async function main() {
   }
   for (const dir of STATIC_DIRS) {
     copyRecursive(path.join(ROOT, dir), path.join(OUT, dir));
+  }
+  // Preserve any committed Google Search Console HTML verification files (google*.html)
+  for (const entry of fs.readdirSync(ROOT)) {
+    if (/^google[a-zA-Z0-9_-]{8,64}\.html$/.test(entry)) {
+      copyRecursive(path.join(ROOT, entry), path.join(OUT, entry));
+    }
   }
 
   // Pull fresh dynamic sitemap.xml, feed.xml & robots.txt scoped to PRIMARY domain
