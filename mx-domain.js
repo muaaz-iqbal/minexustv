@@ -34,10 +34,14 @@
     return {};
   }
 
+  var cached = readCached();
   var state = {
-    primaryDomain: normOrigin(readCached().primaryDomain, DEFAULT_PRIMARY),
-    backendOrigin: normOrigin(readCached().backendOrigin, DEFAULT_BACKEND),
-    redirectToPrimaryDomain: Boolean(readCached().redirectToPrimaryDomain)
+    primaryDomain: normOrigin(cached.primaryDomain, DEFAULT_PRIMARY),
+    backendOrigin: normOrigin(cached.backendOrigin, DEFAULT_BACKEND),
+    // Default ON for exact production Vercel host -> loads https://minexustvs.web.app
+    // while keeping ALL /api/* backend calls on https://minexustv.vercel.app
+    // and never redirecting Vercel preview URLs, /admin, /api/*, or ?stay=vercel.
+    redirectToPrimaryDomain: typeof cached.redirectToPrimaryDomain === 'boolean' ? cached.redirectToPrimaryDomain : true
   };
 
   function isLocalHost() {
@@ -52,6 +56,16 @@
       return h === backendHost || h.endsWith('.vercel.app');
     } catch (_) {
       return h.endsWith('.vercel.app');
+    }
+  }
+
+  function isProductionVercelHost() {
+    var h = ((win.location && win.location.hostname) || '').toLowerCase();
+    try {
+      var backendHost = new URL(state.backendOrigin).hostname.toLowerCase();
+      return h === backendHost;
+    } catch (_) {
+      return h === 'minexustv.vercel.app';
     }
   }
 
@@ -81,18 +95,21 @@
     return win.location.origin || state.primaryDomain;
   }
 
-  /* Share origin: uses primaryDomain (minexustvs.web.app) when hosted there or when
-     domain cover is enabled; otherwise uses the active accessible origin so shared
-     links ALWAYS open reliably for every recipient. */
+  /* Share origin: always prefers primaryDomain (minexustvs.web.app) on production
+     hosts; stays on active preview host when previewing PR branches. */
   function shareOrigin() {
-    if (isPrimaryHost() || state.redirectToPrimaryDomain) return state.primaryDomain;
+    if (isPrimaryHost() || (isProductionVercelHost() && state.redirectToPrimaryDomain)) {
+      return state.primaryDomain;
+    }
     return win.location.origin || state.primaryDomain;
   }
 
   function shouldBridgeToPrimary() {
     if (!state.redirectToPrimaryDomain) return false;
     if (isLocalHost() || isPrimaryHost()) return false;
-    if (!isVercelHost()) return false;
+    // Only bridge the exact production Vercel domain (minexustv.vercel.app) so
+    // PR Preview URLs (*-git-*.vercel.app) remain directly testable on Vercel!
+    if (!isProductionVercelHost()) return false;
     var path = (win.location && win.location.pathname) || '/';
     var search = (win.location && win.location.search) || '';
     // Never redirect Admin Control Room, API endpoints, verification files, or explicit ?stay=vercel
@@ -131,7 +148,9 @@
     if (!seo || typeof seo !== 'object') return;
     state.primaryDomain = normOrigin(seo.primaryDomain, DEFAULT_PRIMARY);
     state.backendOrigin = normOrigin(seo.backendOrigin, DEFAULT_BACKEND);
-    state.redirectToPrimaryDomain = Boolean(seo.redirectToPrimaryDomain);
+    if (typeof seo.redirectToPrimaryDomain === 'boolean') {
+      state.redirectToPrimaryDomain = seo.redirectToPrimaryDomain;
+    }
     try {
       if (win.localStorage) {
         win.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));

@@ -62,14 +62,23 @@ test('MINEXUS CINEMA branding is applied cleanly without fabricated 4K claims or
   assert.equal(/\b4K\b/i.test(JSON.stringify(man)), false, 'manifest.json must not contain unverified 4K claims');
   assert.equal(idx.includes("return this.catalog(type, 'top', 'Romance'"), false, 'regional() must not silently fall back to Romance');
 
-  // Verify Cinematic Red & White Splash Screen ("MI" + typing "NEXUS") & 6-Theme Switcher
+  // Verify Cinematic Red & White Sci-Fi Tech Splash Screen ("MI" + typing "NEXUS") & 6-Theme Switcher
   assert.ok(idx.includes('id="mxCinemaSplash"'), 'index.html should include Cinematic Splash Screen');
-  assert.ok(idx.includes('mx-splash-mi') && idx.includes('mx-splash-nexus'), 'splash screen should render MI + typing NEXUS');
+  assert.ok(idx.includes('id="mxSplashCanvas"'), 'splash screen should include 60fps HTML5 canvas tech backdrop');
+  assert.ok(idx.includes('mx-splash-mi') && idx.includes('id="mxSplashNexusText"'), 'splash screen should render Red MI + letter-by-letter White NEXUS');
+  assert.ok(!idx.includes("sessionStorage.getItem('mx_splash_seen')"), 'splash screen must play on every open and reload (no sessionStorage block)');
   assert.ok(idx.includes('id="mxSplashSkipBtn"'), 'index.html splash screen should include Skip Intro button');
   assert.ok(idx.includes('prefers-reduced-motion:reduce') || idx.includes('prefers-reduced-motion: reduce'), 'splash screen must respect prefers-reduced-motion');
+  assert.ok(!idx.includes('mx-cal-btn'), 'index.html must not contain stale .mx-cal-btn class references');
   for (const themeId of ['crimson', 'obsidian', 'daylight', 'sapphire', 'emerald', 'oled']) {
     assert.ok(idx.includes(`data-mx-theme="${themeId}"`), `index.html should define CSS palette for theme: ${themeId}`);
   }
+
+  // Verify Hybrid Domain Bridge: minexustvs.web.app frontend <-> minexustv.vercel.app backend
+  const domainJs = fs.readFileSync('mx-domain.js', 'utf8');
+  assert.ok(domainJs.includes("DEFAULT_PRIMARY = 'https://minexustvs.web.app'"), 'primary frontend domain must be minexustvs.web.app');
+  assert.ok(domainJs.includes("DEFAULT_BACKEND = 'https://minexustv.vercel.app'"), 'backend API domain must be minexustv.vercel.app');
+  assert.ok(domainJs.includes('isProductionVercelHost'), 'domain bridge must preserve PR preview URLs while bridging production Vercel host');
 
   // Verify ALL critical .mc-* Release Calendar UI classes from js/calendar-ui.js are styled in index.html
   const calJs = fs.readFileSync('js/calendar-ui.js', 'utf8');
