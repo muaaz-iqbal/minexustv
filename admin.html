@@ -348,6 +348,7 @@ tr:hover td{background:var(--bg-card-hover)}
 
   <nav class="nav-menu">
     <button class="nav-item active" data-tab="dashboard"><i class="fas fa-chart-pie"></i> Overview</button>
+    <button class="nav-item" data-tab="trailer"><i class="fab fa-youtube" style="color:#ff2a38"></i> Latest Trailer</button>
     <button class="nav-item" data-tab="calendar-admin"><i class="fas fa-calendar-check" style="color:var(--gold)"></i> Release Calendar</button>
     <button class="nav-item" data-tab="events"><i class="fas fa-wand-magic-sparkles" style="color:var(--gold)"></i> Seasonal Events</button>
     <button class="nav-item" data-tab="analytics"><i class="fas fa-chart-line" style="color:var(--green)"></i> Public Analytics</button>
@@ -455,6 +456,13 @@ tr:hover td{background:var(--bg-card-hover)}
             <div class="stat-label">Primary Public Domain</div>
           </div>
         </div>
+        <div class="stat-card" style="cursor:pointer" onclick="activateAdminTab('trailer','Latest Trailer')">
+          <div class="stat-icon" style="color:#ff2a38"><i class="fab fa-youtube"></i></div>
+          <div>
+            <div class="stat-val" id="dashTrailerStatus" style="font-size:14px">OFF</div>
+            <div class="stat-label">Latest Trailer Autoplay</div>
+          </div>
+        </div>
       </div>
 
       <div class="card" style="margin-top:16px">
@@ -462,7 +470,8 @@ tr:hover td{background:var(--bg-card-hover)}
           <h2 class="card-title"><i class="fas fa-sliders" style="color:var(--cyan)"></i> Control Room Quick Actions</h2>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <button type="button" class="btn btn-primary" onclick="activateAdminTab('analytics','Public Analytics')"><i class="fas fa-chart-line"></i> Live Analytics</button>
+          <button type="button" class="btn btn-primary" onclick="activateAdminTab('trailer','Latest Trailer')"><i class="fab fa-youtube"></i> Latest Trailer Spotlight</button>
+          <button type="button" class="btn btn-outline" onclick="activateAdminTab('analytics','Public Analytics')"><i class="fas fa-chart-line"></i> Live Analytics</button>
           <button type="button" class="btn btn-outline" onclick="activateAdminTab('seo','SEO & Domain Bridge')"><i class="fas fa-sitemap"></i> Sitemaps &amp; Domain Bridge</button>
           <button type="button" class="btn btn-outline" onclick="activateAdminTab('channels','Live TV Channels & M3U')"><i class="fas fa-tv"></i> Live TV Channels</button>
           <button type="button" class="btn btn-outline" onclick="activateAdminTab('version','App Version & Update')"><i class="fas fa-database"></i> Servers, Keys &amp; Backup</button>
@@ -1652,6 +1661,116 @@ tr:hover td{background:var(--bg-card-hover)}
             <thead><tr><th>Timestamp</th><th>Action</th><th>Actor</th><th>Detail</th></tr></thead>
             <tbody id="adminAuditTableBody"><tr><td colspan="4" style="text-align:center;color:var(--text-muted)">No audit records loaded yet.</td></tr></tbody>
           </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- LATEST TRAILER SPOTLIGHT MANAGER -->
+    <div class="tab-content" id="tab-trailer">
+      <div class="card" style="border-color:rgba(229,9,20,.38)">
+        <div class="card-header">
+          <h2 class="card-title"><i class="fab fa-youtube" style="color:#ff2a38"></i> MINEXUS Latest Trailer (Autoplay First-Visit Spotlight &amp; Home Bar)</h2>
+          <span id="trailerLiveBadge" style="font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--text-muted)">DISABLED</span>
+        </div>
+        <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:16px;line-height:1.6">
+          Paste any <strong>YouTube trailer link</strong> (<code>youtube.com/watch?v=...</code>, <code>youtu.be/...</code>, Shorts, or 11-char ID).
+          When enabled, every visitor who enters <strong>MINEXUS CINEMA</strong> for the first time automatically gets a cinema trailer spotlight that <strong>autoplays immediately</strong> right after the intro splash (with an instant <em>Tap to Unmute</em> button), plus an optional replayable <strong>Latest Trailer Bar</strong> on Home.
+        </p>
+
+        <form id="latestTrailerForm">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px">
+            <div class="form-group" style="grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:12px;background:rgba(229,9,20,.08);border:1px solid rgba(229,9,20,.26)">
+              <div>
+                <div style="font-size:13.5px;font-weight:800">Enable Latest Trailer Spotlight</div>
+                <div style="font-size:11.5px;color:var(--text-muted)">Master switch — updates live on both <code>minexustvs.web.app</code> and <code>minexustv.vercel.app</code> instantly.</div>
+              </div>
+              <label class="toggle-switch" style="flex-shrink:0">
+                <input type="checkbox" id="trEnabled">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="form-group" style="grid-column:1 / -1">
+              <label>YouTube Trailer Link or Video ID <span style="color:#ff5e6c">*</span></label>
+              <input type="text" class="form-control" id="trYoutubeUrl" placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..." autocomplete="off">
+              <div id="trParsedIdHint" style="font-size:11.5px;color:var(--text-muted);margin-top:6px">Paste a YouTube link to detect Video ID &amp; load live preview.</div>
+            </div>
+
+            <div class="form-group">
+              <label>Trailer Title</label>
+              <input type="text" class="form-control" id="trTitle" maxlength="100" placeholder="MINEXUS CINEMA — Official Latest Trailer">
+            </div>
+
+            <div class="form-group">
+              <label>Top Badge Label</label>
+              <input type="text" class="form-control" id="trBadge" maxlength="32" placeholder="LATEST TRAILER">
+            </div>
+
+            <div class="form-group" style="grid-column:1 / -1">
+              <label>Subtitle / Short Promo Line</label>
+              <input type="text" class="form-control" id="trSubtitle" maxlength="180" placeholder="Watch our newest premiere spotlight in full cinema quality.">
+            </div>
+
+            <div class="form-group">
+              <label>When to Auto-Show Spotlight Popup</label>
+              <select class="form-control" id="trDisplayMode">
+                <option value="first_visit">First-Time Visitors (Once per Trailer Version — Recommended)</option>
+                <option value="per_session">Once Per Browser Session</option>
+                <option value="every_visit">Every Page Open / Reload</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Optional Action Button Label</label>
+              <input type="text" class="form-control" id="trCtaLabel" maxlength="36" placeholder="Explore Cinema (optional)">
+            </div>
+
+            <div class="form-group" style="grid-column:1 / -1">
+              <label>Optional Action Button Target (leave blank to close &amp; enter site, or use <code>#movies</code>, <code>#series</code>, <code>#calendar</code>, <code>#live</code>, or <code>https://...</code>)</label>
+              <input type="text" class="form-control" id="trCtaUrl" maxlength="300" placeholder="#calendar or https://...">
+            </div>
+          </div>
+
+          <div style="display:flex;gap:18px;flex-wrap:wrap;margin:10px 0 16px;padding:12px 14px;border-radius:10px;background:var(--bg-card);border:1px solid var(--border)">
+            <label style="display:inline-flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer">
+              <input type="checkbox" id="trAutoplay" checked>
+              <span><strong>Autoplay Video</strong> immediately on open</span>
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer">
+              <input type="checkbox" id="trShowHomeBar" checked>
+              <span>Show sleek <strong>Latest Trailer Bar</strong> on Home</span>
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer">
+              <input type="checkbox" id="trLoop">
+              <span>Loop trailer playback</span>
+            </label>
+          </div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <button type="submit" class="btn btn-primary" id="trSaveBtn"><i class="fas fa-cloud-arrow-up"></i> Save &amp; Publish Live</button>
+            <button type="button" class="btn btn-outline" id="trForceReshowBtn" style="border-color:rgba(255,193,7,.45);color:var(--gold)"><i class="fas fa-bullhorn"></i> Publish &amp; Re-Show to All Visitors</button>
+            <button type="button" class="btn btn-outline" id="trDisableBtn" style="border-color:rgba(255,71,87,.4);color:#ff6b7a"><i class="fas fa-power-off"></i> Turn Off</button>
+          </div>
+          <div id="trSaveStatus" style="font-size:12px;color:var(--text-muted);margin-top:10px"></div>
+        </form>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-header">
+          <h2 class="card-title"><i class="fas fa-play-circle" style="color:var(--cyan)"></i> Live YouTube &amp; Home Bar Preview</h2>
+          <button type="button" class="btn btn-outline" id="trTestPlayBtn" style="padding:6px 12px;font-size:12px"><i class="fas fa-play"></i> Load Video Preview</button>
+        </div>
+        <div id="trHomeBarPreview" style="margin-bottom:14px;padding:12px 14px;border-radius:12px;background:linear-gradient(135deg,rgba(229,9,20,.16),rgba(16,18,28,.92));border:1px solid rgba(229,9,20,.35);display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <img id="trPreviewThumb" src="" alt="" style="width:92px;height:52px;object-fit:cover;border-radius:8px;background:#111;display:none;flex-shrink:0">
+          <div style="flex:1;min-width:180px">
+            <span id="trPreviewBadge" style="display:inline-block;font-size:10px;font-weight:900;letter-spacing:.7px;padding:2px 8px;border-radius:999px;background:#e50914;color:#fff;margin-bottom:4px">LATEST TRAILER</span>
+            <div id="trPreviewTitle" style="font-size:14px;font-weight:800">No trailer configured yet</div>
+            <div id="trPreviewSub" style="font-size:12px;color:var(--text-muted)">Paste a YouTube trailer link above to preview how visitors will see it.</div>
+          </div>
+          <span style="padding:7px 14px;border-radius:999px;background:#e50914;color:#fff;font-size:12px;font-weight:800;white-space:nowrap"><i class="fas fa-play"></i> Watch Trailer</span>
+        </div>
+        <div id="trPreviewFrameWrap" style="position:relative;width:100%;aspect-ratio:16/9;background:#08090d;border-radius:12px;overflow:hidden;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:13px">
+          <span>Enter a YouTube link and click <strong>Load Video Preview</strong> to verify playback.</span>
         </div>
       </div>
     </div>
@@ -3888,6 +4007,209 @@ document.getElementById('runSitemapAuditBtn')?.addEventListener('click', async (
 
   box.innerHTML = results.join('');
   if (btn) btn.disabled = false;
+});
+
+// =========================================================================
+// LATEST TRAILER SPOTLIGHT MANAGER (app_config/latestTrailer)
+// =========================================================================
+let _adminCurrentTrailerCfg = {};
+
+function _parseAdminYouTubeId(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+  try {
+    const norm = /^https?:\/\//i.test(s) ? s : 'https://' + s;
+    const u = new URL(norm);
+    const host = u.hostname.replace(/^www\./i, '').replace(/^m\./i, '').toLowerCase();
+    if (host === 'youtu.be') {
+      const id = u.pathname.replace(/^\/+/, '').split('/')[0];
+      return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : '';
+    }
+    if (host === 'youtube.com' || host === 'youtube-nocookie.com' || host === 'music.youtube.com') {
+      const v = u.searchParams.get('v');
+      if (v && /^[A-Za-z0-9_-]{11}$/.test(v)) return v;
+      const m = u.pathname.match(/^\/(?:embed|shorts|live|v)\/([A-Za-z0-9_-]{11})/);
+      if (m) return m[1];
+    }
+    return '';
+  } catch (_) {}
+  return '';
+}
+
+function _isSafeTrailerCtaUrl(url) {
+  const s = String(url || '').trim();
+  if (!s) return true;
+  if (/^#(home|movies|series|live|music|calendar|islamic|leaderboard|account)$/i.test(s)) return true;
+  return _isSafeHttpUrl(s);
+}
+
+function _refreshAdminTrailerPreview(loadIframe) {
+  const urlVal = document.getElementById('trYoutubeUrl')?.value || '';
+  const vid = _parseAdminYouTubeId(urlVal);
+  const hint = document.getElementById('trParsedIdHint');
+  const thumb = document.getElementById('trPreviewThumb');
+  const badgeEl = document.getElementById('trPreviewBadge');
+  const titleEl = document.getElementById('trPreviewTitle');
+  const subEl = document.getElementById('trPreviewSub');
+  const frameWrap = document.getElementById('trPreviewFrameWrap');
+
+  if (badgeEl) badgeEl.textContent = (document.getElementById('trBadge')?.value || '').trim() || 'LATEST TRAILER';
+  if (titleEl) titleEl.textContent = (document.getElementById('trTitle')?.value || '').trim() || (vid ? 'MINEXUS CINEMA — Official Latest Trailer' : 'No trailer configured yet');
+  if (subEl) subEl.textContent = (document.getElementById('trSubtitle')?.value || '').trim() || 'Watch our newest premiere spotlight in full cinema quality.';
+
+  if (vid) {
+    if (hint) hint.innerHTML = `<span style="color:var(--green)">✅ Detected YouTube Video ID: <code>${escapeHtml(vid)}</code></span>`;
+    if (thumb) {
+      thumb.src = `https://i.ytimg.com/vi/${encodeURIComponent(vid)}/hqdefault.jpg`;
+      thumb.style.display = 'block';
+    }
+    if (loadIframe && frameWrap) {
+      const autoplay = document.getElementById('trAutoplay')?.checked ? 1 : 0;
+      const loop = document.getElementById('trLoop')?.checked ? `&loop=1&playlist=${encodeURIComponent(vid)}` : '';
+      const src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}?autoplay=${autoplay}&mute=0&rel=0&modestbranding=1&playsinline=1${loop}`;
+      frameWrap.innerHTML = `<iframe src="${src}" style="width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Trailer Preview"></iframe>`;
+    }
+  } else {
+    if (hint) {
+      hint.innerHTML = urlVal.trim()
+        ? '<span style="color:#ff6b6b">❌ Could not extract a valid 11-character YouTube Video ID from this link.</span>'
+        : 'Paste a YouTube link to detect Video ID &amp; load live preview.';
+    }
+    if (thumb) thumb.style.display = 'none';
+    if (loadIframe && frameWrap) {
+      frameWrap.innerHTML = '<span>Enter a valid YouTube link first to preview playback.</span>';
+    }
+  }
+}
+
+db.ref('app_config/latestTrailer').on('value', (snap) => {
+  const cfg = snap.val() || {};
+  _adminCurrentTrailerCfg = cfg;
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
+
+  setChk('trEnabled', cfg.enabled === true);
+  setVal('trYoutubeUrl', cfg.youtubeUrl || cfg.youtubeId || '');
+  setVal('trTitle', cfg.title || '');
+  setVal('trBadge', cfg.badge || 'LATEST TRAILER');
+  setVal('trSubtitle', cfg.subtitle || '');
+  setVal('trDisplayMode', cfg.displayMode || 'first_visit');
+  setVal('trCtaLabel', cfg.ctaLabel || '');
+  setVal('trCtaUrl', cfg.ctaUrl || '');
+  setChk('trAutoplay', cfg.autoplay !== false);
+  setChk('trShowHomeBar', cfg.showHomeBar !== false);
+  setChk('trLoop', cfg.loop === true);
+
+  const isLive = Boolean(cfg.enabled && _parseAdminYouTubeId(cfg.youtubeId || cfg.youtubeUrl));
+  const badge = document.getElementById('trailerLiveBadge');
+  if (badge) {
+    badge.textContent = isLive ? 'LIVE ON WEBSITE' : 'DISABLED';
+    badge.style.background = isLive ? 'rgba(46,213,115,.18)' : 'rgba(255,255,255,.07)';
+    badge.style.color = isLive ? 'var(--green)' : 'var(--text-muted)';
+  }
+  const dashEl = document.getElementById('dashTrailerStatus');
+  if (dashEl) {
+    dashEl.textContent = isLive ? 'LIVE' : 'OFF';
+    dashEl.style.color = isLive ? 'var(--green)' : 'var(--text-muted)';
+  }
+  _refreshAdminTrailerPreview(false);
+});
+
+['trYoutubeUrl', 'trTitle', 'trBadge', 'trSubtitle'].forEach(id => {
+  document.getElementById(id)?.addEventListener('input', () => _refreshAdminTrailerPreview(false));
+});
+document.getElementById('trTestPlayBtn')?.addEventListener('click', () => _refreshAdminTrailerPreview(true));
+
+async function _saveLatestTrailerConfig(forceNewVersion) {
+  const statusEl = document.getElementById('trSaveStatus');
+  const saveBtn = document.getElementById('trSaveBtn');
+  const reshowBtn = document.getElementById('trForceReshowBtn');
+  const enabled = Boolean(document.getElementById('trEnabled')?.checked);
+  const youtubeUrl = (document.getElementById('trYoutubeUrl')?.value || '').trim();
+  const youtubeId = _parseAdminYouTubeId(youtubeUrl);
+  const title = (document.getElementById('trTitle')?.value || '').trim().slice(0, 100) || 'MINEXUS CINEMA — Latest Trailer';
+  const badge = (document.getElementById('trBadge')?.value || '').trim().slice(0, 32) || 'LATEST TRAILER';
+  const subtitle = (document.getElementById('trSubtitle')?.value || '').trim().slice(0, 180);
+  const displayMode = document.getElementById('trDisplayMode')?.value || 'first_visit';
+  const ctaLabel = (document.getElementById('trCtaLabel')?.value || '').trim().slice(0, 36);
+  const ctaUrl = (document.getElementById('trCtaUrl')?.value || '').trim().slice(0, 300);
+  const autoplay = Boolean(document.getElementById('trAutoplay')?.checked);
+  const showHomeBar = Boolean(document.getElementById('trShowHomeBar')?.checked);
+  const loop = Boolean(document.getElementById('trLoop')?.checked);
+
+  if (enabled && !youtubeId) {
+    if (statusEl) statusEl.innerHTML = '<span style="color:#ff6b6b">❌ Please paste a valid YouTube trailer link before enabling.</span>';
+    toast('Enter a valid YouTube trailer link first', 'error');
+    return;
+  }
+  if (!_isSafeTrailerCtaUrl(ctaUrl)) {
+    if (statusEl) statusEl.innerHTML = '<span style="color:#ff6b6b">❌ CTA target must be blank, an internal view (#movies, #series, #calendar, #live), or a public https:// URL.</span>';
+    toast('Invalid CTA target URL', 'error');
+    return;
+  }
+
+  const now = Date.now();
+  const videoChanged = youtubeId && youtubeId !== _adminCurrentTrailerCfg.youtubeId;
+  const version = (forceNewVersion || videoChanged || !_adminCurrentTrailerCfg.version) ? now : _adminCurrentTrailerCfg.version;
+
+  const payload = {
+    enabled: forceNewVersion ? true : enabled,
+    youtubeUrl: youtubeId ? `https://www.youtube.com/watch?v=${youtubeId}` : '',
+    youtubeId,
+    title,
+    badge,
+    subtitle,
+    ctaLabel,
+    ctaUrl,
+    displayMode: ['first_visit', 'per_session', 'every_visit'].includes(displayMode) ? displayMode : 'first_visit',
+    showHomeBar,
+    autoplay,
+    loop,
+    version,
+    updatedAt: now,
+    updatedBy: (auth.currentUser && auth.currentUser.email) || 'admin'
+  };
+
+  if (saveBtn) saveBtn.disabled = true;
+  if (reshowBtn) reshowBtn.disabled = true;
+  if (statusEl) statusEl.textContent = 'Publishing Latest Trailer live to Firebase...';
+  try {
+    await db.ref('app_config/latestTrailer').set(payload);
+    await logAdminAction('latest_trailer_update', `${payload.enabled ? 'LIVE' : 'OFF'} | yt=${youtubeId || 'none'} | mode=${payload.displayMode}${forceNewVersion ? ' | forced-reshow' : ''}`);
+    if (statusEl) {
+      statusEl.innerHTML = `<span style="color:var(--green)">✅ ${forceNewVersion ? 'Published &amp; reset visitor counter — everyone will see this trailer on their next visit!' : 'Saved live! Visitors entering MINEXUS CINEMA will now get this trailer spotlight.'}</span>`;
+    }
+    toast(forceNewVersion ? 'Trailer published & queued for all visitors!' : 'Latest Trailer saved live!');
+    if (youtubeId) _refreshAdminTrailerPreview(true);
+  } catch (err) {
+    if (statusEl) statusEl.innerHTML = '<span style="color:#ff6b6b">❌ Save failed: ' + escapeHtml(err.message || 'Check admin permissions') + '</span>';
+    toast('Failed to save Latest Trailer', 'error');
+  } finally {
+    if (saveBtn) saveBtn.disabled = false;
+    if (reshowBtn) reshowBtn.disabled = false;
+  }
+}
+
+document.getElementById('latestTrailerForm')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  _saveLatestTrailerConfig(false);
+});
+document.getElementById('trForceReshowBtn')?.addEventListener('click', () => {
+  const en = document.getElementById('trEnabled');
+  if (en) en.checked = true;
+  _saveLatestTrailerConfig(true);
+});
+document.getElementById('trDisableBtn')?.addEventListener('click', async () => {
+  try {
+    await db.ref('app_config/latestTrailer/enabled').set(false);
+    await logAdminAction('latest_trailer_disable', 'Turned off Latest Trailer Spotlight');
+    toast('Latest Trailer disabled on website');
+    const frameWrap = document.getElementById('trPreviewFrameWrap');
+    if (frameWrap) frameWrap.innerHTML = '<span>Trailer is currently turned OFF.</span>';
+  } catch (err) {
+    toast('Failed to disable trailer: ' + (err.message || ''), 'error');
+  }
 });
 
 // Logout button (added to sidebar bottom — see markup) 

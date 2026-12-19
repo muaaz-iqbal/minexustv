@@ -81,6 +81,8 @@ test('MINEXUS CINEMA branding is applied cleanly without fabricated 4K claims or
   assert.ok(idx.includes('user-scalable=no') && idx.includes('font-size:16px!important'), 'App-like no-zoom mobile viewport and iOS input 16px guard must be present');
   assert.ok(!idx.includes('html,body{\n  max-width:100vw;overflow-x:hidden'), 'Never trap vertical scrolling via overflow-x:hidden on html,body');
   assert.ok(!idx.includes("document.addEventListener('touchend'"), 'Never hijack passive vertical touch scrolling with document touchend preventDefault');
+  assert.ok(idx.includes('mxLatestTrailerModal') && idx.includes('mxLatestTrailerBar') && idx.includes('applyLatestTrailerConfig'), 'Web app must support admin-managed autoplaying Latest Trailer spotlight modal & Home bar');
+  assert.ok(adm.includes('tab-trailer') && adm.includes('app_config/latestTrailer') && adm.includes('_parseAdminYouTubeId'), 'Admin Panel must include Latest Trailer YouTube manager synced to app_config/latestTrailer');
 
   // Verify Hybrid Domain Bridge: minexustvs.web.app frontend <-> minexustv.vercel.app backend
   const domainJs = fs.readFileSync('mx-domain.js', 'utf8');
