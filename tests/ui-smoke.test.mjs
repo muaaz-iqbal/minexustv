@@ -83,6 +83,11 @@ test('MINEXUS CINEMA branding is applied cleanly without fabricated 4K claims or
   assert.ok(!idx.includes("document.addEventListener('touchend'"), 'Never hijack passive vertical touch scrolling with document touchend preventDefault');
   assert.ok(idx.includes('mxLatestTrailerModal') && idx.includes('mxLatestTrailerBar') && idx.includes('applyLatestTrailerConfig'), 'Web app must support admin-managed autoplaying Latest Trailer spotlight modal & Home bar');
   assert.ok(adm.includes('tab-trailer') && adm.includes('app_config/latestTrailer') && adm.includes('_parseAdminYouTubeId'), 'Admin Panel must include Latest Trailer YouTube manager synced to app_config/latestTrailer');
+  assert.ok(!idx.includes('kriss424did.com') && !idx.includes('multiembed.mov') && !idx.includes('vidsrc.cc'), 'Legacy hardcoded movie servers must be removed from index.html (Firebase custom_servers only)');
+  assert.ok(!adm.includes('const SERVER_NAMES'), 'Legacy hardcoded SERVER_NAMES list must be removed from admin.html');
+  assert.ok(!idx.includes('loadStream('), 'reloadActiveStream must call playStream, never undefined loadStream');
+  const legacyBackup = JSON.parse(fs.readFileSync('backups/legacy-builtin-servers-backup.json', 'utf8'));
+  assert.equal(Object.keys(legacyBackup.custom_servers || {}).length, 29, 'All 29 removed built-in servers must be safely archived in backups/legacy-builtin-servers-backup.json');
 
   // Verify Hybrid Domain Bridge: minexustvs.web.app frontend <-> minexustv.vercel.app backend
   const domainJs = fs.readFileSync('mx-domain.js', 'utf8');

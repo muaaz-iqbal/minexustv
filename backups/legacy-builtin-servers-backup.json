@@ -1,0 +1,253 @@
+{
+  "backupType": "legacy_builtin_movie_servers",
+  "archivedAt": "2026-12-19T00:00:00Z",
+  "note": "Backup of all 29 legacy hardcoded built-in movie/series streaming servers removed from index.html & admin.html when switching MINEXUS CINEMA to Firebase-only custom_servers. Formatted so individual entries or the whole custom_servers block can be re-imported into Firebase Admin Panel if ever needed.",
+  "legacyFallbackOrder": [
+    "server1",
+    "server2",
+    "server3",
+    "server4",
+    "server6",
+    "server7",
+    "server8",
+    "server9",
+    "server13",
+    "server14",
+    "server29",
+    "server26"
+  ],
+  "custom_servers": {
+    "legacy_server1": {
+      "legacyKey": "server1",
+      "name": "Kriss424",
+      "idType": "imdb",
+      "order": 1,
+      "movieUrl": "https://kriss424did.com/play/{id}",
+      "seriesUrl": "https://kriss424did.com/play/{id}/{s}/{e}"
+    },
+    "legacy_server2": {
+      "legacyKey": "server2",
+      "name": "MultiEmbed",
+      "idType": "imdb",
+      "order": 2,
+      "movieUrl": "https://multiembed.mov/?video_id={id}",
+      "seriesUrl": "https://multiembed.mov/?video_id={id}&s={s}&e={e}"
+    },
+    "legacy_server3": {
+      "legacyKey": "server3",
+      "name": "VidSrc.cc",
+      "idType": "imdb",
+      "order": 3,
+      "movieUrl": "https://vidsrc.cc/v2/embed/movie/{id}",
+      "seriesUrl": "https://vidsrc.cc/v2/embed/tv/{id}/{s}/{e}"
+    },
+    "legacy_server4": {
+      "legacyKey": "server4",
+      "name": "VidSrc2.ru",
+      "idType": "imdb",
+      "order": 4,
+      "movieUrl": "https://vidsrc2.ru/embed/movie/{id}",
+      "seriesUrl": "https://vidsrc2.ru/embed/tv/{id}/{s}/{e}"
+    },
+    "legacy_server5": {
+      "legacyKey": "server5",
+      "name": "VidSrc-Embed.su",
+      "idType": "imdb",
+      "order": 5,
+      "movieUrl": "https://vidsrc-embed.su/embed/movie/{id}",
+      "seriesUrl": "https://vidsrc-embed.su/embed/tv/{id}/{s}/{e}"
+    },
+    "legacy_server6": {
+      "legacyKey": "server6",
+      "name": "AutoEmbed",
+      "idType": "imdb",
+      "order": 6,
+      "movieUrl": "https://player.autoembed.cc/embed/movie/{id}",
+      "seriesUrl": "https://player.autoembed.cc/embed/tv/{id}/{s}/{e}"
+    },
+    "legacy_server7": {
+      "legacyKey": "server7",
+      "name": "VidLink Pro",
+      "idType": "imdb",
+      "order": 7,
+      "movieUrl": "https://vidlink.pro/movie/{id}",
+      "seriesUrl": "https://vidlink.pro/tv/{id}/{s}/{e}"
+    },
+    "legacy_server8": {
+      "legacyKey": "server8",
+      "name": "Embed.su",
+      "idType": "imdb",
+      "order": 8,
+      "movieUrl": "https://embed.su/embed/movie/{id}",
+      "seriesUrl": "https://embed.su/embed/tv/{id}/{s}/{e}"
+    },
+    "legacy_server9": {
+      "legacyKey": "server9",
+      "name": "2Embed.cc",
+      "idType": "imdb",
+      "order": 9,
+      "movieUrl": "https://www.2embed.cc/embed/{id}",
+      "seriesUrl": "https://www.2embed.cc/embedtv/{id}&s={s}&e={e}"
+    },
+    "legacy_server10": {
+      "legacyKey": "server10",
+      "name": "SmashyStream",
+      "idType": "imdb",
+      "order": 10,
+      "movieUrl": "https://player.smashystream.com/movie/{id}",
+      "seriesUrl": "https://player.smashystream.com/tv/{id}?s={s}&e={e}"
+    },
+    "legacy_server11": {
+      "legacyKey": "server11",
+      "name": "GoMo",
+      "idType": "imdb",
+      "order": 11,
+      "movieUrl": "https://gomo.to/embed/movie/{id}",
+      "seriesUrl": "https://gomo.to/embed/tv/{id}/{s}/{e}"
+    },
+    "legacy_server12": {
+      "legacyKey": "server12",
+      "name": "SuperEmbed",
+      "idType": "imdb",
+      "order": 12,
+      "movieUrl": "https://www.superembed.stream/embed/movie?video_id={id}",
+      "seriesUrl": "https://www.superembed.stream/embed/tv?video_id={id}&s={s}&e={e}"
+    },
+    "legacy_server13": {
+      "legacyKey": "server13",
+      "name": "VidFast",
+      "idType": "imdb",
+      "order": 13,
+      "movieUrl": "https://vidfast.pro/movie/{id}",
+      "seriesUrl": "https://vidfast.pro/tv/{id}/{s}/{e}"
+    },
+    "legacy_server14": {
+      "legacyKey": "server14",
+      "name": "Videasy",
+      "idType": "imdb",
+      "order": 14,
+      "movieUrl": "https://player.videasy.net/movie/{id}",
+      "seriesUrl": "https://player.videasy.net/tv/{id}/{s}/{e}"
+    },
+    "legacy_server15": {
+      "legacyKey": "server15",
+      "name": "MoviesAPI.club",
+      "idType": "imdb",
+      "order": 15,
+      "movieUrl": "https://moviesapi.club/movie/{id}",
+      "seriesUrl": "https://moviesapi.club/tv/{id}-{s}-{e}"
+    },
+    "legacy_server16": {
+      "legacyKey": "server16",
+      "name": "VidSrc.rip",
+      "idType": "imdb",
+      "order": 16,
+      "movieUrl": "https://vidsrc.rip/embed/movie/{id}",
+      "seriesUrl": "https://vidsrc.rip/embed/tv/{id}/{s}/{e}"
+    },
+    "legacy_server17": {
+      "legacyKey": "server17",
+      "name": "VidSrc.pro",
+      "idType": "imdb",
+      "order": 17,
+      "movieUrl": "https://vidsrc.pro/embed/movie/{id}",
+      "seriesUrl": "https://vidsrc.pro/embed/tv/{id}/{s}/{e}"
+    },
+    "legacy_server18": {
+      "legacyKey": "server18",
+      "name": "VidSrc.icu",
+      "idType": "imdb",
+      "order": 18,
+      "movieUrl": "https://vidsrc.icu/embed/movie/{id}",
+      "seriesUrl": "https://vidsrc.icu/embed/tv/{id}/{s}/{e}"
+    },
+    "legacy_server19": {
+      "legacyKey": "server19",
+      "name": "VidSrc.fyi",
+      "idType": "imdb",
+      "order": 19,
+      "movieUrl": "https://vidsrc.fyi/embed/movie/{id}",
+      "seriesUrl": "https://vidsrc.fyi/embed/tv/{id}/{s}/{e}"
+    },
+    "legacy_server20": {
+      "legacyKey": "server20",
+      "name": "VidSrc.hair",
+      "idType": "imdb",
+      "order": 20,
+      "movieUrl": "https://vidsrc.hair/embed/movie/{id}",
+      "seriesUrl": "https://vidsrc.hair/embed/tv/{id}/{s}/{e}"
+    },
+    "legacy_server21": {
+      "legacyKey": "server21",
+      "name": "Vid-Src.top",
+      "idType": "imdb",
+      "order": 21,
+      "movieUrl": "https://vid-src.top/embed/movie/{id}",
+      "seriesUrl": "https://vid-src.top/embed/tv/{id}/{s}/{e}"
+    },
+    "legacy_server22": {
+      "legacyKey": "server22",
+      "name": "AutoEmbed.cc",
+      "idType": "imdb",
+      "order": 22,
+      "movieUrl": "https://autoembed.cc/embed/movie/{id}",
+      "seriesUrl": "https://autoembed.cc/embed/tv/{id}/{s}/{e}"
+    },
+    "legacy_server23": {
+      "legacyKey": "server23",
+      "name": "Rive Stream",
+      "idType": "imdb",
+      "order": 23,
+      "movieUrl": "https://rivestream.live/embed?type=movie&id={id}",
+      "seriesUrl": "https://rivestream.live/embed?type=tv&id={id}&season={s}&episode={e}"
+    },
+    "legacy_server24": {
+      "legacyKey": "server24",
+      "name": "CinemaOS",
+      "idType": "imdb",
+      "order": 24,
+      "movieUrl": "https://cinemaos-v2.vercel.app/embed?type=movie&id={id}",
+      "seriesUrl": "https://cinemaos-v2.vercel.app/embed?type=tv&id={id}&season={s}&episode={e}"
+    },
+    "legacy_server25": {
+      "legacyKey": "server25",
+      "name": "Nunflix",
+      "idType": "imdb",
+      "order": 25,
+      "movieUrl": "https://nunflix.org/embed/movie/{id}",
+      "seriesUrl": "https://nunflix.org/embed/tv/{id}/{s}/{e}"
+    },
+    "legacy_server26": {
+      "legacyKey": "server26",
+      "name": "ShuttleTV",
+      "idType": "tmdb",
+      "order": 26,
+      "movieUrl": "https://shuttletv.su/watch/{id}",
+      "seriesUrl": "https://shuttletv.su/watch/{id}/{s}/{e}"
+    },
+    "legacy_server27": {
+      "legacyKey": "server27",
+      "name": "MeowTV",
+      "idType": "tmdb",
+      "order": 27,
+      "movieUrl": "https://meowtv.ru/play/movie/{id}",
+      "seriesUrl": "https://meowtv.ru/play/tv/{id}/{s}/{e}"
+    },
+    "legacy_server28": {
+      "legacyKey": "server28",
+      "name": "CineJoy",
+      "idType": "tmdb",
+      "order": 28,
+      "movieUrl": "https://cinejoy.to/watch/movie/{id}",
+      "seriesUrl": "https://cinejoy.to/watch/tv/{id}/{s}/{e}"
+    },
+    "legacy_server29": {
+      "legacyKey": "server29",
+      "name": "VidKing",
+      "idType": "tmdb",
+      "order": 29,
+      "movieUrl": "https://www.vidking.net/embed/movie/{id}",
+      "seriesUrl": "https://www.vidking.net/embed/tv/{id}/{s}/{e}"
+    }
+  }
+}
