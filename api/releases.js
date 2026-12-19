@@ -524,7 +524,7 @@ export default async function handler(req, res) {
     typeFilter === 'series' || typeFilter === 'episode'
       ? Promise.resolve(null)
       : fetchJson(
-          `${TMDB_BASE}/discover/movie?api_key=${apiKey}&primary_release_date.gte=${bounds.start}&primary_release_date.lte=${bounds.end}${langQuery}${regionQuery}&sort_by=primary_release_date.asc&page=2`
+          `${TMDB_BASE}/discover/movie?api_key=${apiKey}&primary_release_date.gte=${bounds.start}&primary_release_date.lte=${bounds.end}${langQuery}${regionQuery}&sort_by=popularity.desc&page=2`
         ),
     typeFilter === 'movie'
       ? Promise.resolve(null)
