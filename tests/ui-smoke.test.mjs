@@ -62,12 +62,26 @@ test('MINEXUS CINEMA branding is applied cleanly without fabricated 4K claims or
   assert.equal(/\b4K\b/i.test(JSON.stringify(man)), false, 'manifest.json must not contain unverified 4K claims');
   assert.equal(idx.includes("return this.catalog(type, 'top', 'Romance'"), false, 'regional() must not silently fall back to Romance');
 
-  // Verify Cinematic Trailer Splash Screen & 6-Theme Switcher
+  // Verify Cinematic Red & White Splash Screen ("MI" + typing "NEXUS") & 6-Theme Switcher
   assert.ok(idx.includes('id="mxCinemaSplash"'), 'index.html should include Cinematic Splash Screen');
+  assert.ok(idx.includes('mx-splash-mi') && idx.includes('mx-splash-nexus'), 'splash screen should render MI + typing NEXUS');
   assert.ok(idx.includes('id="mxSplashSkipBtn"'), 'index.html splash screen should include Skip Intro button');
   assert.ok(idx.includes('prefers-reduced-motion:reduce') || idx.includes('prefers-reduced-motion: reduce'), 'splash screen must respect prefers-reduced-motion');
-  for (const themeId of ['obsidian', 'crimson', 'sapphire', 'emerald', 'oled', 'daylight']) {
+  for (const themeId of ['crimson', 'obsidian', 'daylight', 'sapphire', 'emerald', 'oled']) {
     assert.ok(idx.includes(`data-mx-theme="${themeId}"`), `index.html should define CSS palette for theme: ${themeId}`);
+  }
+
+  // Verify ALL critical .mc-* Release Calendar UI classes from js/calendar-ui.js are styled in index.html
+  const calJs = fs.readFileSync('js/calendar-ui.js', 'utf8');
+  const requiredCalClasses = [
+    'mc-cal-toolbar', 'mc-cal-filters', 'mc-cal-input', 'mc-cal-select', 'mc-cal-notice',
+    'mc-cal-day-heading', 'mc-cal-cards', 'mc-cal-item', 'mc-cal-poster', 'mc-cal-badges',
+    'mc-badge-released', 'mc-badge-upcoming', 'mc-month-grid', 'mc-grid-cell',
+    'mc-modal-backdrop', 'mc-modal-sheet', 'mc-trailer-frame'
+  ];
+  for (const cls of requiredCalClasses) {
+    assert.ok(calJs.includes(cls), `Expected ${cls} in js/calendar-ui.js`);
+    assert.ok(idx.includes('.' + cls), `Missing CSS rule for .${cls} in index.html`);
   }
 });
 
