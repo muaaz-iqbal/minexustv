@@ -6,10 +6,10 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
 <script>if(location.protocol==='http:'&&location.hostname!=='localhost'&&location.hostname!=='127.0.0.1'){location.replace('https:'+location.href.slice(5));}</script>
-<script src="/mx-domain.js?v=20261219c"></script>
-<script src="/js/seasonal-events.js?v=20261219c" defer></script>
-<script src="/js/calendar-ui.js?v=20261219c" defer></script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script src="/mx-domain.js?v=20261219d"></script>
+<script src="/js/seasonal-events.js?v=20261219d" defer></script>
+<script src="/js/calendar-ui.js?v=20261219d" defer></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>MINEXUS CINEMA — Movies, Web Series, Verified Release Calendar &amp; Live TV</title>
 <meta name="description" content="Explore Pakistani, Indian, Punjabi &amp; international movies, web series, a trustworthy movies &amp; episodes release calendar, Live TV, Music and daily Quran ayat on MINEXUS CINEMA.">
 <meta name="keywords" content="MINEXUS CINEMA, MINEXUS TV, minexustvs, release calendar, Pakistani movies, Urdu drama, Hindi web series, Punjabi movies, upcoming movies calendar, live TV, daily Quran ayat, Muaaz Iqbal, MiTV Network">
@@ -171,7 +171,7 @@ body{
   background:var(--bg);
   color:var(--text);
   min-height:100vh;
-  overflow-x:hidden;
+  overflow-x:clip;
   padding-bottom:calc(var(--bottom-h) + var(--footer-h));
   user-select:none;-webkit-user-select:none;
 }
@@ -2237,12 +2237,14 @@ html[data-mx-theme="daylight"] .mc-badge-cancelled{color:#b91c1c;background:rgba
   .mc-cal-poster-wrap > .mc-cal-poster{width:100%!important;max-width:100%!important;height:100%!important}
 }
 
-/* ===== NATIVE APP-LIKE NO-ZOOM & SMOOTH PHYSICS ===== */
-html,body{
-  max-width:100vw;overflow-x:hidden;overscroll-behavior:none;
-  touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%;
+/* ===== NATIVE APP-LIKE NO-ZOOM & SMOOTH SCROLLING ===== */
+html{
+  overflow-y:auto;-webkit-text-size-adjust:100%;text-size-adjust:100%;
 }
-button,a,.card,.navbar,.bottom-nav,.nav-tab,.tab-btn,.home-quick-pill,.cal-tab,.mc-cal-btn,.chip,.see-all{
+body{
+  overflow-x:clip;overflow-y:visible;overscroll-behavior-y:auto;
+}
+button,a,.navbar,.bottom-nav,.nav-tab,.tab-btn,.home-quick-pill,.cal-tab,.mc-cal-btn,.chip,.see-all{
   touch-action:manipulation;-webkit-tap-highlight-color:transparent;
   user-select:none;-webkit-user-select:none;
 }
@@ -3945,7 +3947,7 @@ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(err => {
   console.warn('[MINEXUS] Could not set LOCAL auth persistence, using default:', err);
 });
 </script>
-<script src="/ads-engine.js?v=20261219c"></script>
+<script src="/ads-engine.js?v=20261219d"></script>
 <script>
 // Wire up the shared ads engine (see ads-engine.js) now that Firebase is
 // ready — this replaces the old inline Monetag/Adsterra loading logic
@@ -5167,7 +5169,7 @@ function switchView(name) {
     pauseMusic();
     if (typeof closeYtMusicPlayer === 'function') closeYtMusicPlayer();
   } else {
-    document.body.classList.remove('in-player');
+    document.body.classList.remove('in-player', 'no-scroll');
     if (typeof toggleCinemaLights === 'function') toggleCinemaLights(true);
     const liveVid = document.getElementById('liveVideoPlayer');
     if (liveVid) { liveVid.pause(); liveVid.src = ''; }
@@ -9885,18 +9887,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // App-Like No-Zoom Guard for iOS Safari pinch & accidental double-tap zoom
+  // iOS Safari 2-finger pinch-zoom guard (never intercepts 1-finger touch scrolling!)
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(evName => {
     document.addEventListener(evName, e => e.preventDefault(), { passive: false });
   });
-  let _lastTouchEnd = 0;
-  document.addEventListener('touchend', e => {
-    const tag = (e.target && e.target.tagName || '').toLowerCase();
-    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-    const now = Date.now();
-    if (now - _lastTouchEnd <= 280) e.preventDefault();
-    _lastTouchEnd = now;
-  }, { passive: false });
 
   // Calendar New/Upcoming tab toggle
   document.querySelectorAll('.cal-tab').forEach(tab => {

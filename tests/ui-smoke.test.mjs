@@ -79,6 +79,8 @@ test('MINEXUS CINEMA branding is applied cleanly without fabricated 4K claims or
   assert.ok(idx.includes('MX_CALENDAR.openDetail'), 'Unreleased cards must open Release Detail Modal instead of empty player');
   assert.ok(idx.includes('id="homeRelSwitch"'), 'Home releases row should include All/Released/Upcoming switch');
   assert.ok(idx.includes('user-scalable=no') && idx.includes('font-size:16px!important'), 'App-like no-zoom mobile viewport and iOS input 16px guard must be present');
+  assert.ok(!idx.includes('html,body{\n  max-width:100vw;overflow-x:hidden'), 'Never trap vertical scrolling via overflow-x:hidden on html,body');
+  assert.ok(!idx.includes("document.addEventListener('touchend'"), 'Never hijack passive vertical touch scrolling with document touchend preventDefault');
 
   // Verify Hybrid Domain Bridge: minexustvs.web.app frontend <-> minexustv.vercel.app backend
   const domainJs = fs.readFileSync('mx-domain.js', 'utf8');
