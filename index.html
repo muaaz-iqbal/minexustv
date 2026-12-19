@@ -6,9 +6,9 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
 <script>if(location.protocol==='http:'&&location.hostname!=='localhost'&&location.hostname!=='127.0.0.1'){location.replace('https:'+location.href.slice(5));}</script>
-<script src="/mx-domain.js?v=20261219d"></script>
-<script src="/js/seasonal-events.js?v=20261219d" defer></script>
-<script src="/js/calendar-ui.js?v=20261219d" defer></script>
+<script src="/mx-domain.js?v=20261219e"></script>
+<script src="/js/seasonal-events.js?v=20261219e" defer></script>
+<script src="/js/calendar-ui.js?v=20261219e" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>MINEXUS CINEMA — Movies, Web Series, Verified Release Calendar &amp; Live TV</title>
 <meta name="description" content="Explore Pakistani, Indian, Punjabi &amp; international movies, web series, a trustworthy movies &amp; episodes release calendar, Live TV, Music and daily Quran ayat on MINEXUS CINEMA.">
@@ -2258,6 +2258,126 @@ button,a,.navbar,.bottom-nav,.nav-tab,.tab-btn,.home-quick-pill,.cal-tab,.mc-cal
 }
 .home-rel-tab:hover{color:var(--text)}
 .home-rel-tab.active{background:var(--accent);color:#fff}
+
+/* ===== MINEXUS LATEST TRAILER SPOTLIGHT BAR & FIRST-VISIT AUTOPLAY MODAL ===== */
+.mx-trailer-bar{
+  display:none;max-width:1360px;margin:10px auto 2px;padding:0 16px;
+}
+.mx-trailer-bar.show{display:block;animation:viewFadeIn .28s ease}
+.mx-trailer-bar-inner{
+  display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;
+  background:linear-gradient(135deg,rgba(229,9,20,.18),var(--bg2) 55%,rgba(10,12,20,.92));
+  border:1px solid rgba(229,9,20,.38);box-shadow:0 8px 26px rgba(0,0,0,.28);
+  position:relative;overflow:hidden;
+}
+.mx-trailer-bar-thumb{
+  position:relative;width:96px;height:54px;border-radius:9px;overflow:hidden;
+  flex-shrink:0;background:#0a0b10;cursor:pointer;border:1px solid rgba(255,255,255,.14);
+}
+.mx-trailer-bar-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.mx-trailer-bar-playicon{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.38);color:#fff;font-size:16px;transition:.2s;
+}
+.mx-trailer-bar-thumb:hover .mx-trailer-bar-playicon{background:rgba(229,9,20,.72)}
+.mx-trailer-bar-info{flex:1;min-width:0;cursor:pointer}
+.mx-trailer-pill{
+  display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:900;
+  letter-spacing:.75px;text-transform:uppercase;padding:2px 8px;border-radius:999px;
+  background:var(--accent);color:#fff;margin-bottom:3px;
+}
+.mx-trailer-dot{
+  width:6px;height:6px;border-radius:50%;background:#fff;
+  box-shadow:0 0 8px #fff;animation:liveBlink 1.2s infinite;
+}
+.mx-trailer-bar-title{
+  font-size:13.5px;font-weight:800;color:var(--text);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.mx-trailer-bar-sub{
+  font-size:11.5px;color:var(--text2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.mx-trailer-bar-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.mx-trailer-watch-btn{
+  display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;
+  background:var(--accent);color:#fff;font-size:12px;font-weight:800;
+  box-shadow:0 4px 16px rgba(229,9,20,.38);transition:.18s;white-space:nowrap;
+}
+.mx-trailer-watch-btn:hover{transform:translateY(-1px);filter:brightness(1.08)}
+.mx-trailer-bar-close{
+  width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  color:var(--text2);background:rgba(255,255,255,.06);font-size:12px;transition:.16s;
+}
+.mx-trailer-bar-close:hover{background:rgba(255,255,255,.15);color:var(--text)}
+
+.mx-trailer-modal{
+  position:fixed;inset:0;z-index:9500;display:none;align-items:center;justify-content:center;
+  padding:14px;background:rgba(4,5,10,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  overflow-y:auto;
+}
+.mx-trailer-modal.open{display:flex;animation:viewFadeIn .26s ease}
+.mx-trailer-dialog{
+  width:100%;max-width:840px;border-radius:18px;overflow:hidden;
+  background:#0b0c12;color:#f5f6fa;border:1px solid rgba(229,9,20,.46);
+  box-shadow:0 28px 90px rgba(0,0,0,.82),0 0 0 1px rgba(255,255,255,.06);
+}
+.mx-trailer-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 16px;background:linear-gradient(90deg,rgba(229,9,20,.22),rgba(14,15,22,.96));
+  border-bottom:1px solid rgba(255,255,255,.08);
+}
+.mx-trailer-head-left{min-width:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mx-trailer-modal-title{
+  font-size:15px;font-weight:900;color:#fff;margin:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:520px;
+}
+.mx-trailer-close-btn{
+  width:34px;height:34px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.1);color:#fff;font-size:15px;transition:.16s;
+}
+.mx-trailer-close-btn:hover{background:var(--accent);transform:rotate(90deg)}
+.mx-trailer-stage{
+  position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden;
+}
+.mx-trailer-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.mx-trailer-sound-pill{
+  position:absolute;left:14px;bottom:14px;z-index:5;display:inline-flex;align-items:center;gap:7px;
+  padding:8px 14px;border-radius:999px;background:rgba(229,9,20,.92);color:#fff;
+  font-size:12px;font-weight:800;box-shadow:0 6px 22px rgba(0,0,0,.6);
+  border:1px solid rgba(255,255,255,.26);cursor:pointer;transition:.18s;
+}
+.mx-trailer-sound-pill.unmuted{background:rgba(15,18,28,.82);border-color:rgba(255,255,255,.22)}
+.mx-trailer-sound-pill:hover{transform:scale(1.03)}
+.mx-trailer-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:12px 16px;background:#0e1018;border-top:1px solid rgba(255,255,255,.08);
+}
+.mx-trailer-foot-sub{font-size:12.5px;color:#b8bfd0;flex:1;min-width:180px;line-height:1.45}
+.mx-trailer-foot-btns{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mx-trailer-btn-ghost{
+  display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;
+  background:rgba(255,255,255,.08);color:#fff;font-size:12px;font-weight:700;
+  border:1px solid rgba(255,255,255,.14);transition:.16s;
+}
+.mx-trailer-btn-ghost:hover{background:rgba(255,255,255,.16)}
+.mx-trailer-btn-cta{
+  display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:999px;
+  background:var(--accent);color:#fff;font-size:12px;font-weight:800;transition:.16s;
+}
+.mx-trailer-btn-cta:hover{filter:brightness(1.1)}
+@media(max-width:640px){
+  .mx-trailer-bar{padding:0 10px}
+  .mx-trailer-bar-inner{padding:8px 10px;gap:9px}
+  .mx-trailer-bar-thumb{width:76px;height:44px}
+  .mx-trailer-bar-title{font-size:12.5px}
+  .mx-trailer-bar-sub{display:none}
+  .mx-trailer-watch-btn{padding:7px 11px;font-size:11px}
+  .mx-trailer-modal{padding:10px}
+  .mx-trailer-head{padding:10px 12px}
+  .mx-trailer-modal-title{font-size:13.5px;max-width:210px}
+  .mx-trailer-foot{padding:10px 12px}
+}
 @media(max-width:768px){
   /* Prevent iOS Safari auto-zoom when focusing inputs/selects */
   input,select,textarea{font-size:16px!important}
@@ -2615,12 +2735,18 @@ html[data-mx-theme="oled"] body{background:#000000}
 
   function closeSplash() {
     var el = document.getElementById('mxCinemaSplash');
-    if (!el || !el.classList.contains('active')) return;
+    if (!el || !el.classList.contains('active')) {
+      window._mxSplashFinished = true;
+      window.dispatchEvent(new CustomEvent('mx-splash-done'));
+      return;
+    }
     clearTimeout(doneTimer);
     stopCanvas();
     el.classList.add('exiting');
     setTimeout(function () {
       el.classList.remove('active', 'play', 'exiting');
+      window._mxSplashFinished = true;
+      window.dispatchEvent(new CustomEvent('mx-splash-done'));
     }, 720);
   }
 
@@ -2631,6 +2757,8 @@ html[data-mx-theme="oled"] body{background:#000000}
       var sp = new URLSearchParams(window.location.search);
       if (!force && sp.get('nosplash') === '1') {
         el.classList.remove('active', 'play', 'exiting');
+        window._mxSplashFinished = true;
+        window.dispatchEvent(new CustomEvent('mx-splash-done'));
         return;
       }
     } catch (_) {}
@@ -2989,6 +3117,32 @@ html[data-mx-theme="oled"] body{background:#000000}
   <button onclick="document.getElementById('notifBannerPopup').style.display='none'" style="color:var(--text3);font-size:12px"><i class="fas fa-times"></i></button>
 </div>
 
+<!-- ===== LATEST TRAILER AUTOPLAY SPOTLIGHT MODAL ===== -->
+<div class="mx-trailer-modal" id="mxLatestTrailerModal" role="dialog" aria-modal="true" aria-labelledby="mxTrailerModalTitle">
+  <div class="mx-trailer-dialog">
+    <div class="mx-trailer-head">
+      <div class="mx-trailer-head-left">
+        <span class="mx-trailer-pill"><span class="mx-trailer-dot"></span><span id="mxTrailerModalBadge">LATEST TRAILER</span></span>
+        <h2 class="mx-trailer-modal-title" id="mxTrailerModalTitle">MINEXUS CINEMA — Official Trailer</h2>
+      </div>
+      <button type="button" class="mx-trailer-close-btn" id="mxTrailerCloseBtn" aria-label="Close Trailer"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="mx-trailer-stage">
+      <iframe id="mxTrailerIframe" src="" title="MINEXUS Latest Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <button type="button" class="mx-trailer-sound-pill" id="mxTrailerSoundBtn" aria-label="Toggle Sound">
+        <i class="fas fa-volume-xmark"></i><span>Tap for Sound</span>
+      </button>
+    </div>
+    <div class="mx-trailer-foot">
+      <div class="mx-trailer-foot-sub" id="mxTrailerModalSub">Watch our newest premiere spotlight in full cinema quality.</div>
+      <div class="mx-trailer-foot-btns">
+        <a href="#" id="mxTrailerYtLink" class="mx-trailer-btn-ghost" target="_blank" rel="noopener noreferrer"><i class="fab fa-youtube" style="color:#ff3040"></i> YouTube</a>
+        <button type="button" class="mx-trailer-btn-cta" id="mxTrailerCtaBtn"><i class="fas fa-arrow-right"></i> <span>Enter MINEXUS</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ===== FORCE UPDATE MODAL ===== -->
 <div class="force-update-overlay" id="forceUpdateOverlay">
   <div class="force-update-card">
@@ -3083,6 +3237,25 @@ html[data-mx-theme="oled"] body{background:#000000}
     <button type="button" class="home-quick-pill" data-view="music"><i class="fas fa-music"></i> Music</button>
     <button type="button" class="home-quick-pill" data-view="islamic"><i class="fas fa-moon"></i> Islamic</button>
     <button type="button" class="home-quick-pill" data-view="leaderboard"><i class="fas fa-trophy"></i> Leaderboard</button>
+  </div>
+
+  <!-- LATEST TRAILER SPOTLIGHT BAR (Synced live from Admin Panel → Latest Trailer) -->
+  <div class="mx-trailer-bar" id="mxLatestTrailerBar" aria-label="Latest Trailer Spotlight">
+    <div class="mx-trailer-bar-inner">
+      <div class="mx-trailer-bar-thumb" id="mxTrailerBarThumbWrap" role="button" tabindex="0" aria-label="Play Latest Trailer">
+        <img id="mxTrailerBarThumb" src="" alt="Latest Trailer" loading="lazy">
+        <div class="mx-trailer-bar-playicon"><i class="fas fa-play"></i></div>
+      </div>
+      <div class="mx-trailer-bar-info" id="mxTrailerBarInfo" role="button" tabindex="0">
+        <span class="mx-trailer-pill"><span class="mx-trailer-dot"></span><span id="mxTrailerBarBadge">LATEST TRAILER</span></span>
+        <div class="mx-trailer-bar-title" id="mxTrailerBarTitle">MINEXUS CINEMA — Latest Trailer</div>
+        <div class="mx-trailer-bar-sub" id="mxTrailerBarSub">Tap to watch the newest official trailer.</div>
+      </div>
+      <div class="mx-trailer-bar-actions">
+        <button type="button" class="mx-trailer-watch-btn" id="mxTrailerBarWatchBtn"><i class="fas fa-play"></i> Watch</button>
+        <button type="button" class="mx-trailer-bar-close" id="mxTrailerBarDismissBtn" aria-label="Dismiss Trailer Bar" title="Hide bar"><i class="fas fa-times"></i></button>
+      </div>
+    </div>
   </div>
 
   <!-- HERO SPOTLIGHT -->
@@ -3947,7 +4120,7 @@ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(err => {
   console.warn('[MINEXUS] Could not set LOCAL auth persistence, using default:', err);
 });
 </script>
-<script src="/ads-engine.js?v=20261219d"></script>
+<script src="/ads-engine.js?v=20261219e"></script>
 <script>
 // Wire up the shared ads engine (see ads-engine.js) now that Firebase is
 // ready — this replaces the old inline Monetag/Adsterra loading logic
@@ -9663,10 +9836,247 @@ function applyDynamicSeoMeta(seo) {
   upsert('yandex-verification', seo.yandexMetaToken);
 }
 
+/* =========================================================================
+   MINEXUS LATEST TRAILER ENGINE (Admin-Controlled Autoplay & Home Bar)
+   Reads app_config/latestTrailer live from Firebase RTDB.
+   ========================================================================= */
+const _MX_TRAILER_STATE = {
+  cfg: null,
+  isOpen: false,
+  isMuted: true,
+  autoTriggeredForVersion: null,
+  barDismissed: false,
+  pendingAutoOpen: false
+};
+
+function _extractTrailerYouTubeId(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+  try {
+    const norm = /^https?:\/\//i.test(s) ? s : 'https://' + s;
+    const u = new URL(norm);
+    const host = u.hostname.replace(/^www\./i, '').replace(/^m\./i, '').toLowerCase();
+    if (host === 'youtu.be') {
+      const id = u.pathname.replace(/^\/+/, '').split('/')[0];
+      return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : '';
+    }
+    if (host === 'youtube.com' || host === 'youtube-nocookie.com' || host === 'music.youtube.com') {
+      const v = u.searchParams.get('v');
+      if (v && /^[A-Za-z0-9_-]{11}$/.test(v)) return v;
+      const m = u.pathname.match(/^\/(?:embed|shorts|live|v)\/([A-Za-z0-9_-]{11})/);
+      if (m) return m[1];
+    }
+    return '';
+  } catch (_) {}
+  return '';
+}
+
+function _sendTrailerYtCommand(func, args) {
+  const frame = document.getElementById('mxTrailerIframe');
+  if (!frame || !frame.contentWindow) return;
+  try {
+    frame.contentWindow.postMessage(JSON.stringify({
+      event: 'command',
+      func,
+      args: args || []
+    }), '*');
+  } catch (_) {}
+}
+
+function _updateTrailerSoundBtnUI() {
+  const btn = document.getElementById('mxTrailerSoundBtn');
+  if (!btn) return;
+  if (_MX_TRAILER_STATE.isMuted) {
+    btn.classList.remove('unmuted');
+    btn.innerHTML = '<i class="fas fa-volume-xmark"></i><span>Tap for Sound</span>';
+  } else {
+    btn.classList.add('unmuted');
+    btn.innerHTML = '<i class="fas fa-volume-high"></i><span>Sound On</span>';
+  }
+}
+
+function closeLatestTrailerModal() {
+  const modal = document.getElementById('mxLatestTrailerModal');
+  const frame = document.getElementById('mxTrailerIframe');
+  if (frame) frame.src = '';
+  if (modal) modal.classList.remove('open');
+  _MX_TRAILER_STATE.isOpen = false;
+}
+
+function openLatestTrailerModal(opts) {
+  const cfg = _MX_TRAILER_STATE.cfg;
+  if (!cfg || !cfg.youtubeId) return;
+  const userInitiated = Boolean(opts && opts.userInitiated);
+  const modal = document.getElementById('mxLatestTrailerModal');
+  const frame = document.getElementById('mxTrailerIframe');
+  if (!modal || !frame) return;
+
+  // Pause background music if playing so audio never clashes with trailer
+  if (typeof pauseMusic === 'function') { try { pauseMusic(); } catch (_) {} }
+  if (typeof closeYtMusicPlayer === 'function') { try { closeYtMusicPlayer(); } catch (_) {} }
+
+  const badgeEl = document.getElementById('mxTrailerModalBadge');
+  const titleEl = document.getElementById('mxTrailerModalTitle');
+  const subEl = document.getElementById('mxTrailerModalSub');
+  const ytLink = document.getElementById('mxTrailerYtLink');
+  const ctaBtn = document.getElementById('mxTrailerCtaBtn');
+
+  if (badgeEl) badgeEl.textContent = cfg.badge || 'LATEST TRAILER';
+  if (titleEl) titleEl.textContent = cfg.title || 'MINEXUS CINEMA — Official Trailer';
+  if (subEl) subEl.textContent = cfg.subtitle || 'Watch our newest premiere spotlight in full cinema quality.';
+  if (ytLink) ytLink.href = `https://www.youtube.com/watch?v=${encodeURIComponent(cfg.youtubeId)}`;
+  if (ctaBtn) {
+    const label = cfg.ctaLabel || 'Enter MINEXUS';
+    ctaBtn.querySelector('span').textContent = label;
+  }
+
+  // Browsers require muted autoplay on automatic first-visit popups; user-clicked replays start with sound ON!
+  const startAutoplay = userInitiated ? 1 : (cfg.autoplay !== false ? 1 : 0);
+  const startMuted = userInitiated ? 0 : 1;
+  _MX_TRAILER_STATE.isMuted = Boolean(startMuted);
+  _updateTrailerSoundBtnUI();
+
+  const originParam = (location.origin && /^https?:/i.test(location.origin))
+    ? `&origin=${encodeURIComponent(location.origin)}`
+    : '';
+  const loopParam = cfg.loop
+    ? `&loop=1&playlist=${encodeURIComponent(cfg.youtubeId)}`
+    : '';
+  frame.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(cfg.youtubeId)}?autoplay=${startAutoplay}&mute=${startMuted}&playsinline=1&rel=0&modestbranding=1&enablejsapi=1${loopParam}${originParam}`;
+
+  modal.classList.add('open');
+  _MX_TRAILER_STATE.isOpen = true;
+
+  // Record seen state so first_visit / per_session rules behave cleanly
+  const verKey = String(cfg.version || cfg.youtubeId);
+  try { localStorage.setItem('mx_trailer_seen_v', verKey); } catch (_) {}
+  try { sessionStorage.setItem('mx_trailer_session_v', verKey); } catch (_) {}
+}
+
+function _maybeTriggerAutoLatestTrailer() {
+  if (!_MX_TRAILER_STATE.pendingAutoOpen) return;
+  const cfg = _MX_TRAILER_STATE.cfg;
+  if (!cfg || !cfg.enabled || !cfg.youtubeId) return;
+  if (!window._mxSplashFinished) return;
+  // Never interrupt video player or force update overlay
+  if (S.view === 'player' || S.view === 'livePlayer') return;
+  const forceEl = document.getElementById('forceUpdateOverlay');
+  if (forceEl && forceEl.style.display === 'flex') return;
+
+  _MX_TRAILER_STATE.pendingAutoOpen = false;
+  _MX_TRAILER_STATE.autoTriggeredForVersion = String(cfg.version || cfg.youtubeId);
+  openLatestTrailerModal({ userInitiated: false });
+}
+
+function applyLatestTrailerConfig(raw) {
+  const bar = document.getElementById('mxLatestTrailerBar');
+  const youtubeId = _extractTrailerYouTubeId(raw && (raw.youtubeId || raw.youtubeUrl));
+  const enabled = Boolean(raw && raw.enabled === true && youtubeId);
+
+  if (!enabled) {
+    _MX_TRAILER_STATE.cfg = null;
+    _MX_TRAILER_STATE.pendingAutoOpen = false;
+    if (bar) bar.classList.remove('show');
+    if (_MX_TRAILER_STATE.isOpen) closeLatestTrailerModal();
+    return;
+  }
+
+  const cfg = {
+    enabled: true,
+    youtubeId,
+    title: String(raw.title || 'MINEXUS CINEMA — Latest Trailer').slice(0, 100),
+    badge: String(raw.badge || 'LATEST TRAILER').slice(0, 32),
+    subtitle: String(raw.subtitle || 'Watch our newest premiere spotlight in full cinema quality.').slice(0, 180),
+    ctaLabel: String(raw.ctaLabel || '').slice(0, 36),
+    ctaUrl: String(raw.ctaUrl || '').slice(0, 300),
+    displayMode: ['first_visit', 'per_session', 'every_visit'].includes(raw.displayMode) ? raw.displayMode : 'first_visit',
+    showHomeBar: raw.showHomeBar !== false,
+    autoplay: raw.autoplay !== false,
+    loop: raw.loop === true,
+    version: raw.version || raw.updatedAt || youtubeId
+  };
+  _MX_TRAILER_STATE.cfg = cfg;
+
+  // Update Home Latest Trailer Bar
+  if (bar) {
+    const thumb = document.getElementById('mxTrailerBarThumb');
+    const bEl = document.getElementById('mxTrailerBarBadge');
+    const tEl = document.getElementById('mxTrailerBarTitle');
+    const sEl = document.getElementById('mxTrailerBarSub');
+    if (thumb) thumb.src = `https://i.ytimg.com/vi/${encodeURIComponent(youtubeId)}/hqdefault.jpg`;
+    if (bEl) bEl.textContent = cfg.badge;
+    if (tEl) tEl.textContent = cfg.title;
+    if (sEl) sEl.textContent = cfg.subtitle;
+    if (cfg.showHomeBar && !_MX_TRAILER_STATE.barDismissed) bar.classList.add('show');
+    else bar.classList.remove('show');
+  }
+
+  // Decide whether to auto-open on entry according to admin displayMode
+  const verKey = String(cfg.version);
+  if (_MX_TRAILER_STATE.autoTriggeredForVersion === verKey) return;
+
+  let shouldAutoOpen = false;
+  if (cfg.displayMode === 'every_visit') {
+    shouldAutoOpen = true;
+  } else if (cfg.displayMode === 'per_session') {
+    try { shouldAutoOpen = sessionStorage.getItem('mx_trailer_session_v') !== verKey; } catch (_) { shouldAutoOpen = true; }
+  } else {
+    // Default: 'first_visit' — auto-plays once for every new visitor, and once again whenever admin publishes a new trailer version!
+    try { shouldAutoOpen = localStorage.getItem('mx_trailer_seen_v') !== verKey; } catch (_) { shouldAutoOpen = true; }
+  }
+
+  if (shouldAutoOpen) {
+    _MX_TRAILER_STATE.pendingAutoOpen = true;
+    _maybeTriggerAutoLatestTrailer();
+  }
+}
+
+window.addEventListener('mx-splash-done', _maybeTriggerAutoLatestTrailer);
+
+(function bindLatestTrailerControls() {
+  document.getElementById('mxTrailerCloseBtn')?.addEventListener('click', closeLatestTrailerModal);
+  document.getElementById('mxLatestTrailerModal')?.addEventListener('click', (e) => {
+    if (e.target && e.target.id === 'mxLatestTrailerModal') closeLatestTrailerModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && _MX_TRAILER_STATE.isOpen) closeLatestTrailerModal();
+  });
+  document.getElementById('mxTrailerSoundBtn')?.addEventListener('click', () => {
+    if (_MX_TRAILER_STATE.isMuted) {
+      _sendTrailerYtCommand('unMute');
+      _sendTrailerYtCommand('setVolume', [100]);
+      _MX_TRAILER_STATE.isMuted = false;
+    } else {
+      _sendTrailerYtCommand('mute');
+      _MX_TRAILER_STATE.isMuted = true;
+    }
+    _updateTrailerSoundBtnUI();
+  });
+  document.getElementById('mxTrailerCtaBtn')?.addEventListener('click', () => {
+    const ctaUrl = (_MX_TRAILER_STATE.cfg && _MX_TRAILER_STATE.cfg.ctaUrl) || '';
+    closeLatestTrailerModal();
+    if (/^#(home|movies|series|live|music|calendar|islamic|leaderboard|account)$/i.test(ctaUrl)) {
+      if (typeof switchView === 'function') switchView(ctaUrl.slice(1).toLowerCase());
+    } else if (/^https?:\/\//i.test(ctaUrl)) {
+      window.open(ctaUrl, '_blank', 'noopener,noreferrer');
+    }
+  });
+  ['mxTrailerBarWatchBtn', 'mxTrailerBarThumbWrap', 'mxTrailerBarInfo'].forEach(id => {
+    document.getElementById(id)?.addEventListener('click', () => openLatestTrailerModal({ userInitiated: true }));
+  });
+  document.getElementById('mxTrailerBarDismissBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    _MX_TRAILER_STATE.barDismissed = true;
+    document.getElementById('mxLatestTrailerBar')?.classList.remove('show');
+  });
+})();
+
 db.ref('app_config').on('value', snap => {
   const cfg = snap.val();
   S.appConfig = cfg || {};
   applyDynamicSeoMeta(cfg && cfg.seo);
+  applyLatestTrailerConfig(cfg && cfg.latestTrailer);
 
   if (cfg && cfg.force_update) {
     document.getElementById('forceUpdateMsg').textContent = cfg.update_msg || 'A critical update is available.';
