@@ -2332,123 +2332,463 @@ html[data-mx-theme="oled"] body{background:#000000}
 .mx-theme-swatch-bar{height:24px;border-radius:7px;display:flex;overflow:hidden;border:1px solid rgba(255,255,255,.14)}
 .mx-theme-swatch-bar span{flex:1}
 
-/* ===== RED & WHITE TRAILER-STYLE SPLASH SCREEN (RED "MI" + WHITE TYPING "NEXUS") ===== */
+/* ===== HOME QUICK BROWSE STRIP ===== */
+.home-quick-pills{
+  display:flex;gap:8px;overflow-x:auto;padding:4px 14px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.home-quick-pills::-webkit-scrollbar{display:none}
+.home-quick-pill{
+  flex-shrink:0;display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;
+  background:var(--bg2);border:1px solid var(--border);color:var(--text2);font-size:12px;font-weight:700;
+  cursor:pointer;transition:.18s;white-space:nowrap;
+}
+.home-quick-pill i{color:var(--accent)}
+.home-quick-pill:hover{border-color:var(--accent);color:var(--text);transform:translateY(-1px)}
+.home-quick-pill.hot{background:linear-gradient(135deg,rgba(229,9,20,.2),rgba(229,9,20,.08));border-color:rgba(229,9,20,.45);color:var(--text)}
+
+/* ===== RED & WHITE SCI-FI TECHNOLOGY TRAILER SPLASH SCREEN (RED "MI" + WHITE TYPING "NEXUS") ===== */
 .mx-splash{
-  position:fixed;inset:0;z-index:100001;background:#050507;display:none;flex-direction:column;
+  position:fixed;inset:0;z-index:2147483000;background:#040407;display:none;flex-direction:column;
   align-items:center;justify-content:center;overflow:hidden;
-  transition:opacity .65s cubic-bezier(.22,1,.36,1),visibility .65s;
+  transition:opacity .7s cubic-bezier(.22,1,.36,1),visibility .7s;
 }
 .mx-splash.active{display:flex;opacity:1;visibility:visible}
 .mx-splash.exiting{opacity:0;visibility:hidden;pointer-events:none}
-.mx-splash-bar{
-  position:absolute;left:0;right:0;height:10vh;background:#000;z-index:4;
-  transition:transform .7s cubic-bezier(.76,0,.24,1);
+#mxSplashCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;pointer-events:none}
+.mx-splash-scanlines{
+  position:absolute;inset:0;z-index:2;pointer-events:none;opacity:.22;
+  background:repeating-linear-gradient(to bottom,rgba(255,255,255,.04) 0px,rgba(255,255,255,.04) 1px,transparent 1px,transparent 3px);
 }
-.mx-splash-bar-top{top:0;border-bottom:1.5px solid rgba(229,9,20,.38)}
-.mx-splash-bar-bot{bottom:0;border-top:1.5px solid rgba(229,9,20,.38)}
+.mx-splash-vignette{
+  position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:radial-gradient(circle at 50% 50%,rgba(229,9,20,.14) 0%,rgba(4,4,7,.58) 58%,rgba(0,0,0,.92) 100%);
+}
+.mx-splash-bar{
+  position:absolute;left:0;right:0;height:9.5vh;background:#000;z-index:6;
+  transition:transform .72s cubic-bezier(.76,0,.24,1);
+  display:flex;align-items:center;justify-content:space-between;padding:0 22px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;letter-spacing:1.8px;color:rgba(255,255,255,.68);
+}
+.mx-splash-bar-top{top:0;border-bottom:1.5px solid rgba(229,9,20,.55);box-shadow:0 4px 28px rgba(229,9,20,.28)}
+.mx-splash-bar-bot{bottom:0;border-top:1.5px solid rgba(229,9,20,.55);box-shadow:0 -4px 28px rgba(229,9,20,.28)}
 .mx-splash.exiting .mx-splash-bar-top{transform:translateY(-100%)}
 .mx-splash.exiting .mx-splash-bar-bot{transform:translateY(100%)}
-.mx-splash-glow{
-  position:absolute;width:min(780px,135vw);height:min(780px,135vw);border-radius:50%;
-  background:radial-gradient(circle,rgba(229,9,20,.36) 0%,rgba(170,0,12,.16) 36%,transparent 70%);
-  filter:blur(30px);animation:mxSplashPulse 3s ease-out forwards;pointer-events:none;
+.mx-hud-red{color:#ff2a36;font-weight:800}
+.mx-hud-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#e50914;box-shadow:0 0 10px #ff2a36;margin-right:6px;animation:mxHudPulse 1s infinite}
+
+/* Futuristic Corner Brackets */
+.mx-hud-corner{position:absolute;width:26px;height:26px;z-index:4;pointer-events:none;border-color:rgba(229,9,20,.7);border-style:solid}
+.mx-hud-tl{top:calc(9.5vh + 14px);left:18px;border-width:2px 0 0 2px}
+.mx-hud-tr{top:calc(9.5vh + 14px);right:18px;border-width:2px 2px 0 0}
+.mx-hud-bl{bottom:calc(9.5vh + 14px);left:18px;border-width:0 0 2px 2px}
+.mx-hud-br{bottom:calc(9.5vh + 14px);right:18px;border-width:0 2px 2px 0}
+
+/* Horizontal Laser Scan Beam */
+.mx-splash-laser{
+  position:absolute;left:0;right:0;top:50%;height:3px;z-index:3;pointer-events:none;
+  background:linear-gradient(90deg,transparent 0%,#e50914 20%,#ffffff 50%,#e50914 80%,transparent 100%);
+  box-shadow:0 0 22px #e50914,0 0 42px rgba(255,255,255,.5);
+  opacity:0;transform:scaleX(0);
 }
-.mx-splash-flare{
-  position:absolute;left:0;right:0;top:50%;height:3px;margin-top:-20px;pointer-events:none;
-  background:linear-gradient(90deg,transparent 0%,rgba(229,9,20,.85) 30%,#ffffff 50%,rgba(229,9,20,.85) 70%,transparent 100%);
-  filter:blur(2px);opacity:0;transform:scaleX(0);
-  animation:mxRedFlare 1.4s cubic-bezier(.16,1,.3,1) .15s forwards;
+.mx-splash.play .mx-splash-laser{animation:mxLaserSweep 1.15s cubic-bezier(.16,1,.3,1) .08s forwards}
+
+.mx-splash-stage{
+  position:relative;z-index:5;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 18px;
+  transition:transform .65s cubic-bezier(.22,1,.36,1),opacity .5s;
 }
-.mx-splash-stage{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 20px}
+.mx-splash.exiting .mx-splash-stage{transform:scale(1.16);opacity:0}
+.mx-splash-kicker{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;font-weight:800;
+  letter-spacing:3.4px;text-transform:uppercase;color:#ff3d47;margin-bottom:14px;opacity:0;
+  text-shadow:0 0 12px rgba(229,9,20,.65);
+}
+.mx-splash.play .mx-splash-kicker{animation:mxSubReveal .5s ease-out .12s forwards}
+
 .mx-splash-brand-row{
-  display:inline-flex;align-items:baseline;justify-content:center;gap:2px;
-  font-family:var(--font2,system-ui,sans-serif);font-size:clamp(42px,10.5vw,84px);
-  font-weight:900;line-height:1;letter-spacing:2px;
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  font-family:var(--font2,system-ui,-apple-system,sans-serif);
+  font-size:clamp(40px,10.5vw,86px);font-weight:900;line-height:1;
 }
 .mx-splash-mi{
-  display:inline-block;padding:4px 12px;border-radius:14px;
-  background:linear-gradient(145deg,#ff2532 0%,#e50914 55%,#960009 100%);
-  color:#ffffff;
-  text-shadow:0 2px 14px rgba(0,0,0,.35);
-  box-shadow:0 0 0 1px rgba(255,255,255,.22),0 14px 48px rgba(229,9,20,.65),0 0 90px rgba(229,9,20,.4);
-  opacity:0;transform:scale(1.55) translateX(26px);
-  animation:mxMiPunch .72s cubic-bezier(.16,1,.3,1) .08s forwards;
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  padding:8px 16px;border-radius:16px;overflow:hidden;
+  background:linear-gradient(145deg,#ff2e3b 0%,#e50914 52%,#8d0008 100%);
+  color:#ffffff;letter-spacing:2px;
+  text-shadow:0 3px 16px rgba(0,0,0,.45);
+  box-shadow:0 0 0 1.5px rgba(255,255,255,.35),0 0 36px rgba(229,9,20,.88),0 0 90px rgba(229,9,20,.5);
+  opacity:0;transform:scale(1.75);
 }
+.mx-splash-mi::after{
+  content:'';position:absolute;inset:-40%;
+  background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.85) 50%,transparent 62%);
+  transform:translateX(-125%);
+}
+.mx-splash.play .mx-splash-mi{animation:mxMiSlam .68s cubic-bezier(.16,1,.3,1) .28s forwards}
+.mx-splash.play .mx-splash-mi::after{animation:mxSheenRun .95s ease-out .72s forwards}
+
 .mx-splash-nexus-wrap{
-  display:inline-flex;align-items:center;margin-left:8px;overflow:hidden;
-  max-width:0;border-right:3.5px solid #e50914;padding-right:4px;
-  animation:mxNexusType 1.1s steps(5,end) .72s forwards, mxCursorBlink .42s step-end .72s 4, mxCursorDone .2s ease 1.95s forwards;
+  display:inline-flex;align-items:center;min-height:1em;
 }
 .mx-splash-nexus{
-  color:#ffffff;white-space:nowrap;letter-spacing:4px;
-  text-shadow:0 0 24px rgba(255,255,255,.45),0 4px 28px rgba(229,9,20,.38);
+  color:#ffffff;white-space:nowrap;letter-spacing:5px;font-weight:900;
+  text-shadow:0 0 24px rgba(255,255,255,.55),0 0 42px rgba(229,9,20,.55);
 }
+.mx-splash-cursor{
+  display:inline-block;width:4px;height:.88em;margin-left:3px;border-radius:2px;
+  background:#ff2532;box-shadow:0 0 14px #ff2532,0 0 28px #ffffff;
+  opacity:0;
+}
+.mx-splash-cursor.typing{opacity:1;animation:mxCursorFlash .36s steps(2,end) infinite}
+.mx-splash-cursor.done{opacity:0;transition:opacity .25s}
+
 .mx-splash-divider{
-  width:min(320px,74vw);height:2px;margin-top:16px;border-radius:999px;
-  background:linear-gradient(90deg,transparent 0%,#e50914 25%,#ffffff 50%,#e50914 75%,transparent 100%);
+  width:min(360px,78vw);height:2px;margin-top:16px;border-radius:999px;
+  background:linear-gradient(90deg,transparent 0%,#e50914 20%,#ffffff 50%,#e50914 80%,transparent 100%);
+  box-shadow:0 0 18px rgba(229,9,20,.75);
   transform:scaleX(0);opacity:0;
-  animation:mxDividerDraw .7s cubic-bezier(.16,1,.3,1) 1.55s forwards;
 }
+.mx-splash.play .mx-splash-divider{animation:mxDividerDraw .65s cubic-bezier(.16,1,.3,1) 1.95s forwards}
+
 .mx-splash-sub{
-  margin-top:12px;font-size:clamp(12px,2.8vw,17px);font-weight:900;letter-spacing:9px;text-indent:9px;
+  margin-top:12px;font-size:clamp(13px,2.8vw,18px);font-weight:900;letter-spacing:10px;text-indent:10px;
   color:#ffffff;text-transform:uppercase;opacity:0;
-  text-shadow:0 0 18px rgba(229,9,20,.7);
-  animation:mxSubReveal .65s ease-out 1.75s forwards;
+  text-shadow:0 0 20px rgba(229,9,20,.8);
 }
 .mx-splash-sub span{color:#ff2a36}
+.mx-splash.play .mx-splash-sub{animation:mxSubReveal .55s ease-out 2.1s forwards}
+
 .mx-splash-tagline{
-  margin-top:12px;font-size:11px;letter-spacing:2.4px;text-transform:uppercase;color:rgba(255,255,255,.7);
-  opacity:0;animation:mxSubReveal .65s ease-out 1.95s forwards;
+  margin-top:10px;font-size:11px;letter-spacing:2.4px;text-transform:uppercase;color:rgba(255,255,255,.74);opacity:0;
+}
+.mx-splash.play .mx-splash-tagline{animation:mxSubReveal .55s ease-out 2.3s forwards}
+
+.mx-splash-track-wrap{
+  margin-top:20px;width:min(300px,72vw);display:flex;flex-direction:column;gap:6px;
 }
 .mx-splash-track{
-  margin-top:22px;width:min(260px,64vw);height:3px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden;
-  opacity:0;animation:mxSubReveal .35s ease-out .4s forwards;
+  width:100%;height:3.5px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden;
+  box-shadow:0 0 12px rgba(229,9,20,.3);
 }
 .mx-splash-fill{
-  width:100%;height:100%;background:linear-gradient(90deg,#e50914 0%,#ff3b45 65%,#ffffff 100%);
-  transform-origin:left center;transform:scaleX(0);animation:mxTrackFill 2.6s cubic-bezier(.33,1,.68,1) .25s forwards;
+  width:0%;height:100%;background:linear-gradient(90deg,#e50914 0%,#ff3b45 65%,#ffffff 100%);
+  box-shadow:0 0 16px #ff2a36;
+}
+.mx-splash-status{
+  display:flex;justify-content:space-between;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:10px;letter-spacing:1.4px;color:rgba(255,255,255,.65);text-transform:uppercase;
 }
 .mx-splash-skip{
-  position:absolute;right:20px;bottom:calc(12vh + 12px);z-index:5;padding:7px 15px;border-radius:999px;
-  background:rgba(229,9,20,.18);border:1px solid rgba(255,255,255,.32);color:#ffffff;
-  font-size:11.5px;font-weight:700;letter-spacing:.6px;cursor:pointer;backdrop-filter:blur(6px);transition:.2s;
+  padding:6px 14px;border-radius:999px;
+  background:rgba(229,9,20,.22);border:1px solid rgba(255,255,255,.35);color:#ffffff;
+  font-size:11px;font-weight:800;letter-spacing:.7px;cursor:pointer;transition:.18s;
+  font-family:var(--font,system-ui,sans-serif);
 }
 .mx-splash-skip:hover{background:#e50914;border-color:#e50914;color:#fff}
-@keyframes mxSplashPulse{0%{opacity:0;transform:scale(.55)}38%{opacity:1;transform:scale(1)}100%{opacity:.82;transform:scale(1.14)}}
-@keyframes mxRedFlare{0%{opacity:0;transform:scaleX(0)}45%{opacity:.95;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1.15)}}
-@keyframes mxMiPunch{0%{opacity:0;transform:scale(1.55) translateX(26px)}60%{opacity:1;transform:scale(1.03) translateX(10px)}100%{opacity:1;transform:scale(1) translateX(0)}}
-@keyframes mxNexusType{0%{max-width:0}100%{max-width:6.6ch}}
-@keyframes mxCursorBlink{0%,49%{border-right-color:#e50914}50%,100%{border-right-color:#ffffff}}
-@keyframes mxCursorDone{to{border-right-color:transparent}}
+
+@keyframes mxHudPulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes mxLaserSweep{0%{opacity:0;transform:scaleX(0)}40%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1.18)}}
+@keyframes mxMiSlam{0%{opacity:0;transform:scale(1.75)}65%{opacity:1;transform:scale(.96)}100%{opacity:1;transform:scale(1)}}
+@keyframes mxSheenRun{0%{transform:translateX(-125%)}100%{transform:translateX(135%)}}
+@keyframes mxCursorFlash{0%{opacity:1}100%{opacity:.15}}
 @keyframes mxDividerDraw{0%{opacity:0;transform:scaleX(0)}100%{opacity:1;transform:scaleX(1)}}
 @keyframes mxSubReveal{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:translateY(0)}}
-@keyframes mxTrackFill{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+@media (max-width:560px){
+  .mx-splash-bar{padding:0 12px;font-size:9px;letter-spacing:1.1px}
+  .mx-splash-hud-hide-sm{display:none}
+}
 @media (prefers-reduced-motion:reduce){
-  .mx-splash-glow,.mx-splash-flare,.mx-splash-mi,.mx-splash-nexus-wrap,.mx-splash-divider,.mx-splash-sub,.mx-splash-tagline,.mx-splash-track,.mx-splash-fill{
-    animation:none!important;opacity:1!important;transform:none!important;max-width:none!important;border-right-color:transparent!important;
+  .mx-splash-laser,.mx-splash-kicker,.mx-splash-mi,.mx-splash-mi::after,.mx-splash-divider,.mx-splash-sub,.mx-splash-tagline,.mx-splash-cursor{
+    animation:none!important;opacity:1!important;transform:none!important;
   }
 }
 </style>
 </head>
 <body>
-<!-- ===== MINEXUS CINEMA RED & WHITE TRAILER-STYLE SPLASH SCREEN ===== -->
-<div class="mx-splash" id="mxCinemaSplash" role="dialog" aria-modal="true" aria-label="MINEXUS CINEMA Intro">
-  <div class="mx-splash-bar mx-splash-bar-top" aria-hidden="true"></div>
-  <div class="mx-splash-bar mx-splash-bar-bot" aria-hidden="true"></div>
-  <div class="mx-splash-glow" aria-hidden="true"></div>
-  <div class="mx-splash-flare" aria-hidden="true"></div>
+<!-- ===== MINEXUS CINEMA RED & WHITE SCI-FI TECHNOLOGY TRAILER SPLASH SCREEN ===== -->
+<div class="mx-splash active" id="mxCinemaSplash" role="dialog" aria-modal="true" aria-label="MINEXUS CINEMA Tech Intro">
+  <canvas id="mxSplashCanvas" aria-hidden="true"></canvas>
+  <div class="mx-splash-scanlines" aria-hidden="true"></div>
+  <div class="mx-splash-vignette" aria-hidden="true"></div>
+  <div class="mx-hud-corner mx-hud-tl" aria-hidden="true"></div>
+  <div class="mx-hud-corner mx-hud-tr" aria-hidden="true"></div>
+  <div class="mx-hud-corner mx-hud-bl" aria-hidden="true"></div>
+  <div class="mx-hud-corner mx-hud-br" aria-hidden="true"></div>
+  <div class="mx-splash-bar mx-splash-bar-top">
+    <span><span class="mx-hud-dot"></span><span class="mx-hud-red">SYS.BOOT</span> // MINEXUS ENGINE v14</span>
+    <span class="mx-splash-hud-hide-sm">SIGNAL: <span class="mx-hud-red">LOCKED</span> • RED-WHITE CORE</span>
+  </div>
+  <div class="mx-splash-laser" aria-hidden="true"></div>
   <div class="mx-splash-stage">
+    <div class="mx-splash-kicker">// NEXT-GEN STREAMING ARCHITECTURE //</div>
     <div class="mx-splash-brand-row" aria-label="MINEXUS">
       <span class="mx-splash-mi">MI</span>
-      <span class="mx-splash-nexus-wrap"><span class="mx-splash-nexus">NEXUS</span></span>
+      <span class="mx-splash-nexus-wrap">
+        <span class="mx-splash-nexus" id="mxSplashNexusText"></span><span class="mx-splash-cursor" id="mxSplashCursor" aria-hidden="true"></span>
+      </span>
     </div>
     <div class="mx-splash-divider" aria-hidden="true"></div>
     <div class="mx-splash-sub"><span>C</span> I N E M <span>A</span></div>
     <div class="mx-splash-tagline">Movies • Web Series • Verified Releases • Live TV</div>
-    <div class="mx-splash-track"><div class="mx-splash-fill"></div></div>
+    <div class="mx-splash-track-wrap">
+      <div class="mx-splash-track"><div class="mx-splash-fill" id="mxSplashFill"></div></div>
+      <div class="mx-splash-status">
+        <span id="mxSplashPhase">INITIALIZING CORE...</span>
+        <span id="mxSplashPct">00%</span>
+      </div>
+    </div>
   </div>
-  <button type="button" class="mx-splash-skip" id="mxSplashSkipBtn">Skip Intro <i class="fas fa-forward"></i></button>
+  <div class="mx-splash-bar mx-splash-bar-bot">
+    <span class="mx-splash-hud-hide-sm">HOST: <span class="mx-hud-red">MINEXUSTVS.WEB.APP</span></span>
+    <button type="button" class="mx-splash-skip" id="mxSplashSkipBtn">Skip Intro <i class="fas fa-forward"></i></button>
+  </div>
 </div>
+<script>
+/* Immediate Frame-0 Tech-Trailer Splash Engine — runs on EVERY open & reload */
+(function () {
+  var rafId = 0;
+  var doneTimer = 0;
+  var running = false;
+
+  function stopCanvas() {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    running = false;
+  }
+
+  function closeSplash() {
+    var el = document.getElementById('mxCinemaSplash');
+    if (!el || !el.classList.contains('active')) return;
+    clearTimeout(doneTimer);
+    stopCanvas();
+    el.classList.add('exiting');
+    setTimeout(function () {
+      el.classList.remove('active', 'play', 'exiting');
+    }, 720);
+  }
+
+  function runTechTrailer(force) {
+    var el = document.getElementById('mxCinemaSplash');
+    if (!el) return;
+    try {
+      var sp = new URLSearchParams(window.location.search);
+      if (!force && sp.get('nosplash') === '1') {
+        el.classList.remove('active', 'play', 'exiting');
+        return;
+      }
+    } catch (_) {}
+
+    clearTimeout(doneTimer);
+    stopCanvas();
+
+    var nexusEl = document.getElementById('mxSplashNexusText');
+    var cursorEl = document.getElementById('mxSplashCursor');
+    var fillEl = document.getElementById('mxSplashFill');
+    var pctEl = document.getElementById('mxSplashPct');
+    var phaseEl = document.getElementById('mxSplashPhase');
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    el.classList.remove('exiting', 'play');
+    el.classList.add('active');
+    void el.offsetWidth;
+    el.classList.add('play');
+
+    if (reduced) {
+      if (nexusEl) nexusEl.textContent = 'NEXUS';
+      if (cursorEl) cursorEl.className = 'mx-splash-cursor done';
+      if (fillEl) fillEl.style.width = '100%';
+      if (pctEl) pctEl.textContent = '100%';
+      if (phaseEl) phaseEl.textContent = 'SYSTEM ONLINE';
+      doneTimer = setTimeout(closeSplash, 1100);
+      return;
+    }
+
+    if (nexusEl) nexusEl.textContent = '';
+    if (cursorEl) cursorEl.className = 'mx-splash-cursor';
+    if (fillEl) fillEl.style.width = '0%';
+    if (pctEl) pctEl.textContent = '00%';
+    if (phaseEl) phaseEl.textContent = 'INITIALIZING CORE...';
+
+    var cv = document.getElementById('mxSplashCanvas');
+    var ctx = cv && cv.getContext ? cv.getContext('2d') : null;
+    var W = window.innerWidth || 1280;
+    var H = window.innerHeight || 720;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (cv && ctx) {
+      cv.width = Math.floor(W * dpr);
+      cv.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    var particles = [];
+    for (var i = 0; i < 88; i++) {
+      var ang = Math.random() * Math.PI * 2;
+      particles.push({
+        angle: ang,
+        dist: 18 + Math.random() * Math.max(W, H) * 0.55,
+        speed: 1.6 + Math.random() * 5.2,
+        len: 10 + Math.random() * 34,
+        red: i % 3 !== 0
+      });
+    }
+
+    var WORD = 'NEXUS';
+    var GLYPHS = '01X#<>/-+=Z9';
+    var TOTAL_MS = 3550;
+    var TYPE_START = 920;
+    var CHAR_STEP = 215;
+    var t0 = performance.now();
+    running = true;
+
+    function frame(now) {
+      if (!running) return;
+      var elapsed = now - t0;
+      var progress = Math.min(1, elapsed / TOTAL_MS);
+
+      // 1. Cyber Letter-by-Letter Decode Typing of WHITE "NEXUS" right in front of RED "MI"
+      if (nexusEl) {
+        if (elapsed < TYPE_START) {
+          nexusEl.textContent = '';
+          if (cursorEl) cursorEl.className = 'mx-splash-cursor';
+        } else {
+          var since = elapsed - TYPE_START;
+          var locked = Math.min(WORD.length, Math.floor(since / CHAR_STEP));
+          var out = WORD.slice(0, locked);
+          if (locked < WORD.length) {
+            var scrambleIdx = Math.floor((now / 38) + locked) % GLYPHS.length;
+            out += GLYPHS[scrambleIdx];
+            if (cursorEl) cursorEl.className = 'mx-splash-cursor typing';
+          } else if (cursorEl) {
+            cursorEl.className = elapsed < TYPE_START + WORD.length * CHAR_STEP + 260
+              ? 'mx-splash-cursor typing'
+              : 'mx-splash-cursor done';
+          }
+          if (nexusEl.textContent !== out) nexusEl.textContent = out;
+        }
+      }
+
+      // 2. Progress Bar & HUD Telemetry
+      var pct = Math.min(100, Math.round(progress * 100));
+      if (fillEl) fillEl.style.width = pct + '%';
+      if (pctEl) pctEl.textContent = (pct < 10 ? '0' : '') + pct + '%';
+      if (phaseEl) {
+        if (elapsed < 850) phaseEl.textContent = 'LOCKING RED CORE...';
+        else if (elapsed < 2050) phaseEl.textContent = 'DECODING MINEXUS STREAM...';
+        else if (elapsed < 2850) phaseEl.textContent = 'SYNCING CINEMA ENGINE...';
+        else phaseEl.textContent = 'SYSTEM ONLINE // READY';
+      }
+
+      // 3. 60fps Red & White Technology Canvas (3D Perspective Cyber Grid + Warp Particles + HUD Rings)
+      if (ctx) {
+        ctx.clearRect(0, 0, W, H);
+        var cx = W * 0.5;
+        var cy = H * 0.5;
+
+        // 3D Crimson Perspective Cyber Grid (bottom & top horizon)
+        ctx.save();
+        var horizonY = cy + H * 0.08;
+        ctx.strokeStyle = 'rgba(229, 9, 20, 0.24)';
+        ctx.lineWidth = 1;
+        var cols = 16;
+        for (var c = -cols; c <= cols; c++) {
+          ctx.beginPath();
+          ctx.moveTo(cx + c * 26, horizonY);
+          ctx.lineTo(cx + c * 150, H);
+          ctx.stroke();
+        }
+        var gridShift = (elapsed * 0.09) % 44;
+        for (var r = 0; r < 10; r++) {
+          var t = (r * 44 + gridShift) / 440;
+          var y = horizonY + Math.pow(t, 1.85) * (H - horizonY);
+          ctx.strokeStyle = 'rgba(229, 9, 20, ' + (0.08 + t * 0.34).toFixed(2) + ')';
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(W, y);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Holographic Counter-Rotating Tech Rings behind MI + NEXUS
+        ctx.save();
+        ctx.translate(cx, cy - 8);
+        var ringR = Math.min(W, H) * 0.24;
+        ctx.rotate(elapsed * 0.00075);
+        ctx.strokeStyle = 'rgba(229, 9, 20, 0.34)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([18, 12, 5, 12]);
+        ctx.beginPath();
+        ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.rotate(-elapsed * 0.00165);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([6, 16]);
+        ctx.beginPath();
+        ctx.arc(0, 0, ringR * 1.18, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Shockwave pulse on MI slam (~320ms)
+        if (elapsed > 280 && elapsed < 1200) {
+          var sw = (elapsed - 280) / 920;
+          ctx.strokeStyle = 'rgba(229, 9, 20, ' + ((1 - sw) * 0.72).toFixed(2) + ')';
+          ctx.lineWidth = 3 * (1 - sw) + 0.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, 20 + sw * ringR * 2.1, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Warp-Speed Red & White Tech Streaks
+        var maxR = Math.hypot(W, H) * 0.62;
+        for (var k = 0; k < particles.length; k++) {
+          var p = particles[k];
+          p.dist += p.speed * (1 + progress * 1.8);
+          if (p.dist > maxR) p.dist = 14 + Math.random() * 45;
+          var x1 = cx + Math.cos(p.angle) * p.dist;
+          var y1 = cy + Math.sin(p.angle) * p.dist;
+          var x2 = cx + Math.cos(p.angle) * (p.dist + p.len);
+          var y2 = cy + Math.sin(p.angle) * (p.dist + p.len);
+          var alpha = Math.min(0.85, (p.dist / maxR) * 1.15);
+          ctx.strokeStyle = p.red
+            ? 'rgba(229, 9, 20, ' + alpha.toFixed(2) + ')'
+            : 'rgba(255, 255, 255, ' + (alpha * 0.75).toFixed(2) + ')';
+          ctx.lineWidth = p.red ? 1.7 : 1.2;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+      }
+
+      if (elapsed < TOTAL_MS) {
+        rafId = requestAnimationFrame(frame);
+      } else {
+        closeSplash();
+      }
+    }
+
+    rafId = requestAnimationFrame(frame);
+    doneTimer = setTimeout(closeSplash, TOTAL_MS + 180);
+  }
+
+  window.playCinemaSplash = runTechTrailer;
+  window.closeCinemaSplash = closeSplash;
+
+  var skipBtn = document.getElementById('mxSplashSkipBtn');
+  if (skipBtn) {
+    skipBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      closeSplash();
+    });
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeSplash();
+  });
+
+  // Launch immediately on Frame 0 (plays on every website open & reload!)
+  runTechTrailer(false);
+})();
+</script>
 
 <script>
 /* ---- PWA-MODE DETECTION (non-blocking) ----
@@ -2515,7 +2855,7 @@ html[data-mx-theme="oled"] body{background:#000000}
 <div class="auth-lock-overlay" id="authLockOverlay" style="display:none;">
   <div class="auth-lock-card">
     <div class="auth-lock-logo">M</div>
-    <h2 class="auth-lock-title">MINE<span>XUS</span> TV</h2>
+    <h2 class="auth-lock-title">MINE<span>XUS</span> CINEMA</h2>
     <p class="auth-lock-sub">Sign in to sync your Watchlist, Continue Watching &amp; Release Calendar</p>
 
     <div class="auth-toggle-row">
@@ -2675,6 +3015,17 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
   </div>
 
+  <!-- QUICK BROWSE STRIP -->
+  <div class="home-quick-pills" aria-label="Quick Browse">
+    <button type="button" class="home-quick-pill hot" data-view="calendar"><i class="fas fa-calendar-days"></i> Release Calendar</button>
+    <button type="button" class="home-quick-pill" data-view="movies"><i class="fas fa-film"></i> Movies</button>
+    <button type="button" class="home-quick-pill" data-view="series"><i class="fas fa-tv"></i> Web Series</button>
+    <button type="button" class="home-quick-pill" data-view="live"><i class="fas fa-broadcast-tower"></i> Live TV</button>
+    <button type="button" class="home-quick-pill" data-view="music"><i class="fas fa-music"></i> Music</button>
+    <button type="button" class="home-quick-pill" data-view="islamic"><i class="fas fa-moon"></i> Islamic</button>
+    <button type="button" class="home-quick-pill" data-view="leaderboard"><i class="fas fa-trophy"></i> Leaderboard</button>
+  </div>
+
   <!-- HERO SPOTLIGHT -->
   <section class="hero" id="heroSection" style="margin-top:10px">
     <div class="hero-bg" id="heroBg"></div>
@@ -2829,9 +3180,9 @@ html[data-mx-theme="oled"] body{background:#000000}
   <footer class="footer" id="homeFooter">
     <div class="footer-logo logo">
       <div class="logo-icon">M</div>
-      <div class="logo-name">MINE<span>XUS</span> TV</div>
+      <div class="logo-name">MINE<span>XUS</span> CINEMA</div>
     </div>
-    <p class="footer-desc">MINEXUS CINEMA — Movies, Pakistani &amp; Indian Web Series, Verified Release Calendar &amp; Live TV.</p>
+    <p class="footer-desc">MINEXUS CINEMA — Movies, Pakistani &amp; Indian Web Series, Verified Release Calendar, Live TV &amp; Music on <strong>minexustvs.web.app</strong>.</p>
     <!-- Real <a> links (not JS-only handlers) for clear, crawlable site
          navigation — visible and functional even without JavaScript,
          which is what Google's AdSense review and the AdSense Program
@@ -2843,8 +3194,8 @@ html[data-mx-theme="oled"] body{background:#000000}
       <a href="/terms-of-service.html" style="color:var(--text2);text-decoration:underline">Terms of Service</a>
     </nav>
     <div class="footer-bottom">
-      <span>© 2026 MINEXUS TV</span>
-      <span>Official Cinema Engine</span>
+      <span>© 2026 MINEXUS CINEMA</span>
+      <span>minexustvs.web.app • Official Cinema Engine</span>
     </div>
   </footer>
 </div>
@@ -4957,7 +5308,16 @@ async function loadRows(retry = true) {
 
   const primaryLoad = Promise.allSettled([
     API.catalog('movie', 'top', null, 0, 12).then(l => _renderHomeRowList('trendingRow', l)),
-    API.getReleases('new', 12).then(l => _renderHomeRowList('releasesRow', l)),
+    Promise.all([API.getReleases('new', 10), API.getReleases('upcoming', 8)]).then(([relNew, relUp]) => {
+      const seen = new Set();
+      const merged = [...(relNew || []), ...(relUp || [])].filter(it => {
+        const k = String(it?.id || it?.tmdbId || it?.title || '');
+        if (!k || seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      }).slice(0, 12);
+      _renderHomeRowList('releasesRow', merged);
+    }),
     API.regional('movie', 'hi', 0, 12).then(l => _renderHomeRowList('bollywoodRow', l)),
     API.catalog('series', 'top', null, 0, 12).then(l => _renderHomeRowList('seriesRow', l))
   ]);
@@ -5932,7 +6292,7 @@ async function openCastProfile(personId, fallbackName, fallbackPhoto) {
             <h2 class="cast-profile-name">${esc(fallbackName || 'Cast Member')}</h2>
             <p style="font-size:13px;color:var(--text2);margin-top:8px">Configure TMDB API key in Admin Panel for full actor biographies, photos &amp; filmography.</p>
             <div class="cast-socials" style="margin-top:12px">
-              <button type="button" class="cast-social-btn" onclick="closeCastProfile();switchView('search');const si=document.getElementById('searchInput');if(si){si.value=${JSON.stringify(fallbackName || '')};handleLiveSearch(si.value);}">
+              <button type="button" class="cast-social-btn" onclick="closeCastProfile();openSearchPage(${JSON.stringify(fallbackName || '')});">
                 <i class="fas fa-search"></i> Search Titles with ${esc(fallbackName || '')}
               </button>
             </div>
@@ -6396,10 +6756,8 @@ function toggleFullscreen(wrapId) {
 function syncFullscreenIcon() {
   const isFs = document.fullscreenElement || document.webkitFullscreenElement;
   const icon = isFs ? '<i class="fas fa-compress"></i>' : '<i class="fas fa-expand"></i>';
-  ['playerFullscreenBtn', 'gamePlayerFullscreenBtn'].forEach(id => {
-    const btn = document.getElementById(id);
-    if (btn) btn.innerHTML = icon;
-  });
+  const btn = document.getElementById('playerFullscreenBtn');
+  if (btn) btn.innerHTML = icon;
 }
 document.addEventListener('fullscreenchange', syncFullscreenIcon);
 document.addEventListener('webkitfullscreenchange', syncFullscreenIcon);
@@ -8114,9 +8472,13 @@ async function runSearchPageQuery(q) {
 
   if (!q) {
     _searchPageResultsCache = { movies: [], series: [] };
-    resultsEl.innerHTML = `<div style="text-align:center;padding:40px 20px;color:var(--text3)">
-      <i class="fas fa-magnifying-glass" style="font-size:32px;opacity:.3;margin-bottom:10px;display:block"></i>
-      Start typing to search MINEXUS CINEMA's full catalog.
+    const quickTags = ['Dune', 'Oppenheimer', 'Maula Jatt', 'Mirzapur', 'Breaking Bad', 'Stranger Things', 'Jawan', 'Interstellar'];
+    resultsEl.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:34px 16px;color:var(--text2)">
+      <i class="fas fa-magnifying-glass" style="font-size:32px;color:var(--accent);opacity:.65;margin-bottom:10px;display:block"></i>
+      <div style="font-size:14px;font-weight:700;margin-bottom:12px">Search MINEXUS CINEMA's full catalog</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:520px;margin:0 auto">
+        ${quickTags.map(t => `<button type="button" class="mc-cal-btn" onclick="openSearchPage(${JSON.stringify(t)})"><i class="fas fa-search" style="font-size:10px;color:var(--accent)"></i> ${t}</button>`).join('')}
+      </div>
     </div>`;
     return;
   }
@@ -9113,38 +9475,6 @@ function renderAccountThemeGrid() {
   });
 }
 
-let _mxSplashTimer = null;
-function closeCinemaSplash() {
-  const el = document.getElementById('mxCinemaSplash');
-  if (!el || !el.classList.contains('active')) return;
-  clearTimeout(_mxSplashTimer);
-  el.classList.add('exiting');
-  setTimeout(() => {
-    el.classList.remove('active', 'exiting');
-  }, 680);
-}
-
-function playCinemaSplash(force = false) {
-  const el = document.getElementById('mxCinemaSplash');
-  if (!el) return;
-  const params = new URLSearchParams(window.location.search);
-  const isDeepLink = Boolean(params.get('watch') || /^\/(movie|series|watch)\//i.test(window.location.pathname));
-  if (!force && (isDeepLink || sessionStorage.getItem('mx_splash_seen') === '1')) return;
-
-  sessionStorage.setItem('mx_splash_seen', '1');
-  el.classList.remove('exiting');
-  // Restart CSS animations cleanly when replayed
-  const stage = el.querySelector('.mx-splash-stage');
-  if (stage) {
-    const clone = stage.cloneNode(true);
-    stage.parentNode.replaceChild(clone, stage);
-  }
-  el.classList.add('active');
-  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  clearTimeout(_mxSplashTimer);
-  _mxSplashTimer = setTimeout(closeCinemaSplash, reduced ? 900 : 3250);
-}
-
 (function bindCinemaThemeAndSplashUi() {
   applyCinemaTheme(getActiveCinemaTheme(), true);
   const navBtn = document.getElementById('navThemeBtn');
@@ -9165,17 +9495,8 @@ function playCinemaSplash(force = false) {
   }
   document.getElementById('mxReplaySplashPopBtn')?.addEventListener('click', () => {
     pop?.classList.remove('open');
-    playCinemaSplash(true);
+    if (typeof window.playCinemaSplash === 'function') window.playCinemaSplash(true);
   });
-  document.getElementById('mxSplashSkipBtn')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    closeCinemaSplash();
-  });
-  document.getElementById('mxCinemaSplash')?.addEventListener('click', closeCinemaSplash);
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeCinemaSplash();
-  });
-  playCinemaSplash(false);
 })();
 
 /* ---- FIREBASE LISTENERS ---- */
@@ -9442,10 +9763,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // Dedicated fullscreen button in the player
   const fsBtn = document.getElementById('playerFullscreenBtn');
   if (fsBtn) fsBtn.addEventListener('click', () => toggleFullscreen('playerFrameWrap'));
-
-  // Dedicated fullscreen button in the game player
-  const gameFsBtn = document.getElementById('gamePlayerFullscreenBtn');
-  if (gameFsBtn) gameFsBtn.addEventListener('click', () => toggleFullscreen('gamePlayerFrameWrap'));
 
   // Calendar New/Upcoming tab toggle
   document.querySelectorAll('.cal-tab').forEach(tab => {
@@ -9857,11 +10174,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   } else if (params.get('q')) {
     const qInit = params.get('q').trim();
-    if (qInit) {
-      switchView('search');
-      const si = document.getElementById('searchInput');
-      if (si) { si.value = qInit; handleLiveSearch(qInit); }
-    }
+    if (qInit) openSearchPage(qInit);
   }
 
   // ---- PRO KEYBOARD SHORTCUTS (Desktop UX) ----
@@ -9877,8 +10190,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (typing) return;
     if (e.key === '/') {
       e.preventDefault();
-      switchView('search');
-      document.getElementById('searchInput')?.focus();
+      openSearchPage('');
+      document.getElementById('searchPageInput')?.focus();
     } else if (e.key === 'ArrowRight') {
       if (document.getElementById('ytRelModal')?.classList.contains('open')) navYtRelModal(1);
       else if (S.view === 'livePlayer') goToLiveChannel(1);
@@ -9930,8 +10243,8 @@ document.addEventListener('DOMContentLoaded', () => {
           <a href="/privacy-policy" style="color:var(--gold);text-decoration:underline;margin-left:4px">Privacy Policy</a>
         </div>
         <div style="display:flex;gap:8px;flex-shrink:0">
-          <button type="button" id="mxConsentDecline" class="mx-cal-btn">Opt Out</button>
-          <button type="button" id="mxConsentAccept" class="mx-cal-btn mx-cal-btn-gold">Accept</button>
+          <button type="button" id="mxConsentDecline" class="mc-cal-btn">Opt Out</button>
+          <button type="button" id="mxConsentAccept" class="mc-cal-btn mc-cal-btn-primary">Accept</button>
         </div>
       `;
       document.body.appendChild(bar);
@@ -9960,7 +10273,7 @@ document.addEventListener('DOMContentLoaded', () => {
           el.style.display = 'flex';
           el.innerHTML = `
             <span style="color:var(--text)"><strong>Update Ready:</strong> A newer version of MINEXUS CINEMA is ready.</span>
-            <button type="button" class="mx-cal-btn mx-cal-btn-gold" id="mxSwReloadBtn">Refresh Now</button>
+            <button type="button" class="mc-cal-btn mc-cal-btn-primary" id="mxSwReloadBtn">Refresh Now</button>
           `;
           document.body.appendChild(el);
           el.querySelector('#mxSwReloadBtn').addEventListener('click', () => {
