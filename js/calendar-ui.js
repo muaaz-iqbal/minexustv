@@ -88,6 +88,15 @@
     return MONTH_NAMES[Number(m[2]) - 1] + ' ' + m[1];
   }
 
+  function formatDateHeading(iso) {
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return iso === 'TBA' ? 'Date TBA' : String(iso || '');
+    var shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    var weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    return weekdays[dt.getUTCDay()] + ', ' + m[3] + ' ' + shortMonths[Number(m[2]) - 1] + ' ' + m[1];
+  }
+
   function shiftMonth(ym, delta) {
     var m = String(ym || '').match(/^(\d{4})-(\d{2})$/);
     if (!m) return todayInTz(state.timezone).slice(0, 7);
@@ -246,16 +255,24 @@
     });
 
     return groups.map(function (dateKey) {
-      var heading = dateKey === 'TBA' ? 'Date TBA' : dateKey + (dateKey === state.today ? ' — Today' : '');
+      var isToday = dateKey === state.today;
+      var heading = formatDateHeading(dateKey);
+      var count = byDate[dateKey].length;
       return (
         '<div class="mc-cal-day-group">' +
-          '<h3 class="mc-cal-day-heading"><i class="far fa-calendar"></i> ' + esc(heading) + ' <span class="mc-cal-count">' + byDate[dateKey].length + '</span></h3>' +
+          '<h3 class="mc-cal-day-heading">' +
+            '<span class="mc-cal-day-label"><i class="far fa-calendar"></i> ' + esc(heading) + (isToday ? ' <span class="mc-today-chip">TODAY</span>' : '') + '</span>' +
+            '<span class="mc-cal-count">' + count + (count === 1 ? ' title' : ' titles') + '</span>' +
+          '</h3>' +
           '<div class="mc-cal-cards">' +
             byDate[dateKey].map(function (item) {
               var hasRem = Boolean(reminders[item.id]);
+              var posterHtml = item.poster
+                ? '<div class="mc-cal-poster-wrap"><img class="mc-cal-poster" src="' + esc(item.poster) + '" alt="' + esc(item.title) + ' poster" loading="lazy" decoding="async" onerror="this.parentNode.classList.add(\'no-img\');this.remove()"></div>'
+                : '<div class="mc-cal-poster-wrap no-img"><i class="fas fa-film"></i></div>';
               return (
                 '<article class="mc-cal-item" data-cal-id="' + esc(item.id) + '" tabindex="0" role="button" aria-label="' + esc(item.title + ' — ' + item.statusLabel) + '">' +
-                  '<img class="mc-cal-poster" src="' + esc(item.poster || '') + '" alt="' + esc(item.title) + ' poster" loading="lazy" onerror="this.style.display=\'none\'">' +
+                  posterHtml +
                   '<div class="mc-cal-body">' +
                     '<div class="mc-cal-badges">' +
                       '<span class="mc-badge ' + statusBadgeClass(item.status) + '">' + esc(item.statusLabel) + '</span>' +
@@ -268,13 +285,13 @@
                       esc(item.releaseType || 'Release') +
                       (item.region ? ' • ' + esc(item.region) : '') +
                       (item.language ? ' • ' + esc(item.language.toUpperCase()) : '') +
-                      (item.showCountdown && item.countdownText ? ' • <strong>' + esc(item.countdownText) + '</strong>' : '') +
-                      ' • Source: ' + esc(item.source || 'TMDB') +
+                      (item.showCountdown && item.countdownText ? ' • <strong class="mc-countdown-hi">' + esc(item.countdownText) + '</strong>' : '') +
                     '</div>' +
-                    (item.nextSeasonLabel ? '<div class="mc-cal-season-note">' + esc(item.nextSeasonLabel) + '</div>' : '') +
+                    (item.overview ? '<p class="mc-cal-excerpt">' + esc(item.overview) + '</p>' : '') +
+                    (item.nextSeasonLabel ? '<div class="mc-cal-season-note"><i class="fas fa-tv"></i> ' + esc(item.nextSeasonLabel) + '</div>' : '') +
                     '<div class="mc-cal-actions">' +
-                      '<button type="button" class="mc-cal-btn" data-cal-detail="' + esc(item.id) + '"><i class="fas fa-circle-info"></i> Details</button>' +
-                      '<button type="button" class="mc-cal-btn' + (hasRem ? ' active' : '') + '" data-cal-remind="' + esc(item.id) + '"><i class="far fa-bell"></i> ' + (hasRem ? 'Reminded' : 'Remind') + '</button>' +
+                      '<button type="button" class="mc-cal-btn mc-cal-btn-primary" data-cal-detail="' + esc(item.id) + '"><i class="fas fa-circle-info"></i> Details</button>' +
+                      '<button type="button" class="mc-cal-btn' + (hasRem ? ' active' : '') + '" data-cal-remind="' + esc(item.id) + '"><i class="far fa-bell"></i> ' + (hasRem ? 'Saved' : 'Remind') + '</button>' +
                       (item.releaseDate ? '<a class="mc-cal-btn" href="' + esc(buildIcsDownloadUrl(item)) + '" download><i class="fas fa-calendar-plus"></i> .ics</a>' : '') +
                     '</div>' +
                   '</div>' +
@@ -640,9 +657,22 @@
   }
 
   win.MX_CALENDAR = {
-    init: function () {
+    init: function (opts) {
+      if (opts && typeof opts === 'object') {
+        if (opts.statusFilter) state.status = opts.statusFilter;
+        if (opts.view) state.view = opts.view;
+      }
       if (!state.month) state.month = todayInTz(state.timezone).slice(0, 7);
+      if (state.items.length && opts && opts.reuseCache) {
+        renderCalendarShell();
+        return;
+      }
       fetchMonthData();
+    },
+    setStatusFilter: function (st) {
+      state.status = st || 'all';
+      if (!state.items.length) fetchMonthData();
+      else renderCalendarShell();
     },
     openDetail: openReleaseDetailModal,
     toggleReminder: toggleReminder,
