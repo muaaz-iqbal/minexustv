@@ -71,12 +71,12 @@ export default async function handler(req, res) {
   const { kind, meta } = metaRes;
   const isSeries = kind === 'series';
 
-  const title = meta?.name || `Watch on MINEXUS TV (${id})`;
+  const title = meta?.name || `Watch on MINEXUS CINEMA (${id})`;
   const year = String(meta?.year || meta?.releaseInfo || '').slice(0, 4);
   const rating = meta?.imdbRating ? String(meta.imdbRating) : '';
   const genres = Array.isArray(meta?.genres) ? meta.genres.filter(Boolean).slice(0, 3) : [];
   const synopsis = truncate(
-    meta?.description || `Stream ${title} free in HD on MINEXUS TV.`,
+    meta?.description || `Explore & stream ${title} on MINEXUS CINEMA.`,
     220
   );
 
@@ -84,7 +84,7 @@ export default async function handler(req, res) {
   const poster = `${IMGB}/poster/medium/${encodeURIComponent(id)}/img`;
 
   const yearPart = year ? ` (${year})` : '';
-  const ogTitle = `${title}${yearPart} — Watch on MINEXUS TV`;
+  const ogTitle = `${title}${yearPart} — MINEXUS CINEMA`;
   const detailBits = [
     rating ? `⭐ ${rating}/10` : '',
     ...genres

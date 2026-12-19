@@ -1,18 +1,22 @@
-/* MINEXUS TV — Service Worker v2 (2026 upgrade)
-   Network-first for HTML/JS so desktop & Android always get the latest deployed
-   version instead of a stale cached build. Static assets (icons/manifest) still
-   cache for speed & offline fallback. */
+/* MINEXUS CINEMA — Service Worker v13 (2026 Security & PWA Upgrade)
+   - Network-first for public app shell with clean offline fallback
+   - STRICTLY NEVER caches /admin, /admin-recover, /api/*, auth, or private data
+   - Only caches verified HTTP 200 responses
+   - Supports explicit SKIP_WAITING activation when user confirms update prompt */
 
-const CACHE_VERSION = 'minexus-v12-' + '20261217';
+const CACHE_VERSION = 'minexus-cinema-v13-20261218';
 const STATIC_CACHE = CACHE_VERSION + '-static';
 
 const PRECACHE_ASSETS = [
-  '/manifest.json'
+  '/manifest.json',
+  '/icons/icon-192.png'
 ];
 
-// Hosts/paths that must NEVER be cached or intercepted (live data, auth, streams)
+// Hosts/paths that must NEVER be cached or intercepted
 const BYPASS_PATTERNS = [
-  'firebase', 'firebaseio', 'googleapis', '/api/', 'minexustv.vercel.app/api/',
+  '/admin', '/admin.html', '/admin-recover', '/admin-recover.html',
+  '/api/', 'minexustv.vercel.app/api/',
+  'firebase', 'firebaseio', 'googleapis',
   'multiembed', 'autoembed', 'vidlink', 'vidsrc', 'smashystream', '2embed', 'kriss424',
   'youtube', 'ytimg', 'googlevideo',
   'cinemeta', 'strem.io',
@@ -22,135 +26,86 @@ const BYPASS_PATTERNS = [
 ];
 
 function shouldBypass(url) {
-  return BYPASS_PATTERNS.some(p => url.includes(p));
+  return BYPASS_PATTERNS.some((p) => url.includes(p));
 }
 
-self.addEventListener('install', e => {
+self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(STATIC_CACHE)
-      .then(cache => cache.addAll(PRECACHE_ASSETS))
-      .then(() => self.skipWaiting())
+      .then((cache) => cache.addAll(PRECACHE_ASSETS))
+      .catch(() => {})
   );
 });
 
-self.addEventListener('activate', e => {
+self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(
-        keys.filter(k => k !== STATIC_CACHE).map(k => caches.delete(k))
-      ))
+      .then((keys) => Promise.all(keys.filter((k) => k !== STATIC_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
-self.addEventListener('fetch', e => {
+self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = req.url;
 
-  // Never touch non-GET, cross-origin API/stream/auth traffic
   if (req.method !== 'GET' || shouldBypass(url)) return;
 
-  // /api/stream (audio/image proxy — see api/stream.js) must never be
-  // intercepted by the "everything else: cache-first" static-asset logic
-  // below. That path handles large audio files with byte-range requests
-  // for seeking/scrubbing; caching or buffering it here would either break
-  // range support or bloat the cache with megabytes of song data per track
-  // played. Same-origin fetch() already bypasses HTTP caching correctly on
-  // its own without any help from this service worker.
-  if (url.includes('/api/')) return; // dynamic endpoints (music, sitemap, stream) must never be cache-first
-
-  // CRITICAL: only ever intercept same-origin requests. `req.mode ===
-  // 'navigate'` is true for ANY top-level navigation, including clicking an
-  // external link with target="_blank" (e.g. a WhatsApp/Instagram contact
-  // link on the Developer page) — without this origin check, the service
-  // worker would swallow that external navigation into its own HTML
-  // network-first/cache-fallback logic below, and its catch() fallback to
-  // caches.match('/index.html') would silently redirect the external link
-  // back into this app instead of letting it open normally. This was the
-  // "contact links go to Vercel instead of WhatsApp/etc" bug.
-  let sameOrigin = true;
-  try { sameOrigin = new URL(url).origin === self.location.origin; } catch (e2) { sameOrigin = false; }
+  let sameOrigin = false;
+  let pathname = '';
+  try {
+    const parsed = new URL(url);
+    sameOrigin = parsed.origin === self.location.origin;
+    pathname = parsed.pathname;
+  } catch {
+    return;
+  }
   if (!sameOrigin) return;
 
-  const isHTML = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
-  const isAppShell = url.endsWith('/index.html') || url.endsWith('/') || url.includes('/admin');
-  // Games are standalone HTML pages loaded inside an <iframe> (see
-  // viewGamePlayer in index.html) — explicitly matched by path here rather
-  // than relying only on req.mode/Accept-header sniffing above, since an
-  // iframe navigation's exact request mode can vary subtly by browser and
-  // this is cheap to just check directly instead of hoping the sniffing
-  // catches it every time.
-  const isGamePage = /\/games\/[^/]+\.html$/.test(url);
+  // Double-guard: never cache admin routes, API routes, or verification files
+  if (/^\/(admin|admin-recover|api\/|google[a-zA-Z0-9_-]+\.html)/i.test(pathname)) return;
 
-  if (isHTML || isAppShell || isGamePage) {
-    // Network-first, but if the network takes >2.5s serve the cached shell so the
-    // app opens instantly on slow connections; the fresh copy is saved for next time.
+  const isHTML = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
+  const isAppShell = pathname === '/' || pathname === '/index.html';
+  const isAppScript = pathname.startsWith('/js/') || pathname === '/mx-domain.js' || pathname === '/ads-engine.js';
+
+  if (isHTML || isAppShell || isAppScript) {
     e.respondWith((async () => {
       const cache = await caches.open(STATIC_CACHE);
-      const net = fetch(req).then(res => { cache.put(req, res.clone()); return res; });
-      const cached = await caches.match(req, { ignoreSearch: true }) || await caches.match('/index.html');
-      if (!cached) return net;
-      return Promise.race([net, new Promise(r => setTimeout(() => r(cached), 2500))]).catch(() => cached);
+      try {
+        const netRes = await fetch(req);
+        if (netRes && netRes.ok && netRes.type === 'basic') {
+          cache.put(req, netRes.clone()).catch(() => {});
+        }
+        return netRes;
+      } catch {
+        const cached = (await caches.match(req, { ignoreSearch: true })) || (isHTML ? await caches.match('/') : null);
+        if (cached) return cached;
+        return new Response(
+          '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MINEXUS CINEMA — Offline</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#08090d;color:#f3f4f8;font-family:system-ui,sans-serif;text-align:center;padding:24px}.box{max-width:380px}h1{font-size:20px;margin-bottom:8px;color:#d4af37}p{color:#9ca3b5;font-size:14px;line-height:1.6}button{margin-top:16px;padding:10px 20px;border-radius:10px;border:none;background:#d91e2a;color:#fff;font-weight:700;cursor:pointer}</style></head><body><div class="box"><h1>MINEXUS CINEMA is Offline</h1><p>Check your internet connection and retry to load live movies, series, and the release calendar.</p><button onclick="location.reload()">Retry</button></div></body></html>',
+          { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+        );
+      }
     })());
     return;
   }
 
-  // Everything else (manifest, icons): cache-first with background refresh
+  // Static assets (icons, manifest): stale-while-revalidate
   e.respondWith(
-    caches.match(req).then(cached => {
-      const networkFetch = fetch(req).then(res => {
-        if (res && res.ok) {
-          const clone = res.clone();
-          caches.open(STATIC_CACHE).then(cache => cache.put(req, clone));
+    caches.match(req).then((cached) => {
+      const net = fetch(req).then((res) => {
+        if (res && res.ok && res.type === 'basic') {
+          caches.open(STATIC_CACHE).then((c) => c.put(req, res.clone())).catch(() => {});
         }
         return res;
       }).catch(() => cached);
-      return cached || networkFetch;
+      return cached || net;
     })
   );
 });
 
-// Allow the page to force-activate a new SW immediately after deploy
-self.addEventListener('message', e => {
-  if (e.data === 'SKIP_WAITING') self.skipWaiting();
-
-  // Explicit "Download for offline" request from the Games hub (see
-  // initGamesView()/downloadGameOffline() in index.html) — caches a
-  // game's HTML file (and it's self-contained, so no other assets are
-  // needed) directly, rather than waiting for the person to have already
-  // opened it once via normal navigation for the network-first branch
-  // above to have cached it as a side effect. Responds with a
-  // postMessage back to whichever tab asked, so the UI can show a real
-  // "downloaded" state instead of just assuming success.
-  if (e.data && e.data.type === 'CACHE_GAME' && e.data.url) {
-    e.waitUntil(
-      // Resolve to an ABSOLUTE URL before caching — this is the actual
-      // bug fix: caches.put() was previously called with the relative
-      // string as-is ("/games/2048.html"), while the later offline
-      // lookup below matches against `req` (a full Request object,
-      // whose .url is always absolute, e.g.
-      // "https://minexustv.vercel.app/games/2048.html"). Cache Storage
-      // treats a differently-formed URL as a different cache key even
-      // when it points at the same resource, so a game "downloaded"
-      // under the relative-string key was frequently a cache MISS once
-      // looked up later via the request-based fetch handler below —
-      // which is exactly why downloaded games often failed to actually
-      // launch offline. Resolving both sides to the identical absolute
-      // URL form guarantees the write and the later read always agree.
-      (async () => {
-        const absoluteUrl = new URL(e.data.url, self.location.origin).href;
-        const res = await fetch(absoluteUrl, { cache: 'no-store' });
-        if (!res.ok) throw new Error(`fetch failed: ${res.status}`);
-        const cache = await caches.open(STATIC_CACHE);
-        await cache.put(absoluteUrl, res.clone());
-        return absoluteUrl;
-      })()
-        .then(() => {
-          if (e.source) e.source.postMessage({ type: 'GAME_CACHED', url: e.data.url, success: true });
-        })
-        .catch(err => {
-          if (e.source) e.source.postMessage({ type: 'GAME_CACHED', url: e.data.url, success: false, error: String(err) });
-        })
-    );
+self.addEventListener('message', (e) => {
+  if (e.data === 'SKIP_WAITING') {
+    self.skipWaiting();
   }
 });

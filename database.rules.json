@@ -8,6 +8,35 @@
       ".write": "auth !== null && root.child('admins').child(auth.uid).val() === true"
     },
 
+    "private_config": {
+      ".read": "auth !== null && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth !== null && root.child('admins').child(auth.uid).val() === true"
+    },
+
+    "release_overrides": {
+      ".read": true,
+      ".write": "auth !== null && root.child('admins').child(auth.uid).val() === true",
+      "$itemKey": {
+        ".validate": "!newData.exists() || (newData.hasChildren(['title', 'type', 'status', 'updatedAt', 'updatedBy']) && newData.child('title').isString() && newData.child('status').isString() && (newData.child('status').val() === 'released' || newData.child('status').val() === 'upcoming' || newData.child('status').val() === 'tba' || newData.child('status').val() === 'delayed' || newData.child('status').val() === 'cancelled'))"
+      }
+    },
+
+    "seasonal_events": {
+      ".read": true,
+      ".write": "auth !== null && root.child('admins').child(auth.uid).val() === true",
+      "$eventId": {
+        ".validate": "!newData.exists() || (newData.hasChildren(['name', 'enabled']) && newData.child('name').isString() && newData.child('enabled').isBoolean())"
+      }
+    },
+
+    "admin_audit_logs": {
+      ".read": "auth !== null && root.child('admins').child(auth.uid).val() === true",
+      "$logId": {
+        ".write": "auth !== null && root.child('admins').child(auth.uid).val() === true && !data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['action', 'actorUid', 'ts']) && newData.child('action').isString() && newData.child('actorUid').val() === auth.uid && newData.child('ts').isNumber()"
+      }
+    },
+
     "custom_servers": {
       ".read": true,
       ".write": "auth !== null && root.child('admins').child(auth.uid).val() === true"
@@ -15,7 +44,10 @@
 
     "custom_channels": {
       ".read": true,
-      ".write": "auth !== null && root.child('admins').child(auth.uid).val() === true"
+      ".write": "auth !== null && root.child('admins').child(auth.uid).val() === true",
+      "$channelId": {
+        ".validate": "!newData.exists() || (newData.hasChildren(['name', 'streamUrl']) && newData.child('name').isString() && newData.child('name').val().length <= 120 && newData.child('streamUrl').isString() && newData.child('streamUrl').val().matches(/^https?:\\/\\//))"
+      }
     },
 
     "notifications": {
@@ -26,7 +58,8 @@
     "inviteCodes": {
       ".read": "auth !== null",
       "$code": {
-        ".write": "auth !== null && (!data.exists() || data.val() === auth.uid || root.child('admins').child(auth.uid).val() === true)"
+        ".write": "auth !== null && ((!data.exists() && newData.val() === auth.uid) || root.child('admins').child(auth.uid).val() === true)",
+        ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 128)"
       }
     },
 
@@ -42,16 +75,59 @@
       ".read": "auth !== null && root.child('admins').child(auth.uid).val() === true",
       "$uid": {
         ".read": "auth !== null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
-        ".write": "auth !== null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
-        "stats": {
+        "name": {
           ".write": "auth !== null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
-          "referralCount": {
-            ".write": "auth !== null",
-            ".validate": "newData.isNumber()"
-          }
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
+        },
+        "email": {
+          ".write": "auth !== null && ((auth.uid === $uid && (!data.exists() || newData.val() === auth.token.email)) || root.child('admins').child(auth.uid).val() === true)",
+          ".validate": "newData.isString() && newData.val().length <= 160"
+        },
+        "photoURL": {
+          ".write": "auth !== null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 500)"
+        },
+        "createdAt": {
+          ".write": "auth !== null && ((auth.uid === $uid && !data.exists()) || root.child('admins').child(auth.uid).val() === true)",
+          ".validate": "newData.isNumber()"
+        },
+        "lastLogin": {
+          ".write": "auth !== null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
+          ".validate": "newData.isNumber()"
+        },
+        "watchlist": {
+          ".write": "auth !== null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)"
+        },
+        "history": {
+          ".write": "auth !== null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)"
+        },
+        "reminders": {
+          ".write": "auth !== null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)"
+        },
+        "preferences": {
+          ".write": "auth !== null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)"
         },
         "referredBy": {
-          ".write": "auth !== null && auth.uid === $uid && !data.exists()"
+          ".write": "auth !== null && ((auth.uid === $uid && !data.exists()) || root.child('admins').child(auth.uid).val() === true)",
+          ".validate": "newData.isString() && newData.val() !== $uid && newData.val().length <= 128"
+        },
+        "stats": {
+          ".write": "auth !== null && root.child('admins').child(auth.uid).val() === true",
+          "watchCount": {
+            ".write": "auth !== null && auth.uid === $uid && (!data.exists() ? (newData.isNumber() && newData.val() >= 0 && newData.val() <= 1) : (newData.isNumber() && newData.val() === data.val() + 1))",
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+          },
+          "points": {
+            ".write": "auth !== null && auth.uid === $uid && (!data.exists() ? (newData.isNumber() && newData.val() >= 0 && newData.val() <= 25) : (newData.isNumber() && newData.val() >= data.val() && newData.val() <= data.val() + 25))",
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000"
+          },
+          "referralCount": {
+            ".write": "auth !== null && root.child('admins').child(auth.uid).val() === true",
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          }
+        },
+        "$other": {
+          ".write": "auth !== null && root.child('admins').child(auth.uid).val() === true"
         }
       }
     },
@@ -60,8 +136,8 @@
       ".read": true,
       ".write": "auth !== null && root.child('admins').child(auth.uid).val() === true",
       "$uid": {
-        ".write": "auth !== null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
-        ".validate": "newData.hasChildren(['name', 'points', 'watchCount']) && newData.child('points').isNumber() && newData.child('watchCount').isNumber()"
+        ".write": "auth !== null && (root.child('admins').child(auth.uid).val() === true || (auth.uid === $uid && newData.exists() && (!data.exists() ? (newData.child('points').val() <= 25 && newData.child('watchCount').val() <= 1) : (newData.child('points').val() <= data.child('points').val() + 25 && newData.child('watchCount').val() <= data.child('watchCount').val() + 1))))",
+        ".validate": "!newData.exists() || (newData.hasChildren(['name', 'points', 'watchCount']) && !newData.hasChild('email') && !newData.hasChild('phone') && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 60 && newData.child('points').isNumber() && newData.child('points').val() >= 0 && newData.child('watchCount').isNumber() && newData.child('watchCount').val() >= 0)"
       }
     },
 
@@ -72,16 +148,11 @@
         "$day": {
           "events": {
             "$eventId": {
-              ".write": "auth !== null && !data.exists()"
+              ".write": "auth !== null && !data.exists()",
+              ".validate": "newData.hasChildren(['type', 'ts']) && newData.child('type').isString() && newData.child('type').val().length <= 40 && newData.child('ts').isNumber()"
             }
-          },
-          "summary": {
-            ".write": "auth !== null"
           }
         }
-      },
-      "totals": {
-        ".write": "auth !== null"
       }
     },
 
@@ -91,25 +162,25 @@
       "_globalStats": {
         "$serverKey": {
           "successCount": {
-            ".write": "auth !== null"
+            ".write": "auth !== null && newData.isNumber() && (!data.exists() ? newData.val() === 1 : newData.val() === data.val() + 1)"
           },
           "failCount": {
-            ".write": "auth !== null"
+            ".write": "auth !== null && newData.isNumber() && (!data.exists() ? newData.val() === 1 : newData.val() === data.val() + 1)"
           }
         }
       },
       "$titleId": {
         "lastGood": {
-          ".write": "auth !== null"
+          ".write": "auth !== null && newData.isString() && newData.val().length <= 64"
         },
         "lastGoodAt": {
-          ".write": "auth !== null"
+          ".write": "auth !== null && newData.isNumber()"
         },
         "successCount": {
-          ".write": "auth !== null"
+          ".write": "auth !== null && newData.isNumber() && (!data.exists() ? newData.val() === 1 : newData.val() === data.val() + 1)"
         },
         "failCount": {
-          ".write": "auth !== null"
+          ".write": "auth !== null && newData.isNumber() && (!data.exists() ? newData.val() === 1 : newData.val() === data.val() + 1)"
         }
       }
     },
@@ -119,12 +190,14 @@
       ".write": "auth !== null && root.child('admins').child(auth.uid).val() === true",
       "loads": {
         "$entryId": {
-          ".write": "!data.exists()"
+          ".write": "auth !== null && !data.exists()",
+          ".validate": "newData.hasChildren(['slot', 'ts']) && newData.child('slot').isString() && newData.child('slot').val().length <= 64 && newData.child('ts').isNumber()"
         }
       },
       "errors": {
         "$entryId": {
-          ".write": "!data.exists()"
+          ".write": "auth !== null && !data.exists()",
+          ".validate": "newData.hasChildren(['slot', 'ts']) && newData.child('slot').isString() && newData.child('slot').val().length <= 64 && newData.child('ts').isNumber()"
         }
       }
     }
