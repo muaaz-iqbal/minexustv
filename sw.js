@@ -4,7 +4,7 @@
    - Only caches verified HTTP 200 responses
    - Supports explicit SKIP_WAITING activation when user confirms update prompt */
 
-const CACHE_VERSION = 'minexus-cinema-v14-20261219';
+const CACHE_VERSION = 'minexus-cinema-v15-20261219b';
 const STATIC_CACHE = CACHE_VERSION + '-static';
 
 const PRECACHE_ASSETS = [
@@ -30,6 +30,7 @@ function shouldBypass(url) {
 }
 
 self.addEventListener('install', (e) => {
+  self.skipWaiting();
   e.waitUntil(
     caches.open(STATIC_CACHE)
       .then((cache) => cache.addAll(PRECACHE_ASSETS))
@@ -73,7 +74,7 @@ self.addEventListener('fetch', (e) => {
     e.respondWith((async () => {
       const cache = await caches.open(STATIC_CACHE);
       try {
-        const netRes = await fetch(req);
+        const netRes = await fetch(req, { cache: 'no-cache' });
         if (netRes && netRes.ok && netRes.type === 'basic') {
           cache.put(req, netRes.clone()).catch(() => {});
         }
