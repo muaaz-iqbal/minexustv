@@ -167,4 +167,33 @@ test('flagship upgrade layer is wired: cinema-grade CSS, upgrade module, palette
   assert.ok(idx.includes('id="mxShortsSection"'), 'Home must include the vertical Shorts rail');
   assert.ok(idx.includes('pwaBannerCloseBtn'), 'PWA banner needs a dismiss button wired to localStorage');
   assert.ok(idx.includes('mxReleaseCountdown'), 'buildCard must compute honest countdown badges');
+
+  // --- Upgrade v2 wiring ---
+  assert.ok(idx.includes('id="mxFeedsSection"'), 'Home must include the YouTube feeds rail');
+  assert.ok(idx.includes('id="playerMiniBtn"'), 'Player needs the Mini dock button');
+  assert.ok(idx.includes('id="playerReportBtn"'), 'Player needs the broken-stream Report button');
+  assert.ok(idx.includes('id="liveSpeedSelect"') && idx.includes('id="liveAudioSelect"'), 'Live player needs speed + audio/dub controls');
+  assert.ok(idx.includes('id="liveSearchInput"') && idx.includes('id="liveFavToggle"'), 'Live TV hub needs channel search + pinned filter');
+  assert.ok(idx.includes('setLeaderboardPeriod'), 'Leaderboard needs Today/Week/All-Time period filters');
+  assert.ok(idx.includes('id="accExportBtn"') && idx.includes('id="accImportBtn"') && idx.includes('id="accShareWlBtn"'), 'Account settings need JSON export/import + shareable watchlist link');
+  assert.ok(idx.includes('id="playerDubRow"'), 'Player needs the Audio & Dubs chip row');
+  assert.ok(idx.includes('MXFX.applyAppConfig'), 'index.html must forward app_config into the MXFX config bridge');
+
+  const css2 = fs.readFileSync('css/cinema-grade.css', 'utf8');
+  for (const m of ['mx-feeds-tab', 'mx-leader-period', 'mx-spotlight-chip', 'mx-dock-dragging', 'mx-dub-chip', 'mx-live-tools']) {
+    assert.ok(css2.includes(m), `cinema-grade.css should style ${m}`);
+  }
+
+  const adm2 = fs.readFileSync('admin.html', 'utf8');
+  for (const m of ['serverTogglesList', 'langMatrixRows', 'spotItemId', 'streamReportList', 'spotlight_schedule', 'server_toggles', 'language_matrix']) {
+    assert.ok(adm2.includes(m), `admin.html control matrix should include ${m}`);
+  }
+
+  const js2 = fs.readFileSync('js/cinema-upgrade.js', 'utf8');
+  for (const m of ['dockCinema', 'onMainPlayerOpen', 'applyAppConfig', 'serverEnabled', 'reportBrokenStream', 'initHomeFeeds', 'initLiveHub', 'initAccountBackup', 'server_toggles', 'language_matrix', 'spotlight_schedule']) {
+    assert.ok(js2.includes(m), `upgrade module should include ${m}`);
+  }
+
+  const rules = JSON.parse(fs.readFileSync('database.rules.json', 'utf8'));
+  assert.ok(rules.rules.stream_reports, 'database.rules.json must expose the stream_reports queue');
 });

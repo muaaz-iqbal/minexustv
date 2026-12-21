@@ -297,6 +297,16 @@ tr:hover td{background:var(--bg-card-hover)}
   .content-body{padding:10px 10px calc(72px + env(safe-area-inset-bottom))}
   .card{padding:12px}
 }
+
+/* ===== Streaming Control Matrix — toggle switches (server on/off, language visibility) ===== */
+.switch{position:relative;display:inline-block;width:42px;height:22px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.switch-slider{position:absolute;cursor:pointer;inset:0;background:#3a4152;border-radius:22px;transition:.2s}
+.switch-slider:before{content:'';position:absolute;height:16px;width:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.switch input:checked + .switch-slider{background:rgba(0,230,118,.75)}
+.switch input:checked + .switch-slider:before{transform:translateX(20px)}
+.switch input:focus-visible + .switch-slider{box-shadow:0 0 0 3px rgba(0,210,255,.4)}
+@media (prefers-reduced-motion: reduce){.switch-slider,.switch-slider:before{transition:none}}
 </style>
 </head>
 <body>
@@ -961,6 +971,79 @@ tr:hover td{background:var(--bg-card-hover)}
           <button type="button" class="btn" style="background:var(--bg3);margin-right:6px;margin-bottom:6px" onclick="quickAddServer('ShuttleTV','tmdb','https://shuttletv.su/watch/{id}','https://shuttletv.su/watch/{id}/{s}/{e}')">+ ShuttleTV</button>
           <button type="button" class="btn" style="background:var(--bg3);margin-bottom:6px" onclick="quickAddServer('MeowTV','tmdb','https://meowtv.ru/play/movie/{id}','https://meowtv.ru/play/tv/{id}/{s}/{e}')">+ MeowTV</button>
           <p style="font-size:10.5px;color:var(--text-muted);margin-top:6px">No legacy built-in servers ship hardcoded anymore — click any quick-add button above to add it directly into Firebase.</p>
+        </div>
+      </div>
+
+      <!-- STREAMING CONTROL MATRIX — per-server On/Off, language visibility &
+           default-order matrix, spotlight/chip scheduler, broken-stream queue -->
+      <div class="card" style="margin-top:20px;border-color:rgba(0,210,255,.3)">
+        <div class="card-header">
+          <h2 class="card-title"><i class="fas fa-toggle-on" style="color:var(--cyan)"></i> Streaming Control Matrix — Servers, Languages, Spotlight &amp; Reports</h2>
+        </div>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;line-height:1.6">
+          One panel for live behavior switches: turn individual streaming servers On/Off (they vanish from every visitor's failover chain instantly),
+          control which audio/dub languages are shown and in what default order (globally and per title), schedule a timed Spotlight chip on the home page,
+          and triage the Broken-Stream / Dead-IMDb report queue.
+        </p>
+
+        <!-- PER-SERVER ON/OFF -->
+        <div style="padding:12px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:12px;margin-bottom:14px">
+          <div style="font-weight:800;font-size:13px;margin-bottom:4px"><i class="fas fa-server" style="color:var(--green)"></i> Per-Server On/Off</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:10px">Disabled servers are skipped by the player's smart failover everywhere — no button, no attempt.</div>
+          <div id="serverTogglesList" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+
+        <!-- LANGUAGE VISIBILITY & ORDER MATRIX -->
+        <div style="padding:12px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:12px;margin-bottom:14px">
+          <div style="font-weight:800;font-size:13px;margin-bottom:4px"><i class="fas fa-language" style="color:var(--gold)"></i> Language Visibility &amp; Default-Order Matrix</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:10px">Shown as the "Audio &amp; Dubs" chips inside the player. ↑/↓ sets the default order; the switch controls global visibility.</div>
+          <div id="langMatrixRows" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px"></div>
+          <div class="form-group" style="margin-bottom:10px">
+            <label>Per-title overrides (JSON map of IMDb/TMDB id → ordered language codes)</label>
+            <textarea id="langPerTitle" class="form-control" rows="3" placeholder='{"tt1375666":["hi","en"],"tmdb-27205":["en","ur"]}'></textarea>
+          </div>
+          <button type="button" class="btn btn-primary" id="langMatrixSaveBtn"><i class="fas fa-floppy-disk"></i> Save Language Matrix</button>
+        </div>
+
+        <!-- SPOTLIGHT / CHIP SCHEDULER -->
+        <div style="padding:12px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:12px;margin-bottom:14px">
+          <div style="font-weight:800;font-size:13px;margin-bottom:4px"><i class="fas fa-wand-magic-sparkles" style="color:var(--gold)"></i> Spotlight / Chip Scheduler</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:10px">Timed glass chip pinned under the navbar on every page — inside its window it links straight to the title's Instant Streamer.</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">
+            <div class="form-group" style="margin:0">
+              <label>Title ID (tt… or tmdb-N)</label>
+              <input type="text" class="form-control" id="spotItemId" placeholder="tt1375666">
+            </div>
+            <div class="form-group" style="margin:0">
+              <label>Chip text</label>
+              <input type="text" class="form-control" id="spotChipText" placeholder="Tonight: Inception — press Play" maxlength="80">
+            </div>
+            <div class="form-group" style="margin:0">
+              <label>Starts at</label>
+              <input type="datetime-local" class="form-control" id="spotStartsAt">
+            </div>
+            <div class="form-group" style="margin:0">
+              <label>Ends at</label>
+              <input type="datetime-local" class="form-control" id="spotEndsAt">
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap">
+            <label style="display:flex;gap:7px;align-items:center;font-size:12px;font-weight:700">
+              <input type="checkbox" id="spotEnabled"> Enabled
+            </label>
+            <button type="button" class="btn btn-primary" id="spotSaveBtn"><i class="fas fa-calendar-check"></i> Save Schedule</button>
+            <span id="spotlightStatus" style="font-size:11px;color:var(--text-muted)"></span>
+          </div>
+        </div>
+
+        <!-- BROKEN-STREAM / DEAD-IMDB REPORT QUEUE -->
+        <div style="padding:12px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px">
+            <div style="font-weight:800;font-size:13px"><i class="fas fa-flag" style="color:#ff6b6b"></i> Broken-Stream / Dead-IMDb Queue (<span id="reportCount">0</span> open)</div>
+            <button type="button" class="btn" id="reportsRefreshBtn" style="padding:5px 11px;font-size:11.5px"><i class="fas fa-rotate-right"></i> Refresh</button>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:10px">Filed from the player's Report button. Resolve keeps the record; Delete removes it.</div>
+          <div id="streamReportList" style="display:flex;flex-direction:column;gap:8px"></div>
         </div>
       </div>
 
@@ -4244,6 +4327,222 @@ document.getElementById('trDisableBtn')?.addEventListener('click', async () => {
   } catch (err) {
     toast('Failed to disable trailer: ' + (err.message || ''), 'error');
   }
+});
+
+// ---------------------------------------------------------------------------
+// STREAMING CONTROL MATRIX (app_config/server_toggles, app_config/language_matrix,
+// app_config/spotlight_schedule + stream_reports queue)
+// ---------------------------------------------------------------------------
+const MX_LANG_DEFS = [
+  ['ur', 'Urdu'], ['hi', 'Hindi'], ['en', 'English'], ['bn', 'Bengali'],
+  ['ta', 'Tamil'], ['te', 'Telugu'], ['pa', 'Punjabi'], ['ks', 'Kashmiri'], ['ar', 'Arabic']
+];
+let _mxServerToggles = {};
+let _mxLangOrder = MX_LANG_DEFS.map(l => l[0]);
+let _mxLangVisible = {};
+let _mxLangPerTitle = {};
+
+function _mxRenderServerToggles() {
+  const el = document.getElementById('serverTogglesList');
+  if (!el) return;
+  const entries = Object.entries(_customServersCache || {}).sort((a, b) => (a[1].order ?? 0) - (b[1].order ?? 0));
+  if (!entries.length) {
+    el.innerHTML = '<div style="font-size:12px;color:var(--text-muted)">No Firebase servers yet — add servers in the section above first.</div>';
+    return;
+  }
+  el.innerHTML = entries.map(([key, s]) => {
+    const on = _mxServerToggles[key] !== false;
+    return `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:8px 12px">
+      <div style="min-width:0">
+        <div style="font-weight:700;font-size:12.5px">${escapeHtml(s.name || key)}</div>
+        <div style="font-size:10px;color:var(--text-muted)">${on ? 'On — in the failover chain' : 'Off — skipped by every player'}</div>
+      </div>
+      <label class="switch" style="flex-shrink:0">
+        <input type="checkbox" data-srv-toggle="${_safeAdminEscape(key)}" ${on ? 'checked' : ''}>
+        <span class="switch-slider"></span>
+      </label>
+    </div>`;
+  }).join('');
+  el.querySelectorAll('[data-srv-toggle]').forEach(inp => inp.addEventListener('change', async () => {
+    const key = inp.dataset.srvToggle;
+    try {
+      await db.ref(`app_config/server_toggles/${key}`).set(!inp.checked);
+      await logAdminAction('server_toggle', `${key} → ${inp.checked ? 'ON' : 'OFF'}`);
+      toast(`Server ${inp.checked ? 'enabled' : 'disabled'} live for everyone`);
+    } catch (err) {
+      toast('Failed to toggle server: ' + (err.message || ''), 'error');
+      inp.checked = !inp.checked;
+    }
+  }));
+}
+window._mxRenderServerToggles = _mxRenderServerToggles;
+
+db.ref('app_config/server_toggles').on('value', snap => {
+  _mxServerToggles = snap.val() || {};
+  _mxRenderServerToggles();
+});
+db.ref('custom_servers').on('value', () => _mxRenderServerToggles());
+
+function _mxRenderLangMatrix() {
+  const el = document.getElementById('langMatrixRows');
+  if (!el) return;
+  // keep any languages that only exist as per-title codes visible in the editor
+  const known = new Set([...MX_LANG_DEFS.map(l => l[0]), ..._mxLangOrder]);
+  const order = _mxLangOrder.filter(c => known.has(c));
+  el.innerHTML = order.map((code, i) => {
+    const def = MX_LANG_DEFS.find(l => l[0] === code);
+    const label = def ? def[1] : code.toUpperCase();
+    const visible = _mxLangVisible[code] !== false;
+    return `
+    <div style="display:flex;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:7px 12px">
+      <span style="font-size:10px;color:var(--text-muted);width:18px">#${i + 1}</span>
+      <div style="flex:1;min-width:0;font-weight:700;font-size:12.5px">${escapeHtml(label)} <span style="font-size:10px;color:var(--text-muted)">(${escapeHtml(code)})</span></div>
+      <button type="button" class="btn" style="padding:3px 8px;background:var(--bg3)" data-lang-up="${_safeAdminEscape(code)}" ${i === 0 ? 'disabled' : ''}><i class="fas fa-chevron-up"></i></button>
+      <button type="button" class="btn" style="padding:3px 8px;background:var(--bg3)" data-lang-down="${_safeAdminEscape(code)}" ${i === order.length - 1 ? 'disabled' : ''}><i class="fas fa-chevron-down"></i></button>
+      <label class="switch" style="flex-shrink:0">
+        <input type="checkbox" data-lang-vis="${_safeAdminEscape(code)}" ${visible ? 'checked' : ''}>
+        <span class="switch-slider"></span>
+      </label>
+    </div>`;
+  }).join('');
+  el.querySelectorAll('[data-lang-up]').forEach(b => b.addEventListener('click', () => _mxMoveLang(b.dataset.langUp, -1)));
+  el.querySelectorAll('[data-lang-down]').forEach(b => b.addEventListener('click', () => _mxMoveLang(b.dataset.langDown, 1)));
+}
+
+function _mxMoveLang(code, dir) {
+  const i = _mxLangOrder.indexOf(code);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= _mxLangOrder.length) return;
+  const tmp = _mxLangOrder[i];
+  _mxLangOrder[i] = _mxLangOrder[j];
+  _mxLangOrder[j] = tmp;
+  _mxRenderLangMatrix();
+}
+window._mxMoveLang = _mxMoveLang;
+
+db.ref('app_config/language_matrix').on('value', snap => {
+  const m = snap.val() || {};
+  if (Array.isArray(m.order) && m.order.length) _mxLangOrder = m.order;
+  _mxLangVisible = m.visible || {};
+  _mxLangPerTitle = m.perTitle || {};
+  const ta = document.getElementById('langPerTitle');
+  if (ta && Object.keys(_mxLangPerTitle).length) {
+    try { ta.value = JSON.stringify(_mxLangPerTitle, null, 1); } catch (_) {}
+  }
+  _mxRenderLangMatrix();
+});
+
+document.getElementById('langMatrixSaveBtn')?.addEventListener('click', async () => {
+  try {
+    const visible = {};
+    document.querySelectorAll('[data-lang-vis]').forEach(inp => { visible[inp.dataset.langVis] = inp.checked; });
+    let perTitle = {};
+    const raw = (document.getElementById('langPerTitle')?.value || '').trim();
+    if (raw) {
+      perTitle = JSON.parse(raw);
+      if (!perTitle || typeof perTitle !== 'object' || Array.isArray(perTitle)) throw new Error('Per-title overrides must be a JSON object');
+    }
+    await db.ref('app_config/language_matrix').set({ order: _mxLangOrder, visible, perTitle });
+    await logAdminAction('language_matrix_save', `${_mxLangOrder.length} languages`);
+    toast('Language matrix saved — live for every player');
+  } catch (err) {
+    toast('Invalid language matrix: ' + (err.message || ''), 'error');
+  }
+});
+
+// ---- Spotlight / chip scheduler ----
+db.ref('app_config/spotlight_schedule').on('value', snap => {
+  const s = snap.val() || {};
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+  set('spotItemId', s.itemId);
+  set('spotChipText', s.chipText);
+  set('spotStartsAt', s.startsAt ? String(s.startsAt).slice(0, 16) : '');
+  set('spotEndsAt', s.endsAt ? String(s.endsAt).slice(0, 16) : '');
+  const en = document.getElementById('spotEnabled');
+  if (en) en.checked = !!s.enabled;
+  const st = document.getElementById('spotlightStatus');
+  if (st) st.textContent = s.enabled && s.itemId ? `Active now: ${s.chipText || s.itemId}` : 'No active schedule';
+});
+
+document.getElementById('spotSaveBtn')?.addEventListener('click', async () => {
+  try {
+    const itemId = (document.getElementById('spotItemId')?.value || '').trim();
+    const chipText = (document.getElementById('spotChipText')?.value || '').trim();
+    const startsAt = document.getElementById('spotStartsAt')?.value || '';
+    const endsAt = document.getElementById('spotEndsAt')?.value || '';
+    const enabled = !!document.getElementById('spotEnabled')?.checked;
+    if (enabled && (!itemId || !chipText)) { toast('Enabled schedule needs a Title ID and chip text', 'error'); return; }
+    if (startsAt && endsAt && Date.parse(endsAt) <= Date.parse(startsAt)) { toast('End time must be after start time', 'error'); return; }
+    await db.ref('app_config/spotlight_schedule').set({
+      enabled, itemId, chipText,
+      startsAt: startsAt ? new Date(startsAt).toISOString() : '',
+      endsAt: endsAt ? new Date(endsAt).toISOString() : '',
+      updatedAt: Date.now()
+    });
+    await logAdminAction('spotlight_schedule_save', `${itemId} (${enabled ? 'on' : 'off'})`);
+    toast('Spotlight schedule saved — chip goes live inside its window');
+  } catch (err) {
+    toast('Failed to save schedule: ' + (err.message || ''), 'error');
+  }
+});
+
+// ---- Broken-stream / dead-IMDb report queue ----
+function _mxRenderReports(snapVal) {
+  const el = document.getElementById('streamReportList');
+  if (!el) return;
+  const all = Object.entries(snapVal || {}).map(([key, r]) => ({ key, ...r }))
+    .sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  const open = all.filter(r => (r.status || 'open') === 'open');
+  const cnt = document.getElementById('reportCount');
+  if (cnt) cnt.textContent = String(open.length);
+  if (!all.length) {
+    el.innerHTML = '<div style="font-size:12px;color:var(--text-muted)">No reports yet — the queue is clean.</div>';
+    return;
+  }
+  el.innerHTML = all.slice(0, 60).map(r => {
+    const isOpen = (r.status || 'open') === 'open';
+    const when = r.ts ? new Date(r.ts).toLocaleString() : '';
+    return `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--bg2);border:1px solid ${isOpen ? 'rgba(255,107,107,.4)' : 'var(--border)'};border-radius:9px;padding:8px 12px;opacity:${isOpen ? 1 : .6}">
+      <div style="min-width:0">
+        <div style="font-weight:700;font-size:12.5px">${escapeHtml(r.title || 'Unknown title')} ${r.kind === 'request' ? '<span style="font-size:9px;background:rgba(0,210,255,.16);color:var(--cyan);border-radius:4px;padding:1px 5px">REQUEST</span>' : ''} ${isOpen ? '' : '<span style="font-size:9px;background:rgba(0,230,118,.14);color:#7ee8b5;border-radius:4px;padding:1px 5px">RESOLVED</span>'}</div>
+        <div style="font-size:10.5px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(r.id || '')} ${r.server ? '• server: ' + escapeHtml(String(r.server)) : ''} ${when ? '• ' + escapeHtml(when) : ''}</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-shrink:0">
+        ${isOpen ? `<button type="button" class="btn" style="padding:5px 10px;font-size:11px;background:rgba(0,230,118,.12);color:#7ee8b5" data-rep-resolve="${_safeAdminEscape(r.key)}"><i class="fas fa-check"></i> Resolve</button>` : ''}
+        <button type="button" class="btn" style="padding:5px 10px;font-size:11px;background:rgba(255,71,87,.12);color:#ff4757" data-rep-del="${_safeAdminEscape(r.key)}"><i class="fas fa-trash"></i></button>
+      </div>
+    </div>`;
+  }).join('');
+  el.querySelectorAll('[data-rep-resolve]').forEach(b => b.addEventListener('click', async () => {
+    try {
+      await db.ref(`stream_reports/${b.dataset.repResolve}`).update({ status: 'resolved', resolvedAt: Date.now() });
+      await logAdminAction('stream_report_resolve', b.dataset.repResolve);
+      toast('Report marked resolved');
+    } catch (err) { toast('Failed: ' + (err.message || ''), 'error'); }
+  }));
+  el.querySelectorAll('[data-rep-del]').forEach(b => b.addEventListener('click', async () => {
+    if (!confirm('Delete this report permanently?')) return;
+    try {
+      await db.ref(`stream_reports/${b.dataset.repDel}`).remove();
+      await logAdminAction('stream_report_delete', b.dataset.repDel);
+      toast('Report deleted');
+    } catch (err) { toast('Failed: ' + (err.message || ''), 'error'); }
+  }));
+}
+
+db.ref('stream_reports').limitToLast(100).on('value', snap => _mxRenderReports(snap.val()), err => {
+  console.warn('[admin] stream_reports unavailable (deploy database.rules.json):', err && err.message);
+  const el = document.getElementById('streamReportList');
+  if (el) el.innerHTML = '<div style="font-size:12px;color:var(--text-muted)">Reports not synced yet — deploy <code>database.rules.json</code> (<code>firebase deploy --only database</code>) to enable the cloud queue.</div>';
+});
+document.getElementById('reportsRefreshBtn')?.addEventListener('click', async () => {
+  try {
+    const snap = await db.ref('stream_reports').limitToLast(100).get();
+    _mxRenderReports(snap.val());
+    toast('Queue refreshed');
+  } catch (err) { toast('Refresh failed: ' + (err.message || ''), 'error'); }
 });
 
 // Logout button (added to sidebar bottom — see markup) 

@@ -40,7 +40,10 @@
     remind: 'mx_cinema_reminders_v1',   // same key js/calendar-ui.js uses
     theaterAutoplay: 'mx_theater_autoplay',
     pwaDismissed: 'mx_pwa_dismissed',
-    shorts: 'mx_shorts_cache_v1'
+    shorts: 'mx_shorts_cache_v1',
+    requests: 'mx_search_requests_v1',
+    liveFavs: 'mx_live_favs_v1',
+    reports: 'mx_stream_reports_v1'
   };
 
   function lsGet(key, fallback) {
@@ -62,6 +65,16 @@
       palRows: [],
       palQuery: '',
       facets: { type: 'all', region: 'all', genre: 'all', year: 'all', rating: 'all' },
+      serverToggles: null,
+      langMatrix: null,
+      cinemaDocked: false,
+      dockSnap: 'br',
+      dockLift: false,
+      dockOffsets: { x: 0, y: 0 },
+      spotlightTimer: null,
+      feedsCat: 'foryou',
+      ytPaused: false,
+      ytMuted: false,
       theater: { open: false, docked: false, videoId: '', title: '', aspect: '16:9', autoplay: true, prevFocus: null },
       trailerCache: new Map(),
       syncedUid: null,
@@ -366,7 +379,7 @@
         <div class="mx-palette-foot">
           <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
           <span><kbd>↵</kbd> open</span>
-          <span><kbd>Ctrl</kbd><kbd>K</kbd> toggle</span>
+          <span><kbd>Ctrl</kbd><kbd>K</kbd> / <kbd>/</kbd> toggle</span>
           <span class="mx-pal-foot-spacer"></span>
           <span id="mxPaletteStatus" aria-live="polite">Type to search everything</span>
         </div>
@@ -430,6 +443,16 @@
         MXFX._state.paletteOpen ? MXFX.closePalette() : MXFX.openPalette();
         return;
       }
+      if (e.key === '/' && !MXFX._state.paletteOpen) {
+        const _t = e.target; const _tag = ((_t && _t.tagName) || '').toLowerCase();
+        const _typing = _tag === 'input' || _tag === 'textarea' || _tag === 'select' || (_t && _t.isContentEditable);
+        if (!_typing) {
+          e.preventDefault();
+          e.stopImmediatePropagation(); // supersede the legacy openSearchPage('/') shortcut
+          MXFX.openPalette();
+          return;
+        }
+      }
       if (!MXFX._state.paletteOpen) return;
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); MXFX.closePalette(); return; }
       if (e.key === 'ArrowDown') {
@@ -489,6 +512,16 @@
           MXFX.closePalette();
           if (/^tt\d{5,12}$/i.test(q)) { if (typeof directPlay === 'function') directPlay(q); return; }
           MXFX.streamViaImdbBar(q);
+        } else if (kind === 'request') {
+          const rq = (input.value || '').trim();
+          if (rq) {
+            const list = lsGet(LS.requests, []).filter((x) => x.q !== rq);
+            list.unshift({ q: rq, ts: Date.now() });
+            lsSet(LS.requests, list.slice(0, 40));
+            try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(rq); } catch (_) {}
+            logEv('search_request', { query: rq.slice(0, 80) });
+            toast(`Request saved for \u201c${rq}\u201d — copied to your clipboard`, 'success');
+          }
         } else if (kind === 'allregions') {
           MXFX._state.facets.region = 'all';
           refreshFacetChips();
@@ -607,6 +640,20 @@
             } catch (_) { return []; }
           })());
         }
+        /* YouTube VOD & Shorts (skipped when unrateable facets are active so
+           min-rating / year / genre filters stay honest) */
+        let ytRows = [];
+        const needYt = q.length >= 2 && (F.type === 'all' || F.type === 'movie' || F.type === 'series') &&
+          F.rating === 'all' && F.year === 'all' && F.genre === 'all';
+        if (needYt) {
+          jobs.push((async () => {
+            try {
+              const data = await _fetch(api(`/api/youtube?q=${encodeURIComponent(q)}&tab=all&limit=8`), 1, 600000);
+              const vids = [...((data && data.videos) || []), ...(((data && data.shorts) || []).map((v) => Object.assign({}, v, { _short: true })))];
+              return vids.filter((v) => v && v.videoId).slice(0, 5);
+            } catch (_) { return []; }
+          })());
+        }
 
         const settled = await Promise.allSettled(jobs);
         if (seq !== MXFX._state.palSeq) return; // superseded by a newer keystroke
@@ -623,6 +670,10 @@
         if (needMusic && q.length >= 2) {
           const r = settled[idx++];
           musicRows = r.status === 'fulfilled' ? (r.value || []) : [];
+        }
+        if (needYt) {
+          const r = settled[idx++];
+          ytRows = r.status === 'fulfilled' ? (r.value || []) : [];
         }
 
         /* --- facet post-filters ------------------------------------------- */
@@ -654,9 +705,9 @@
         });
 
         MXFX._state.palRows = [];
-        renderPaletteResults('results', { imdbRow, titles: titles.slice(0, 14), liveRows, musicRows, q });
+        renderPaletteResults('results', { imdbRow, titles: titles.slice(0, 14), liveRows, musicRows, ytRows, q });
         if (status) {
-          const n = imdbRow.length + Math.min(titles.length, 14) + liveRows.length + musicRows.length;
+          const n = imdbRow.length + Math.min(titles.length, 14) + liveRows.length + musicRows.length + ytRows.length;
           status.textContent = n ? `${n} result${n === 1 ? '' : 's'}` : 'No matches';
         }
         if (q.length > 2) logEv('deep_search', { query: q.slice(0, 80), resultCount: titles.length + liveRows.length + musicRows.length, type: F.type, region: F.region });
@@ -702,13 +753,14 @@
         return;
       }
 
-      const { imdbRow = [], titles = [], liveRows = [], musicRows = [], q = '' } = data || {};
+      const { imdbRow = [], titles = [], liveRows = [], musicRows = [], ytRows = [], q = '' } = data || {};
       const rows = [];
 
       imdbRow.forEach((r) => rows.push(r));
       titles.forEach((t) => rows.push({ kind: 'title', item: t }));
       liveRows.forEach((c) => rows.push({ kind: 'live', item: c }));
       musicRows.forEach((s) => rows.push({ kind: 'music', item: s }));
+      ytRows.forEach((v) => rows.push({ kind: 'yt', item: v }));
 
       if (!rows.length) {
         const zeroQ = esc(q);
@@ -721,7 +773,10 @@
               ${TRENDING_QUERIES.slice(0, 5).map((t) => `<button type="button" class="mx-pal-quick" data-pal-quick="${esc(t)}">${esc(t)}</button>`).join('')}
             </div>
             ${MXFX._state.facets.region !== 'all' ? `<button type="button" class="mx-pal-quick" data-pal-cta="allregions" style="margin-top:6px"><i class="fas fa-earth-asia" style="margin-right:5px"></i> Search all regions instead</button>` : ''}
-            <div><button type="button" class="mx-pal-cta" data-pal-cta="imdb"><i class="fas fa-bolt"></i> Try streaming via IMDb ID</button></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+              <button type="button" class="mx-pal-cta" data-pal-cta="imdb"><i class="fas fa-bolt"></i> Try streaming via IMDb ID</button>
+              <button type="button" class="mx-pal-cta" data-pal-cta="request" style="background:linear-gradient(135deg,var(--cyan),#0091b3)"><i class="fas fa-paper-plane"></i> Request &ldquo;${zeroQ}&rdquo;</button>
+            </div>
           </div>`;
         return;
       }
@@ -806,6 +861,24 @@
         });
       }
 
+      if (ytRows.length) {
+        html += `<div class="mx-pal-section"><span>YouTube — trailers, scenes &amp; shorts</span></div>`;
+        ytRows.forEach((v) => {
+          const idx = rows.indexOf(rows.find((r) => r.kind === 'yt' && r.item === v));
+          html += `
+          <div class="mx-pal-row" id="mxPalRow-${idx}" role="option" aria-selected="false" tabindex="-1" data-row-idx="${idx}">
+            ${v.thumbHq ? `<img class="mx-pal-poster" src="${esc(v.thumbHq)}" alt="" loading="lazy" onerror="this.style.display='none'">`
+              : `<div class="mx-pal-poster" style="display:flex;align-items:center;justify-content:center;background:rgba(255,0,51,.16);color:#ff3b5c"><i class="fab fa-youtube"></i></div>`}
+            <div class="mx-pal-info">
+              <div class="mx-pal-title">${esc(v.title || 'YouTube video')}</div>
+              <div class="mx-pal-meta">${esc(v.channel || '')}${v.views ? ' • ' + esc(v.views) : ''}</div>
+            </div>
+            <span class="mx-pal-tag ${v._short ? '' : 'gold'}">${v._short ? 'SHORT' : 'VIDEO'}</span>
+            <span class="mx-pal-go">↵</span>
+          </div>`;
+        });
+      }
+
       resultsEl.innerHTML = html;
       MXFX._state.palRows = rows;
       movePaletteActive(1); // preselect the first row
@@ -860,6 +933,17 @@
         MXFX.closePalette();
         switchView('live');
         setTimeout(() => openLivePlayer(row.item), 60);
+        return;
+      }
+      if (row.kind === 'yt') {
+        remember(q);
+        MXFX.closePalette();
+        MXFX.openTheater({
+          videoId: row.item.videoId,
+          title: row.item.title || 'YouTube Video',
+          sub: [row.item.channel, row.item.views].filter(Boolean).join(' \u2022 '),
+          aspect: row.item._short ? '9:16' : '16:9'
+        });
         return;
       }
       if (row.kind === 'music') {
@@ -935,6 +1019,10 @@
       </div>
       <div class="mx-dock-frame" id="mxDockFrame"></div>
       <div class="mx-dock-actions">
+        <span class="mx-dock-controls">
+          <button type="button" class="mx-dock-play" id="mxDockPlayBtn" aria-label="Pause"><i class="fas fa-pause"></i></button>
+          <button type="button" class="mx-dock-mute" id="mxDockMuteBtn" aria-label="Mute"><i class="fas fa-volume-high"></i></button>
+        </span>
         <button type="button" id="mxDockRestoreBtn" aria-label="Restore full theater"><i class="fas fa-up-right-and-down-left-from-center"></i> Restore</button>
         <button type="button" class="mx-dock-close" id="mxDockCloseBtn" aria-label="Stop and close player"><i class="fas fa-xmark"></i> Close</button>
       </div>
@@ -954,7 +1042,7 @@
 
     function embedUrl(videoId) {
       const auto = T.autoplay ? 1 : 0;
-      return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?autoplay=${auto}&rel=0&modestbranding=1&playsinline=1`;
+      return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?autoplay=${auto}&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`;
     }
 
     function buildFrame(videoId) {
@@ -974,10 +1062,38 @@
     }
     syncAutopress();
 
+    /* --- iframe command channel (enablejsapi=1) for dock Play/Pause/Mute -- */
+    function ytCmd(func, args) {
+      const f = dockFrame.querySelector('iframe') || stage.querySelector('iframe');
+      try {
+        if (f && f.contentWindow) f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: args || [] }), '*');
+      } catch (_) {}
+    }
+    function syncDockControls() {
+      const pb = $('mxDockPlayBtn');
+      if (pb) {
+        pb.setAttribute('aria-label', MXFX._state.ytPaused ? 'Play' : 'Pause');
+        pb.innerHTML = `<i class="fas ${MXFX._state.ytPaused ? 'fa-play' : 'fa-pause'}"></i>`;
+      }
+      const mb = $('mxDockMuteBtn');
+      if (mb) {
+        mb.setAttribute('aria-label', MXFX._state.ytMuted ? 'Unmute' : 'Mute');
+        mb.innerHTML = `<i class="fas ${MXFX._state.ytMuted ? 'fa-volume-xmark' : 'fa-volume-high'}"></i>`;
+      }
+    }
+    function applyDockTransform() {
+      const off = MXFX._state.dockOffsets || { x: 0, y: 0 };
+      const lift = MXFX._state.dockLift ? -84 : 0;
+      dock.style.transform = `translate(${off.x}px, ${off.y + lift}px)`;
+    }
+
     /* --- public open ------------------------------------------------------ */
     MXFX.openTheater = function (opts) {
       opts = opts || {};
       if (!opts.videoId) return;
+      // A docked main-player iframe must return home first — otherwise the
+      // dock content wipe below would orphan #cinemaFrame entirely.
+      if (MXFX._state.cinemaDocked) MXFX.undockCinema();
       const sameVideo = T.videoId === opts.videoId;
 
       T.videoId = opts.videoId;
@@ -1028,10 +1144,13 @@
       logEv('theater_open', { videoId: opts.videoId, aspect: T.aspect });
     };
     MXFX.closeTheater = function () {
+      if (MXFX._state.cinemaDocked) { MXFX.undockCinema(); return; } // never blank the docked cinema iframe via the YT close path
       const f = stage.querySelector('iframe') || dockFrame.querySelector('iframe');
       if (f) f.src = 'about:blank';
       stage.innerHTML = '';
       dockFrame.innerHTML = '';
+      MXFX._state.dockOffsets = { x: 0, y: 0 };
+      applyDockTransform();
       overlay.hidden = true;
       dock.hidden = true;
       T.open = false;
@@ -1052,6 +1171,13 @@
       overlay.hidden = true;
       dock.hidden = false;
       T.docked = true;
+      MXFX._state.cinemaDocked = false;
+      dock.classList.remove('mx-dock-cinema');
+      MXFX._state.ytPaused = false;
+      MXFX._state.ytMuted = false;
+      MXFX._state.dockOffsets = { x: 0, y: 0 };
+      applyDockTransform();
+      syncDockControls();
       document.body.classList.remove('no-scroll', 'mx-lights-out');
       const rb = $('mxDockRestoreBtn');
       if (rb) rb.focus();
@@ -1072,8 +1198,31 @@
     /* --- controls --------------------------------------------------------- */
     $('mxTheaterCloseBtn').addEventListener('click', MXFX.closeTheater);
     $('mxTheaterMinBtn').addEventListener('click', dockTheater);
-    $('mxDockRestoreBtn').addEventListener('click', restoreDock);
-    $('mxDockCloseBtn').addEventListener('click', MXFX.closeTheater);
+    $('mxDockRestoreBtn').addEventListener('click', () => {
+      if (MXFX._state.cinemaDocked) { MXFX.undockCinema(); return; }
+      restoreDock();
+    });
+    $('mxDockCloseBtn').addEventListener('click', () => {
+      if (MXFX._state.cinemaDocked) {
+        const cf = $('cinemaFrame');
+        if (cf) cf.src = 'about:blank';
+        MXFX.undockCinema();
+        return;
+      }
+      MXFX.closeTheater();
+    });
+    const dockPlayBtn = $('mxDockPlayBtn');
+    if (dockPlayBtn) dockPlayBtn.addEventListener('click', () => {
+      MXFX._state.ytPaused = !MXFX._state.ytPaused;
+      ytCmd(MXFX._state.ytPaused ? 'pauseVideo' : 'playVideo');
+      syncDockControls();
+    });
+    const dockMuteBtn = $('mxDockMuteBtn');
+    if (dockMuteBtn) dockMuteBtn.addEventListener('click', () => {
+      MXFX._state.ytMuted = !MXFX._state.ytMuted;
+      ytCmd(MXFX._state.ytMuted ? 'mute' : 'unMute');
+      syncDockControls();
+    });
     overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) MXFX.closeTheater(); });
 
     $('mxTheaterLightsBtn').addEventListener('click', () => {
@@ -1087,6 +1236,67 @@
       syncAutopress();
       toast(T.autoplay ? '▶ Autoplay ON for new videos' : '⏸ Autoplay OFF — tap play to start', 'info');
     });
+
+    /* --- snap-to-corner dragging (pointer events, transform-only) -------- */
+    (function initDockDrag() {
+      const head = dock.querySelector('.mx-dock-head');
+      if (!head) return;
+      let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+      head.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button') || T.open) return;
+        dragging = true;
+        sx = e.clientX; sy = e.clientY;
+        const off = MXFX._state.dockOffsets || { x: 0, y: 0 };
+        ox = off.x; oy = off.y;
+        dock.classList.add('mx-dock-dragging');
+        try { head.setPointerCapture(e.pointerId); } catch (_) {}
+        e.preventDefault();
+      });
+      head.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        MXFX._state.dockOffsets = { x: ox + (e.clientX - sx), y: oy + (e.clientY - sy) };
+        applyDockTransform();
+      });
+      const endDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        dock.classList.remove('mx-dock-dragging');
+        // snap to the nearest viewport corner keeping a 20px safe margin
+        try {
+          const r = dock.getBoundingClientRect();
+          const margin = 20;
+          const vw = window.innerWidth, vh = window.innerHeight;
+          const deltas = [
+            { snap: 'tl', x: margin - r.left, y: margin - r.top },
+            { snap: 'tr', x: (vw - margin - r.width) - r.left, y: margin - r.top },
+            { snap: 'bl', x: margin - r.left, y: (vh - margin - r.height) - r.top },
+            { snap: 'br', x: (vw - margin - r.width) - r.left, y: (vh - margin - r.height) - r.top }
+          ];
+          let best = deltas[0], bestD = Infinity;
+          deltas.forEach((c) => {
+            const d = Math.hypot(c.x, c.y);
+            if (d < bestD) { bestD = d; best = c; }
+          });
+          const cur = MXFX._state.dockOffsets || { x: 0, y: 0 };
+          MXFX._state.dockOffsets = { x: cur.x + best.x, y: cur.y + best.y };
+          MXFX._state.dockSnap = best.snap;
+          applyDockTransform();
+        } catch (_) {}
+      };
+      head.addEventListener('pointerup', endDrag);
+      head.addEventListener('pointercancel', endDrag);
+    })();
+
+    /* --- footer avoidance: lift the dock above the visible footer -------- */
+    try {
+      const pageFooter = document.querySelector('footer');
+      if (pageFooter && 'IntersectionObserver' in window) {
+        new IntersectionObserver((entries) => {
+          MXFX._state.dockLift = !!(entries[0] && entries[0].isIntersecting);
+          applyDockTransform();
+        }, { threshold: 0.01 }).observe(pageFooter);
+      }
+    } catch (_) {}
 
     /* --- keyboard --------------------------------------------------------- */
     document.addEventListener('keydown', (e) => {
@@ -1140,6 +1350,70 @@
         aspect: '9:16'
       });
       logEv('short_play', { videoId: video.videoId, idx: idx || 0 });
+    };
+
+    /* --- main Movie/Series/Live player opening → dock safety ------------- */
+    MXFX.onMainPlayerOpen = function () {
+      if (T.docked) { ytCmd('pauseVideo'); MXFX.closeTheater(); }
+      if (MXFX._state.cinemaDocked) MXFX.undockCinema();
+    };
+    MXFX.onLivePlayerOpen = MXFX.onMainPlayerOpen;
+
+    /* --- dock the main cinema iframe (same node — playback never restarts) */
+    MXFX.dockCinema = function () {
+      if (T.open) MXFX.closeTheater(); // never overlap YT-theater state with the cinema dock
+      const frame = $('cinemaFrame');
+      const wrap = $('playerFrameWrap');
+      if (!frame || !wrap || !frame.parentElement || frame.parentElement === dockFrame) return;
+      const title = ($('playerTopTitle') && $('playerTopTitle').textContent) ||
+        ($('playerTitleBig') && $('playerTitleBig').textContent) || 'Now Playing';
+      dockFrame.appendChild(frame);
+      $('mxDockTitle').textContent = title;
+      dock.classList.add('mx-dock-cinema');
+      dock.hidden = false;
+      T.open = false; T.docked = false;
+      MXFX._state.cinemaDocked = true;
+      MXFX._state.dockOffsets = { x: 0, y: 0 };
+      applyDockTransform();
+      syncDockControls();
+      logEv('cinema_dock', {});
+      toast('Mini player docked bottom-right — tap Restore to come back', 'info');
+    };
+    MXFX.undockCinema = function () {
+      const frame = $('cinemaFrame');
+      const wrap = $('playerFrameWrap');
+      if (frame && wrap && frame.parentElement === dockFrame) {
+        wrap.insertBefore(frame, wrap.firstChild);
+      }
+      dock.classList.remove('mx-dock-cinema');
+      if (MXFX._state.cinemaDocked) dock.hidden = true;
+      MXFX._state.cinemaDocked = false;
+      MXFX._state.dockOffsets = { x: 0, y: 0 };
+      applyDockTransform();
+    };
+
+    /* --- broken-stream / dead-IMDb report queue -------------------------- */
+    MXFX.reportBrokenStream = function () {
+      const item = (typeof S !== 'undefined' && S.activeItem) || null;
+      const payload = {
+        kind: 'stream',
+        id: (item && item.id) || '',
+        title: String((item && item.title) || 'Unknown title').slice(0, 160),
+        server: String((typeof S !== 'undefined' && S.activeServer) || ''),
+        ua: String(navigator.userAgent || '').slice(0, 160),
+        ts: Date.now(),
+        status: 'open'
+      };
+      const q = lsGet(LS.reports, []);
+      q.unshift(payload);
+      lsSet(LS.reports, q.slice(0, 50));
+      try {
+        if (typeof db !== 'undefined' && db.ref) {
+          db.ref('stream_reports').push(payload).catch((e) => console.warn('[MXFX] stream report kept locally (deploy database.rules.json to sync):', e && e.message));
+        }
+      } catch (_) {}
+      toast('Report queued \u2014 we\u2019ll rotate this stream', 'success');
+      logEv('stream_report', { id: payload.id, server: payload.server });
     };
   }
 
@@ -1324,14 +1598,16 @@
     { id: 'news', label: 'News', icon: 'fa-newspaper', re: /news|geo|ary\s*news|dawn|samaa|express\s*news|bbc|cnn|al\s*jazeera|ptv\s*news|khyber|roohi|sindh|ninety|baagh|current\s*affairs|business/i },
     { id: 'sports', label: 'Sports', icon: 'fa-futbol', re: /sport|cricket|ptv\s*sports|ten\s*sports|willow|star\s*sports|eurosport|bein|ufc|wrestling|football|geo\s*sports/i },
     { id: 'islamic', label: 'Islamic', icon: 'fa-moon', re: /quran|islamic|madinah|makkah|mecca|noor|deen|naat|sunnah|haram|zamzam|ahlul|qawwali|religion/i },
-    { id: 'entertainment', label: 'Entertainment', icon: 'fa-masks-theater', re: /entertainment|drama|hum|ary\s*digital|geet|watan|filmy|cinema|music|ptv\s*home|geeo|playhouse|tvone|urdu/i }
+    { id: 'entertainment', label: 'Entertainment', icon: 'fa-masks-theater', re: /entertainment|drama|hum|ary\s*digital|geet|watan|filmy|cinema|music|ptv\s*home|geeo|playhouse|tvone|urdu/i },
+    { id: 'kids', label: 'Kids', icon: 'fa-child', re: /cartoon|kids?|nick\s*jr|nickelodeon|pogo|disney|ginger|rhyme|nursery|kindergarten|jeevdayal|paktoon|animated|taarakha/i }
   ];
 
   const LIVE_SLOT_NAMES = {
     news: ['News HD 1', 'News HD 2', 'Breaking News', 'World News', 'Business News', 'Current Affairs'],
     sports: ['Sports HD 1', 'Sports HD 2', 'Cricket Live', 'Football Live', 'Sports Arena', 'Match Center'],
     islamic: ['Quran TV', 'Islamic HD', 'Madainah Live', 'Makkah Live', 'Naat Channel', 'Deen TV'],
-    entertainment: ['Entertainment HD', 'Drama Channel', 'Movies Channel', 'Music TV', 'Kids & Family', 'Prime Show']
+    entertainment: ['Entertainment HD', 'Drama Channel', 'Movies Channel', 'Music TV', 'Prime Show', 'Movie Classics'],
+    kids: ['Cartoon Network PK', 'Kids Zone', 'Kids Live HD', 'Cartoon World', 'Rhymes TV', 'Stories & Learning']
   };
 
   function catOf(name) {
@@ -1466,6 +1742,193 @@
   MXFX.renderHomeLiveFallback = function (row) {
     MXFX.renderLiveFallback(row, true);
   };
+
+  /* ==========================================================================
+     9b. LIVE TV HUB — searchable directory + favorite pinning + live sync
+     ======================================================================== */
+  function initLiveHub() {
+    const getFavs = () => lsGet(LS.liveFavs, []);
+
+    function applyState() {
+      const grid = $('channelsGrid');
+      if (!grid) return;
+      const favs = getFavs();
+      const searchIn = $('liveSearchInput');
+      const q = ((searchIn && searchIn.value) || '').trim().toLowerCase();
+      const favBtn = $('liveFavToggle');
+      const favOnly = !!(favBtn && favBtn.getAttribute('aria-pressed') === 'true');
+      let shown = 0;
+      grid.querySelectorAll('.channel-card').forEach((card) => {
+        const pin = card.querySelector('.ch-pin');
+        const nameEl = card.querySelector('.channel-name');
+        const name = (pin && pin.dataset.pinName) || (nameEl && nameEl.textContent) || '';
+        const fav = favs.includes(name);
+        if (pin) pin.setAttribute('aria-pressed', String(fav));
+        const matchQ = !q || name.toLowerCase().includes(q);
+        const matchFav = !favOnly || fav;
+        const show = matchQ && matchFav;
+        card.style.display = show ? '' : 'none';
+        if (show) shown++;
+      });
+      const cnt = $('liveFavCount');
+      if (cnt) cnt.textContent = String(favs.length);
+      let empty = grid.querySelector('.mx-live-empty');
+      if (!shown && (q || favOnly)) {
+        if (!empty) {
+          empty = document.createElement('div');
+          empty.className = 'mx-live-empty mx-feeds-empty';
+          empty.style.gridColumn = '1/-1';
+          empty.textContent = 'No channels match your search / pins.';
+          grid.appendChild(empty);
+        }
+      } else if (empty) { empty.remove(); }
+    }
+
+    const searchIn = $('liveSearchInput');
+    if (searchIn) searchIn.addEventListener('input', applyState);
+    const favBtn = $('liveFavToggle');
+    if (favBtn) favBtn.addEventListener('click', () => {
+      const on = favBtn.getAttribute('aria-pressed') !== 'true';
+      favBtn.setAttribute('aria-pressed', String(on));
+      applyState();
+    });
+
+    document.addEventListener('click', (e) => {
+      const pin = e.target && e.target.closest && e.target.closest('.ch-pin');
+      if (!pin) return;
+      const name = pin.dataset.pinName || '';
+      if (!name) return;
+      let favs = getFavs();
+      if (favs.includes(name)) favs = favs.filter((n) => n !== name);
+      else favs = favs.concat([name]);
+      lsSet(LS.liveFavs, favs);
+      applyState();
+      toast(favs.includes(name) ? `\u2605 Pinned ${name}` : `\u2606 Unpinned ${name}`, 'info');
+    });
+
+    // Re-apply pins/search after every grid repaint (country switch, M3U merge)
+    try {
+      const grid = $('channelsGrid');
+      if (grid && 'MutationObserver' in window) {
+        let t = null;
+        new MutationObserver(() => { clearTimeout(t); t = setTimeout(applyState, 30); })
+          .observe(grid, { childList: true, subtree: true });
+      }
+    } catch (_) {}
+    applyState();
+  }
+
+  /* ==========================================================================
+     9c. HOME YOUTUBE FEEDS — For You / Trailers / Shorts / Kids / News /
+         Islamic / OSTs — youtube-nocookie theater + Open-on-YouTube fallback
+     ======================================================================== */
+  const FEEDS = {
+    foryou:   { q: 'trending movie trailers scenes', tab: 'all' },
+    trailers: { q: 'official movie trailer 2026',    tab: 'trailers' },
+    shorts:   { q: 'movie moments shorts',           tab: 'shorts' },
+    kids:     { q: 'kids live tv cartoons nursery rhymes', tab: 'all' },
+    news:     { q: 'pakistan news live tv',          tab: 'all' },
+    islamic:  { q: 'quran recitation live',          tab: 'all' },
+    osts:     { q: 'pakistani ost lofi phonk',       tab: 'ost' }
+  };
+
+  function feedCardHtml(v, i) {
+    const short = !!v._short;
+    const badge = v._live
+      ? '<span class="mx-feed-badge live">Live</span>'
+      : (short ? '<span class="mx-feed-badge short">Short</span>' : '<span class="mx-feed-badge trailer">Trailer</span>');
+    const thumb = v.thumbHq || v.thumb || '';
+    const watch = `https://www.youtube.com/watch?v=${encodeURIComponent(v.videoId)}`;
+    return `
+      <div class="mx-feed-card" role="listitem" tabindex="0" data-feed-idx="${i}" aria-label="Play ${esc(v.title || 'video')}">
+        <div class="mx-feed-thumb">
+          ${badge}
+          <a class="mx-feed-open" href="${watch}" target="_blank" rel="noopener noreferrer" aria-label="Open on YouTube" title="Open on YouTube (safe fallback)"><i class="fas fa-arrow-up-right-from-square"></i></a>
+          ${thumb ? `<img src="${esc(thumb)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
+          <div class="mx-feed-play"><span><i class="fas fa-play"></i></span></div>
+        </div>
+        <div class="mx-feed-meta">
+          <div class="mx-feed-title">${esc(v.title || 'YouTube video')}</div>
+          <div class="mx-feed-sub">${esc(v.channel || '')}${v.views ? ' \u2022 ' + esc(v.views) : ''}</div>
+        </div>
+      </div>`;
+  }
+
+  function initHomeFeeds() {
+    const section = $('mxFeedsSection');
+    const rail = $('mxFeedsRail');
+    const tabs = $('mxFeedsTabs');
+    if (!section || !rail || !tabs) return;
+    let seq = 0;
+    let current = [];
+
+    async function loadFeed(cat, force) {
+      const cfg = FEEDS[cat] || FEEDS.foryou;
+      MXFX._state.feedsCat = cat;
+      tabs.querySelectorAll('.mx-feeds-tab').forEach((t) => {
+        const on = t.dataset.feed === cat;
+        t.classList.toggle('active', on);
+        t.setAttribute('aria-selected', String(on));
+      });
+      rail.setAttribute('aria-busy', 'true');
+      rail.innerHTML = `<div class="mx-feeds-empty"><div class="spinner" style="margin:0 auto 8px"></div>Loading feed\u2026</div>`;
+      const mySeq = ++seq;
+      try {
+        const url = api(`/api/youtube?q=${encodeURIComponent(cfg.q)}&tab=${cfg.tab}&limit=12`);
+        const data = await _fetch(url, force ? 0 : 1, force ? 0 : 600000);
+        if (mySeq !== seq) return;
+        let vids;
+        if (cat === 'foryou') {
+          const a = (data && data.videos) || [];
+          const b = ((data && data.shorts) || []).map((v) => Object.assign({}, v, { _short: true }));
+          vids = [];
+          for (let i = 0; i < Math.max(a.length, b.length); i++) {
+            if (a[i]) vids.push(a[i]);
+            if (b[i]) vids.push(b[i]);
+          }
+        } else {
+          vids = [...((data && data.videos) || []), ...(((data && data.shorts) || []).map((v) => Object.assign({}, v, { _short: true })))];
+        }
+        vids = vids.filter((v) => v && v.videoId).slice(0, 12);
+        current = vids;
+        if (!vids.length) {
+          rail.innerHTML = `<div class="mx-feeds-empty">No videos found for this feed right now \u2014 try Refresh.</div>`;
+        } else {
+          rail.innerHTML = vids.map(feedCardHtml).join('');
+        }
+        rail.setAttribute('aria-busy', 'false');
+        section.style.display = '';
+        logEv('home_feed', { cat, count: vids.length });
+      } catch (_) {
+        if (mySeq !== seq) return;
+        rail.innerHTML = `<div class="mx-feeds-empty">Feed couldn\u2019t load \u2014 check your connection. <button type="button" class="mx-pal-quick" data-feed-retry>Retry</button></div>`;
+        rail.setAttribute('aria-busy', 'false');
+        section.style.display = '';
+      }
+    }
+
+    tabs.addEventListener('click', (e) => {
+      const t = e.target.closest('.mx-feeds-tab');
+      if (t) loadFeed(t.dataset.feed);
+    });
+    rail.addEventListener('click', (e) => {
+      if (e.target.closest('[data-feed-retry]')) { loadFeed(MXFX._state.feedsCat, true); return; }
+      if (e.target.closest('.mx-feed-open')) return; // "Open on YouTube" link wins
+      const card = e.target.closest('.mx-feed-card');
+      if (!card) return;
+      const v = current[+card.dataset.feedIdx];
+      if (v) MXFX.openTheater({ videoId: v.videoId, title: v.title || 'YouTube Video', sub: [v.channel, v.views].filter(Boolean).join(' \u2022 '), aspect: v._short ? '9:16' : '16:9' });
+    });
+    rail.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const card = e.target.closest && e.target.closest('.mx-feed-card');
+      if (card) { e.preventDefault(); card.click(); }
+    });
+    const refresh = $('mxFeedsRefreshBtn');
+    if (refresh) refresh.addEventListener('click', () => loadFeed(MXFX._state.feedsCat, true));
+
+    loadFeed('foryou');
+  }
 
   /* ==========================================================================
      10. CONTINUE WATCHING + LOCAL WATCHLIST (+ Firebase sync hooks)
@@ -1745,6 +2208,134 @@
   }
 
   /* ==========================================================================
+     11b. ACCOUNT BACKUP — JSON export/import + shareable watchlist links
+     ======================================================================== */
+  function initAccountBackup() {
+    const buildPayload = () => ({
+      v: 1,
+      app: 'MINEXUS CINEMA',
+      exportedAt: new Date().toISOString(),
+      watchlist: (typeof S !== 'undefined' && S.watchlist) || {},
+      history: (typeof S !== 'undefined' && S.history) || {},
+      likes: (typeof S !== 'undefined' && S.likes) || {},
+      searches: (typeof S !== 'undefined' && S.searches) || [],
+      localWatchlist: lsGet(LS.wl, []),
+      continueWatching: lsGet(LS.cw, []),
+      paletteRecent: lsGet(LS.recent, []),
+      pinnedLiveChannels: lsGet(LS.liveFavs, [])
+    });
+
+    document.addEventListener('click', async (e) => {
+      const t = e.target;
+      if (!t || !t.closest) return;
+
+      if (t.closest('#accExportBtn')) {
+        try {
+          const blob = new Blob([JSON.stringify(buildPayload(), null, 2)], { type: 'application/json' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `minexus-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => { try { URL.revokeObjectURL(a.href); } catch (_) {} a.remove(); }, 1500);
+          toast('Backup exported as JSON', 'success');
+          logEv('account_export', {});
+        } catch (_) { toast('Export failed on this browser', 'error'); }
+        return;
+      }
+
+      if (t.closest('#accImportBtn')) {
+        const fi = $('accImportFile');
+        if (fi) fi.click();
+        return;
+      }
+
+      if (t.closest('#accShareWlBtn')) {
+        try {
+          const ids = Object.keys((typeof S !== 'undefined' && S.watchlist) || {});
+          if (!ids.length) { toast('Your watchlist is empty \u2014 add some titles first', 'info'); return; }
+          const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(ids))));
+          const url = `${location.origin}${location.pathname}#wl=${b64}`;
+          try { if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(url); } catch (_) {}
+          history.replaceState(null, '', `#wl=${b64}`);
+          toast(`Watchlist link copied \u2014 ${ids.length} title${ids.length === 1 ? '' : 's'} shared`, 'success');
+          logEv('watchlist_share', { count: ids.length });
+        } catch (_) { toast('Could not build a share link', 'error'); }
+        return;
+      }
+    });
+
+    const fileIn = $('accImportFile');
+    if (fileIn) fileIn.addEventListener('change', () => {
+      const f = fileIn.files && fileIn.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result || ''));
+          let wl = 0, hist = 0, likes = 0, local = 0;
+          const mergeInto = (target, src) => {
+            if (!src || typeof src !== 'object') return 0;
+            let n = 0;
+            Object.keys(src).forEach((k) => { if (!target[k]) { target[k] = src[k]; n++; } });
+            return n;
+          };
+          if (S.watchlist && data.watchlist) wl = mergeInto(S.watchlist, data.watchlist);
+          if (S.history && data.history) hist = mergeInto(S.history, data.history);
+          if (S.likes && data.likes) likes = mergeInto(S.likes, data.likes);
+          const ll = lsGet(LS.wl, []);
+          (Array.isArray(data.localWatchlist) ? data.localWatchlist : []).forEach((it) => {
+            if (it && it.id && !ll.some((x) => x && x.id === it.id)) { ll.push(it); local++; }
+          });
+          lsSet(LS.wl, ll);
+          try { if (typeof refreshAccountCounts === 'function') refreshAccountCounts(); } catch (_) {}
+          if (S.user && data.watchlist) {
+            try {
+              const upd = {};
+              Object.keys(data.watchlist).forEach((k) => { if (!S.watchlist[k]) upd[`watchlist/${k}`] = data.watchlist[k]; });
+              if (Object.keys(upd).length) db.ref(`users/${S.user.uid}`).update(upd);
+            } catch (_) {}
+          }
+          toast(`Imported \u2014 ${wl + local} watchlist, ${hist} history, ${likes} likes added`, 'success');
+          logEv('account_import', { wl, hist, likes });
+        } catch (_) { toast('That file isn\u2019t a valid MINEXUS backup', 'error'); }
+        fileIn.value = '';
+      };
+      reader.readAsText(f);
+    });
+
+    // Sync chip: reflects Firebase sign-in state (localStorage always works)
+    const chipTick = () => {
+      const chip = $('mxSyncChip');
+      const txt = $('mxSyncChipText');
+      if (!chip || !txt) return;
+      const signedIn = !!(typeof S !== 'undefined' && S.user);
+      chip.classList.toggle('synced', signedIn);
+      txt.textContent = signedIn ? 'Firebase sync on' : 'Local only \u2014 sign in to sync';
+    };
+    chipTick();
+    setInterval(chipTick, 4000);
+
+    // Shared watchlist link: #wl=<base64 ids> → merge into local watchlist
+    try {
+      const m = location.hash.match(/^#wl=(.+)$/);
+      if (m) {
+        const ids = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
+        if (Array.isArray(ids) && ids.length) {
+          const ll = lsGet(LS.wl, []);
+          let added = 0;
+          ids.forEach((id) => {
+            if (id && !ll.some((x) => x && x.id === id)) { ll.push({ id, shared: true, at: Date.now() }); added++; }
+          });
+          lsSet(LS.wl, ll);
+          if (added) toast(`${added} shared title${added === 1 ? '' : 's'} added to your watchlist`, 'success');
+          history.replaceState(null, '', location.pathname + location.search);
+        }
+      }
+    } catch (_) {}
+  }
+
+  /* ==========================================================================
      12. PWA PILL — dismissal persisted so it never nags twice
      ======================================================================== */
   function initPwaPill() {
@@ -1773,6 +2364,111 @@
   MXFX.isPwaDismissed = function () { return lsGet(LS.pwaDismissed, false); };
 
   /* ==========================================================================
+     13. APP CONFIG BRIDGE — server toggles, language matrix, spotlight
+     ======================================================================== */
+  const LANG_LABELS = { ur: 'Urdu', hi: 'Hindi', en: 'English', bn: 'Bengali', ta: 'Tamil', te: 'Telugu', pa: 'Punjabi', ks: 'Kashmiri', ar: 'Arabic' };
+
+  MXFX.serverEnabled = function (key) {
+    const t = MXFX._state.serverToggles;
+    if (!t) return true;
+    return t[key] !== false;
+  };
+
+  MXFX.populateDubs = function () {
+    const row = $('playerDubRow');
+    if (!row) return;
+    const m = MXFX._state.langMatrix;
+    if (!m || !Array.isArray(m.order) || !m.order.length) { row.hidden = true; row.innerHTML = ''; return; }
+    const item = (typeof S !== 'undefined' && S.activeItem) || null;
+    let codes = m.order.slice();
+    const per = m.perTitle && item && (m.perTitle[item.id] || m.perTitle[String(item.id || '').replace(/^tt/, '')]);
+    if (Array.isArray(per) && per.length) codes = per.slice();
+    const vis = m.visible || {};
+    codes = codes.filter((c) => vis[c] !== false);
+    if (!codes.length) { row.hidden = true; row.innerHTML = ''; return; }
+    row.hidden = false;
+    row.innerHTML = `<span class="mx-dub-label"><i class="fas fa-language"></i> Audio &amp; Dubs</span>` +
+      codes.map((c) => `<span class="mx-dub-chip" title="Configured audio language">${esc(LANG_LABELS[c] || String(c).toUpperCase())}</span>`).join('');
+  };
+
+  MXFX.applySpotlightSchedule = function (sch) {
+    let el = $('mxSpotlightChip');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'mxSpotlightChip';
+      el.className = 'mx-spotlight-chip';
+      el.hidden = true;
+      el.setAttribute('role', 'status');
+      document.body.appendChild(el);
+    }
+    const tick = () => {
+      try {
+        if (!sch || !sch.enabled || !sch.itemId || !sch.chipText) { el.hidden = true; return; }
+        const now = Date.now();
+        const start = sch.startsAt ? Date.parse(sch.startsAt) : 0;
+        const end = sch.endsAt ? Date.parse(sch.endsAt) : 0;
+        const active = (!start || now >= start) && (!end || now <= end);
+        if (!active) { el.hidden = true; return; }
+        if (el.hidden || el.dataset.itemId !== String(sch.itemId)) {
+          el.dataset.itemId = String(sch.itemId);
+          el.innerHTML = `<i class="fas fa-bolt" aria-hidden="true"></i> <strong>${esc(sch.chipText)}</strong>
+            <button type="button" class="mx-spotlight-play">Play now</button>
+            <button type="button" class="mx-spotlight-x" aria-label="Dismiss spotlight">×</button>`;
+          el.hidden = false;
+          el.querySelector('.mx-spotlight-play').addEventListener('click', () => {
+            const id = String(sch.itemId || '');
+            el.hidden = true;
+            try {
+              if (/^tt\d{5,12}$/.test(id) && typeof API !== 'undefined' && API.detect) {
+                API.detect(id).then((m) => openPlayer(m)).catch(() => { if (typeof directPlay === 'function') directPlay(id); });
+              } else if (typeof directPlay === 'function' && /^tt/.test(id)) {
+                directPlay(id);
+              } else {
+                toast(`Spotlight title ${id} \u2014 open it from search`, 'info');
+              }
+            } catch (_) {}
+            logEv('spotlight_play', { id });
+          });
+          el.querySelector('.mx-spotlight-x').addEventListener('click', () => { el.hidden = true; });
+          logEv('spotlight_shown', { id: String(sch.itemId) });
+        }
+      } catch (_) {}
+    };
+    tick();
+    if (!MXFX._state.spotlightTimer) MXFX._state.spotlightTimer = setInterval(tick, 60000);
+  };
+
+  MXFX.applyAppConfig = function (cfg) {
+    cfg = cfg || {};
+    MXFX._state.serverToggles = cfg.server_toggles || null;
+    try {
+      if (typeof mergeCustomServers === 'function' && window._mxCustomServersRaw) {
+        mergeCustomServers(window._mxCustomServersRaw, false);
+      }
+    } catch (_) {}
+    MXFX._state.langMatrix = cfg.language_matrix || null;
+    try { MXFX.populateDubs(); } catch (_) {}
+    try { MXFX.applySpotlightSchedule(cfg.spotlight_schedule); } catch (_) {}
+  };
+
+  /* ---- Ad density cap: at most 8 visible sponsored slots per page ------- */
+  function initAdCaps() {
+    const MAX = 8;
+    let t = null;
+    const apply = () => {
+      try {
+        const slots = Array.from(document.querySelectorAll('.ad-banner-slot.ad-banner-visible, .ad-banner-slot-native.ad-banner-visible, .ad-banner-slot-160x300.ad-banner-visible'));
+        slots.forEach((el, i) => el.classList.toggle('mx-ad-capped', i >= MAX));
+      } catch (_) {}
+    };
+    try {
+      new MutationObserver(() => { clearTimeout(t); t = setTimeout(apply, 150); })
+        .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    } catch (_) {}
+    setTimeout(apply, 2500);
+  }
+
+  /* ==========================================================================
      BOOT
      ======================================================================== */
   function boot() {
@@ -1795,6 +2491,10 @@
     try { initContinueWatching(); } catch (e) { console.warn('[MXFX] continue watching failed', e); }
     try { initCountdownTicker(); } catch (e) { console.warn('[MXFX] countdown ticker failed', e); }
     try { initPwaPill(); } catch (e) { console.warn('[MXFX] pwa pill failed', e); }
+    try { initLiveHub(); } catch (e) { console.warn('[MXFX] live hub failed', e); }
+    try { initHomeFeeds(); } catch (e) { console.warn('[MXFX] home feeds failed', e); }
+    try { initAccountBackup(); } catch (e) { console.warn('[MXFX] account backup failed', e); }
+    try { initAdCaps(); } catch (e) { console.warn('[MXFX] ad caps failed', e); }
 
     // Ambient glow follows hero slides even if renderHero ran before this
     // module booted (it can't — but belt-and-braces costs nothing).
