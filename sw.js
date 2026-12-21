@@ -4,7 +4,7 @@
    - Only caches verified HTTP 200 responses
    - Supports explicit SKIP_WAITING activation when user confirms update prompt */
 
-const CACHE_VERSION = 'minexus-cinema-v21-20261220b';
+const CACHE_VERSION = 'minexus-cinema-v22-20261220c';
 const STATIC_CACHE = CACHE_VERSION + '-static';
 
 const PRECACHE_ASSETS = [

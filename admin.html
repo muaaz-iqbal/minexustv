@@ -957,6 +957,14 @@ tr:hover td{background:var(--bg-card-hover)}
             <label>TV/Series URL Pattern</label>
             <input type="text" class="form-control" id="csSeriesUrl" placeholder="https://example.com/embed/tv/{id}/{s}/{e}" required>
           </div>
+          <div class="form-group">
+            <label>Direct Movie Source (optional — HLS/MP4/DASH for the Custom Player)</label>
+            <input type="text" class="form-control" id="csDirectMovie" placeholder="https://cdn.example.com/movie/{id}/master.m3u8">
+          </div>
+          <div class="form-group">
+            <label>Direct Series Source (optional)</label>
+            <input type="text" class="form-control" id="csDirectSeries" placeholder="https://cdn.example.com/show/{id}/{s}/{e}/master.m3u8">
+          </div>
           <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center">
             <button type="submit" class="btn btn-primary" id="csSubmitBtn"><i class="fas fa-plus"></i> Add Firebase Server</button>
             <button type="button" class="btn" id="csCancelEditBtn" style="display:none;background:var(--bg3)" onclick="cancelServerEdit()">Cancel Edit</button>
@@ -1906,6 +1914,7 @@ tr:hover td{background:var(--bg-card-hover)}
 // Declared early so it's always available regardless of which Firebase
 // listener callback (app_config vs custom_servers) happens to fire first.
 let _customServersCache = {};
+let _customServersSeen = false; // flips true on the first custom_servers snapshot
 
 const firebaseConfig = {
   apiKey: "AIzaSyAgjxJcPAhqtT2AlmE4xSyfzzA1f9b7IcY",
@@ -2412,21 +2421,29 @@ document.getElementById('customServerForm').onsubmit = async (e) => {
   const idType = document.getElementById('csIdType').value === 'tmdb' ? 'tmdb' : 'imdb';
   const movieUrl = document.getElementById('csMovieUrl').value.trim();
   const seriesUrl = document.getElementById('csSeriesUrl').value.trim();
+  const directMovie = document.getElementById('csDirectMovie').value.trim();
+  const directSeries = document.getElementById('csDirectSeries').value.trim();
   const editKey = document.getElementById('csEditKey').value;
   if (!name || !movieUrl || !seriesUrl) return;
   if (!movieUrl.includes('{id}') || !seriesUrl.includes('{id}')) {
     toast('URL pattern must include {id}', 'error');
     return;
   }
+  if ((directMovie && !/^https?:\/\//i.test(directMovie)) || (directSeries && !/^https?:\/\//i.test(directSeries))) {
+    toast('Direct source patterns must start with http(s)://', 'error');
+    return;
+  }
+  if (directMovie && !directMovie.includes('{id}')) {
+    toast('Direct movie source should include {id} so the resolver can build it', 'info');
+  }
   if (editKey) {
-    const existing = _customServersCache[editKey] || {};
-    await db.ref(`custom_servers/${editKey}`).update({ name, idType, movieUrl, seriesUrl });
+    await db.ref(`custom_servers/${editKey}`).update({ name, idType, movieUrl, seriesUrl, directMovie, directSeries });
     cancelServerEdit();
     toast(`Server "${name}" updated!`);
   } else {
     const key = 'custom' + Date.now();
     const maxOrder = Object.values(_customServersCache).reduce((m, s) => Math.max(m, s.order ?? 0), 0);
-    await db.ref(`custom_servers/${key}`).set({ name, idType, movieUrl, seriesUrl, order: maxOrder + 1, addedAt: firebase.database.ServerValue.TIMESTAMP });
+    await db.ref(`custom_servers/${key}`).set({ name, idType, movieUrl, seriesUrl, directMovie, directSeries, order: maxOrder + 1, addedAt: firebase.database.ServerValue.TIMESTAMP });
     document.getElementById('customServerForm').reset();
     toast(`Server "${name}" added!`);
   }
@@ -2438,6 +2455,8 @@ function quickAddServer(name, idType, movieUrl, seriesUrl) {
   document.getElementById('csIdType').value = idType;
   document.getElementById('csMovieUrl').value = movieUrl;
   document.getElementById('csSeriesUrl').value = seriesUrl;
+  document.getElementById('csDirectMovie').value = '';
+  document.getElementById('csDirectSeries').value = '';
   document.getElementById('csSubmitBtn').innerHTML = '<i class="fas fa-plus"></i> Add Server';
   document.getElementById('csCancelEditBtn').style.display = 'none';
   document.getElementById('customServerForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -2453,6 +2472,8 @@ function editCustomServer(key) {
   document.getElementById('csIdType').value = s.idType === 'tmdb' ? 'tmdb' : 'imdb';
   document.getElementById('csMovieUrl').value = s.movieUrl || '';
   document.getElementById('csSeriesUrl').value = s.seriesUrl || '';
+  document.getElementById('csDirectMovie').value = s.directMovie || '';
+  document.getElementById('csDirectSeries').value = s.directSeries || '';
   document.getElementById('csSubmitBtn').innerHTML = '<i class="fas fa-check"></i> Save Changes';
   document.getElementById('csCancelEditBtn').style.display = 'inline-flex';
   document.getElementById('customServerForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -2500,16 +2521,22 @@ function renderCustomServerList() {
   }
   el.innerHTML = entries.map(([key, s], i) => {
     const safeKey = _safeAdminEscape(key);
+    const on = !_mxServerToggles || _mxServerToggles[key] !== false;
+    const hasDirect = !!(s.directMovie || s.directSeries);
     return `
-    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px">
+    <div style="background:var(--bg3);border:1px solid ${on ? 'var(--border)' : 'rgba(255,71,87,.35)'};border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;opacity:${on ? 1 : 0.62}">
       <div style="display:flex;flex-direction:column;gap:2px;flex-shrink:0">
         <button type="button" class="btn" style="padding:2px 7px;background:var(--bg2)" ${i === 0 ? 'disabled' : ''} data-srv-move="${safeKey}" data-srv-dir="-1"><i class="fas fa-chevron-up"></i></button>
         <button type="button" class="btn" style="padding:2px 7px;background:var(--bg2)" ${i === entries.length - 1 ? 'disabled' : ''} data-srv-move="${safeKey}" data-srv-dir="1"><i class="fas fa-chevron-down"></i></button>
       </div>
       <div style="min-width:0;flex:1">
-        <div style="font-weight:700;font-size:13px">${escapeHtml(s.name)} <span style="font-size:9.5px;font-weight:700;color:var(--gold);border:1px solid var(--gold);border-radius:5px;padding:1px 5px;margin-left:4px">${(s.idType === 'tmdb' ? 'TMDB' : 'IMDb')} ID</span></div>
+        <div style="font-weight:700;font-size:13px">${escapeHtml(s.name)} <span style="font-size:9.5px;font-weight:700;color:var(--gold);border:1px solid var(--gold);border-radius:5px;padding:1px 5px;margin-left:4px">${(s.idType === 'tmdb' ? 'TMDB' : 'IMDb')} ID</span> ${hasDirect ? '<span style="font-size:9px;font-weight:800;color:var(--cyan);border:1px solid rgba(0,210,255,.5);border-radius:5px;padding:1px 5px">DIRECT</span>' : ''} ${on ? '' : '<span style="font-size:9px;font-weight:800;color:#ff4757;border:1px solid rgba(255,71,87,.5);border-radius:5px;padding:1px 5px">OFF</span>'}</div>
         <div style="font-size:10.5px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(s.movieUrl)}</div>
       </div>
+      <label class="switch" title="${on ? 'On — in the failover chain' : 'Off — skipped by every player'}" style="flex-shrink:0" data-srv-onoff-wrap="${safeKey}">
+        <input type="checkbox" data-srv-onoff="${safeKey}" ${on ? 'checked' : ''} aria-label="Enable ${escapeHtml(s.name || key)}">
+        <span class="switch-slider"></span>
+      </label>
       <button type="button" class="btn" style="padding:6px 10px;background:rgba(0,210,255,.12);color:var(--cyan);flex-shrink:0" data-srv-edit="${safeKey}"><i class="fas fa-pen"></i></button>
       <button type="button" class="btn" style="padding:6px 10px;background:rgba(255,71,87,.12);color:#ff4757;flex-shrink:0" data-srv-del="${safeKey}"><i class="fas fa-trash"></i></button>
     </div>
@@ -2518,10 +2545,16 @@ function renderCustomServerList() {
   el.querySelectorAll('[data-srv-move]').forEach(b => b.addEventListener('click', () => moveCustomServer(b.dataset.srvMove, Number(b.dataset.srvDir))));
   el.querySelectorAll('[data-srv-edit]').forEach(b => b.addEventListener('click', () => editCustomServer(b.dataset.srvEdit)));
   el.querySelectorAll('[data-srv-del]').forEach(b => b.addEventListener('click', () => deleteCustomServer(b.dataset.srvDel)));
+  // Per-server On/Off is bound DIRECTLY to this saved list — one shared writer,
+  // so the row switch and the Control Matrix card can never disagree.
+  el.querySelectorAll('[data-srv-onoff]').forEach(b => b.addEventListener('change', () => toggleFirebaseServerKey(b.dataset.srvOnoff, b.checked)));
+  // Keep the Control Matrix card in lockstep with the saved server list
+  if (typeof _mxRenderServerToggles === 'function') { try { _mxRenderServerToggles(); } catch (_) {} }
 }
 
 db.ref('custom_servers').on('value', snap => {
   _customServersCache = snap.val() || {};
+  _customServersSeen = true;
   rebuildDefaultServerOptions();
   renderCustomServerList();
 });
@@ -4347,7 +4380,10 @@ function _mxRenderServerToggles() {
   if (!el) return;
   const entries = Object.entries(_customServersCache || {}).sort((a, b) => (a[1].order ?? 0) - (b[1].order ?? 0));
   if (!entries.length) {
-    el.innerHTML = '<div style="font-size:12px;color:var(--text-muted)">No Firebase servers yet — add servers in the section above first.</div>';
+    // Never claim "no servers" before the first custom_servers snapshot arrives
+    el.innerHTML = _customServersSeen
+      ? '<div style="font-size:12px;color:var(--text-muted)">No Firebase servers yet — add servers in the section above first.</div>'
+      : '<div style="font-size:12px;color:var(--text-muted)">Loading Firebase servers…</div>';
     return;
   }
   el.innerHTML = entries.map(([key, s]) => {
@@ -4364,23 +4400,32 @@ function _mxRenderServerToggles() {
       </label>
     </div>`;
   }).join('');
-  el.querySelectorAll('[data-srv-toggle]').forEach(inp => inp.addEventListener('change', async () => {
-    const key = inp.dataset.srvToggle;
-    try {
-      await db.ref(`app_config/server_toggles/${key}`).set(!inp.checked);
-      await logAdminAction('server_toggle', `${key} → ${inp.checked ? 'ON' : 'OFF'}`);
-      toast(`Server ${inp.checked ? 'enabled' : 'disabled'} live for everyone`);
-    } catch (err) {
-      toast('Failed to toggle server: ' + (err.message || ''), 'error');
-      inp.checked = !inp.checked;
-    }
+  el.querySelectorAll('[data-srv-toggle]').forEach(inp => inp.addEventListener('change', () => {
+    toggleFirebaseServerKey(inp.dataset.srvToggle, inp.checked);
   }));
 }
 window._mxRenderServerToggles = _mxRenderServerToggles;
 
+/* Single writer for per-server On/Off — used by BOTH the saved server rows and
+   the Control Matrix card. Off stores false; On removes the key (absent = on). */
+async function toggleFirebaseServerKey(key, on) {
+  try {
+    if (on) await db.ref(`app_config/server_toggles/${key}`).remove();
+    else await db.ref(`app_config/server_toggles/${key}`).set(false);
+    await logAdminAction('server_toggle', `${key} → ${on ? 'ON' : 'OFF'}`);
+    toast(`Server ${on ? 'enabled' : 'disabled'} — live for every visitor instantly`);
+  } catch (err) {
+    toast('Failed to toggle server: ' + (err.message || ''), 'error');
+    try { renderCustomServerList(); } catch (_) {}
+  }
+}
+window.toggleFirebaseServerKey = toggleFirebaseServerKey;
+
 db.ref('app_config/server_toggles').on('value', snap => {
   _mxServerToggles = snap.val() || {};
   _mxRenderServerToggles();
+  // Row switches/dim state follow the same snapshot as the matrix card
+  try { renderCustomServerList(); } catch (_) {}
 });
 db.ref('custom_servers').on('value', () => _mxRenderServerToggles());
 
