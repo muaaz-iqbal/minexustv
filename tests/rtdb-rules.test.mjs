@@ -57,6 +57,18 @@ test('admin_audit_logs is strictly append-only and non-deletable for admins', ()
   assert.ok(R.admin_audit_logs.$logId['.write'].includes('newData.exists()'));
 });
 
+test('stream_reports lets signed-in users file open reports; only admins resolve/delete', () => {
+  const sr = R.stream_reports;
+  assert.ok(sr['.read'].includes('admins'), 'report queue is admin-only readable');
+  const node = sr.$reportId;
+  assert.ok(node['.write'].includes('auth !== null'), 'requires sign-in');
+  assert.ok(node['.write'].includes('!data.exists()'), 'regular users may only CREATE reports');
+  assert.ok(node['.write'].includes('admins'), 'admins may update (resolve) or delete');
+  assert.ok(node['.validate'].includes("'status'"), 'status is validated');
+  assert.ok(node['.validate'].includes("'open'") && node['.validate'].includes("'resolved'"), 'only open/resolved statuses allowed');
+  assert.ok(node['.validate'].includes('length <= 160'), 'title length bounded (flood guard)');
+});
+
 test('release_overrides, seasonal_events, and custom_channels validate schemas and restrict writes to admins', () => {
   assert.equal(R.release_overrides['.read'], true);
   assert.ok(R.release_overrides['.write'].includes('admins'));

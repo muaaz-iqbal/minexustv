@@ -236,6 +236,7 @@ input,select{font-family:inherit}
 
 .nav-tabs{
   display:flex;align-items:center;gap:3px;
+  min-width:0; /* flex child must be allowed to shrink so overflow-x scrolls instead of clipping the row */
   overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;
 }
 .nav-tabs::-webkit-scrollbar{display:none}
@@ -971,6 +972,7 @@ body.cinema-lights-off .player-frame-wrap{
   padding:0 16px 24px;max-width:1400px;margin:0 auto;
 }
 .channel-card{
+  position:relative; /* containing block for the .ch-pin favorite star */
   background:var(--bg3);border:1px solid var(--border);
   border-radius:12px;overflow:hidden;cursor:pointer;
   transition:.25s;display:flex;flex-direction:column;
@@ -1414,6 +1416,20 @@ body.cinema-lights-off .player-frame-wrap{
 .ad-pair .ad-banner-slot, .ad-pair .ad-banner-slot-native, .ad-pair .ad-banner-slot-160x300{
   margin:14px 0; flex:1; min-width:280px;
 }
+/* ===== ZERO-CLS AD SHELLS — fixed-height dark-glass containers =====
+   Ad iframes paint asynchronously; without a reserved box every load shifts
+   the page. These shells lock the height per format, clip overflow, and the
+   upgrade module caps how many are visible at once (.mx-ad-capped). */
+.ad-slot,.ad-slot-adsterra{overflow:hidden;contain:layout paint}
+#adSlotHomeTop,#adSlotHomeMid,#adSlotPlayer{height:94px;min-height:0;overflow:hidden}
+#adsterraSlot320x50{height:66px;min-height:0;overflow:hidden}
+#adsterraSlot468x60{height:76px;min-height:0;overflow:hidden}
+#adsterraSlotNative{height:300px;min-height:0;overflow:hidden}
+.ad-banner-slot{height:66px;min-height:0;overflow:hidden;contain:layout paint}
+.ad-banner-slot-native{height:106px;min-height:0;overflow:hidden;contain:layout paint}
+.ad-banner-slot-160x300{height:316px;min-height:0;overflow:hidden;contain:layout paint}
+.mx-ad-capped{display:none!important}
+
 .server-label{
   font-size:10px;font-weight:800;letter-spacing:1px;
   color:var(--text3);text-transform:uppercase;margin-bottom:8px;
@@ -2385,8 +2401,11 @@ button,a,.navbar,.bottom-nav,.nav-tab,.tab-btn,.home-quick-pill,.cal-tab,.mc-cal
 /* ===== MOBILE & DESKTOP RESPONSIVE OVERLAP PROTECTION (ZERO SCREEN MIXING) ===== */
 .nav-left{overflow:hidden}
 .mx-theme-popover{max-width:calc(100vw - 20px)}
-@media(min-width:1024px){
-  /* Leaderboard is already a dedicated tab in .nav-tabs on desktop — hide redundant right pill */
+@media(min-width:769px){
+  /* Leaderboard is already a dedicated tab in .nav-tabs on desktop — hide the
+     redundant right pill at EVERY desktop width (it used to re-appear between
+     769-1023px, duplicating the tab and clipping the nav row). The pill only
+     remains visible on mobile where .nav-tabs is hidden. */
   .nav-right > .nav-badge-btn{display:none!important}
 }
 @media(max-width:680px){
@@ -3373,6 +3392,26 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
   </section>
 
+  <!-- HOME YOUTUBE FEEDS — For You / Trailers / Shorts / Kids Live / News / Islamic / OSTs (js/cinema-upgrade.js) -->
+  <section class="section" id="mxFeedsSection" style="display:none">
+    <div class="section-inner">
+      <div class="section-header">
+        <h2 class="section-title"><span class="accent">📺</span> YouTube Feeds</h2>
+        <button class="see-all" id="mxFeedsRefreshBtn" aria-label="Refresh YouTube feeds">Refresh</button>
+      </div>
+      <div class="mx-feeds-tabs" role="tablist" aria-label="YouTube feed categories" id="mxFeedsTabs">
+        <button type="button" class="mx-feeds-tab active" role="tab" aria-selected="true" data-feed="foryou">For You</button>
+        <button type="button" class="mx-feeds-tab" role="tab" aria-selected="false" data-feed="trailers">Trailers</button>
+        <button type="button" class="mx-feeds-tab" role="tab" aria-selected="false" data-feed="shorts">Shorts</button>
+        <button type="button" class="mx-feeds-tab" role="tab" aria-selected="false" data-feed="kids">Kids Live</button>
+        <button type="button" class="mx-feeds-tab" role="tab" aria-selected="false" data-feed="news">Pakistani News Live</button>
+        <button type="button" class="mx-feeds-tab" role="tab" aria-selected="false" data-feed="islamic">Islamic</button>
+        <button type="button" class="mx-feeds-tab" role="tab" aria-selected="false" data-feed="osts">OSTs &amp; Phonk</button>
+      </div>
+      <div class="mx-feeds-rail h-scroll" id="mxFeedsRail" role="list" aria-label="YouTube feed videos" aria-busy="false"></div>
+    </div>
+  </section>
+
   <!-- AD SLOT: Between Home Rows (natural scroll-break placement) -->
   <div class="ad-slot" id="adSlotHomeMid" style="display:none"></div>
   <div class="ad-slot-adsterra" id="adsterraSlot160x300" style="display:none;min-height:300px"></div>
@@ -3537,6 +3576,13 @@ html[data-mx-theme="oled"] body{background:#000000}
     <button class="country-tab" data-country="US">🇺🇸 USA</button>
     <button class="country-tab" data-country="WORLD">🌐 Custom / Sports</button>
   </div>
+  <div class="mx-live-tools">
+    <div class="mx-live-search">
+      <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+      <input type="text" id="liveSearchInput" placeholder="Search channels — ARY News, Quran TV, cartoons…" aria-label="Search live channels" autocomplete="off">
+    </div>
+    <button type="button" class="mx-live-fav-toggle" id="liveFavToggle" aria-pressed="false" title="Show pinned channels only"><i class="fas fa-star"></i> Pinned <span id="liveFavCount">0</span></button>
+  </div>
   <div id="channelsGrid" class="channels-grid"></div>
   <!-- AD: below Live TV channels grid -->
   <div class="ad-pair">
@@ -3577,6 +3623,13 @@ html[data-mx-theme="oled"] body{background:#000000}
     <div class="leaderboard-hero">
       <div class="leaderboard-title"><i class="fas fa-trophy" style="color:var(--gold)"></i> Community Leaderboard</div>
       <p style="font-size:12px;color:var(--text2)">Top users who watched the most content & streams</p>
+
+      <div class="mx-leader-periods" role="tablist" aria-label="Leaderboard period filter">
+        <button type="button" class="mx-leader-period active" data-lb-period="all" role="tab" aria-selected="true" onclick="setLeaderboardPeriod('all')"><i class="fas fa-infinity"></i> All-Time</button>
+        <button type="button" class="mx-leader-period" data-lb-period="week" role="tab" aria-selected="false" onclick="setLeaderboardPeriod('week')"><i class="fas fa-calendar-week"></i> This Week</button>
+        <button type="button" class="mx-leader-period" data-lb-period="today" role="tab" aria-selected="false" onclick="setLeaderboardPeriod('today')"><i class="fas fa-sun"></i> Today</button>
+      </div>
+      <div class="mx-leader-breakdown" id="leaderBreakdown" aria-live="polite"></div>
 
       <div class="leader-podium" id="leaderPodium"></div>
     </div>
@@ -3786,6 +3839,12 @@ html[data-mx-theme="oled"] body{background:#000000}
       <button type="button" class="player-pro-btn" onclick="toggleFullscreen('playerFrameWrap')" title="Toggle Fullscreen">
         <i class="fas fa-expand"></i> Fullscreen
       </button>
+      <button type="button" class="player-pro-btn" id="playerMiniBtn" onclick="window.MXFX&&MXFX.dockCinema&&MXFX.dockCinema()" title="Dock to floating mini player (safe-corner, keeps playing)">
+        <i class="fas fa-down-left-and-up-right-to-center"></i> Mini
+      </button>
+      <button type="button" class="player-pro-btn" id="playerReportBtn" onclick="window.MXFX&&MXFX.reportBrokenStream&&MXFX.reportBrokenStream()" title="Report a broken stream / dead IMDb ID">
+        <i class="fas fa-flag" style="color:#ff6b6b"></i> Report
+      </button>
     </div>
   </div>
 
@@ -3826,6 +3885,7 @@ html[data-mx-theme="oled"] body{background:#000000}
           <button class="player-act-btn" id="playerTrailerBtn" onclick="openCurrentMovieTrailer()"><i class="fab fa-youtube" style="color:#ff3b5c"></i> Trailer</button>
           <button class="player-act-btn" id="playerShareBtn"><i class="fas fa-share-nodes"></i> Share</button>
         </div>
+        <div class="mx-dub-row" id="playerDubRow" hidden aria-label="Configured audio and dub languages"></div>
         <p class="player-desc" id="playerDesc"></p>
       </div>
     </div>
@@ -3901,6 +3961,17 @@ html[data-mx-theme="oled"] body{background:#000000}
     <div class="player-pro-actions">
       <select id="liveQualitySelect" class="live-quality-sel" title="Stream Quality" onchange="setLiveHlsQuality(this.value)">
         <option value="-1">Auto HD</option>
+      </select>
+      <select id="liveSpeedSelect" class="live-quality-sel" title="Playback speed" onchange="setLiveSpeed(this.value)" aria-label="Playback speed">
+        <option value="1">1x</option>
+        <option value="0.5">0.5x</option>
+        <option value="0.75">0.75x</option>
+        <option value="1.25">1.25x</option>
+        <option value="1.5">1.5x</option>
+        <option value="2">2x</option>
+      </select>
+      <select id="liveAudioSelect" class="live-quality-sel" title="Audio track / dub language" onchange="setLiveAudio(this.value)" aria-label="Audio track" style="display:none">
+        <option value="-1">Audio: Auto</option>
       </select>
       <button type="button" class="player-pro-btn" id="liveMuteBtn" onclick="toggleLiveMute()" title="Mute / Unmute"><i class="fas fa-volume-high"></i></button>
       <button type="button" class="player-pro-btn" id="livePipBtn" onclick="toggleLivePiP()" title="Picture-in-Picture"><i class="fas fa-clone"></i> PiP</button>
@@ -4487,10 +4558,14 @@ function _resolveDefaultFirebaseServer() {
 }
 
 function mergeCustomServers(customServersObj, fromLiveFirebase) {
+  window._mxCustomServersRaw = customServersObj || {}; // re-merge hook for MXFX.applyAppConfig when admin toggles arrive
   Object.keys(SERVERS).forEach(k => delete SERVERS[k]);
   const entries = Object.entries(customServersObj || {}).sort((a, b) => (a[1]?.order ?? 0) - (b[1]?.order ?? 0));
   entries.forEach(([key, s]) => {
     if (!s || !s.name || !s.movieUrl || !s.seriesUrl) return;
+    // Admin per-server On/Off switch (app_config/server_toggles): disabled
+    // servers are skipped entirely — no button, no failover slot.
+    if (window.MXFX && typeof MXFX.serverEnabled === 'function' && !MXFX.serverEnabled(key)) return;
     const idType = s.idType === 'tmdb' ? 'tmdb' : 'imdb';
     SERVERS[key] = {
       name: s.name,
@@ -5927,6 +6002,7 @@ function _renderLiveChannelsGrid(grid, channels) {
     ch._key = key;
     return `
     <div class="channel-card" data-key="${key}">
+      <button type="button" class="ch-pin" data-pin-name="${esc(ch.name || '')}" aria-pressed="false" aria-label="Pin ${esc(ch.name || 'channel')} to favorites" title="Pin channel"><i class="fas fa-star"></i></button>
       <div class="channel-logo-wrap">
         ${ch.logo ? `<img class="channel-logo" src="${esc(ch.logo)}" alt="${esc(ch.name)}" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
         <div class="channel-logo-fallback">${esc((ch.name || '?').slice(0, 3).toUpperCase())}</div>
@@ -6072,6 +6148,45 @@ function setLiveHlsQuality(levelVal) {
   toast(lvl === -1 ? '⚡ Quality: Auto HD' : `📺 Switched stream quality`, 'info');
 }
 
+function setLiveSpeed(val) {
+  const v = document.getElementById('liveVideoPlayer');
+  if (!v) return;
+  const s = parseFloat(val);
+  v.playbackRate = Number.isFinite(s) && s > 0 ? s : 1;
+  toast(`▶ Speed ${v.playbackRate}x`, 'info');
+}
+
+function setLiveAudio(idx) {
+  const hls = S.hlsInstance;
+  const v = document.getElementById('liveVideoPlayer');
+  const i = Number(idx);
+  if (hls && hls.audioTracks && hls.audioTracks.length && i >= 0) {
+    hls.audioTracks.forEach((t, n) => { t.enabled = n === i; });
+    const t = hls.audioTracks[i];
+    toast(`🎧 Audio: ${t.name || t.lang || 'Track ' + (i + 1)}`, 'info');
+  } else if (v && v.audioTracks && v.audioTracks.length && i >= 0) {
+    for (let n = 0; n < v.audioTracks.length; n++) v.audioTracks[n].enabled = (n === i);
+    toast(`🎧 Audio track ${i + 1}`, 'info');
+  } else {
+    toast('This stream exposes a single audio track', 'info');
+  }
+}
+
+function refreshLiveAudioSelect() {
+  const sel = document.getElementById('liveAudioSelect');
+  if (!sel) return;
+  try {
+    const hls = S.hlsInstance;
+    const v = document.getElementById('liveVideoPlayer');
+    const tracks = (hls && hls.audioTracks && hls.audioTracks.length) ? hls.audioTracks
+      : ((v && v.audioTracks && v.audioTracks.length) ? v.audioTracks : []);
+    if (!tracks || tracks.length < 2) { sel.style.display = 'none'; return; }
+    sel.style.display = '';
+    sel.innerHTML = '<option value="-1">Audio: Auto</option>' + Array.from(tracks).map((t, i) =>
+      `<option value="${i}">${esc(t.name || t.lang || 'Track ' + (i + 1))}</option>`).join('');
+  } catch (_) { sel.style.display = 'none'; }
+}
+
 function toggleLiveMute() {
   const v = document.getElementById('liveVideoPlayer');
   const btn = document.getElementById('liveMuteBtn');
@@ -6121,6 +6236,7 @@ function renderLiveQuickZapper(activeCh) {
 }
 
 function openLivePlayer(ch) {
+  if (window.MXFX && MXFX.onLivePlayerOpen) { try { MXFX.onLivePlayerOpen(); } catch (_) {} }
   switchView('livePlayer');
   document.getElementById('livePlayerTitle').textContent = ch.name;
   const loader = document.getElementById('livePlayerLoader');
@@ -6203,6 +6319,7 @@ function openLivePlayer(ch) {
       }
     });
     S.hlsInstance = hls;
+    setTimeout(refreshLiveAudioSelect, 600); // populate the Audio/dub switcher once tracks are parsed
   } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
     video.src = ch.streamUrl;
     video.addEventListener('loadedmetadata', () => {
@@ -6356,6 +6473,7 @@ async function openPlayer(item, forceRestart) {
   S.activeEpisode = (savedProgress && savedProgress.episode) || 1;
   S.resumedFromHistory = !!savedProgress && (savedProgress.season > 1 || savedProgress.episode > 1);
 
+  if (window.MXFX && MXFX.onMainPlayerOpen) { try { MXFX.onMainPlayerOpen(); } catch (_) {} }
   switchView('player');
   buildPlayerUI();
   // If this is a cold first-ever visit and Firebase custom_servers haven't arrived yet, wait up to 2.5s cleanly
@@ -9256,25 +9374,74 @@ async function renderNewsMode(el) {
 }
 
 /* ---- COMMUNITY LEADERBOARD DASHBOARD ---- */
+function setLeaderboardPeriod(p) {
+  if (p !== 'all' && p !== 'week' && p !== 'today') return;
+  S.leaderboardPeriod = p;
+  renderLeaderboard();
+}
+
 function renderLeaderboard() {
   const podiumEl = document.getElementById('leaderPodium');
   const listEl = document.getElementById('leaderboardList');
   if (!podiumEl || !listEl) return;
+  const period = S.leaderboardPeriod || 'all';
+  S.leaderboardPeriod = period;
 
-  listEl.innerHTML = `<div style="text-align:center;padding:20px;color:var(--text3)"><div class="spinner" style="margin:0 auto 8px"></div>Loading leaderboard...</div>`;
+  // Period chips re-render instantly from a 60s snapshot cache — switching
+  // Today/Week/All-Time never stacks duplicate RTDB reads (zero duplicate
+  // triggers), and only one flight is ever in the air.
+  const cacheFresh = S._leaderboardCache && (Date.now() - (S._leaderboardCacheAt || 0) < 60000);
 
-  db.ref('leaderboard').once('value').then(snap => {
-    const users = snap.val() || {};
-    const rankList = Object.entries(users).map(([uid, u]) => ({
-      uid,
-      name: String((u && u.name) || 'Member'),
-      watchCount: Number((u && u.watchCount) || 0),
-      points: Number((u && u.points) || 0)
-    })).sort((a, b) => b.points - a.points || b.watchCount - a.watchCount);
+  const paint = (users) => {
+    const dayKey = (d) => d.toISOString().slice(0, 10);
+    const daysAgo = (n) => { const d = new Date(); d.setUTCDate(d.getUTCDate() - n); return dayKey(d); };
+    const gainFor = (u, per) => {
+      if (per === 'all') return u.points;
+      const daily = u.daily || {};
+      const keys = Object.keys(daily).sort();
+      if (!keys.length) return 0; // legacy entries earn period points after their next sync writes a snapshot
+      const cutoff = per === 'today' ? daysAgo(1) : daysAgo(7);
+      let base = 0;
+      for (const k of keys) { if (k <= cutoff) base = Number(daily[k]) || 0; }
+      return Math.max(0, u.points - base);
+    };
+
+    let rankList = Object.entries(users).map(([uid, u]) => {
+      const entry = {
+        uid,
+        name: String((u && u.name) || 'Member'),
+        watchCount: Number((u && u.watchCount) || 0),
+        points: Number((u && u.points) || 0),
+        daily: (u && u.daily) || null,
+        updatedAt: Number((u && u.updatedAt) || 0)
+      };
+      entry.gain = gainFor(entry, period);
+      return entry;
+    });
+    if (period === 'all') {
+      rankList.sort((a, b) => b.points - a.points || b.watchCount - a.watchCount);
+    } else {
+      rankList = rankList.filter((u) => u.gain > 0)
+        .sort((a, b) => b.gain - a.gain || b.watchCount - a.watchCount);
+    }
+
+    document.querySelectorAll('[data-lb-period]').forEach((btn) => {
+      const on = btn.dataset.lbPeriod === period;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', String(on));
+    });
+    const breakdown = document.getElementById('leaderBreakdown');
+    if (breakdown) {
+      breakdown.textContent = period === 'all'
+        ? 'All-Time score = total lifetime points earned across every stream.'
+        : period === 'today'
+          ? "Today's score = points earned since yesterday, from daily snapshots (resets at midnight UTC)."
+          : "This week's score = points earned over the last 7 days, from daily snapshots.";
+    }
 
     if (!rankList.length) {
       podiumEl.innerHTML = '';
-      listEl.innerHTML = `<div style="text-align:center;padding:24px;color:var(--text3)">No ranked streamers yet. Start watching to claim #1!</div>`;
+      listEl.innerHTML = `<div style="text-align:center;padding:24px;color:var(--text3)">${period === 'all' ? 'No ranked streamers yet. Start watching to claim #1!' : 'No watch activity in this period yet — stream something to climb in!'}</div>`;
       return;
     }
 
@@ -9287,13 +9454,14 @@ function renderLeaderboard() {
     const top1 = rankList[0];
     const top2 = rankList[1];
     const top3 = rankList[2];
+    const scoreOf = (u) => (period === 'all' ? `${u.points.toLocaleString()} pts` : `+${u.gain.toLocaleString()} pts`);
 
     podiumEl.innerHTML = `
       ${top2 ? `
         <div class="podium-item second">
           <div class="podium-avatar">${esc(top2.name.charAt(0).toUpperCase())}</div>
           <div class="podium-name">${esc(top2.name)}</div>
-          <div class="podium-hours">${top2.points.toLocaleString()} pts</div>
+          <div class="podium-hours">${scoreOf(top2)}</div>
         </div>
       ` : ''}
       ${top1 ? `
@@ -9301,32 +9469,49 @@ function renderLeaderboard() {
           <i class="fas fa-crown crown-icon"></i>
           <div class="podium-avatar">${esc(top1.name.charAt(0).toUpperCase())}</div>
           <div class="podium-name">${esc(top1.name)}</div>
-          <div class="podium-hours">${top1.points.toLocaleString()} pts</div>
+          <div class="podium-hours">${scoreOf(top1)}</div>
         </div>
       ` : ''}
       ${top3 ? `
         <div class="podium-item third">
           <div class="podium-avatar">${esc(top3.name.charAt(0).toUpperCase())}</div>
           <div class="podium-name">${esc(top3.name)}</div>
-          <div class="podium-hours">${top3.points.toLocaleString()} pts</div>
+          <div class="podium-hours">${scoreOf(top3)}</div>
         </div>
       ` : ''}
     `;
 
     listEl.innerHTML = rankList.map((u, i) => {
       const isMe = !!(S.user && S.user.uid === u.uid);
+      const score = period === 'all' ? `${u.points.toLocaleString()} PTS` : `+${u.gain.toLocaleString()} PTS`;
+      const meta = period === 'all'
+        ? `${u.watchCount.toLocaleString()} Titles Streamed`
+        : `${u.watchCount.toLocaleString()} Titles Streamed • ${period === 'today' ? 'active today' : 'active this week'}`;
       return `
       <div class="leader-row" style="${isMe ? 'border-color:rgba(229,9,20,.55);background:rgba(229,9,20,.08)' : ''}">
         <div class="leader-rank">#${i + 1}</div>
         <div class="leader-user-info">
           <div class="leader-uname">${esc(u.name)} ${i === 0 ? '👑' : ''} ${isMe ? '<span style="font-size:10px;background:var(--accent);color:#fff;padding:1px 6px;border-radius:4px;margin-left:4px">YOU</span>' : ''}</div>
-          <div class="leader-umeta">${u.watchCount.toLocaleString()} Titles Streamed</div>
+          <div class="leader-umeta">${meta}</div>
         </div>
-        <div class="leader-score">${u.points.toLocaleString()} PTS</div>
+        <div class="leader-score">${score}</div>
       </div>
     `;
     }).join('');
+  };
+
+  if (cacheFresh) { paint(S._leaderboardCache); return; }
+  if (S._leaderboardLoading) return;
+  S._leaderboardLoading = true;
+  listEl.innerHTML = `<div style="text-align:center;padding:20px;color:var(--text3)"><div class="spinner" style="margin:0 auto 10px"></div>Loading leaderboard...</div>`;
+
+  db.ref('leaderboard').once('value').then(snap => {
+    S._leaderboardLoading = false;
+    S._leaderboardCache = snap.val() || {};
+    S._leaderboardCacheAt = Date.now();
+    paint(S._leaderboardCache);
   }).catch(err => {
+    S._leaderboardLoading = false;
     console.warn('[MINEXUS] Leaderboard load failed:', err);
     podiumEl.innerHTML = '';
     listEl.innerHTML = `<div style="text-align:center;padding:24px;color:var(--text3)">Couldn't load leaderboard right now — <a href="#" onclick="renderLeaderboard();return false;" style="color:var(--accent);font-weight:700">Tap to retry</a></div>`;
@@ -9783,6 +9968,20 @@ function renderSettingsTab(contentEl) {
         </label>
       </div>
 
+      <div class="mx-acc-backup" style="margin-top:8px;padding:14px;background:linear-gradient(135deg,var(--bg3),var(--bg4));border:1px solid var(--border-active);border-radius:14px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px">
+          <div class="settings-row-title"><i class="fas fa-cloud-arrow-up" style="color:var(--cyan)"></i> Backup &amp; Sync</div>
+          <span class="mx-sync-chip" id="mxSyncChip" aria-live="polite"><i class="fas fa-circle" style="font-size:7px"></i> <span id="mxSyncChipText">Local only</span></span>
+        </div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:10px">Export your watch history, watchlist, likes &amp; searches as JSON — or import a backup to restore this device. Shareable watchlist links let friends open your exact list.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-secondary" id="accExportBtn" style="padding:8px 12px;font-size:11.5px"><i class="fas fa-download"></i> Export JSON</button>
+          <button type="button" class="btn btn-secondary" id="accImportBtn" style="padding:8px 12px;font-size:11.5px"><i class="fas fa-file-import"></i> Import JSON</button>
+          <button type="button" class="btn btn-secondary" id="accShareWlBtn" style="padding:8px 12px;font-size:11.5px"><i class="fas fa-link"></i> Share Watchlist</button>
+          <input type="file" id="accImportFile" accept="application/json,.json" hidden>
+        </div>
+      </div>
+
       <div style="margin-top:8px;padding:14px;background:var(--bg3);border-radius:12px;font-size:11px;color:var(--text3);line-height:1.6">
         <i class="fas fa-circle-info" style="color:var(--accent)"></i>
         Settings are saved on this device. Sign in on another device to set them there too.
@@ -10225,6 +10424,7 @@ db.ref('app_config').on('value', snap => {
   S.appConfig = cfg || {};
   applyDynamicSeoMeta(cfg && cfg.seo);
   applyLatestTrailerConfig(cfg && cfg.latestTrailer);
+  if (window.MXFX && MXFX.applyAppConfig) { try { MXFX.applyAppConfig(cfg || {}); } catch (_) {} }
 
   if (cfg && cfg.force_update) {
     document.getElementById('forceUpdateMsg').textContent = cfg.update_msg || 'A critical update is available.';
@@ -10352,10 +10552,13 @@ auth.onAuthStateChanged(user => {
     }, 20);
     _watchUserDb(`users/${user.uid}/stats`, s => {
       S.userStats = s.val() || {};
-      db.ref(`leaderboard/${user.uid}`).set({
+      const _lbDay = new Date().toISOString().slice(0, 10);
+      db.ref(`leaderboard/${user.uid}`).update({
         name: uname,
         points: S.userStats.points || 0,
-        watchCount: S.userStats.watchCount || 0
+        watchCount: S.userStats.watchCount || 0,
+        updatedAt: Date.now(),
+        [`daily/${_lbDay}`]: S.userStats.points || 0
       }).catch(err => {
         console.error('[MINEXUS] Failed to sync leaderboard entry — check that database.rules.json is published in Firebase Console:', err);
       });
@@ -10573,6 +10776,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const chCard = e.target.closest('.channel-card[data-key]');
     if (chCard) {
+      // Pin/star taps toggle favorites — they must never start playback
+      if (e.target.closest('.ch-pin')) return;
       const ch = getRegisteredItem(chCard.dataset.key);
       if (ch) openLivePlayer(ch);
       return;
@@ -11017,7 +11222,7 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
        Theater + floating mini dock, ambient dominant-color glow, carousel
        arrows, shorts rail, music pills, Live TV fallback, Continue Watching,
        local Watchlist + Firebase sync hooks, countdown/remind wiring. -->
-<link rel="stylesheet" href="/css/cinema-grade.css?v=20261220a">
-<script src="/js/cinema-upgrade.js?v=20261220a"></script>
+<link rel="stylesheet" href="/css/cinema-grade.css?v=20261220b">
+<script src="/js/cinema-upgrade.js?v=20261220b"></script>
 </body>
 </html>

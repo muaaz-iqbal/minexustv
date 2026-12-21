@@ -244,7 +244,7 @@ test('Live TV fallback renders category tabs + M3U8-ready slots', async (t) => {
 
     assert.ok(box.querySelector('.mx-live-fallback'), 'fallback panel rendered');
     const tabs = box.querySelectorAll('.mx-lf-tab');
-    assert.equal(tabs.length, 4, 'News/Entertainment/Sports/Islamic tabs');
+    assert.equal(tabs.length, 5, 'News/Sports/Islamic/Entertainment/Kids tabs');
     assert.ok(tabs[0].classList.contains('active'), 'first tab active');
     const slots = box.querySelectorAll('.mx-live-slot');
     assert.ok(slots.length >= 6, 'standby M3U8 slots present');
@@ -255,6 +255,53 @@ test('Live TV fallback renders category tabs + M3U8-ready slots', async (t) => {
     const active = box.querySelector('.mx-lf-tab.active');
     assert.equal(active.dataset.lfTab, 'sports', 'sports tab activated');
     assert.ok(box.querySelector('.mx-live-slot-name').textContent.includes('Sports'), 'sports slots bound');
+  } finally {
+    w.close();
+  }
+});
+
+test('Upgrade v2: "/" opens palette, dock has compact controls, home feeds render', async (t) => {
+  if (!JSDOM) { t.skip('jsdom not installed'); return; }
+  const dom = makeHarness();
+  const w = dom.window;
+  const d = w.document;
+  try {
+    await new Promise((res) => {
+      if (d.readyState !== 'loading') res();
+      else d.addEventListener('DOMContentLoaded', () => res(), { once: true });
+    });
+    await waitFor(() => w.MXFX && w.MXFX._state.initialized);
+
+    // "/" (outside any input) opens the Deep Search palette and supersedes the legacy shortcut
+    d.dispatchEvent(new w.KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true }));
+    await waitFor(() => d.getElementById('mxPaletteOverlay').hidden === false, 1500);
+    assert.ok(d.getElementById('mxPaletteOverlay').classList.contains('open'), 'palette opened via "/"');
+    w.MXFX.closePalette();
+    await waitFor(() => d.getElementById('mxPaletteOverlay').hidden === true, 1500);
+
+    // floating dock ships compact controls: Play/Pause + Mute (+ Restore/Close)
+    assert.ok(d.getElementById('mxDockPlayBtn'), 'dock Play/Pause control present');
+    assert.ok(d.getElementById('mxDockMuteBtn'), 'dock Mute control present');
+    assert.ok(d.getElementById('mxDockRestoreBtn') && d.getElementById('mxDockCloseBtn'), 'dock Restore + Close present');
+
+    // home YouTube feeds section reveals with cards from the mocked /api/youtube
+    await waitFor(() => d.querySelectorAll('.mx-feed-card').length > 0, 2500);
+    assert.equal(d.getElementById('mxFeedsSection').style.display, '', 'feeds section revealed after load');
+    const tabs = d.querySelectorAll('.mx-feeds-tab');
+    assert.equal(tabs.length, 7, 'For You/Trailers/Shorts/Kids/News/Islamic/OSTs tabs');
+    tabs[1].click();
+    await waitFor(() => d.querySelector('[data-feed="trailers"]').classList.contains('active'), 1500);
+    await waitFor(() => d.querySelectorAll('.mx-feed-card').length > 0, 2500);
+    assert.ok(d.querySelector('.mx-feed-open'), 'each feed card exposes an Open-on-YouTube fallback link');
+
+    // Live TV hub: search box + pinned filter exist in the markup
+    assert.ok(d.getElementById('liveSearchInput'), 'live channel search present');
+    assert.ok(d.getElementById('liveFavToggle'), 'live pinned filter present');
+
+    // Player: Mini-dock + Report buttons, and the config bridge API surface
+    assert.ok(d.getElementById('playerMiniBtn'), 'player Mini dock button present');
+    assert.ok(typeof w.MXFX.dockCinema === 'function' && typeof w.MXFX.reportBrokenStream === 'function', 'dockCinema + reportBrokenStream exposed');
+    assert.ok(typeof w.MXFX.applyAppConfig === 'function' && typeof w.MXFX.serverEnabled === 'function', 'app config bridge exposed');
   } finally {
     w.close();
   }
