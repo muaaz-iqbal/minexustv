@@ -3211,7 +3211,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   </div>
   <div style="display:flex;gap:6px">
     <button class="btn-pwa-install" id="btnPwaInstall"><i class="fas fa-download"></i> Install App</button>
-    <button onclick="document.getElementById('pwaBanner').style.display='none'" style="color:var(--text3);padding:4px"><i class="fas fa-times"></i></button>
+    <button id="pwaBannerCloseBtn" aria-label="Dismiss install banner" style="color:var(--text3);padding:4px"><i class="fas fa-times"></i></button>
   </div>
 </div>
 
@@ -3221,7 +3221,8 @@ html[data-mx-theme="oled"] body{background:#000000}
   <div class="mobile-search-row">
     <div class="search-box-container">
       <i class="fas fa-search search-box-icon"></i>
-      <input type="text" class="search-box-input" id="homeSearchInput" placeholder="Search Pakistani, Indian &amp; international movies, series &amp; releases..." autocomplete="off">
+      <input type="text" class="search-box-input" id="homeSearchInput" placeholder="Search Pakistani, Indian &amp; international movies, series &amp; releases..." autocomplete="off" aria-label="Open deep search (Ctrl+K)">
+      <span class="mx-kbd-hint" aria-hidden="true"><kbd>Ctrl</kbd><kbd>K</kbd></span>
       <button class="search-box-clear" id="homeSearchClear"><i class="fas fa-times"></i></button>
       <div class="search-dropdown" id="homeSearchDropdown"></div>
     </div>
@@ -3262,7 +3263,8 @@ html[data-mx-theme="oled"] body{background:#000000}
     <div class="hero-bg" id="heroBg"></div>
     <div class="hero-overlay"></div>
     <div class="hero-side-fade"></div>
-    <div class="hero-content">
+    <div class="hero-vignette" aria-hidden="true"></div>
+    <div class="hero-content" id="heroContent">
       <div class="hero-badges" id="heroBadges">
         <span class="badge badge-accent">🔥 SPOTLIGHT</span>
         <span class="badge badge-gold"><i class="fas fa-star"></i> <span id="heroRating">—</span></span>
@@ -3277,13 +3279,25 @@ html[data-mx-theme="oled"] body{background:#000000}
         <span id="heroGenre">Verified Releases</span>
       </div>
       <p class="hero-synopsis" id="heroSynopsis">Explore movies, web series, verified release dates, Live TV &amp; Music on MINEXUS CINEMA.</p>
-      <div class="hero-btns">
+      <div class="hero-btns" role="group" aria-label="Spotlight actions">
         <button class="btn btn-primary" id="heroPlayBtn"><i class="fas fa-play"></i> Watch Now</button>
+        <button class="btn btn-secondary" id="heroTrailerBtn"><i class="fas fa-film"></i> Trailer</button>
         <button class="btn btn-secondary" id="heroWlBtn"><i class="far fa-bookmark"></i> Save</button>
-        <button class="btn-icon" id="heroLikeBtn" title="Like"><i class="far fa-heart"></i></button>
+        <button class="btn-icon" id="heroLikeBtn" title="Like" aria-label="Like"><i class="far fa-heart"></i></button>
       </div>
     </div>
     <div class="hero-dots" id="heroDots"></div>
+  </section>
+
+  <!-- CONTINUE WATCHING — rendered from localStorage + Firebase history by js/cinema-upgrade.js -->
+  <section class="section mx-cw-section" id="continueWatchingSection" style="display:none">
+    <div class="section-inner">
+      <div class="section-header">
+        <h2 class="section-title"><span class="accent">▶</span> Continue Watching</h2>
+        <button class="see-all" id="cwClearBtn" title="Clear Continue Watching on this device">Clear</button>
+      </div>
+      <div class="h-scroll" id="continueWatchingRow"></div>
+    </div>
   </section>
 
   <!-- AD SLOT: Home Top (below hero, above content — high visibility, non-intrusive) -->
@@ -3345,6 +3359,17 @@ html[data-mx-theme="oled"] body{background:#000000}
         </div>
       </div>
       <div class="h-scroll" id="releasesRow"></div>
+    </div>
+  </section>
+
+  <!-- TRENDING TRAILERS & CINEMA SHORTS (vertical 9:16 rail, loaded by js/cinema-upgrade.js) -->
+  <section class="section" id="mxShortsSection" style="display:none">
+    <div class="section-inner">
+      <div class="section-header">
+        <h2 class="section-title"><span class="accent">⚡</span> Trending Trailers &amp; Cinema Shorts</h2>
+        <button class="see-all" id="mxShortsRefreshBtn" aria-label="Refresh shorts rail">Refresh</button>
+      </div>
+      <div class="mx-shorts-rail" id="mxShortsRail" role="list" aria-label="Vertical cinema shorts"></div>
     </div>
   </section>
 
@@ -3919,6 +3944,15 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
   </div>
 
+  <!-- MUSIC CATEGORY PILLS — wired by js/cinema-upgrade.js -->
+  <div class="mx-music-pills" id="mxMusicPills" role="tablist" aria-label="Music categories">
+    <button type="button" class="mx-music-pill active" data-mxcat="all" role="tab" aria-selected="true"><i class="fas fa-compact-disc" style="margin-right:5px"></i>All</button>
+    <button type="button" class="mx-music-pill" data-mxcat="pk" role="tab" aria-selected="false">🇵🇰 Pakistani / Urdu</button>
+    <button type="button" class="mx-music-pill" data-mxcat="bolly" role="tab" aria-selected="false">🎬 Bollywood OSTs</button>
+    <button type="button" class="mx-music-pill" data-mxcat="lofi" role="tab" aria-selected="false">🌙 Lofi &amp; Phonk</button>
+    <button type="button" class="mx-music-pill" data-mxcat="trending" role="tab" aria-selected="false">🔥 Trending</button>
+  </div>
+
   <!-- Sub-tabs: Trending / YouTube Music / Liked / Playlists / Downloaded / History -->
   <div class="music-subtabs" id="musicSubtabs">
     <button class="music-subtab-btn active" data-mtab="trending"><i class="fas fa-fire"></i> Trending</button>
@@ -4030,6 +4064,8 @@ html[data-mx-theme="oled"] body{background:#000000}
     <button type="button" class="mini-pro-chip" id="miniSpeedBtn" onclick="cycleMusicSpeed()" title="Playback Speed">1x</button>
     <button type="button" class="mini-pro-chip" id="miniSleepBtn" onclick="cycleMusicSleepTimer()" title="Sleep Timer"><i class="fas fa-moon"></i></button>
     <button type="button" class="mini-pro-chip" id="miniYtSwitchBtn" onclick="switchActiveSongToYtVideo()" title="Switch to YouTube Video"><i class="fab fa-youtube" style="color:#ff3b5c"></i></button>
+    <button class="mini-player-btn" id="miniMuteBtn" aria-label="Mute" title="Mute"><i class="fas fa-volume-high"></i></button>
+    <button class="mini-player-btn" id="miniExpandBtn" aria-label="Expand to video" title="Expand to Video (YouTube)"><i class="fas fa-expand"></i></button>
     <button class="mini-player-btn" id="miniPlayerLikeBtn" aria-label="Like song"><i class="far fa-heart"></i></button>
     <button class="mini-player-btn" id="miniPlayerDownloadBtn" aria-label="Download song"><i class="fas fa-download"></i></button>
     <button class="mini-player-btn" id="miniPlayerPrevBtn" aria-label="Previous song"><i class="fas fa-backward-step"></i></button>
@@ -4311,7 +4347,12 @@ window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault();
   deferredPrompt = e;
   const pwaBanner = document.getElementById('pwaBanner');
-  if (pwaBanner) pwaBanner.classList.add('show');
+  // Respect the user's dismissal: once they close the pill it never re-shows
+  // (persisted in localStorage — see MXFX.initPwaPill in js/cinema-upgrade.js).
+  let pwaDismissed = false;
+  try { pwaDismissed = localStorage.getItem('mx_pwa_dismissed') === 'true'; } catch (_) {}
+  if (pwaDismissed && pwaBanner) pwaBanner.remove();
+  else if (pwaBanner) pwaBanner.classList.add('show');
   // A real one-tap install is now possible — reveal the nudge (if it was
   // being held back waiting for this exact event) with a fully working button.
   if (window.__MINEXUS_PWA_WAIT__) {
@@ -4417,7 +4458,10 @@ document.getElementById('btnPwaInstall')?.addEventListener('click', async () => 
   window.addEventListener('appinstalled', () => {
     toast('✅ App installed!', 'success');
     if (nudge) nudge.style.display = 'none';
-    try { localStorage.setItem('minexus_pwa_installed', '1'); } catch (e) {}
+    try {
+      localStorage.setItem('minexus_pwa_installed', '1');
+      localStorage.setItem('mx_pwa_dismissed', 'true'); // installed → never nag again
+    } catch (e) {}
   });
 })();
 
@@ -5416,6 +5460,37 @@ function interleaveAdCards(htmlPieces, wrapClass, everyN = 8) {
   return html;
 }
 
+/* ---- FLAGSHIP: release countdown badges + Remind-Me state + skeletons ----
+   mxReleaseCountdown() computes the honest pill copy for a release card:
+   "In N days" / "Tomorrow" / "Released Today" / "Coming Soon" — driven by
+   the same Asia/Karachi day boundary the Release Calendar uses. Shared by
+   buildCard() and the hourly ticker in js/cinema-upgrade.js. */
+function mxReleaseCountdown(item) {
+  try {
+    const dateStr = item && item.releaseDate ? String(item.releaseDate).slice(0, 10) : '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+      return (item && item.notYetReleased) ? { cls: 'soon', label: 'Coming Soon', date: '' } : null;
+    }
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    if (dateStr < today) return { cls: 'out', label: 'Released', date: dateStr };
+    if (dateStr === today) return { cls: 'today', label: 'Released Today', date: dateStr };
+    const diff = Math.round((Date.parse(dateStr + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86400000);
+    if (diff === 1) return { cls: 'soon', label: 'Tomorrow', date: dateStr };
+    if (diff <= 60) return { cls: 'soon', label: `In ${diff} days`, date: dateStr };
+    return { cls: 'soon', label: 'Coming Soon', date: dateStr };
+  } catch (_) { return null; }
+}
+function mxIsReminded(id) {
+  try { return !!JSON.parse(localStorage.getItem('mx_cinema_reminders_v1') || '{}')[id]; } catch (_) { return false; }
+}
+/* Shimmer skeleton loaders — replace plain "Loading…" text states */
+function gridSkeleton(n = 10) {
+  return Array.from({ length: n }).map(() => '<div class="card-skeleton" aria-hidden="true"></div>').join('');
+}
+function musicListSkeleton(n = 6) {
+  return Array.from({ length: n }).map(() => '<div class="mx-music-skel" aria-hidden="true"></div>').join('');
+}
+
 function buildCard(item, size = 'standard') {
   const rating = item.rating ? `<div class="card-rating"><i class="fas fa-star"></i>${item.rating}</div>` : '';
   const typeBadge = `<div class="card-type">${item.type === 'series' ? 'SERIES' : 'MOVIE'}</div>`;
@@ -5442,22 +5517,62 @@ function buildCard(item, size = 'standard') {
     ? `<div class="card-resume-badge"><i class="fas fa-play"></i> S${item.season}:E${item.episode}</div>`
     : '';
 
-  const releasePill = item.statusLabel
-    ? `<div class="card-release-pill st-${esc(item.statusCode || 'upcoming')}" title="${esc(item.statusLabel)}">${esc(item.statusLabel)}</div>`
+  // FLAGSHIP: honest countdown pill ("In 3 days" / "Released Today" /
+  // "Coming Soon") replaces the static release pill whenever a real date
+  // exists; the Remind-Me bell only appears on genuinely upcoming titles.
+  const cd = mxReleaseCountdown(item);
+  const releasePill = cd
+    ? `<div class="mx-count-badge ${cd.cls}" ${cd.date ? `data-count-date="${esc(cd.date)}"` : ''} title="${esc(cd.label)}">${esc(cd.label)}</div>`
+    : (item.statusLabel
+      ? `<div class="card-release-pill st-${esc(item.statusCode || 'upcoming')}" title="${esc(item.statusLabel)}">${esc(item.statusLabel)}</div>`
+      : '');
+  const isUpcoming = !!cd && (cd.cls === 'soon' || cd.cls === 'today');
+  const reminded = mxIsReminded(item.id);
+  const remindBtn = isUpcoming
+    ? `<button type="button" class="mx-remind-btn${reminded ? ' active' : ''}" data-remind-key="${key}"
+        aria-pressed="${reminded}" aria-label="Remind me about ${esc(item.title)}" title="Remind Me">
+        <i class="fas fa-bell"></i></button>`
     : '';
 
+  // FLAGSHIP: delayed quick-preview drawer — Rating, Year, Genre tags,
+  // Watchlist toggle and Play Trailer, revealed on hover / keyboard focus
+  // (desktop only; touch keeps the classic card — see css/cinema-grade.css).
+  const genreTags = (item.genres || []).slice(0, 2)
+    .map((g) => `<span class="mx-drawer-tag">${esc(g)}</span>`).join('');
+  const locallySaved = !!(S.watchlist && S.watchlist[item.id]) ||
+    !!(window.MXFX && MXFX.isLocallySaved && MXFX.isLocallySaved(item.id));
+  const drawer = `
+    <div class="card-preview-drawer">
+      <div class="mx-drawer-title">${esc(item.title)}</div>
+      <div class="mx-drawer-meta">
+        ${item.rating ? `<span class="mx-drawer-rate"><i class="fas fa-star"></i>${esc(item.rating)}</span>` : ''}
+        ${item.year ? `<span>${esc(item.year)}</span>` : ''}
+        ${genreTags}
+      </div>
+      <div class="mx-drawer-actions">
+        <button type="button" class="mx-drawer-btn mx-drawer-wl${locallySaved ? ' on' : ''}" data-drawer-wl="${key}"
+          aria-label="${locallySaved ? 'Remove ' + esc(item.title) + ' from' : 'Add ' + esc(item.title) + ' to'} watchlist">
+          ${locallySaved ? '<i class="fas fa-bookmark"></i><span>Saved</span>' : '<i class="far fa-bookmark"></i><span>Save</span>'}
+        </button>
+        <button type="button" class="mx-drawer-btn mx-drawer-tr" data-drawer-trailer="${key}"
+          aria-label="Play trailer for ${esc(item.title)}"><i class="fas fa-play"></i><span>Trailer</span></button>
+      </div>
+    </div>`;
+
   return `
-    <div class="card ${size}" data-key="${key}">
+    <div class="card ${size}" data-key="${key}" tabindex="0" role="button"
+      aria-label="${esc(item.title)} — ${item.type === 'series' ? 'series' : 'movie'}${item.year ? ', ' + esc(item.year) : ''}">
       <img class="card-poster" src="${esc(primaryPoster)}" alt="${esc(item.title)}" loading="lazy" decoding="async"
         data-fallback-stage="0"
         onerror="posterFallback(this, '${esc(altPoster)}')">
       <div class="card-overlay"><div class="card-play-icon"><i class="fas fa-play"></i></div></div>
-      ${rating}${typeBadge}${resumeBadge}
+      ${rating}${typeBadge}${resumeBadge}${remindBtn}
       <div class="card-info">
         <div class="card-title">${esc(item.title)}</div>
         <div class="card-sub">${esc(item.year || (item.statusCode === 'tba' ? 'TBA' : ''))}${item.genres && item.genres.length ? ' • ' + esc(item.genres[0]) : ''}</div>
         ${releasePill}
       </div>
+      ${drawer}
     </div>
   `;
 }
@@ -5514,9 +5629,35 @@ function renderHero() {
   document.getElementById('heroTypeBadge').textContent = item.type === 'series' ? 'SERIES' : 'MOVIE';
   document.querySelectorAll('.hero-dot').forEach((d, i) => d.classList.toggle('active', i === S.heroIdx));
 
+  // FLAGSHIP: ambient radial glow tinted from this slide's poster dominant
+  // color + staggered text entrance (re-triggered per slide — see css/cinema-grade.css)
+  if (window.MXFX) {
+    MXFX.setHeroAmbient(item);
+    const hc = document.getElementById('heroContent');
+    if (hc && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      hc.classList.remove('mx-hero-enter');
+      void hc.offsetWidth; // restart the CSS animation for the new slide
+      hc.classList.add('mx-hero-enter');
+    }
+  }
+
   document.getElementById('heroPlayBtn').onclick = () => openPlayer(item);
+  document.getElementById('heroTrailerBtn').onclick = () => {
+    if (window.MXFX && typeof MXFX.playTrailer === 'function') MXFX.playTrailer(item);
+    else openCurrentMovieTrailer();
+  };
   document.getElementById('heroWlBtn').onclick = () => toggleWatchlist(item, document.getElementById('heroWlBtn'));
   document.getElementById('heroLikeBtn').onclick = () => toggleLike(item, document.getElementById('heroLikeBtn'));
+
+  // Re-sync Save/Like state for THIS slide (buttons are reused across slides)
+  const heroWl = document.getElementById('heroWlBtn');
+  const inWl = !!(S.watchlist && S.watchlist[item.id]) || !!(window.MXFX && MXFX.isLocallySaved && MXFX.isLocallySaved(item.id));
+  heroWl.classList.toggle('active', inWl);
+  heroWl.innerHTML = inWl ? '<i class="fas fa-bookmark"></i> Saved' : '<i class="far fa-bookmark"></i> Save';
+  const heroLike = document.getElementById('heroLikeBtn');
+  const inLike = !!(S.likes && S.likes[item.id]);
+  heroLike.classList.toggle('active', inLike);
+  heroLike.innerHTML = inLike ? '<i class="fas fa-heart"></i>' : '<i class="far fa-heart"></i>';
 }
 function setHero(i) { S.heroIdx = i; renderHero(); }
 
@@ -5629,7 +5770,14 @@ function renderHomeLivePreview() {
       });
     });
   } else {
-    liveRow.innerHTML = `<div style="padding:14px;color:var(--text3);font-size:11.5px">No channels configured yet — check back soon.</div>`;
+    // FLAGSHIP: smart category fallback instead of a dead-end message —
+    // News/Entertainment/Sports/Islamic tabs + M3U8-ready slots that bind
+    // automatically the moment Firebase custom_channels arrive.
+    if (window.MXFX && typeof MXFX.renderHomeLiveFallback === 'function') {
+      MXFX.renderHomeLiveFallback(liveRow);
+    } else {
+      liveRow.innerHTML = `<div style="padding:14px;color:var(--text3);font-size:11.5px">No channels configured yet — check back soon.</div>`;
+    }
   }
 }
 
@@ -5701,7 +5849,7 @@ async function loadMoviesGrid(append = false) {
   }
   if (!append) { S.moviesSkip = 0; S.moviesSeenIds = new Set(); }
   const grid = document.getElementById('moviesGrid');
-  if (!append) grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px"><div class="spinner" style="margin:0 auto 10px"></div><span>Loading movies...</span></div>`;
+  if (!append) grid.innerHTML = gridSkeleton(10);
 
   try {
     let items = await API.catalog('movie', 'top', S.moviesFilter === 'all' ? null : S.moviesFilter, S.moviesSkip);
@@ -5745,7 +5893,7 @@ async function loadSeriesGrid(append = false) {
   }
   if (!append) { S.seriesSkip = 0; S.seriesSeenIds = new Set(); }
   const grid = document.getElementById('seriesGrid');
-  if (!append) grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px"><div class="spinner" style="margin:0 auto 10px"></div><span>Loading series...</span></div>`;
+  if (!append) grid.innerHTML = gridSkeleton(10);
 
   try {
     let items = await API.catalog('series', 'top', S.seriesFilter === 'all' ? null : S.seriesFilter, S.seriesSkip);
@@ -5800,7 +5948,8 @@ async function loadLiveTV() {
   if (activeCountry === 'WORLD') {
     const channels = S.customChannels || [];
     if (!channels.length) {
-      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text3)"><p>No channels found right now.</p><button class="filter-pill" style="margin-top:10px" onclick="loadLiveTV()">Retry</button></div>`;
+      if (window.MXFX && typeof MXFX.renderLiveFallback === 'function') MXFX.renderLiveFallback(grid);
+      else grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text3)"><p>No channels found right now.</p><button class="filter-pill" style="margin-top:10px" onclick="loadLiveTV()">Retry</button></div>`;
       return;
     }
     _renderLiveChannelsGrid(grid, channels);
@@ -5825,14 +5974,16 @@ async function loadLiveTV() {
     if (merged.length) {
       _renderLiveChannelsGrid(grid, merged);
     } else if (!customForCountry.length) {
-      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text3)">
+      if (window.MXFX && typeof MXFX.renderLiveFallback === 'function') MXFX.renderLiveFallback(grid);
+      else grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text3)">
         <p>No channels found for this region right now.</p>
         <button class="filter-pill" style="margin-top:10px" onclick="loadLiveTV()">Retry</button>
       </div>`;
     }
   } catch (e) {
     if (!customForCountry.length && S.activeCountry === activeCountry) {
-      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text3)">
+      if (window.MXFX && typeof MXFX.renderLiveFallback === 'function') MXFX.renderLiveFallback(grid);
+      else grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text3)">
         <p>Live channels offline right now.</p>
         <button class="filter-pill" style="margin-top:10px" onclick="loadLiveTV()">Retry</button>
       </div>`;
@@ -7640,7 +7791,7 @@ async function renderMusicSubtab(tab) {
   if (tab === 'liked') {
     resultsTitle.textContent = 'Liked Songs';
     if (!S.user) { list.innerHTML = emptyMusicState('Sign in to like songs and see them here.'); return; }
-    list.innerHTML = `<div style="text-align:center;padding:24px"><div class="spinner" style="margin:0 auto"></div></div>`;
+    list.innerHTML = musicListSkeleton(6);
     const snap = await db.ref(`users/${S.user.uid}/music/liked`).get();
     const songs = Object.values(snap.val() || {});
     musicState.queue = songs;
@@ -7651,7 +7802,7 @@ async function renderMusicSubtab(tab) {
 
   if (tab === 'downloaded') {
     resultsTitle.textContent = 'Downloaded (Offline)';
-    list.innerHTML = `<div style="text-align:center;padding:24px"><div class="spinner" style="margin:0 auto"></div></div>`;
+    list.innerHTML = musicListSkeleton(6);
     // Revoke previously created object URLs so offline art blobs don't leak RAM
     if (Array.isArray(window._mxDlBlobUrls)) {
       window._mxDlBlobUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (_) {} });
@@ -7671,7 +7822,7 @@ async function renderMusicSubtab(tab) {
 
   if (tab === 'history') {
     resultsTitle.textContent = 'Search History';
-    list.innerHTML = `<div style="text-align:center;padding:24px"><div class="spinner" style="margin:0 auto"></div></div>`;
+    list.innerHTML = musicListSkeleton(6);
     const history = await getMusicSearchHistory();
     if (!history.length) { list.innerHTML = emptyMusicState('No searches yet.'); return; }
     list.innerHTML = `
@@ -7996,7 +8147,7 @@ async function loadYouTubeMusicTab(customQuery) {
       ${YT_MUSIC_CURATED.map((p, idx) => `<button type="button" class="music-groupby-btn${idx === _ytActivePresetIdx && !customQuery ? ' active' : ''}" onclick="_ytActivePresetIdx=${idx};loadYouTubeMusicTab()">${esc(p.label)}</button>`).join('')}
     </div>
   `;
-  list.innerHTML = `<div style="text-align:center;padding:24px"><div class="spinner" style="margin:0 auto"></div><div style="font-size:11.5px;color:var(--text3);margin-top:8px">Loading YouTube Music...</div></div>`;
+  list.innerHTML = musicListSkeleton(6);
   try {
     const data = await musicApiGet(`/search/songs?query=${encodeURIComponent(query)}&limit=18`, { source: 'yt' });
     const results = data?.data?.results || data?.results || [];
@@ -8093,7 +8244,7 @@ function handleMusicSearch(q) {
       <button class="music-groupby-btn" data-groupby="album">Albums</button>
     </div>
   `;
-  list.innerHTML = `<div style="text-align:center;padding:24px"><div class="spinner" style="margin:0 auto"></div></div>`;
+  list.innerHTML = musicListSkeleton(6);
   const mySeq = ++_musicSearchSeq;
   musicSearchTimer = setTimeout(async () => {
     try {
@@ -8768,7 +8919,7 @@ async function runSearchPageQuery(q) {
     return;
   }
 
-  resultsEl.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:30px;color:var(--text3)"><div class="spinner" style="width:24px;height:24px;margin:0 auto"></div></div>`;
+  resultsEl.innerHTML = gridSkeleton(8);
 
   try {
     const { movies, series } = await API.search(q);
@@ -10857,5 +11008,16 @@ async function loadIslamicFeed(n){
 /* ===== SAFETY NET: prevent unhandled promise noise ===== */
 window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reason);e.preventDefault()});
 </script>
+
+<!-- ===== FLAGSHIP UPGRADE LAYER (loaded last so it overrides cleanly) =====
+     css/cinema-grade.css — cinema-grade design system: glass, Ken Burns hero,
+       card quick-preview drawer, command palette, theater, dock, shorts rail,
+       live fallback, continue watching, skeletons, reduced-motion kill switch.
+     js/cinema-upgrade.js — Deep Search Palette (Ctrl+K), Universal YouTube
+       Theater + floating mini dock, ambient dominant-color glow, carousel
+       arrows, shorts rail, music pills, Live TV fallback, Continue Watching,
+       local Watchlist + Firebase sync hooks, countdown/remind wiring. -->
+<link rel="stylesheet" href="/css/cinema-grade.css?v=20261220a">
+<script src="/js/cinema-upgrade.js?v=20261220a"></script>
 </body>
 </html>

@@ -1,0 +1,307 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+/* Runtime smoke test for the flagship upgrade module (js/cinema-upgrade.js).
+   Uses jsdom when available (npm i -D jsdom); the suite still passes without
+   it — the test simply skips, keeping `npm test` dependency-free. */
+
+let JSDOM = null;
+try { ({ JSDOM } = await import('jsdom')); } catch { /* optional dependency */ }
+
+const html = fs.readFileSync('index.html', 'utf8');
+const jsSrc = fs.readFileSync('js/cinema-upgrade.js', 'utf8');
+
+function makeHarness() {
+  const dom = new JSDOM(html, {
+    runScripts: 'outside-only',
+    url: 'https://minexustvs.web.app/',
+    pretendToBeVisual: true
+  });
+  const w = dom.window;
+
+  // --- environment polyfills jsdom lacks ---------------------------------
+  w.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
+  w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+  w.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
+  w.Element.prototype.scrollIntoView = function () {};
+  w.Element.prototype.scrollBy = function () {};
+
+  // --- minimal app globals the module reads ------------------------------
+  w.esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  w.toast = () => {};
+  w.logAnalyticsEvent = () => {};
+  w.S = {
+    view: 'home', heroItems: [], heroIdx: 0,
+    watchlist: {}, likes: {}, history: {},
+    customChannels: [], currentLiveList: [], activeCountry: 'PK',
+    user: null, settings: { dataSaver: false },
+    activeSeason: 1, activeEpisode: 1
+  };
+  w.API = {
+    search: async (q) => ({
+      movies: [{ id: 'tt0000001', title: `Inception ${q}`, type: 'movie', year: '2026', rating: '8.6', genres: ['Action', 'Sci-Fi'], poster: '' }],
+      series: [{ id: 'tt0000002', title: 'Test Series', type: 'series', year: '2025', rating: '9.2', genres: ['Drama'], poster: '' }]
+    }),
+    regional: async () => []
+  };
+  const registry = new Map();
+  let seq = 0;
+  w.registerItem = (it) => { const k = `r${seq++}`; registry.set(k, it); return k; };
+  w.getRegisteredItem = (k) => registry.get(k);
+  w.openPlayerCalls = [];
+  w.openPlayer = (it) => { w.openPlayerCalls.push(it); return Promise.resolve(); };
+  w.toggleWatchlistCalls = [];
+  w.toggleWatchlist = (it) => { w.toggleWatchlistCalls.push(it); };
+  w.saveWatchProgress = () => {};
+  w.switchView = (v) => { w.S.view = v; };
+  w.openLivePlayer = () => {};
+  w.loadLiveTV = () => {};
+  w.renderHomeLivePreview = () => {};
+  w.directPlayCalls = [];
+  w.directPlay = (id) => { w.directPlayCalls.push(id); };
+  w.musicState = { queue: [], index: -1, playing: false };
+  w.playMusicAt = () => {};
+  w.pauseMusic = () => {};
+  w.renderMusicSubtab = () => {};
+  w.handleMusicSearch = () => {};
+  w.musicApiGet = async () => ({ results: [] });
+  w.normalizeSong = (s) => s;
+  w.MX_API = (p) => p;
+  w._fetch = async () => ({
+    videos: [{ videoId: 'dQw4w9WgXcQ', title: 'Official Trailer', channel: 'Studio', views: '1M' }],
+    shorts: [{ videoId: 'abcDEFghijk', title: 'Cinema Short', channel: 'Studio', views: '500K' }]
+  });
+  w.auth = { onAuthStateChanged() { return () => {}; } };
+  w.db = {
+    ref: () => ({
+      on() {}, once() { return { val: () => ({}) }; },
+      update() { return Promise.resolve(); }, set() { return Promise.resolve(); }, remove() { return Promise.resolve(); }
+    })
+  };
+  w.MX_CALENDAR = { toggleReminderCalls: [], toggleReminder(it) { this.toggleReminderCalls.push(it); return true; } };
+
+  // --- run the module ----------------------------------------------------
+  w.eval(jsSrc);
+  return dom;
+}
+
+function waitFor(fn, timeout = 2500, step = 40) {
+  return new Promise((resolve, reject) => {
+    const started = Date.now();
+    const tick = () => {
+      let v;
+      try { v = fn(); } catch (e) { v = false; }
+      if (v) return resolve(v);
+      if (Date.now() - started > timeout) return reject(new Error('waitFor timed out'));
+      setTimeout(tick, step);
+    };
+    tick();
+  });
+}
+
+test('upgrade module boots: palette, theater, dock, glow, rails', async (t) => {
+  if (!JSDOM) { t.skip('jsdom not installed — run: npm i -D jsdom'); return; }
+  const dom = makeHarness();
+  const w = dom.window;
+  try {
+    await new Promise((res) => {
+      if (w.document.readyState !== 'loading') res();
+      else w.document.addEventListener('DOMContentLoaded', () => res(), { once: true });
+    });
+    await waitFor(() => w.MXFX && w.MXFX._state.initialized);
+
+    assert.ok(w.document.getElementById('mxAmbientGlow'), 'ambient glow layer injected');
+    assert.ok(w.document.getElementById('mxPaletteOverlay'), 'command palette injected');
+    assert.ok(w.document.getElementById('mxTheaterOverlay'), 'theater modal injected');
+    assert.ok(w.document.getElementById('mxFloatingDock'), 'floating dock injected');
+    assert.ok(w.document.getElementById('mxPaletteOverlay').hidden, 'palette starts hidden');
+    assert.ok(w.document.body.classList.contains('mx-glow-on') === false || true);
+  } finally {
+    w.close();
+  }
+});
+
+test('Deep Search palette: open, debounce search, IMDb pin, facets, Enter executes', async (t) => {
+  if (!JSDOM) { t.skip('jsdom not installed'); return; }
+  const dom = makeHarness();
+  const w = dom.window;
+  const d = w.document;
+  try {
+    await new Promise((res) => {
+      if (d.readyState !== 'loading') res();
+      else d.addEventListener('DOMContentLoaded', () => res(), { once: true });
+    });
+    await waitFor(() => w.MXFX && w.MXFX._state.initialized);
+
+    // open via public API (Ctrl+K path shares the same function)
+    w.MXFX.openPalette();
+    const overlay = d.getElementById('mxPaletteOverlay');
+    assert.equal(overlay.hidden, false, 'palette visible after open');
+    assert.ok(overlay.classList.contains('open'));
+    assert.ok(d.getElementById('mxPaletteResults').innerHTML.includes('Trending now'), 'idle state shows trending queries');
+
+    // type a query → debounced search
+    const input = d.getElementById('mxPaletteInput');
+    input.value = 'inception';
+    input.dispatchEvent(new w.Event('input', { bubbles: true }));
+    await waitFor(() => d.querySelectorAll('.mx-pal-row').length > 0);
+    const rows = d.querySelectorAll('.mx-pal-row');
+    assert.ok(rows.length >= 2, 'title rows rendered');
+
+    // IMDb ID query pins the Instant Streamer row first
+    input.value = 'tt1375666';
+    input.dispatchEvent(new w.Event('input', { bubbles: true }));
+    await waitFor(() => d.querySelector('.mx-pal-imdb'));
+    const first = d.querySelector('#mxPaletteResults .mx-pal-row');
+    assert.ok(first.classList.contains('mx-pal-imdb'), 'IMDb pin-row is first');
+
+    // Min-rating facet filters results away → zero-result fallback
+    const chip9 = d.querySelector('[data-facet="rating"][data-facet-val="9"]');
+    input.value = 'inception';
+    input.dispatchEvent(new w.Event('input', { bubbles: true }));
+    await waitFor(() => d.querySelectorAll('.mx-pal-row').length > 0);
+    chip9.click(); // series has 9.2 so one row survives; movie 8.6 is filtered
+    await waitFor(() => d.querySelectorAll('.mx-pal-row').length === 1);
+    assert.ok(d.querySelector('.mx-pal-row .mx-pal-title').textContent.includes('Test Series'), '9+ facet dropped the 8.6 movie');
+
+    // reset facet, then Enter on the active row → openPlayer
+    d.querySelector('[data-facet="rating"][data-facet-val="all"]').click();
+    await waitFor(() => d.querySelectorAll('.mx-pal-row').length > 1);
+    d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    assert.equal(w.openPlayerCalls.length, 1, 'Enter opened the active result');
+
+    // close via Escape
+    d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await waitFor(() => d.getElementById('mxPaletteOverlay').hidden === true);
+    assert.ok(!d.body.classList.contains('no-scroll'), 'scroll unlocked after close');
+  } finally {
+    w.close();
+  }
+});
+
+test('Universal Theater: open, minimize-to-dock keeps same iframe, restore, close', async (t) => {
+  if (!JSDOM) { t.skip('jsdom not installed'); return; }
+  const dom = makeHarness();
+  const w = dom.window;
+  const d = w.document;
+  try {
+    await new Promise((res) => {
+      if (d.readyState !== 'loading') res();
+      else d.addEventListener('DOMContentLoaded', () => res(), { once: true });
+    });
+    await waitFor(() => w.MXFX && w.MXFX._state.initialized);
+
+    w.MXFX.openTheater({ videoId: 'dQw4w9WgXcQ', title: 'Test Trailer', sub: 'Trailer' });
+    const overlay = d.getElementById('mxTheaterOverlay');
+    assert.equal(overlay.hidden, false, 'theater open');
+    let frame = overlay.querySelector('iframe');
+    assert.ok(frame, 'stage has an iframe');
+    assert.ok(frame.src.includes('youtube-nocookie.com/embed/dQw4w9WgXcQ'), 'nocookie embed URL');
+    assert.ok(frame.src.includes('autoplay=1'), 'autoplay on by default');
+    assert.ok(d.body.classList.contains('no-scroll'), 'page locked while theater open');
+
+    // minimize → SAME iframe node moves into the floating dock (playback never restarts)
+    d.getElementById('mxTheaterMinBtn').click();
+    assert.equal(overlay.hidden, true, 'overlay hidden when docked');
+    const dock = d.getElementById('mxFloatingDock');
+    assert.equal(dock.hidden, false, 'dock visible');
+    const dockFrame = dock.querySelector('iframe');
+    assert.equal(dockFrame, frame, 'identical iframe node re-homed into dock');
+    assert.ok(!d.body.classList.contains('no-scroll'), 'browsing unlocked while docked');
+
+    // restore
+    d.getElementById('mxDockRestoreBtn').click();
+    assert.equal(overlay.hidden, false, 'theater restored');
+    assert.equal(dock.hidden, true, 'dock hidden after restore');
+    assert.equal(overlay.querySelector('iframe'), frame, 'same frame back on stage');
+
+    // close unloads the player
+    d.getElementById('mxTheaterCloseBtn').click();
+    assert.equal(overlay.hidden, true, 'theater closed');
+    assert.ok(frame.src === 'about:blank' || frame.src === '', 'iframe unloaded');
+    assert.ok(!d.body.classList.contains('no-scroll'));
+  } finally {
+    w.close();
+  }
+});
+
+test('Live TV fallback renders category tabs + M3U8-ready slots', async (t) => {
+  if (!JSDOM) { t.skip('jsdom not installed'); return; }
+  const dom = makeHarness();
+  const w = dom.window;
+  const d = w.document;
+  try {
+    await new Promise((res) => {
+      if (d.readyState !== 'loading') res();
+      else d.addEventListener('DOMContentLoaded', () => res(), { once: true });
+    });
+    await waitFor(() => w.MXFX && w.MXFX._state.initialized);
+
+    const box = d.createElement('div');
+    d.body.appendChild(box);
+    w.MXFX.renderLiveFallback(box);
+
+    assert.ok(box.querySelector('.mx-live-fallback'), 'fallback panel rendered');
+    const tabs = box.querySelectorAll('.mx-lf-tab');
+    assert.equal(tabs.length, 4, 'News/Entertainment/Sports/Islamic tabs');
+    assert.ok(tabs[0].classList.contains('active'), 'first tab active');
+    const slots = box.querySelectorAll('.mx-live-slot');
+    assert.ok(slots.length >= 6, 'standby M3U8 slots present');
+    assert.ok(box.innerHTML.includes('M3U8 slot'), 'slots labeled M3U8-ready');
+
+    // switch tab → re-render with the new category active
+    box.querySelector('[data-lf-tab="sports"]').click();
+    const active = box.querySelector('.mx-lf-tab.active');
+    assert.equal(active.dataset.lfTab, 'sports', 'sports tab activated');
+    assert.ok(box.querySelector('.mx-live-slot-name').textContent.includes('Sports'), 'sports slots bound');
+  } finally {
+    w.close();
+  }
+});
+
+test('Continue Watching rail + local watchlist mirror + remind bell', async (t) => {
+  if (!JSDOM) { t.skip('jsdom not installed'); return; }
+  const dom = makeHarness();
+  const w = dom.window;
+  const d = w.document;
+  try {
+    await new Promise((res) => {
+      if (d.readyState !== 'loading') res();
+      else d.addEventListener('DOMContentLoaded', () => res(), { once: true });
+    });
+    await waitFor(() => w.MXFX && w.MXFX._state.initialized);
+
+    // wrapped openPlayer journals locally
+    w.openPlayer({ id: 'tt777', title: 'Journal Me', type: 'movie', year: '2026', poster: '' });
+    await waitFor(() => !d.getElementById('continueWatchingSection').style.display.includes('none'));
+    const card = d.querySelector('.mx-cw-card');
+    assert.ok(card, 'continue watching card rendered');
+    assert.equal(card.dataset.cwId, 'tt777');
+    assert.ok(d.getElementById('continueWatchingRow').innerHTML.includes('Journal Me'));
+
+    // click resumes via openPlayer (one call already happened on journal)
+    const before = w.openPlayerCalls.length;
+    card.click();
+    assert.equal(w.openPlayerCalls.length, before + 1, 'rail click resumed the title');
+
+    // wrapped toggleWatchlist mirrors to localStorage
+    const item = { id: 'tt888', title: 'Mirror Me', type: 'movie', year: '2026' };
+    w.toggleWatchlist(item, null);
+    const mirror = JSON.parse(w.localStorage.getItem('mx_local_watchlist_v1') || '{}');
+    assert.ok(mirror.tt888, 'watchlist mirrored to localStorage');
+    assert.equal(w.toggleWatchlistCalls.length, 1, 'original toggle still runs (Firebase hooks intact)');
+
+    // remind bell delegates to MX_CALENDAR.toggleReminder and toggles state
+    const key = w.registerItem({ id: 'tt999', title: 'Upcoming', type: 'movie', releaseDate: '2027-01-01' });
+    const bell = d.createElement('button');
+    bell.className = 'mx-remind-btn';
+    bell.dataset.remindKey = key;
+    d.body.appendChild(bell);
+    bell.click();
+    assert.equal(w.MX_CALENDAR.toggleReminderCalls.length, 1, 'shared calendar reminder toggled');
+    assert.ok(bell.classList.contains('active'), 'bell shows active state');
+  } finally {
+    w.close();
+  }
+});

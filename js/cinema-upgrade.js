@@ -1,0 +1,1815 @@
+/* ============================================================================
+   MINEXUS CINEMA — FLAGSHIP UPGRADE MODULE (js/cinema-upgrade.js)
+   ----------------------------------------------------------------------------
+   Classic (non-module) script loaded AFTER the main inline app script, so it
+   can safely read the app's top-level globals (S, API, esc, toast, db, auth,
+   registerItem, openPlayer, ...) and wrap a few of them for cross-cutting
+   features without touching the legacy code paths.
+
+   Subsystems (all self-contained, all guarded so the app keeps working even
+   if any single one fails to boot):
+     1.  AmbientGlow      — dominant-color radial glow behind navbar + hero
+     2.  NavShrink        — scroll-triggered glass navbar shrink/solidify
+     3.  Rails            — floating glass prev/next arrows on snap carousels
+     4.  CardDrawer       — quick-preview drawer actions + keyboard cards
+     5.  Palette          — Deep Search command palette (Ctrl/Cmd + K)
+     6.  Theater          — universal YouTube-nocookie theater + floating dock
+     7.  Shorts           — 9:16 Trending Trailers & Cinema Shorts rail
+     8.  MusicPills       — category pills + media-bar mute / Expand-to-Video
+     9.  LiveFallback     — smart Live TV category fallback (M3U8-ready slots)
+     10. ContinueWatch     — local Continue Watching + local Watchlist + sync
+     11. Reminders        — Release countdown ticker + Remind-Me bell wiring
+     12. PwaPill          — non-intrusive install banner dismissal
+   ========================================================================= */
+(function () {
+  'use strict';
+
+  /* ---------- tiny helpers (all app globals are verified before use) ------- */
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => (window.esc ? window.esc(s) : String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;'));
+  const logEv = (name, data) => { try { if (typeof logAnalyticsEvent === 'function') logAnalyticsEvent(name, data); } catch (_) {} };
+  const api = (p) => (window.MX_API ? window.MX_API(p) : p);
+  const reducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const LS = {
+    recent: 'mx_palette_recent_v1',
+    cw: 'mx_continue_watching_v1',
+    wl: 'mx_local_watchlist_v1',
+    remind: 'mx_cinema_reminders_v1',   // same key js/calendar-ui.js uses
+    theaterAutoplay: 'mx_theater_autoplay',
+    pwaDismissed: 'mx_pwa_dismissed',
+    shorts: 'mx_shorts_cache_v1'
+  };
+
+  function lsGet(key, fallback) {
+    try { const raw = localStorage.getItem(key); return raw == null ? fallback : JSON.parse(raw); }
+    catch (_) { return fallback; }
+  }
+  function lsSet(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+  }
+
+  const MXFX = {
+    _state: {
+      heroAmbientUrl: null,
+      previewAmbientUrl: null,
+      paletteOpen: false,
+      prevFocus: null,
+      palSeq: 0,
+      palActive: -1,
+      palRows: [],
+      palQuery: '',
+      facets: { type: 'all', region: 'all', genre: 'all', year: 'all', rating: 'all' },
+      theater: { open: false, docked: false, videoId: '', title: '', aspect: '16:9', autoplay: true, prevFocus: null },
+      trailerCache: new Map(),
+      syncedUid: null,
+      histBound: false,
+      lfCat: 'news',
+      initialized: false
+    }
+  };
+  window.MXFX = MXFX;
+
+  /* ==========================================================================
+     1. AMBIENT GLOW — extract the spotlight poster's dominant color
+     ======================================================================== */
+  const GLOW_FALLBACKS = [
+    [229, 9, 20], [0, 210, 255], [245, 197, 24], [157, 78, 221],
+    [0, 230, 118], [255, 90, 120], [56, 120, 255], [255, 126, 40]
+  ];
+  const glowCache = new Map();
+  let glowTimer = null;
+
+  function hashStr(s) {
+    let h = 0;
+    s = String(s || '');
+    for (let i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+    return Math.abs(h);
+  }
+
+  function fallbackRgb(seed) {
+    return GLOW_FALLBACKS[hashStr(seed) % GLOW_FALLBACKS.length];
+  }
+
+  /* Samples the image on a tiny offscreen canvas. Cross-origin images only
+     work when the CDN sends CORS headers — on any failure we fall back to a
+     stable hash-derived palette color so the glow NEVER breaks rendering. */
+  function extractDominant(url) {
+    if (!url) return Promise.resolve(fallbackRgb('default'));
+    if (glowCache.has(url)) return Promise.resolve(glowCache.get(url));
+    return new Promise((resolve) => {
+      const img = new Image();
+      let settled = false;
+      const done = (rgb) => {
+        if (settled) return;
+        settled = true;
+        glowCache.set(url, rgb);
+        resolve(rgb);
+      };
+      const t = setTimeout(() => done(fallbackRgb(url)), 4000);
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        clearTimeout(t);
+        try {
+          const n = 28;
+          const cv = document.createElement('canvas');
+          cv.width = n; cv.height = n;
+          const ctx = cv.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0, n, n);
+          const data = ctx.getImageData(0, 0, n, n).data;
+          const buckets = new Map();
+          for (let i = 0; i < data.length; i += 4) {
+            const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+            if (a < 200) continue;
+            const max = Math.max(r, g, b), min = Math.min(r, g, b);
+            // Skip near-black, near-white and grey pixels — they make a dull glow
+            if (max < 45 || min > 235 || (max - min) < 22) continue;
+            const key = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
+            const sat = (max - min) / 255;
+            const cur = buckets.get(key) || { n: 0, r: 0, g: 0, b: 0, w: 0 };
+            cur.n++; cur.r += r; cur.g += g; cur.b += b;
+            cur.w += 1 + sat * 1.6 + (max / 255) * .4; // prefer vivid, lit pixels
+            buckets.set(key, cur);
+          }
+          let best = null;
+          buckets.forEach((c) => { if (!best || c.w > best.w) best = c; });
+          if (!best || best.n < 6) { done(fallbackRgb(url)); return; }
+          // Soften toward a cinema-grade tint (cap channel extremes)
+          const avg = [best.r / best.n, best.g / best.n, best.b / best.n];
+          const rgb = avg.map((v) => Math.max(38, Math.min(235, Math.round(v))));
+          done(rgb);
+        } catch (_) {
+          done(fallbackRgb(url)); // canvas tainted by CORS — palette fallback
+        }
+      };
+      img.onerror = () => { clearTimeout(t); done(fallbackRgb(url)); };
+      img.src = url;
+    });
+  }
+
+  function applyGlow(rgb) {
+    document.documentElement.style.setProperty('--mx-glow-rgb', rgb.join(','));
+    document.body.classList.add('mx-glow-on');
+  }
+
+  MXFX.setAmbient = function (url, seed) {
+    if (!url) return;
+    clearTimeout(glowTimer);
+    glowTimer = setTimeout(() => {
+      extractDominant(url).then(applyGlow).catch(() => applyGlow(fallbackRgb(seed || url)));
+    }, 90);
+  };
+
+  /* Called by renderHero() — remembers the hero's own tint so card-hover
+     previews can restore it when the pointer leaves a card. */
+  MXFX.setHeroAmbient = function (item) {
+    if (!item) return;
+    const url = item.poster || item.backdrop || '';
+    MXFX._state.heroAmbientUrl = url;
+    if (!MXFX._state.previewAmbientUrl) MXFX.setAmbient(url, item.id);
+  };
+  MXFX.previewAmbient = function (url) {
+    if (!url) return;
+    MXFX._state.previewAmbientUrl = url;
+    MXFX.setAmbient(url, url);
+  };
+  MXFX.restoreAmbient = function () {
+    MXFX._state.previewAmbientUrl = null;
+    const heroUrl = MXFX._state.heroAmbientUrl;
+    if (heroUrl) MXFX.setAmbient(heroUrl, heroUrl);
+  };
+
+  /* ==========================================================================
+     2. NAV SHRINK — scroll-triggered glass solidification (GPU transform only)
+     ======================================================================== */
+  function initNavShrink() {
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        document.body.classList.toggle('mx-scrolled', window.scrollY > 18);
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
+  /* ==========================================================================
+     3. RAILS — floating glass arrows for every horizontal snap carousel
+     ======================================================================== */
+  function railArrow(dir) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mx-rail-btn ' + (dir < 0 ? 'mx-rail-prev' : 'mx-rail-next');
+    b.setAttribute('aria-label', dir < 0 ? 'Scroll carousel left' : 'Scroll carousel right');
+    b.innerHTML = `<i class="fas fa-chevron-${dir < 0 ? 'left' : 'right'}"></i>`;
+    return b;
+  }
+
+  function initRails() {
+    const rails = document.querySelectorAll('.section-inner > .h-scroll, .section-inner > .mx-shorts-rail');
+    rails.forEach((rail) => {
+      const parent = rail.parentElement;
+      if (!parent || parent.querySelector(`.mx-rail-btn[data-rail-for="${rail.id || 'x'}"]`)) return;
+      const prev = railArrow(-1);
+      const next = railArrow(1);
+      prev.dataset.railFor = rail.id || 'x';
+      next.dataset.railFor = rail.id || 'x';
+
+      const sync = () => {
+        const max = rail.scrollWidth - rail.clientWidth;
+        const canScroll = max > 12;
+        prev.disabled = !canScroll || rail.scrollLeft <= 4;
+        next.disabled = !canScroll || rail.scrollLeft >= max - 4;
+        prev.style.display = next.style.display = canScroll ? '' : 'none';
+      };
+      const step = () => Math.max(220, Math.round(rail.clientWidth * 0.82));
+      prev.addEventListener('click', () => rail.scrollBy({ left: -step(), behavior: reducedMotion() ? 'auto' : 'smooth' }));
+      next.addEventListener('click', () => rail.scrollBy({ left: step(), behavior: reducedMotion() ? 'auto' : 'smooth' }));
+      rail.addEventListener('scroll', sync, { passive: true });
+      window.addEventListener('resize', sync, { passive: true });
+
+      parent.appendChild(prev);
+      parent.appendChild(next);
+      // Rows re-render their children constantly — watch the rail itself so
+      // arrow enable/disable stays correct after every async data paint.
+      if (typeof ResizeObserver === 'function') {
+        const ro = new ResizeObserver(() => sync());
+        ro.observe(rail);
+      }
+      setTimeout(sync, 350);
+      setTimeout(sync, 1500);
+    });
+  }
+
+  /* ==========================================================================
+     4. CARD DRAWER — quick-preview actions + keyboard-operable cards
+     ======================================================================== */
+  function drawerSaveLabel(saved) {
+    return `<i class="${saved ? 'fas' : 'far'} fa-bookmark"></i><span>${saved ? 'Saved' : 'Save'}</span>`;
+  }
+
+  function initCardDrawer() {
+    document.addEventListener('click', (e) => {
+      const wlBtn = e.target.closest('[data-drawer-wl]');
+      if (wlBtn) {
+        e.stopPropagation();
+        e.preventDefault();
+        try {
+          const item = getRegisteredItem(wlBtn.dataset.drawerWl);
+          if (!item || typeof toggleWatchlist !== 'function') return;
+          toggleWatchlist(item, wlBtn);
+          const saved = MXFX.isLocallySaved(item.id);
+          wlBtn.classList.toggle('on', saved);
+          wlBtn.innerHTML = drawerSaveLabel(saved);
+          wlBtn.setAttribute('aria-label', (saved ? 'Remove ' : 'Add ') + item.title + (saved ? ' from' : ' to') + ' watchlist');
+        } catch (_) {}
+        return;
+      }
+      const trBtn = e.target.closest('[data-drawer-trailer]');
+      if (trBtn) {
+        e.stopPropagation();
+        e.preventDefault();
+        try {
+          const item = getRegisteredItem(trBtn.dataset.drawerTrailer);
+          if (item) MXFX.playTrailer(item);
+        } catch (_) {}
+        return;
+      }
+      const remindBtn = e.target.closest('[data-remind-key]');
+      if (remindBtn) {
+        e.stopPropagation();
+        e.preventDefault();
+        MXFX.toggleRemindFromCard(remindBtn);
+        return;
+      }
+      // Keyboard-accessible cards (Enter/Space on a focused card)
+      const cwCard = e.target.closest('.mx-cw-card[data-cw-id]');
+      if (cwCard && !e.target.closest('button')) {
+        MXFX.openContinueItem(cwCard.dataset.cwId);
+      }
+    }, true); // capture: drawer buttons must win over the document card handler
+
+    // Card hover retints the ambient glow to that card's poster
+    document.addEventListener('mouseover', (e) => {
+      const card = e.target.closest && e.target.closest('.card[data-key]');
+      if (!card || card.contains(e.relatedTarget)) return;
+      try {
+        const item = getRegisteredItem(card.dataset.key);
+        if (item && (item.poster || item.backdrop)) MXFX.previewAmbient(item.poster || item.backdrop);
+      } catch (_) {}
+    }, true);
+    document.addEventListener('mouseout', (e) => {
+      const card = e.target.closest && e.target.closest('.card[data-key]');
+      if (!card) return;
+      const to = e.relatedTarget;
+      if (to && card.contains(to)) return;
+      MXFX.restoreAmbient();
+    }, true);
+
+    // Enter / Space activates focused cards
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const t = e.target;
+      if (!t || !t.classList) return;
+      if (t.classList.contains('card') && t.dataset.key) {
+        e.preventDefault();
+        try { const item = getRegisteredItem(t.dataset.key); if (item) openPlayer(item); } catch (_) {}
+      } else if (t.classList.contains('mx-cw-card')) {
+        e.preventDefault();
+        MXFX.openContinueItem(t.dataset.cwId);
+      }
+    });
+  }
+
+  /* ==========================================================================
+     5. DEEP SEARCH COMMAND PALETTE (Ctrl/Cmd + K)
+     ======================================================================== */
+  const TRENDING_QUERIES = [
+    'Maula Jatt', 'Oppenheimer', 'Dune', 'Mirzapur', 'Breaking Bad',
+    'Stranger Things', 'Jawan', 'Interstellar', 'Parizaad', 'Inception'
+  ];
+
+  const FACET_CHIPS = [
+    { group: 'Type', key: 'type', opts: [['all', 'All'], ['movie', 'Movies'], ['series', 'Series'], ['live', 'Live TV'], ['music', 'Music']] },
+    { group: 'Region', key: 'region', opts: [['all', 'All'], ['pk', 'Pakistani'], ['in', 'Indian'], ['intl', 'International']] },
+    { group: 'Genre', key: 'genre', opts: [['all', 'All'], ['Action', 'Action'], ['Comedy', 'Comedy'], ['Drama', 'Drama'], ['Thriller', 'Thriller'], ['Horror', 'Horror'], ['Sci-Fi', 'Sci-Fi'], ['Crime', 'Crime']] },
+    { group: 'Year', key: 'year', opts: [['all', 'All'], ['2026', '2026'], ['2025', '2025'], ['2024', '2024'], ['2023', '2023'], ['2022', '2022']] },
+    { group: 'Min', key: 'rating', opts: [['all', 'Any'], ['7', '7+'], ['8', '8+'], ['9', '9+']] }
+  ];
+
+  function paletteMarkup() {
+    const chipGroups = FACET_CHIPS.map((g) => `
+      <div class="mx-chip-group" role="group" aria-label="${g.group} filter">
+        <span class="mx-chip-label">${g.group}</span>
+        ${g.opts.map(([val, label]) => `
+          <button type="button" class="mx-fchip${MXFX._state.facets[g.key] === val ? ' active' : ''}"
+            data-facet="${g.key}" data-facet-val="${esc(val)}" aria-pressed="${MXFX._state.facets[g.key] === val}">${esc(label)}</button>`).join('')}
+      </div>`).join('');
+
+    return `
+    <div class="mx-palette-overlay" id="mxPaletteOverlay" hidden>
+      <div class="mx-palette" role="dialog" aria-modal="true" aria-label="Deep Search — MINEXUS CINEMA">
+        <div class="mx-palette-head">
+          <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+          <input type="text" id="mxPaletteInput" role="combobox" aria-expanded="true"
+            aria-controls="mxPaletteResults" aria-autocomplete="list" autocomplete="off" spellcheck="false"
+            placeholder="Search movies, series, Live TV, music or paste an IMDb ID (tt1375666)…"
+            aria-label="Deep search query">
+          <kbd>ESC</kbd>
+        </div>
+        <div class="mx-palette-chips" id="mxPaletteChips" role="toolbar" aria-label="Search filters">${chipGroups}</div>
+        <div class="mx-palette-results" id="mxPaletteResults" role="listbox" aria-label="Search results"></div>
+        <div class="mx-palette-foot">
+          <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
+          <span><kbd>↵</kbd> open</span>
+          <span><kbd>Ctrl</kbd><kbd>K</kbd> toggle</span>
+          <span class="mx-pal-foot-spacer"></span>
+          <span id="mxPaletteStatus" aria-live="polite">Type to search everything</span>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  let palDebounce = null;
+
+  function initPalette() {
+    document.body.insertAdjacentHTML('beforeend', paletteMarkup());
+    const overlay = $('mxPaletteOverlay');
+    const input = $('mxPaletteInput');
+    const results = $('mxPaletteResults');
+    const status = $('mxPaletteStatus');
+
+    /* --- open / close ---------------------------------------------------- */
+    MXFX.openPalette = function (seedQuery) {
+      if (MXFX._state.paletteOpen) {
+        if (seedQuery != null) { input.value = seedQuery; runPaletteSearch(true); }
+        input.focus();
+        input.select();
+        return;
+      }
+      MXFX._state.paletteOpen = true;
+      MXFX._state.prevFocus = document.activeElement;
+      overlay.hidden = false;
+      // force reflow so the entrance transition plays
+      void overlay.offsetWidth;
+      overlay.classList.add('open');
+      document.body.classList.add('no-scroll');
+      if (seedQuery != null) input.value = seedQuery;
+      input.focus();
+      input.select();
+      renderPaletteResults(seedQuery != null ? 'seed' : 'idle');
+      if (seedQuery != null) runPaletteSearch(true);
+      logEv('palette_open', {});
+    };
+    MXFX.closePalette = function () {
+      if (!MXFX._state.paletteOpen) return;
+      MXFX._state.paletteOpen = false;
+      overlay.classList.remove('open');
+      // Never unlock scrolling if the theater modal still needs it
+      if (!MXFX._state.theater.open && !MXFX._state.theater.docked) {
+        document.body.classList.remove('no-scroll');
+      }
+      setTimeout(() => { if (!MXFX._state.paletteOpen) overlay.hidden = true; }, 230);
+      try {
+        const prev = MXFX._state.prevFocus;
+        // Restoring focus to the home search box would immediately re-open the
+        // palette (it opens on focus) — skip it to avoid a close/open loop.
+        const homeIn = $('homeSearchInput');
+        if (prev && prev !== homeIn && prev.focus) prev.focus();
+      } catch (_) {}
+    };
+
+    /* --- keyboard: Ctrl/Cmd+K anywhere, Esc, arrows, Enter --------------- */
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+        e.preventDefault();
+        MXFX._state.paletteOpen ? MXFX.closePalette() : MXFX.openPalette();
+        return;
+      }
+      if (!MXFX._state.paletteOpen) return;
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); MXFX.closePalette(); return; }
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        movePaletteActive(1);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        movePaletteActive(-1);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        executePaletteRow(MXFX._state.palActive);
+      }
+    }, true); // capture so Esc/Ctrl+K win over other app shortcuts
+
+    overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) MXFX.closePalette(); });
+    input.addEventListener('input', () => runPaletteSearch());
+
+    /* --- facet chips ----------------------------------------------------- */
+    $('mxPaletteChips').addEventListener('click', (e) => {
+      const chip = e.target.closest('.mx-fchip');
+      if (!chip) return;
+      const key = chip.dataset.facet;
+      MXFX._state.facets[key] = chip.dataset.facetVal;
+      $( 'mxPaletteChips').querySelectorAll(`[data-facet="${key}"]`).forEach((c) => {
+        const on = c.dataset.facetVal === MXFX._state.facets[key];
+        c.classList.toggle('active', on);
+        c.setAttribute('aria-pressed', String(on));
+      });
+      runPaletteSearch(true);
+    });
+
+    /* --- clicks inside results ------------------------------------------- */
+    results.addEventListener('click', (e) => {
+      const row = e.target.closest('.mx-pal-row');
+      if (row) { executePaletteRow(+row.dataset.rowIdx); return; }
+      // The ✕ inside a recent chip must win over the chip's own query action
+      const drop = e.target.closest('[data-pal-drop]');
+      if (drop) {
+        const rec = lsGet(LS.recent, []).filter((q) => q !== drop.dataset.palDrop);
+        lsSet(LS.recent, rec);
+        renderPaletteResults('idle');
+        return;
+      }
+      const quick = e.target.closest('[data-pal-quick]');
+      if (quick) {
+        if (quick.dataset.palClear === 'recents') { lsSet(LS.recent, []); renderPaletteResults('idle'); return; }
+        input.value = quick.dataset.palQuick;
+        input.focus();
+        runPaletteSearch(true);
+        return;
+      }
+      const cta = e.target.closest('[data-pal-cta]');
+      if (cta) {
+        const kind = cta.dataset.palCta;
+        if (kind === 'imdb') {
+          const q = (input.value || '').trim();
+          MXFX.closePalette();
+          if (/^tt\d{5,12}$/i.test(q)) { if (typeof directPlay === 'function') directPlay(q); return; }
+          MXFX.streamViaImdbBar(q);
+        } else if (kind === 'allregions') {
+          MXFX._state.facets.region = 'all';
+          refreshFacetChips();
+          runPaletteSearch(true);
+        } else if (kind === 'retry') {
+          runPaletteSearch(true);
+        }
+      }
+    });
+
+    /* --- the home search box opens the palette on click ------------------ */
+    const homeIn = $('homeSearchInput');
+    if (homeIn) {
+      const openFromBox = (e) => {
+        if (MXFX._state.paletteOpen) return;
+        if (e) e.preventDefault();
+        MXFX.openPalette();
+      };
+      homeIn.addEventListener('click', openFromBox);
+      homeIn.addEventListener('focus', openFromBox);
+      // If anything still types into the legacy box, mirror it into the palette
+      homeIn.addEventListener('input', () => {
+        if (!MXFX._state.paletteOpen) return;
+        input.value = homeIn.value;
+        homeIn.value = '';
+        runPaletteSearch();
+      });
+    }
+
+    function refreshFacetChips() {
+      $('mxPaletteChips').querySelectorAll('.mx-fchip').forEach((c) => {
+        const on = MXFX._state.facets[c.dataset.facet] === c.dataset.facetVal;
+        c.classList.toggle('active', on);
+        c.setAttribute('aria-pressed', String(on));
+      });
+    }
+
+    /* --- debounced instant search ---------------------------------------- */
+    function runPaletteSearch(immediate) {
+      clearTimeout(palDebounce);
+      const q = input.value.trim();
+      MXFX._state.palQuery = q;
+      if (!q && !immediate) { renderPaletteResults('idle'); return; }
+      if (!q && immediate) { renderPaletteResults('idle'); return; }
+      if (status) status.textContent = 'Searching…';
+      palDebounce = setTimeout(() => executePaletteSearch(q), immediate ? 60 : 210);
+    }
+
+    async function executePaletteSearch(q) {
+      const seq = ++MXFX._state.palSeq;
+      const F = MXFX._state.facets;
+      const resultsEl = $('mxPaletteResults');
+      resultsEl.innerHTML = `<div class="mx-pal-loading"><div class="spinner"></div><span>Deep searching catalogs, Live TV &amp; music…</span></div>`;
+
+      try {
+        /* IMDb ID → Instant Streamer pin-row (always first, zero latency) */
+        const imdbMatch = q.match(/^tt\d{5,12}$/i);
+        const imdbRow = imdbMatch ? [{
+          kind: 'imdb', id: imdbMatch[0],
+          title: `Instant Streamer — ${imdbMatch[0]}`,
+          meta: 'Firebase multi-server direct play'
+        }] : [];
+
+        let titles = [];
+        let liveRows = [];
+        let musicRows = [];
+
+        const needTitles = F.type === 'all' || F.type === 'movie' || F.type === 'series';
+        const needLive = F.type === 'all' || F.type === 'live';
+        const needMusic = F.type === 'all' || F.type === 'music';
+
+        const jobs = [];
+        if (needTitles) {
+          if (F.region === 'pk' || F.region === 'in') {
+            jobs.push((async () => {
+              const lang = F.region === 'pk' ? 'ur' : 'hi';
+              const [mv, sv] = await Promise.allSettled([
+                API.regional('movie', lang, 0, 24),
+                API.regional('series', lang, 0, 24)
+              ]);
+              let merged = [...(mv.status === 'fulfilled' ? mv.value : []), ...(sv.status === 'fulfilled' ? sv.value : [])];
+              if (F.type === 'movie') merged = merged.filter((i) => i.type !== 'series');
+              else if (F.type === 'series') merged = merged.filter((i) => i.type === 'series');
+              const needle = q.toLowerCase();
+              return needle ? merged.filter((i) => (i.title || '').toLowerCase().includes(needle)) : merged;
+            })());
+          } else {
+            jobs.push((async () => {
+              const { movies, series } = await API.search(q);
+              let list = [...(series || []), ...(movies || [])];
+              if (F.type === 'movie') list = (movies || []);
+              else if (F.type === 'series') list = (series || []);
+              return list;
+            })());
+          }
+        }
+        if (needLive && q) {
+          jobs.push((async () => {
+            const pool = [...(S.currentLiveList || []), ...(S.customChannels || [])];
+            const seen = new Set();
+            const needle = q.toLowerCase();
+            return pool.filter((c) => {
+              const k = (c.name || '').toLowerCase();
+              if (seen.has(k) || !k.includes(needle)) return false;
+              seen.add(k);
+              return true;
+            }).slice(0, 6);
+          })());
+        }
+        if (needMusic && q.length >= 2) {
+          jobs.push((async () => {
+            try {
+              const data = await musicApiGet(`/search/songs?query=${encodeURIComponent(q)}&limit=8`);
+              const raw = data?.data?.results || data?.results || [];
+              return raw.map(normalizeSong).filter((s) => (s.audioUrl || s.videoId)).slice(0, 6);
+            } catch (_) { return []; }
+          })());
+        }
+
+        const settled = await Promise.allSettled(jobs);
+        if (seq !== MXFX._state.palSeq) return; // superseded by a newer keystroke
+
+        let idx = 0;
+        if (needTitles) {
+          const r = settled[idx++];
+          titles = r.status === 'fulfilled' ? (r.value || []) : [];
+        }
+        if (needLive && q) {
+          const r = settled[idx++];
+          liveRows = r.status === 'fulfilled' ? (r.value || []) : [];
+        }
+        if (needMusic && q.length >= 2) {
+          const r = settled[idx++];
+          musicRows = r.status === 'fulfilled' ? (r.value || []) : [];
+        }
+
+        /* --- facet post-filters ------------------------------------------- */
+        const genreNeedle = F.genre !== 'all' ? F.genre.toLowerCase().replace(/[^a-z]/g, '') : '';
+        titles = titles.filter((i) => {
+          if (!i || !i.id) return false;
+          if (F.rating !== 'all') {
+            const r = parseFloat(i.rating);
+            if (!Number.isFinite(r) || r < parseFloat(F.rating)) return false;
+          }
+          if (F.year !== 'all' && String(i.year || '').slice(0, 4) !== F.year) return false;
+          if (genreNeedle) {
+            const hit = (i.genres || []).some((g) => {
+              const n = String(g).toLowerCase().replace(/[^a-z]/g, '');
+              return n.includes(genreNeedle) || genreNeedle.includes(n) ||
+                (genreNeedle === 'scifi' && n.includes('sciencefiction'));
+            });
+            if (!hit) return false;
+          }
+          return true;
+        });
+        // stable de-dupe (same title can arrive from TMDB + Cinemeta)
+        const seenIds = new Set();
+        titles = titles.filter((i) => {
+          const k = i.id || `${i.title}:${i.year}`;
+          if (seenIds.has(k)) return false;
+          seenIds.add(k);
+          return true;
+        });
+
+        MXFX._state.palRows = [];
+        renderPaletteResults('results', { imdbRow, titles: titles.slice(0, 14), liveRows, musicRows, q });
+        if (status) {
+          const n = imdbRow.length + Math.min(titles.length, 14) + liveRows.length + musicRows.length;
+          status.textContent = n ? `${n} result${n === 1 ? '' : 's'}` : 'No matches';
+        }
+        if (q.length > 2) logEv('deep_search', { query: q.slice(0, 80), resultCount: titles.length + liveRows.length + musicRows.length, type: F.type, region: F.region });
+      } catch (err) {
+        if (seq !== MXFX._state.palSeq) return;
+        resultsEl.innerHTML = `
+          <div class="mx-pal-zero">
+            <div class="mx-pal-zero-icon"><i class="fas fa-wifi"></i></div>
+            <h4>Search hit a snag</h4>
+            <p>Check your connection and try again — or jump straight to the Instant Streamer with an IMDb ID.</p>
+            <button type="button" class="mx-pal-quick" data-pal-cta="retry">Retry search</button>
+          </div>`;
+      }
+    }
+
+    /* --- result painting -------------------------------------------------- */
+    function renderPaletteResults(mode, data) {
+      const resultsEl = $('mxPaletteResults');
+      MXFX._state.palRows = [];
+      MXFX._state.palActive = -1;
+
+      if (mode === 'idle' || mode === 'seed') {
+        const recents = lsGet(LS.recent, []);
+        let html = '';
+        if (recents.length) {
+          html += `<div class="mx-pal-section"><span>Recent searches</span>
+            <button type="button" data-pal-clear="recents">Clear all</button></div>
+            <div class="mx-pal-chip-row">${recents.map((q) => `
+              <button type="button" class="mx-pal-quick" data-pal-quick="${esc(q)}">${esc(q)}
+                <span class="x" data-pal-drop="${esc(q)}" title="Remove from recents">✕</span>
+              </button>`).join('')}</div>`;
+        }
+        html += `<div class="mx-pal-section"><span>Trending now</span></div>
+          <div class="mx-pal-chip-row">${TRENDING_QUERIES.map((q) => `
+            <button type="button" class="mx-pal-quick" data-pal-quick="${esc(q)}"><i class="fas fa-fire" style="color:var(--accent);margin-right:5px;font-size:9px"></i>${esc(q)}</button>`).join('')}</div>
+          <div class="mx-pal-zero" style="padding-top:14px">
+            <p style="margin-bottom:0">Search across <strong style="color:var(--text)">Movies, Web Series, Live TV &amp; Music</strong> — or paste an IMDb ID like <strong style="color:var(--gold)">tt1375666</strong> to stream instantly.</p>
+          </div>`;
+        resultsEl.innerHTML = html;
+        const inputEl = $('mxPaletteInput');
+        if (inputEl) inputEl.removeAttribute('aria-activedescendant');
+        if (mode === 'idle' && status) status.textContent = 'Type to search everything';
+        return;
+      }
+
+      const { imdbRow = [], titles = [], liveRows = [], musicRows = [], q = '' } = data || {};
+      const rows = [];
+
+      imdbRow.forEach((r) => rows.push(r));
+      titles.forEach((t) => rows.push({ kind: 'title', item: t }));
+      liveRows.forEach((c) => rows.push({ kind: 'live', item: c }));
+      musicRows.forEach((s) => rows.push({ kind: 'music', item: s }));
+
+      if (!rows.length) {
+        const zeroQ = esc(q);
+        resultsEl.innerHTML = `
+          <div class="mx-pal-zero">
+            <div class="mx-pal-zero-icon"><i class="fas fa-clapperboard"></i></div>
+            <h4>No matches for “${zeroQ}”</h4>
+            <p>Nothing in this filter matched. Try a different spelling, switch the region, or stream it directly with an IMDb ID.</p>
+            <div class="mx-pal-chip-row">
+              ${TRENDING_QUERIES.slice(0, 5).map((t) => `<button type="button" class="mx-pal-quick" data-pal-quick="${esc(t)}">${esc(t)}</button>`).join('')}
+            </div>
+            ${MXFX._state.facets.region !== 'all' ? `<button type="button" class="mx-pal-quick" data-pal-cta="allregions" style="margin-top:6px"><i class="fas fa-earth-asia" style="margin-right:5px"></i> Search all regions instead</button>` : ''}
+            <div><button type="button" class="mx-pal-cta" data-pal-cta="imdb"><i class="fas fa-bolt"></i> Try streaming via IMDb ID</button></div>
+          </div>`;
+        return;
+      }
+
+      let html = '';
+      if (imdbRow.length) {
+        html += `<div class="mx-pal-section"><span>Instant IMDb Streamer</span></div>`;
+        imdbRow.forEach((r) => {
+          const idx = rows.indexOf(r);
+          html += `
+          <div class="mx-pal-row mx-pal-imdb" id="mxPalRow-${idx}" role="option" aria-selected="false" tabindex="-1" data-row-idx="${idx}">
+            <div class="mx-pal-poster"><i class="fas fa-bolt"></i></div>
+            <div class="mx-pal-info">
+              <div class="mx-pal-title">${esc(r.title)}</div>
+              <div class="mx-pal-meta">${esc(r.meta)}</div>
+            </div>
+            <span class="mx-pal-tag gold">STREAM</span>
+            <span class="mx-pal-go">↵</span>
+          </div>`;
+        });
+      }
+
+      const titleSlice = titles.slice(0, 14);
+      if (titleSlice.length) {
+        html += `<div class="mx-pal-section"><span>Movies &amp; Series</span></div>`;
+        titleSlice.forEach((t) => {
+          const idx = rows.indexOf(rows.find((r) => r.kind === 'title' && r.item === t));
+          const poster = t.poster || '';
+          html += `
+          <div class="mx-pal-row" id="mxPalRow-${idx}" role="option" aria-selected="false" tabindex="-1" data-row-idx="${idx}">
+            ${poster ? `<img class="mx-pal-poster" src="${esc(poster)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">`
+                    : `<div class="mx-pal-poster"></div>`}
+            <div class="mx-pal-info">
+              <div class="mx-pal-title">${esc(t.title)}
+                ${t.aiSuggested ? '<span class="mx-pal-tag">AI</span>' : ''}
+                ${t.type === 'series' ? '<span class="mx-pal-tag red">SERIES</span>' : ''}
+              </div>
+              <div class="mx-pal-meta">${esc(t.year || '')}${(t.genres || []).length ? ' • ' + esc(t.genres.slice(0, 2).join(', ')) : ''}</div>
+              <div class="mx-pal-tags">
+                ${(t.genres || []).slice(0, 2).map((g) => `<span class="mx-pal-tag">${esc(g)}</span>`).join('')}
+                ${t.notYetReleased ? '<span class="mx-pal-tag gold">UPCOMING</span>' : ''}
+              </div>
+            </div>
+            ${t.rating ? `<span class="mx-pal-rating"><i class="fas fa-star"></i>${esc(t.rating)}</span>` : ''}
+            <span class="mx-pal-go">↵</span>
+          </div>`;
+        });
+      }
+
+      if (liveRows.length) {
+        html += `<div class="mx-pal-section"><span>Live TV</span></div>`;
+        liveRows.forEach((c) => {
+          const idx = rows.indexOf(rows.find((r) => r.kind === 'live' && r.item === c));
+          html += `
+          <div class="mx-pal-row" id="mxPalRow-${idx}" role="option" aria-selected="false" tabindex="-1" data-row-idx="${idx}">
+            <div class="mx-pal-poster round" style="display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(229,9,20,.75),rgba(140,5,14,.9));color:#fff;font-size:15px"><i class="fas fa-tower-broadcast"></i></div>
+            <div class="mx-pal-info">
+              <div class="mx-pal-title">${esc(c.name)}</div>
+              <div class="mx-pal-meta">${esc(c.country || '')} • Live stream</div>
+            </div>
+            <span class="mx-pal-tag red">LIVE</span>
+            <span class="mx-pal-go">↵</span>
+          </div>`;
+        });
+      }
+
+      if (musicRows.length) {
+        html += `<div class="mx-pal-section"><span>Music</span></div>`;
+        musicRows.forEach((s) => {
+          const idx = rows.indexOf(rows.find((r) => r.kind === 'music' && r.item === s));
+          html += `
+          <div class="mx-pal-row" id="mxPalRow-${idx}" role="option" aria-selected="false" tabindex="-1" data-row-idx="${idx}">
+            ${s.image ? `<img class="mx-pal-poster round" src="${esc(s.image)}" alt="" loading="lazy" onerror="this.style.display='none'">`
+                     : `<div class="mx-pal-poster round" style="display:flex;align-items:center;justify-content:center;background:rgba(0,210,255,.14);color:var(--cyan)"><i class="fas fa-music"></i></div>`}
+            <div class="mx-pal-info">
+              <div class="mx-pal-title">${esc(s.title)}</div>
+              <div class="mx-pal-meta">${esc(s.artist || '')}</div>
+            </div>
+            <span class="mx-pal-tag">PLAY</span>
+            <span class="mx-pal-go">↵</span>
+          </div>`;
+        });
+      }
+
+      resultsEl.innerHTML = html;
+      MXFX._state.palRows = rows;
+      movePaletteActive(1); // preselect the first row
+    }
+
+    function movePaletteActive(delta) {
+      const nodes = Array.from($('mxPaletteResults').querySelectorAll('.mx-pal-row'));
+      if (!nodes.length) { MXFX._state.palActive = -1; return; }
+      let next = MXFX._state.palActive + delta;
+      if (next < 0) next = 0;
+      if (next >= nodes.length) next = nodes.length - 1;
+      MXFX._state.palActive = next;
+      const input = $('mxPaletteInput');
+      nodes.forEach((n, i) => {
+        const on = i === next;
+        n.classList.toggle('active', on);
+        n.setAttribute('aria-selected', String(on));
+        if (on) {
+          if (input && n.id) input.setAttribute('aria-activedescendant', n.id);
+          n.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+        }
+      });
+    }
+
+    function executePaletteRow(rowIdx) {
+      const rows = MXFX._state.palRows;
+      const row = rows[rowIdx];
+      if (!row) return;
+      const q = MXFX._state.palQuery;
+
+      const remember = (text) => {
+        if (!text || text.length < 2) return;
+        const rec = lsGet(LS.recent, []).filter((x) => x !== text);
+        rec.unshift(text);
+        lsSet(LS.recent, rec.slice(0, 8));
+      };
+
+      if (row.kind === 'imdb') {
+        remember(q);
+        MXFX.closePalette();
+        if (typeof directPlay === 'function') directPlay(row.id);
+        return;
+      }
+      if (row.kind === 'title') {
+        remember(q);
+        MXFX.closePalette();
+        openPlayer(row.item);
+        return;
+      }
+      if (row.kind === 'live') {
+        remember(q);
+        MXFX.closePalette();
+        switchView('live');
+        setTimeout(() => openLivePlayer(row.item), 60);
+        return;
+      }
+      if (row.kind === 'music') {
+        remember(q);
+        MXFX.closePalette();
+        switchView('music');
+        setTimeout(() => {
+          try {
+            musicState.queue = [row.item];
+            playMusicAt(0);
+          } catch (_) {}
+        }, 80);
+      }
+    }
+
+    MXFX.streamViaImdbBar = function (prefill) {
+      switchView('home');
+      setTimeout(() => {
+        const di = $('directInput');
+        if (di) {
+          di.value = /^tt\d{5,12}$/i.test(prefill || '') ? prefill : '';
+          di.focus();
+          di.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+        }
+        toast('⚡ Paste an IMDb ID (e.g. tt1375666) to stream instantly', 'info');
+      }, 140);
+    };
+  }
+
+  /* ==========================================================================
+     6. UNIVERSAL THEATER — youtube-nocookie embeds + floating mini dock
+     ======================================================================== */
+  function theaterMarkup() {
+    return `
+    <div class="mx-theater-overlay" id="mxTheaterOverlay" hidden>
+      <div class="mx-theater" id="mxTheater" role="dialog" aria-modal="true" aria-label="Cinema Theater Player">
+        <div class="mx-theater-head">
+          <div class="mx-theater-titles">
+            <span class="mx-theater-pill"><span class="mx-theater-dot"></span> Now Playing</span>
+            <div class="mx-theater-title" id="mxTheaterTitle">—</div>
+            <div class="mx-theater-sub" id="mxTheaterSub"></div>
+          </div>
+          <div class="mx-theater-tools">
+            <button type="button" class="mx-theater-tool" id="mxTheaterLightsBtn" aria-pressed="false" aria-label="Toggle Lights Out theater dimmer" title="Lights Out">
+              <i class="fas fa-lightbulb"></i><span>Lights Out</span>
+            </button>
+            <button type="button" class="mx-theater-tool" id="mxTheaterAutoplayBtn" aria-pressed="true" aria-label="Toggle autoplay on open" title="Autoplay on open">
+              <i class="fas fa-forward"></i><span>Autoplay</span>
+            </button>
+            <button type="button" class="mx-theater-tool" id="mxTheaterMinBtn" aria-label="Minimize to floating corner player" title="Minimize to corner">
+              <i class="fas fa-down-left-and-up-right-to-center"></i><span>Minimize</span>
+            </button>
+            <a class="mx-theater-tool" id="mxTheaterYtLink" href="#" target="_blank" rel="noopener noreferrer" aria-label="Open on YouTube" title="Open on YouTube">
+              <i class="fab fa-youtube" style="color:#ff3b5c"></i>
+            </a>
+            <button type="button" class="mx-theater-tool mx-theater-x" id="mxTheaterCloseBtn" aria-label="Close theater player" title="Close">
+              <i class="fas fa-xmark"></i>
+            </button>
+          </div>
+        </div>
+        <div class="mx-theater-stage" id="mxTheaterStage"></div>
+        <div class="mx-theater-foot">
+          <span><i class="fas fa-shield-halved" style="color:var(--cyan);margin-right:5px"></i> Private youtube-nocookie.com embed • 16:9 adaptive</span>
+          <span><kbd>Esc</kbd> close <kbd>M</kbd> minimize</span>
+        </div>
+      </div>
+    </div>
+    <div class="mx-dock" id="mxFloatingDock" hidden aria-label="Floating mini player">
+      <div class="mx-dock-head">
+        <span class="mx-theater-dot"></span>
+        <span id="mxDockTitle">Playing</span>
+        <i class="fas fa-grip-horizontal" style="opacity:.4;font-size:10px"></i>
+      </div>
+      <div class="mx-dock-frame" id="mxDockFrame"></div>
+      <div class="mx-dock-actions">
+        <button type="button" id="mxDockRestoreBtn" aria-label="Restore full theater"><i class="fas fa-up-right-and-down-left-from-center"></i> Restore</button>
+        <button type="button" class="mx-dock-close" id="mxDockCloseBtn" aria-label="Stop and close player"><i class="fas fa-xmark"></i> Close</button>
+      </div>
+    </div>`;
+  }
+
+  function initTheater() {
+    document.body.insertAdjacentHTML('beforeend', theaterMarkup());
+    const overlay = $('mxTheaterOverlay');
+    const theater = $('mxTheater');
+    const stage = $('mxTheaterStage');
+    const dock = $('mxFloatingDock');
+    const dockFrame = $('mxDockFrame');
+    const T = MXFX._state.theater;
+
+    T.autoplay = lsGet(LS.theaterAutoplay, true) !== false;
+
+    function embedUrl(videoId) {
+      const auto = T.autoplay ? 1 : 0;
+      return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?autoplay=${auto}&rel=0&modestbranding=1&playsinline=1`;
+    }
+
+    function buildFrame(videoId) {
+      const f = document.createElement('iframe');
+      f.src = embedUrl(videoId);
+      f.title = T.title ? `${T.title} — MINEXUS Theater` : 'MINEXUS Theater Player';
+      f.loading = 'lazy';
+      f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen';
+      f.allowFullscreen = true;
+      f.referrerPolicy = 'strict-origin-when-cross-origin';
+      return f;
+    }
+
+    function syncAutopress() {
+      const b = $('mxTheaterAutoplayBtn');
+      if (b) b.setAttribute('aria-pressed', String(T.autoplay));
+    }
+    syncAutopress();
+
+    /* --- public open ------------------------------------------------------ */
+    MXFX.openTheater = function (opts) {
+      opts = opts || {};
+      if (!opts.videoId) return;
+      const sameVideo = T.videoId === opts.videoId;
+
+      T.videoId = opts.videoId;
+      T.title = opts.title || 'YouTube Video';
+      T.aspect = opts.aspect === '9:16' ? '9:16' : '16:9';
+      if (opts.autoplay === false) T.autoplay = false;
+      T.prevFocus = document.activeElement;
+
+      $('mxTheaterTitle').textContent = T.title;
+      $('mxTheaterSub').textContent = opts.sub || (T.aspect === '9:16' ? 'Vertical • YouTube Shorts' : 'YouTube • Cinema Theater');
+      const yt = $('mxTheaterYtLink');
+      if (yt) yt.href = `https://www.youtube.com/watch?v=${encodeURIComponent(opts.videoId)}`;
+
+      theater.classList.toggle('is-vertical', T.aspect === '9:16');
+
+      // If a DIFFERENT video is docked in the mini player, stop it first so
+      // two embeds never play at once. (The same video is kept so it can be
+      // re-homed below without restarting playback.)
+      const dockedOld = dockFrame.querySelector('iframe');
+      if (dockedOld && !sameVideo) {
+        dockedOld.src = 'about:blank';
+        dockFrame.innerHTML = '';
+      }
+
+      // Coming back from the dock → re-home the SAME iframe (keeps playing)
+      const dockedFrame = dockFrame.querySelector('iframe');
+      if (dockedFrame && sameVideo && dock.contains(dockedFrame)) {
+        stage.appendChild(dockedFrame);
+      } else {
+        // Mount a fresh frame into the stage (unless it's already there)
+        const existing = stage.querySelector('iframe');
+        if (!sameVideo || !existing) {
+          stage.innerHTML = '';
+          stage.appendChild(buildFrame(T.videoId));
+        }
+      }
+
+      dock.hidden = true;
+      T.docked = false;
+      overlay.hidden = false;
+      void overlay.offsetWidth;
+      T.open = true;
+      document.body.classList.add('no-scroll');
+      document.body.classList.remove('mx-lights-out');
+      const lb = $('mxTheaterLightsBtn');
+      if (lb) lb.setAttribute('aria-pressed', 'false');
+      setTimeout(() => $('mxTheaterCloseBtn') && $('mxTheaterCloseBtn').focus(), 60);
+      logEv('theater_open', { videoId: opts.videoId, aspect: T.aspect });
+    };
+    MXFX.closeTheater = function () {
+      const f = stage.querySelector('iframe') || dockFrame.querySelector('iframe');
+      if (f) f.src = 'about:blank';
+      stage.innerHTML = '';
+      dockFrame.innerHTML = '';
+      overlay.hidden = true;
+      dock.hidden = true;
+      T.open = false;
+      T.docked = false;
+      T.videoId = '';
+      document.body.classList.remove('no-scroll', 'mx-lights-out');
+      try { if (T.prevFocus && T.prevFocus.focus) T.prevFocus.focus(); } catch (_) {}
+    };
+
+    /* --- minimize → floating dock (iframe node is REUSED, playback never
+           restarts — this is the "keeps playing while you browse" behavior) - */
+    function dockTheater() {
+      if (!T.open) return;
+      const f = stage.querySelector('iframe');
+      if (!f) return;
+      dockFrame.appendChild(f);
+      $('mxDockTitle').textContent = T.title;
+      overlay.hidden = true;
+      dock.hidden = false;
+      T.docked = true;
+      document.body.classList.remove('no-scroll', 'mx-lights-out');
+      const rb = $('mxDockRestoreBtn');
+      if (rb) rb.focus();
+      logEv('theater_minimize', { videoId: T.videoId });
+    }
+    function restoreDock() {
+      if (!T.docked) return;
+      const f = dockFrame.querySelector('iframe');
+      if (f) stage.appendChild(f);
+      dock.hidden = true;
+      overlay.hidden = false;
+      T.docked = false;
+      T.open = true;
+      document.body.classList.add('no-scroll');
+      setTimeout(() => $('mxTheaterCloseBtn') && $('mxTheaterCloseBtn').focus(), 40);
+    }
+
+    /* --- controls --------------------------------------------------------- */
+    $('mxTheaterCloseBtn').addEventListener('click', MXFX.closeTheater);
+    $('mxTheaterMinBtn').addEventListener('click', dockTheater);
+    $('mxDockRestoreBtn').addEventListener('click', restoreDock);
+    $('mxDockCloseBtn').addEventListener('click', MXFX.closeTheater);
+    overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) MXFX.closeTheater(); });
+
+    $('mxTheaterLightsBtn').addEventListener('click', () => {
+      const on = document.body.classList.toggle('mx-lights-out');
+      $('mxTheaterLightsBtn').setAttribute('aria-pressed', String(on));
+      logEv('theater_lights', { on });
+    });
+    $('mxTheaterAutoplayBtn').addEventListener('click', () => {
+      T.autoplay = !T.autoplay;
+      lsSet(LS.theaterAutoplay, T.autoplay);
+      syncAutopress();
+      toast(T.autoplay ? '▶ Autoplay ON for new videos' : '⏸ Autoplay OFF — tap play to start', 'info');
+    });
+
+    /* --- keyboard --------------------------------------------------------- */
+    document.addEventListener('keydown', (e) => {
+      if (T.docked && (e.key === 'm' || e.key === 'M')) { restoreDock(); return; }
+      if (!T.open) return;
+      if (e.key === 'Escape') {
+        // Never fight the palette or the legacy YouTube lightbox
+        if (MXFX._state.paletteOpen) return;
+        if ($('ytRelModal') && $('ytRelModal').classList.contains('open')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        MXFX.closeTheater();
+      } else if ((e.key === 'm' || e.key === 'M') && !isTypingTarget(e.target)) {
+        e.preventDefault();
+        dockTheater();
+      }
+    }, true);
+
+    function isTypingTarget(t) {
+      if (!t) return false;
+      const tag = (t.tagName || '').toLowerCase();
+      return tag === 'input' || tag === 'textarea' || tag === 'select' || t.isContentEditable;
+    }
+
+    /* --- convenient entry points ------------------------------------------ */
+    MXFX.playTrailer = function (item) {
+      if (!item || !item.title) return;
+      const cached = MXFX._state.trailerCache.get(item.id || item.title);
+      if (cached) { MXFX.openTheater({ videoId: cached, title: `${item.title} — Official Trailer`, sub: 'Trailer • Cinema Theater' }); return; }
+      toast('🎬 Finding official trailer…', 'info');
+      const q = encodeURIComponent(item.title);
+      const year = encodeURIComponent(String(item.year || '').slice(0, 4));
+      const type = encodeURIComponent(item.type === 'series' ? 'series' : 'movie');
+      const url = api(`/api/youtube?q=${q}&year=${year}&type=${type}&tab=trailers&limit=5`);
+      _fetch(url, 1, 900000).then((data) => {
+        const vids = (data && data.videos) || [];
+        const pick = vids[0] || (Array.isArray(item.videos) && item.videos[0]) || null;
+        const videoId = pick && (pick.videoId || pick.id);
+        if (!videoId) { toast('No official trailer found for this title', 'info'); return; }
+        MXFX._state.trailerCache.set(item.id || item.title, videoId);
+        MXFX.openTheater({ videoId, title: `${item.title} — Official Trailer`, sub: pick.channel || 'Trailer • Cinema Theater' });
+      }).catch(() => toast('Trailer lookup failed — check your connection', 'error'));
+    };
+
+    MXFX.openShort = function (video, list, idx) {
+      if (!video || !video.videoId) return;
+      MXFX.openTheater({
+        videoId: video.videoId,
+        title: video.title || 'Cinema Short',
+        sub: [video.channel, video.views].filter(Boolean).join(' • '),
+        aspect: '9:16'
+      });
+      logEv('short_play', { videoId: video.videoId, idx: idx || 0 });
+    };
+  }
+
+  /* ==========================================================================
+     7. SHORTS RAIL — "Trending Trailers & Cinema Shorts" (9:16)
+     ======================================================================== */
+  function initShorts() {
+    const section = $('mxShortsSection');
+    const rail = $('mxShortsRail');
+    const refreshBtn = $('mxShortsRefreshBtn');
+    if (!section || !rail) return;
+
+    let loading = false;
+
+    function sourceQueries() {
+      const qs = [];
+      try {
+        document.querySelectorAll('#trendingRow .card[data-key]').forEach((el, i) => {
+          if (qs.length >= 3) return;
+          const item = getRegisteredItem(el.dataset.key);
+          if (item && item.title) qs.push(item.title);
+        });
+      } catch (_) {}
+      if (!qs.length && S.heroItems && S.heroItems.length) {
+        S.heroItems.slice(0, 3).forEach((h) => { if (h.title) qs.push(h.title); });
+      }
+      if (!qs.length) qs.push('Maula Jatt', 'Inception');
+      return qs.slice(0, 3);
+    }
+
+    function renderShorts(items) {
+      if (!items.length) { section.style.display = 'none'; return; }
+      section.style.display = '';
+      rail.innerHTML = items.map((s, i) => `
+        <div class="mx-short-card" role="listitem" tabindex="0" data-short-idx="${i}"
+          aria-label="Play short: ${esc(s.title)}">
+          <img src="${esc(s.thumbHq || s.thumb || '')}" alt="${esc(s.title)}" loading="lazy" decoding="async" onerror="this.style.display='none'">
+          <div class="mx-short-grad"></div>
+          <span class="mx-short-badge"><i class="fas fa-bolt"></i> SHORT</span>
+          <span class="mx-short-play"><i class="fas fa-play"></i></span>
+          <div class="mx-short-meta">
+            <div class="mx-short-title">${esc(s.title)}</div>
+            ${s.views ? `<div class="mx-short-views"><i class="fas fa-eye" style="margin-right:4px"></i>${esc(s.views)}</div>` : ''}
+          </div>
+        </div>`).join('');
+
+      rail.querySelectorAll('[data-short-idx]').forEach((el) => {
+        const open = () => MXFX.openShort(items[+el.dataset.shortIdx], items, +el.dataset.shortIdx);
+        el.addEventListener('click', open);
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+        });
+      });
+      initRails(); // attach glass arrows to the freshly revealed rail
+    }
+
+    async function loadShorts(force) {
+      if (loading) return;
+      loading = true;
+      try {
+        if (!force) {
+          const cache = lsGet(LS.shorts, null);
+          if (cache && Array.isArray(cache.items) && cache.items.length && (Date.now() - cache.at) < 30 * 60 * 1000) {
+            renderShorts(cache.items);
+            loading = false;
+            return;
+          }
+        }
+        const queries = sourceQueries();
+        const settled = await Promise.allSettled(queries.map((q) => {
+          const url = api(`/api/youtube?q=${encodeURIComponent(q)}&tab=shorts&limit=8`);
+          return _fetch(url, 1, 900000);
+        }));
+        const seen = new Set();
+        const items = [];
+        settled.forEach((r) => {
+          if (r.status !== 'fulfilled' || !r.value) return;
+          const shorts = Array.isArray(r.value.shorts) ? r.value.shorts : [];
+          shorts.forEach((s) => {
+            if (!s || !s.videoId || seen.has(s.videoId) || items.length >= 12) return;
+            seen.add(s.videoId);
+            items.push(s);
+          });
+        });
+        if (items.length) lsSet(LS.shorts, { at: Date.now(), items });
+        renderShorts(items);
+      } catch (_) {
+        section.style.display = 'none';
+      } finally {
+        loading = false;
+      }
+    }
+    MXFX.reloadShorts = () => loadShorts(true);
+    if (refreshBtn) refreshBtn.addEventListener('click', () => loadShorts(true));
+
+    // Load when the section approaches the viewport (and home data is ready)
+    const tryLoad = () => loadShorts(false);
+    if (typeof IntersectionObserver === 'function') {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((en) => { if (en.isIntersecting) { io.disconnect(); tryLoad(); } });
+      }, { rootMargin: '500px 0px' });
+      io.observe(section);
+    } else {
+      setTimeout(tryLoad, 2500);
+    }
+    // Safety net: if the observer never fires (e.g. deep-linked views), load anyway
+    setTimeout(() => { if (section.style.display !== '' && !rail.children.length) tryLoad(); }, 6000);
+  }
+
+  /* ==========================================================================
+     8. MUSIC CATEGORY PILLS + MEDIA BAR (mute / Expand-to-Video)
+     ======================================================================== */
+  const MUSIC_CATEGORIES = {
+    pk: 'Pakistani hit songs 2026',
+    bolly: 'Bollywood movie songs 2026',
+    lofi: 'Lofi phonk mix 2026',
+    trending: 'Trending songs 2026'
+  };
+
+  function initMusicPills() {
+    const pills = $('mxMusicPills');
+    if (pills) {
+      pills.addEventListener('click', (e) => {
+        const pill = e.target.closest('.mx-music-pill');
+        if (!pill) return;
+        pills.querySelectorAll('.mx-music-pill').forEach((p) => {
+          const on = p === pill;
+          p.classList.toggle('active', on);
+          p.setAttribute('aria-selected', String(on));
+        });
+        const cat = pill.dataset.mxcat;
+        const input = $('musicSearchInput');
+        const clearBtn = $('musicSearchClear');
+        if (cat === 'all') {
+          if (input) input.value = '';
+          if (clearBtn) clearBtn.style.display = 'none';
+          renderMusicSubtab('trending');
+        } else {
+          const q = MUSIC_CATEGORIES[cat] || cat;
+          if (input) input.value = q;
+          if (clearBtn) clearBtn.style.display = 'flex';
+          handleMusicSearch(q);
+        }
+        logEv('music_category', { category: cat });
+      });
+    }
+
+    /* --- media bar: mute toggle ------------------------------------------- */
+    const muteBtn = $('miniMuteBtn');
+    const audio = $('musicAudio');
+    if (muteBtn && audio) {
+      muteBtn.addEventListener('click', () => {
+        audio.muted = !audio.muted;
+        muteBtn.classList.toggle('muted', audio.muted);
+        muteBtn.innerHTML = `<i class="fas ${audio.muted ? 'fa-volume-xmark' : 'fa-volume-high'}"></i>`;
+        muteBtn.setAttribute('aria-label', audio.muted ? 'Unmute' : 'Mute');
+      });
+    }
+
+    /* --- media bar: Expand to Video (YouTube embed theater) --------------- */
+    const expandBtn = $('miniExpandBtn');
+    if (expandBtn) {
+      expandBtn.addEventListener('click', () => {
+        const song = musicState.queue[musicState.index];
+        if (!song) { toast('Play a track first, then expand it to video', 'info'); return; }
+        if (!song.videoId) { toast('No YouTube video is available for this track', 'info'); return; }
+        pauseMusic(); // the embed carries its own audio — never double-play
+        MXFX.openTheater({
+          videoId: song.videoId,
+          title: song.title,
+          sub: `${song.artist} • Music Video`,
+          aspect: '16:9'
+        });
+      });
+    }
+  }
+
+  /* ==========================================================================
+     9. SMART LIVE TV FALLBACK — category tabs + M3U8-ready slots
+     ======================================================================== */
+  const LIVE_CATS = [
+    { id: 'news', label: 'News', icon: 'fa-newspaper', re: /news|geo|ary\s*news|dawn|samaa|express\s*news|bbc|cnn|al\s*jazeera|ptv\s*news|khyber|roohi|sindh|ninety|baagh|current\s*affairs|business/i },
+    { id: 'sports', label: 'Sports', icon: 'fa-futbol', re: /sport|cricket|ptv\s*sports|ten\s*sports|willow|star\s*sports|eurosport|bein|ufc|wrestling|football|geo\s*sports/i },
+    { id: 'islamic', label: 'Islamic', icon: 'fa-moon', re: /quran|islamic|madinah|makkah|mecca|noor|deen|naat|sunnah|haram|zamzam|ahlul|qawwali|religion/i },
+    { id: 'entertainment', label: 'Entertainment', icon: 'fa-masks-theater', re: /entertainment|drama|hum|ary\s*digital|geet|watan|filmy|cinema|music|ptv\s*home|geeo|playhouse|tvone|urdu/i }
+  ];
+
+  const LIVE_SLOT_NAMES = {
+    news: ['News HD 1', 'News HD 2', 'Breaking News', 'World News', 'Business News', 'Current Affairs'],
+    sports: ['Sports HD 1', 'Sports HD 2', 'Cricket Live', 'Football Live', 'Sports Arena', 'Match Center'],
+    islamic: ['Quran TV', 'Islamic HD', 'Madainah Live', 'Makkah Live', 'Naat Channel', 'Deen TV'],
+    entertainment: ['Entertainment HD', 'Drama Channel', 'Movies Channel', 'Music TV', 'Kids & Family', 'Prime Show']
+  };
+
+  function catOf(name) {
+    const n = String(name || '');
+    for (const c of LIVE_CATS) if (c.re.test(n)) return c.id;
+    return 'entertainment';
+  }
+
+  function livePool() {
+    const active = S.activeCountry;
+    const pool = [...(S.customChannels || []), ...(S.currentLiveList || [])];
+    const seen = new Set();
+    return pool.filter((c) => {
+      const k = (c.name || '').toLowerCase();
+      if (!k || seen.has(k)) return false;
+      // Never leak channels from a previously-viewed country tab into the
+      // fallback for the currently selected region.
+      if (active && active !== 'WORLD' && c.country && c.country !== active) return false;
+      seen.add(k);
+      return true;
+    });
+  }
+
+  function liveFallbackMarkup(compact) {
+    const pool = livePool();
+    const counts = {};
+    LIVE_CATS.forEach((c) => { counts[c.id] = pool.filter((ch) => catOf(ch.name) === c.id).length; });
+    const activeId = MXFX._state.lfCat;
+    const activeCat = LIVE_CATS.find((c) => c.id === activeId) || LIVE_CATS[0];
+    const bound = pool.filter((ch) => catOf(ch.name) === activeCat.id).slice(0, compact ? 3 : 12);
+    const slotCount = Math.max(0, (compact ? 4 : 6) - bound.length);
+    const slots = LIVE_SLOT_NAMES[activeCat.id].slice(0, slotCount).map((name) => `
+      <div class="mx-live-slot" aria-label="${esc(name)} — stream slot ready">
+        <div class="mx-live-slot-icon"><i class="fas ${activeCat.icon}"></i></div>
+        <div>
+          <div class="mx-live-slot-name">${esc(name)}</div>
+          <div class="mx-live-slot-meta" style="margin-top:5px">
+            <span>M3U8 slot</span>
+            <span class="mx-live-slot-ready">Ready</span>
+          </div>
+        </div>
+      </div>`).join('');
+
+    const boundCards = bound.map((ch) => {
+      const key = registerItem(ch);
+      ch._key = key;
+      return `
+      <div class="mx-live-slot bound" role="button" tabindex="0" data-lf-open="${key}"
+        aria-label="Play ${esc(ch.name)} live">
+        <div class="mx-live-slot-icon">${ch.logo
+          ? `<img src="${esc(ch.logo)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:10px" onerror="this.style.display='none'">`
+          : '<i class="fas fa-tv"></i>'}</div>
+        <div>
+          <div class="mx-live-slot-name">${esc(ch.name)}</div>
+          <div class="mx-live-slot-meta" style="margin-top:5px">
+            <span>${esc(ch.country || 'LIVE')}</span>
+            <span class="mx-live-slot-live">Live</span>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+
+    return `
+      <div class="mx-live-fallback" data-compact="${compact ? '1' : ''}">
+        <div class="mx-lf-head">
+          <div class="mx-lf-icon"><i class="fas fa-satellite-dish"></i></div>
+          <div>
+            <h3>${pool.length ? 'Browse Live TV by category' : 'Live TV slots are warming up'}</h3>
+            <p>${pool.length
+              ? 'Channels sync live from Firebase custom_channels — tap any bound channel to start low-latency HLS playback.'
+              : 'No channels are bound for this region yet. Category-ready M3U8 slots below go live the instant an admin binds a stream in Firebase — nothing else needs to change.'}</p>
+          </div>
+        </div>
+        <div class="mx-lf-tabs" role="tablist" aria-label="Live TV categories">
+          ${LIVE_CATS.map((c) => `
+            <button type="button" class="mx-lf-tab${c.id === activeCat.id ? ' active' : ''}" role="tab"
+              aria-selected="${c.id === activeCat.id}" data-lf-tab="${c.id}">
+              <i class="fas ${c.icon}"></i> ${c.label}
+              ${counts[c.id] ? `<span class="mx-lf-count">${counts[c.id]}</span>` : ''}
+            </button>`).join('')}
+        </div>
+        <div class="mx-lf-grid">${boundCards}${slots}</div>
+        <div class="mx-lf-foot">
+          <button type="button" class="filter-pill" data-lf-retry><i class="fas fa-rotate-right"></i> Retry scan</button>
+          <span class="mx-lf-note"><i class="fas fa-circle-check" style="color:#7ee8b5"></i> HLS / M3U8 ready • category tabs bind automatically when channels arrive</span>
+          ${compact ? `<button type="button" class="filter-pill" data-lf-goto style="margin-left:auto"><i class="fas fa-arrow-right"></i> Open Live TV</button>` : ''}
+        </div>
+      </div>`;
+  }
+
+  function wireLiveFallback(root) {
+    root.addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-lf-tab]');
+      if (tab) {
+        // innerHTML swap only — the delegated listener lives on `root` itself,
+        // so re-wiring here would stack duplicate listeners on every tab tap.
+        MXFX._state.lfCat = tab.dataset.lfTab;
+        root.innerHTML = liveFallbackMarkup(root.querySelector('.mx-live-fallback')?.dataset.compact === '1');
+        return;
+      }
+      const open = e.target.closest('[data-lf-open]');
+      if (open) {
+        try {
+          const ch = getRegisteredItem(open.dataset.lfOpen);
+          if (ch) { switchView('live'); setTimeout(() => openLivePlayer(ch), 60); }
+        } catch (_) {}
+        return;
+      }
+      if (e.target.closest('[data-lf-retry]')) {
+        root.innerHTML = `<div class="mx-live-fallback"><div class="mx-lf-head"><div class="mx-lf-icon"><i class="fas fa-spinner fa-spin"></i></div><div><h3>Scanning for channels…</h3><p>Re-checking Firebase custom_channels and public M3U sources for this region.</p></div></div></div>`;
+        setTimeout(() => {
+          try { if (S.view === 'live') loadLiveTV(); else renderHomeLivePreview(); } catch (_) {}
+        }, 500);
+        return;
+      }
+      if (e.target.closest('[data-lf-goto]')) {
+        switchView('live');
+      }
+    });
+    root.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const open = e.target.closest && e.target.closest('[data-lf-open]');
+      if (open) { e.preventDefault(); open.click(); }
+    });
+  }
+
+  MXFX.renderLiveFallback = function (container, compact) {
+    if (!container) return;
+    container.innerHTML = liveFallbackMarkup(!!compact);
+    wireLiveFallback(container);
+  };
+  MXFX.renderHomeLiveFallback = function (row) {
+    MXFX.renderLiveFallback(row, true);
+  };
+
+  /* ==========================================================================
+     10. CONTINUE WATCHING + LOCAL WATCHLIST (+ Firebase sync hooks)
+     ======================================================================== */
+  function capMap(map, max) {
+    const entries = Object.entries(map).sort((a, b) => (b[1].updatedAt || b[1].watchedAt || 0) - (a[1].updatedAt || a[1].watchedAt || 0));
+    return Object.fromEntries(entries.slice(0, max));
+  }
+
+  function relTime(ts) {
+    if (!ts) return '';
+    const s = Math.max(1, Math.round((Date.now() - ts) / 1000));
+    if (s < 60) return 'just now';
+    const m = Math.round(s / 60);
+    if (m < 60) return `${m}m ago`;
+    const h = Math.round(m / 60);
+    if (h < 24) return `${h}h ago`;
+    const d = Math.round(h / 24);
+    if (d < 30) return `${d}d ago`;
+    return new Date(ts).toLocaleDateString();
+  }
+
+  MXFX.isLocallySaved = function (id) {
+    if (!id) return false;
+    try { if (S.watchlist && S.watchlist[id]) return true; } catch (_) {}
+    const m = lsGet(LS.wl, {});
+    return !!m[id];
+  };
+
+  MXFX.recordWatch = function (item) {
+    if (!item || !item.id || !item.title) return;
+    try {
+      const map = lsGet(LS.cw, {});
+      map[item.id] = {
+        id: item.id,
+        title: item.title,
+        poster: item.poster || item.backdrop || '',
+        type: item.type || 'movie',
+        year: item.year || '',
+        season: (S.activeSeason || 1),
+        episode: (S.activeEpisode || 1),
+        progress: Math.min(0.95, (map[item.id] && map[item.id].progress) || 0.12),
+        updatedAt: Date.now()
+      };
+      lsSet(LS.cw, capMap(map, 40));
+      renderContinueWatching();
+    } catch (_) {}
+  };
+
+  MXFX.openContinueItem = function (id) {
+    const local = lsGet(LS.cw, {})[id];
+    let hist = null;
+    try { hist = S.history && S.history[id]; } catch (_) {}
+    const item = hist || local;
+    if (item && item.id) openPlayer(item);
+  };
+
+  function renderContinueWatching() {
+    const section = $('continueWatchingSection');
+    const row = $('continueWatchingRow');
+    if (!section || !row) return;
+
+    const merged = new Map();
+    try {
+      Object.values(S.history || {}).forEach((h) => {
+        if (h && h.id && h.title) merged.set(h.id, { ...h, updatedAt: h.watchedAt || h.updatedAt || 0 });
+      });
+    } catch (_) {}
+    const local = lsGet(LS.cw, {});
+    Object.values(local).forEach((l) => {
+      if (!l || !l.id || !l.title) return;
+      const prev = merged.get(l.id);
+      if (!prev || (l.updatedAt || 0) >= (prev.updatedAt || 0)) merged.set(l.id, { ...prev, ...l });
+    });
+
+    const items = Array.from(merged.values())
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+      .slice(0, 12);
+
+    if (!items.length) { section.style.display = 'none'; row.innerHTML = ''; return; }
+    section.style.display = '';
+
+    row.innerHTML = items.map((it) => {
+      const isSeries = (it.type === 'series');
+      const resume = isSeries && (it.season > 1 || it.episode > 1)
+        ? `S${it.season || 1}:E${it.episode || 1}`
+        : 'Resume';
+      const poster = it.poster || '';
+      const pct = Math.round(Math.min(0.96, Math.max(0.06, it.progress || 0)) * 100);
+      return `
+      <div class="mx-cw-card" role="button" tabindex="0" data-cw-id="${esc(it.id)}"
+        aria-label="Continue watching ${esc(it.title)}">
+        ${poster ? `<img src="${esc(poster)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
+        <div class="mx-cw-grad"></div>
+        <span class="mx-cw-play"><i class="fas fa-play"></i></span>
+        <div class="mx-cw-info">
+          <div class="mx-cw-title">${esc(it.title)}</div>
+          <div class="mx-cw-sub">
+            <span class="mx-cw-resume"><i class="fas fa-play" style="margin-right:4px;font-size:7px"></i>${esc(resume)}</span>
+            <span>${esc(relTime(it.updatedAt))}</span>
+          </div>
+        </div>
+        <div class="mx-cw-bar" aria-hidden="true"><span style="width:${pct}%"></span></div>
+      </div>`;
+    }).join('');
+    initRails();
+  }
+  MXFX.renderContinueWatching = renderContinueWatching;
+
+  function initContinueWatching() {
+    // Wrap openPlayer → always journal locally (works signed-in AND guest)
+    if (typeof window.openPlayer === 'function') {
+      const origOpen = window.openPlayer;
+      window.openPlayer = function (item) {
+        try { if (item && item.id && !item.notYetReleased) MXFX.recordWatch(item); } catch (_) {}
+        return origOpen.apply(this, arguments);
+      };
+    }
+    // Wrap saveWatchProgress → keep season/episode fresh on every jump
+    if (typeof window.saveWatchProgress === 'function') {
+      const origSave = window.saveWatchProgress;
+      window.saveWatchProgress = function (item) {
+        try {
+          if (item && item.id) {
+            const map = lsGet(LS.cw, {});
+            if (map[item.id]) {
+              map[item.id].season = S.activeSeason || 1;
+              map[item.id].episode = S.activeEpisode || 1;
+              map[item.id].updatedAt = Date.now();
+              lsSet(LS.cw, map);
+              renderContinueWatching();
+            }
+          }
+        } catch (_) {}
+        return origSave.apply(this, arguments);
+      };
+    }
+    // Wrap toggleWatchlist → mirror every save/remove into localStorage so the
+    // watchlist survives sign-out, private mode resets, and works for guests.
+    if (typeof window.toggleWatchlist === 'function') {
+      const origToggle = window.toggleWatchlist;
+      window.toggleWatchlist = function (item, btn) {
+        try {
+          if (item && item.id) {
+            const map = lsGet(LS.wl, {});
+            if (map[item.id]) delete map[item.id];
+            else map[item.id] = { id: item.id, title: item.title, poster: item.poster || '', type: item.type || 'movie', year: item.year || '', updatedAt: Date.now() };
+            lsSet(LS.wl, capMap(map, 60));
+          }
+        } catch (_) {}
+        return origToggle.apply(this, arguments);
+      };
+    }
+
+    // Clear button on the rail
+    const clearBtn = $('cwClearBtn');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        lsSet(LS.cw, {});
+        renderContinueWatching();
+        toast('Cleared Continue Watching on this device', 'info');
+      });
+    }
+
+    // Firebase history changes re-render the rail live
+    try {
+      auth.onAuthStateChanged((user) => {
+        renderContinueWatching();
+        if (!user) return;
+        if (!MXFX._state.histBound) {
+          MXFX._state.histBound = true;
+          try {
+            db.ref(`users/${user.uid}/history`).on('value', () => renderContinueWatching());
+          } catch (_) {}
+        }
+        if (MXFX._state.syncedUid !== user.uid) {
+          MXFX._state.syncedUid = user.uid;
+          MXFX.syncLocalToFirebase(user.uid);
+        }
+      });
+    } catch (_) {}
+
+    renderContinueWatching();
+  }
+
+  /* Push locally-saved watchlist + continue-watching into Firebase ONCE per
+     sign-in, only for items the account doesn't already have — this is the
+     "Firebase sync hook" that turns browser-local state into cloud state. */
+  MXFX.syncLocalToFirebase = async function (uid) {
+    if (!uid) return;
+    try {
+      const wl = lsGet(LS.wl, {});
+      const wlIds = Object.keys(wl).slice(0, 30);
+      if (wlIds.length) {
+        const snap = await db.ref(`users/${uid}/watchlist`).once('value');
+        const existing = snap.val() || {};
+        const updates = {};
+        wlIds.forEach((id) => {
+          if (!existing[id]) updates[`users/${uid}/watchlist/${id}`] = { ...wl[id], savedAt: Date.now() };
+        });
+        if (Object.keys(updates).length) await db.ref().update(updates);
+      }
+      const cw = lsGet(LS.cw, {});
+      const cwIds = Object.keys(cw).slice(0, 30);
+      if (cwIds.length) {
+        const snap = await db.ref(`users/${uid}/history`).once('value');
+        const existing = snap.val() || {};
+        const updates = {};
+        cwIds.forEach((id) => {
+          if (!existing[id]) {
+            const it = cw[id];
+            updates[`users/${uid}/history/${id}`] = {
+              id: it.id, title: it.title, poster: it.poster || '', type: it.type || 'movie',
+              year: it.year || '', season: it.season || 1, episode: it.episode || 1,
+              watchedAt: it.updatedAt || Date.now()
+            };
+          }
+        });
+        if (Object.keys(updates).length) await db.ref().update(updates);
+      }
+      logEv('local_sync', { watchlist: wlIds.length, continueWatching: cwIds.length });
+    } catch (_) { /* offline / rules denial — local copy remains authoritative */ }
+  };
+
+  /* ==========================================================================
+     11. RELEASE COUNTDOWNS + REMIND-ME BELL (uses MX_CALENDAR.toggleReminder)
+     ======================================================================== */
+  function remindMap() { return lsGet(LS.remind, {}); }
+  MXFX.isReminded = function (id) { return !!remindMap()[id]; };
+
+  MXFX.toggleRemindFromCard = function (btn) {
+    const key = btn.dataset.remindKey;
+    let added = false;
+    try {
+      const item = getRegisteredItem(key);
+      if (!item) return;
+      if (window.MX_CALENDAR && typeof MX_CALENDAR.toggleReminder === 'function') {
+        added = MX_CALENDAR.toggleReminder(item); // shared storage + toast + Firebase sync
+      } else {
+        const map = remindMap();
+        if (map[item.id]) delete map[item.id];
+        else map[item.id] = { id: item.id, title: item.title, type: item.type, releaseDate: item.releaseDate || '', savedAt: Date.now() };
+        added = !!map[item.id];
+        lsSet(LS.remind, map);
+        toast(added ? `🔔 Reminder set for “${item.title}”` : 'Reminder removed', 'info');
+      }
+    } catch (_) { return; }
+    btn.classList.toggle('active', added);
+    btn.classList.remove('ringing');
+    void btn.offsetWidth;
+    btn.classList.add('ringing');
+    setTimeout(() => btn.classList.remove('ringing'), 1000);
+    btn.setAttribute('aria-pressed', String(added));
+  };
+
+  /* Hourly tick: refresh any countdown badge whose date rolled over. */
+  function initCountdownTicker() {
+    const compute = (dateStr) => {
+      try {
+        const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+        if (!dateStr) return null;
+        if (dateStr === today) return { label: 'Released Today', cls: 'today' };
+        const diff = Math.round((Date.parse(dateStr + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86400000);
+        if (diff < 0) return null;
+        if (diff === 0) return { label: 'Released Today', cls: 'today' };
+        if (diff === 1) return { label: 'Tomorrow', cls: 'soon' };
+        if (diff <= 60) return { label: `In ${diff} days`, cls: 'soon' };
+        return { label: 'Coming Soon', cls: 'soon' };
+      } catch (_) { return null; };
+    };
+    setInterval(() => {
+      document.querySelectorAll('.mx-count-badge[data-count-date]').forEach((el) => {
+        const next = compute(el.dataset.countDate);
+        if (next && el.textContent.trim() !== next.label) el.textContent = next.label;
+      });
+    }, 60 * 60 * 1000);
+  }
+
+  /* ==========================================================================
+     12. PWA PILL — dismissal persisted so it never nags twice
+     ======================================================================== */
+  function initPwaPill() {
+    const banner = $('pwaBanner');
+    if (!banner) return;
+    if (lsGet(LS.pwaDismissed, false)) { banner.remove(); return; }
+    const closeBtn = $('pwaBannerCloseBtn');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => {
+        banner.classList.remove('show');
+        banner.style.display = 'none';
+        lsSet(LS.pwaDismissed, true);
+      });
+    }
+    const installBtn = $('btnPwaInstall');
+    if (installBtn) {
+      installBtn.addEventListener('click', () => {
+        // Actual prompting stays with the existing deferredPrompt flow; this
+        // only records intent if the banner is dismissed afterward.
+      }, { once: true });
+    }
+    try {
+      window.addEventListener('appinstalled', () => lsSet(LS.pwaDismissed, true), { once: true });
+    } catch (_) {}
+  }
+  MXFX.isPwaDismissed = function () { return lsGet(LS.pwaDismissed, false); };
+
+  /* ==========================================================================
+     BOOT
+     ======================================================================== */
+  function boot() {
+    if (MXFX._state.initialized) return;
+    MXFX._state.initialized = true;
+
+    // Ambient glow layer (behind everything)
+    const glow = document.createElement('div');
+    glow.id = 'mxAmbientGlow';
+    glow.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(glow);
+
+    try { initNavShrink(); } catch (e) { console.warn('[MXFX] nav shrink failed', e); }
+    try { initRails(); } catch (e) { console.warn('[MXFX] rails failed', e); }
+    try { initCardDrawer(); } catch (e) { console.warn('[MXFX] card drawer failed', e); }
+    try { initPalette(); } catch (e) { console.warn('[MXFX] palette failed', e); }
+    try { initTheater(); } catch (e) { console.warn('[MXFX] theater failed', e); }
+    try { initShorts(); } catch (e) { console.warn('[MXFX] shorts failed', e); }
+    try { initMusicPills(); } catch (e) { console.warn('[MXFX] music pills failed', e); }
+    try { initContinueWatching(); } catch (e) { console.warn('[MXFX] continue watching failed', e); }
+    try { initCountdownTicker(); } catch (e) { console.warn('[MXFX] countdown ticker failed', e); }
+    try { initPwaPill(); } catch (e) { console.warn('[MXFX] pwa pill failed', e); }
+
+    // Ambient glow follows hero slides even if renderHero ran before this
+    // module booted (it can't — but belt-and-braces costs nothing).
+    try {
+      if (S.heroItems && S.heroItems[S.heroIdx]) MXFX.setHeroAmbient(S.heroItems[S.heroIdx]);
+    } catch (_) {}
+
+    // Rails also need to attach to sections painted after boot (CW row etc.)
+    setTimeout(initRails, 800);
+    setTimeout(initRails, 2500);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot, { once: true });
+  } else {
+    boot();
+  }
+})();

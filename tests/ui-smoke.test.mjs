@@ -40,6 +40,7 @@ test('all API, lib, client js, and script modules pass node --check', () => {
     'api/watch.js',
     'js/calendar-ui.js',
     'js/seasonal-events.js',
+    'js/cinema-upgrade.js',
     'mx-domain.js',
     'sw.js',
     'scripts/build-firebase.mjs'
@@ -141,4 +142,29 @@ test('Firebase Hosting static build succeeds, includes all required static asset
       assert.equal(pat.test(body), false, `Potential leaked secret matched ${pat} in ${f}`);
     }
   }
+});
+
+test('flagship upgrade layer is wired: cinema-grade CSS, upgrade module, palette, theater, live fallback', () => {
+  const idx = fs.readFileSync('index.html', 'utf8');
+  assert.ok(idx.includes('/css/cinema-grade.css'), 'index.html should load the cinema-grade stylesheet');
+  assert.ok(idx.includes('/js/cinema-upgrade.js'), 'index.html should load the flagship upgrade module');
+  assert.ok(fs.existsSync('css/cinema-grade.css'), 'css/cinema-grade.css must exist');
+  assert.ok(fs.existsSync('js/cinema-upgrade.js'), 'js/cinema-upgrade.js must exist');
+
+  const css = fs.readFileSync('css/cinema-grade.css', 'utf8');
+  assert.ok(css.includes('prefers-reduced-motion'), 'upgrade CSS must respect prefers-reduced-motion');
+  assert.ok(css.includes('mx-count-badge') && css.includes('card-preview-drawer'), 'cards need countdown badges + quick-preview drawer styles');
+  assert.ok(css.includes('mx-palette-overlay') && css.includes('mx-theater-overlay'), 'palette + theater overlays must be styled');
+
+  const js = fs.readFileSync('js/cinema-upgrade.js', 'utf8');
+  for (const marker of ['mxPaletteOverlay', 'mxTheaterOverlay', 'mxFloatingDock', 'renderLiveFallback', 'recordWatch', 'youtube-nocookie.com', 'setHeroAmbient']) {
+    assert.ok(js.includes(marker), `upgrade module should include ${marker}`);
+  }
+
+  assert.ok(idx.includes('id="continueWatchingSection"'), 'Home must include the Continue Watching rail');
+  assert.ok(idx.includes('id="mxMusicPills"'), 'Music view must include category pills');
+  assert.ok(idx.includes('heroTrailerBtn'), 'Hero must include the Trailer action');
+  assert.ok(idx.includes('id="mxShortsSection"'), 'Home must include the vertical Shorts rail');
+  assert.ok(idx.includes('pwaBannerCloseBtn'), 'PWA banner needs a dismiss button wired to localStorage');
+  assert.ok(idx.includes('mxReleaseCountdown'), 'buildCard must compute honest countdown badges');
 });
