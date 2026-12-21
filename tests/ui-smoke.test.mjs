@@ -38,6 +38,7 @@ test('all API, lib, client js, and script modules pass node --check', () => {
     'api/feed.js',
     'api/title-page.js',
     'api/watch.js',
+    'api/resolver.js',
     'js/calendar-ui.js',
     'js/seasonal-events.js',
     'js/cinema-upgrade.js',
@@ -196,4 +197,41 @@ test('flagship upgrade layer is wired: cinema-grade CSS, upgrade module, palette
 
   const rules = JSON.parse(fs.readFileSync('database.rules.json', 'utf8'));
   assert.ok(rules.rules.stream_reports, 'database.rules.json must expose the stream_reports queue');
+});
+
+test('streaming & admin server-control layer: resolver, native player, per-server On/Off binding', () => {
+  const idx = fs.readFileSync('index.html', 'utf8');
+  const adm = fs.readFileSync('admin.html', 'utf8');
+  const js = fs.readFileSync('js/cinema-upgrade.js', 'utf8');
+  const css = fs.readFileSync('css/cinema-grade.css', 'utf8');
+  const resolver = fs.readFileSync('api/resolver.js', 'utf8');
+
+  // --- Edge resolver endpoint + client binding ---
+  assert.ok(idx.includes('tryDirectSource({ item, serverKey, embedUrl: url })'), 'playStream must probe the resolver with the built embed URL');
+  assert.ok(js.includes('/api/resolver'), 'MXFX must call the /api/resolver endpoint');
+  assert.ok(idx.includes('tryDirectSource') && idx.includes('mountNativePlayer'), 'index must bind resolver sources into the native player');
+  assert.ok(idx.includes('nativeSpeedSel') && idx.includes('nativeQualitySel'), 'native speed + quality controls must live in the player pro bar');
+  assert.ok(idx.includes('directMovie') && idx.includes('directSeries'), 'mergeCustomServers must carry direct-source patterns');
+  assert.ok(idx.includes('noResolver'), 'embed fallback path must be able to skip the resolver');
+  assert.ok(js.includes('buildDirectCandidates') && js.includes('tryDirectSource'), 'MXFX must build resolver candidates from enabled servers');
+  assert.ok(js.includes('teardownNative') && js.includes('nativeFailed'), 'MXFX must own the native player lifecycle + embed hand-back');
+  assert.ok(js.includes('serverEnabled(k)'), 'candidate building must re-check per-server On/Off');
+  assert.ok(resolver.includes('assertPublicHostname'), 'resolver must keep the SSRF guard on every hop');
+  assert.ok(resolver.includes('classifyMedia'), 'resolver must classify HLS/MP4/DASH');
+  assert.ok(resolver.includes('MAX_CANDIDATES'), 'resolver must cap candidate lists');
+
+  // --- Admin: direct-source fields ---
+  assert.ok(adm.includes('id="csDirectMovie"') && adm.includes('id="csDirectSeries"'), 'admin form must offer direct source pattern fields');
+  assert.ok(adm.includes('directMovie, directSeries'), 'admin must persist directMovie/directSeries on save');
+
+  // --- Admin: per-server On/Off bound directly to the saved server list ---
+  assert.ok(adm.includes('data-srv-onoff'), 'every saved-server row must carry its own On/Off switch');
+  assert.ok(adm.includes('toggleFirebaseServerKey'), 'rows and matrix must share ONE toggle writer');
+  assert.ok(adm.includes('_customServersSeen'), 'empty-state must wait for the first custom_servers snapshot');
+  assert.ok(adm.includes('Loading Firebase servers'), 'pre-snapshot state must say Loading, not "No servers yet"');
+  assert.ok(adm.includes('renderCustomServerList(); } catch (_) {}') || adm.includes('try { renderCustomServerList(); } catch (_) {}'), 'matrix snapshots must re-render the saved-server rows');
+
+  // --- Native player CSS + docked video support ---
+  assert.ok(css.includes('body.mx-native-on'), 'CSS must reveal native controls only while mounted');
+  assert.ok(css.includes('.mx-dock-frame video'), 'the Mini dock must style a docked <video> too');
 });

@@ -352,3 +352,77 @@ test('Continue Watching rail + local watchlist mirror + remind bell', async (t) 
     w.close();
   }
 });
+
+test('Resolver + native Custom Player: ordered candidates skip disabled servers, mount and teardown cleanly', async (t) => {
+  if (!JSDOM) { t.skip('jsdom not installed'); return; }
+  const dom = makeHarness();
+  const w = dom.window;
+  try {
+    // Fake hls.js so the HLS branch mounts without any network
+    class FakeHls {
+      constructor() {
+        this.handlers = {};
+        this.levels = [{ height: 1080, bitrate: 5000000 }, { height: 720, bitrate: 2500000 }];
+        this.audioTracks = [{ name: 'English' }, { name: 'Hindi' }];
+      }
+      on(ev, cb) { (this.handlers[ev] = this.handlers[ev] || []).push(cb); }
+      loadSource(u) { this.sourceUrl = u; }
+      attachMedia(m) { this.media = m; }
+      destroy() { this.destroyed = true; }
+    }
+    FakeHls.isSupported = () => true;
+    FakeHls.Events = { ERROR: 'hlsError', MANIFEST_PARSED: 'manifestParsed' };
+    w.Hls = FakeHls;
+
+    const calls = [];
+    w.fetch = async (url, opts) => {
+      calls.push({ url: String(url), body: opts && opts.body ? JSON.parse(opts.body) : null });
+      return {
+        ok: true,
+        json: async () => ({
+          ok: true, embed: false,
+          sources: [
+            { url: 'https://cdn1.example.com/tt0000001/master.m3u8', type: 'hls', server: 'MINEXUS PRO', key: 'pro' },
+            { url: 'https://cdn2.example.com/tt0000001/master.m3u8', type: 'hls', server: 'MINEXUS 1', key: 'one' }
+          ]
+        })
+      };
+    };
+
+    w.SERVERS = {
+      pro: { name: 'MINEXUS PRO', idType: 'imdb', order: 0, directMovie: 'https://cdn1.example.com/{id}/master.m3u8', buildUrl: () => '' },
+      one: { name: 'MINEXUS 1', idType: 'imdb', order: 1, directMovie: 'https://cdn2.example.com/{id}/master.m3u8', buildUrl: () => '' },
+      off: { name: 'Disabled Server', idType: 'imdb', order: 2, directMovie: 'https://cdn3.example.com/{id}/master.m3u8', buildUrl: () => '' }
+    };
+    w.MXFX._state.serverToggles = { off: false };
+    w.S.activeItem = { id: 'tt0000001', type: 'movie', title: 'Resolver Test' };
+    w.S.playToken = 7;
+
+    const sources = await w.MXFX.tryDirectSource({
+      item: w.S.activeItem, serverKey: 'pro', embedUrl: 'https://embed.example.com/e/tt0000001'
+    });
+    assert.ok(sources && sources.length === 2, 'two playable sources returned');
+    assert.equal(calls.length, 1, 'exactly one resolver round-trip');
+    assert.ok(calls[0].url.includes('/api/resolver'), 'resolver endpoint hit');
+    const sentKeys = calls[0].body.cands.map(c => c.key);
+    assert.deepEqual(sentKeys, ['pro', 'one'], 'disabled server excluded, enabled order preserved');
+    assert.ok(calls[0].body.cands[0].url.includes('tt0000001'), '{id} substituted into the direct pattern');
+
+    // Mount binds ONE native <video> and reveals the native controls
+    const mounted = w.MXFX.mountNativePlayer(sources, w.S.playToken);
+    assert.equal(mounted, true, 'native player mounted');
+    assert.ok(w.document.getElementById('nativePlayer'), '<video id=nativePlayer> present');
+    assert.ok(w.document.body.classList.contains('mx-native-on'), 'native controls revealed');
+    assert.equal(w.MXFX._state.native.sources.length, 2, 'source chain retained for failover');
+    assert.ok(w.document.getElementById('cinemaFrame').style.display === 'none', 'embed iframe hidden while native plays');
+
+    // Teardown restores the embed slot and hides the native controls
+    w.MXFX.teardownNative();
+    assert.ok(!w.document.getElementById('nativePlayer'), 'video removed');
+    assert.ok(!w.document.body.classList.contains('mx-native-on'), 'controls hidden again');
+    assert.equal(w.MXFX._state.native, null, 'session cleared');
+    assert.equal(w.document.getElementById('cinemaFrame').style.display, '', 'iframe slot restored');
+  } finally {
+    w.close();
+  }
+});

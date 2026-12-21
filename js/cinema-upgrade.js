@@ -68,6 +68,10 @@
       serverToggles: null,
       langMatrix: null,
       cinemaDocked: false,
+      native: null,
+      resolverCache: null,
+      dashLoading: null,
+      dockNode: null,
       dockSnap: 'br',
       dockLift: false,
       dockOffsets: { x: 0, y: 0 },
@@ -1204,6 +1208,11 @@
     });
     $('mxDockCloseBtn').addEventListener('click', () => {
       if (MXFX._state.cinemaDocked) {
+        const node = MXFX._state.dockNode;
+        if (node && node.tagName === 'VIDEO') {
+          MXFX.teardownNative(); // undocks + tears down the native player session
+          return;
+        }
         const cf = $('cinemaFrame');
         if (cf) cf.src = 'about:blank';
         MXFX.undockCinema();
@@ -1362,11 +1371,14 @@
     /* --- dock the main cinema iframe (same node — playback never restarts) */
     MXFX.dockCinema = function () {
       if (T.open) MXFX.closeTheater(); // never overlap YT-theater state with the cinema dock
-      const frame = $('cinemaFrame');
+      // Dock whichever node is playing: the native <video> (direct resolver
+      // source) or the embed iframe.
+      const frame = (MXFX._state.native && MXFX._state.native.video) || $('cinemaFrame');
       const wrap = $('playerFrameWrap');
       if (!frame || !wrap || !frame.parentElement || frame.parentElement === dockFrame) return;
       const title = ($('playerTopTitle') && $('playerTopTitle').textContent) ||
         ($('playerTitleBig') && $('playerTitleBig').textContent) || 'Now Playing';
+      MXFX._state.dockNode = frame;
       dockFrame.appendChild(frame);
       $('mxDockTitle').textContent = title;
       dock.classList.add('mx-dock-cinema');
@@ -1380,11 +1392,12 @@
       toast('Mini player docked bottom-right — tap Restore to come back', 'info');
     };
     MXFX.undockCinema = function () {
-      const frame = $('cinemaFrame');
+      const frame = MXFX._state.dockNode || $('cinemaFrame');
       const wrap = $('playerFrameWrap');
       if (frame && wrap && frame.parentElement === dockFrame) {
         wrap.insertBefore(frame, wrap.firstChild);
       }
+      MXFX._state.dockNode = null;
       dock.classList.remove('mx-dock-cinema');
       if (MXFX._state.cinemaDocked) dock.hidden = true;
       MXFX._state.cinemaDocked = false;
@@ -2466,6 +2479,362 @@
         .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
     } catch (_) {}
     setTimeout(apply, 2500);
+  }
+
+
+  /* ==========================================================================
+     14. EDGE RESOLVER + NATIVE CUSTOM PLAYER
+     tryDirectSource() asks /api/resolver to probe the ENABLED servers' direct
+     HLS/MP4/DASH patterns in failover order (server-side probing, so CORS
+     never blocks discovery). mountNativePlayer() binds the first playable
+     source into ONE native <video> inside the MINEXUS player frame — no
+     external tabs, no embed page. When the browser refuses a source
+     (DRM/CORS/unsupported), the chain advances through the remaining
+     resolver sources and finally hands control back to the existing embed
+     flow (the required fallback).
+     ======================================================================== */
+
+  function buildDirectCandidates(item, serverKey, embedUrl) {
+    // SERVERS lives in index.html's main script scope (global lexical binding)
+    if (typeof SERVERS === 'undefined' || !item) return [];
+    const keys = Object.keys(SERVERS);
+    if (!keys.length) return [];
+    const startIdx = keys.indexOf(serverKey);
+    const ordered = startIdx >= 0 ? keys.slice(startIdx).concat(keys.slice(0, startIdx)) : keys;
+    const ids = {
+      imdb: /^tt\d+/i.test(String(item.id || '')) ? item.id : null,
+      tmdb: item.tmdbId || null
+    };
+    const season = (typeof S !== 'undefined' && S) ? (S.activeSeason || 1) : 1;
+    const episode = (typeof S !== 'undefined' && S) ? (S.activeEpisode || 1) : 1;
+    const cands = [];
+    for (const k of ordered) {
+      const srv = SERVERS[k];
+      if (!srv) continue;
+      // Belt & suspenders: SERVERS is already filtered, but never probe a key
+      // the admin has switched Off (stale cache / race during re-merge).
+      if (typeof MXFX.serverEnabled === 'function' && !MXFX.serverEnabled(k)) continue;
+      const pat = item.type === 'series' ? srv.directSeries : srv.directMovie;
+      if (!pat || typeof pat !== 'string' || !/^https?:\/\//i.test(pat)) continue;
+      const chosen = srv.idType === 'tmdb' ? ids.tmdb : ids.imdb;
+      const finalId = chosen || ids.imdb || ids.tmdb;
+      if (!finalId) continue;
+      cands.push({
+        key: k,
+        server: String(srv.name || k).slice(0, 60),
+        url: pat.replace(/\{id\}/gi, String(finalId)).replace(/\{s\}/gi, season).replace(/\{e\}/gi, episode)
+      });
+    }
+    if (!cands.length && embedUrl && /\.(m3u8|mp4|mpd)(\?|#|$)/i.test(embedUrl)) {
+      // Admin stored a direct manifest/file URL as the embed pattern itself
+      const srv = SERVERS[serverKey] || {};
+      cands.push({ key: serverKey, server: String(srv.name || serverKey).slice(0, 60), url: embedUrl });
+    }
+    return cands.slice(0, 8);
+  }
+
+  MXFX.tryDirectSource = async function (opts) {
+    try {
+      if (typeof fetch !== 'function') return null;
+      const cands = buildDirectCandidates(opts && opts.item, opts && opts.serverKey, opts && opts.embedUrl);
+      if (!cands.length) return null;
+      const cache = MXFX._state.resolverCache || (MXFX._state.resolverCache = new Map());
+      const cacheKey = cands.map(c => c.url).join('|');
+      const hit = cache.get(cacheKey);
+      let data = null;
+      if (hit && Date.now() - hit.t < 60000) {
+        data = hit.data;
+      } else {
+        const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+        const resp = await fetch(api('/api/resolver'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cands }),
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if (timer) clearTimeout(timer);
+        if (!resp || !resp.ok) return null;
+        data = await resp.json();
+        cache.set(cacheKey, { t: Date.now(), data });
+      }
+      if (!data || data.ok !== true || !Array.isArray(data.sources) || !data.sources.length) return null;
+      const sources = data.sources.filter(s => s && typeof s.url === 'string' && /^(hls|mp4|dash)$/.test(String(s.type || '')));
+      return sources.length ? sources : null;
+    } catch (_) {
+      return null; // resolver unreachable → the embed flow stays untouched
+    }
+  };
+
+  MXFX.mountNativePlayer = function (sources, token) {
+    try {
+      const wrap = $('playerFrameWrap');
+      if (!wrap || !sources || !sources.length) return false;
+      MXFX.teardownNative();
+      const video = document.createElement('video');
+      video.id = 'nativePlayer';
+      video.controls = true; // timeline + volume + mute (browser-native, single player)
+      video.autoplay = true;
+      video.playsInline = true;
+      video.setAttribute('playsinline', '');
+      video.setAttribute('webkit-playsinline', '');
+      video.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;background:#000;object-fit:contain;z-index:1';
+      const iframe = $('cinemaFrame');
+      if (iframe) iframe.style.display = 'none';
+      wrap.insertBefore(video, wrap.firstChild);
+      MXFX._state.native = { video, sources, idx: -1, token, hls: null, dash: null, ready: false, watchdog: null };
+      document.body.classList.add('mx-native-on');
+      wireNativeControls(video);
+      attachNativeSource(0);
+      logEv('native_mount', { type: sources[0].type, server: sources[0].server });
+      return true;
+    } catch (_) {
+      MXFX.teardownNative();
+      return false;
+    }
+  };
+
+  MXFX.teardownNative = function () {
+    const st = MXFX._state.native;
+    try {
+      if (st) {
+        if (st.watchdog) clearTimeout(st.watchdog);
+        if (st.video) {
+          if (st._onErr) st.video.removeEventListener('error', st._onErr);
+          if (st._onReady) st.video.removeEventListener('canplay', st._onReady);
+        }
+        if (st.hls) { try { st.hls.destroy(); } catch (_) {} }
+        if (st.dash) { try { st.dash.reset(); } catch (_) {} }
+      }
+    } catch (_) {}
+    // If the native video is docked, put the layout back before removing it
+    try {
+      if (MXFX._state.cinemaDocked && MXFX._state.dockNode && MXFX._state.dockNode.id === 'nativePlayer') {
+        MXFX.undockCinema();
+      }
+    } catch (_) {}
+    try {
+      if (st && st.video) {
+        st.video.pause();
+        st.video.removeAttribute('src');
+        try { st.video.load(); } catch (_) {}
+        st.video.remove();
+      }
+    } catch (_) {}
+    const iframe = $('cinemaFrame');
+    if (iframe) iframe.style.display = '';
+    if (MXFX._state.dockNode && MXFX._state.dockNode.id === 'nativePlayer') MXFX._state.dockNode = null;
+    MXFX._state.native = null;
+    document.body.classList.remove('mx-native-on');
+  };
+
+  /* Every direct source gets one attempt; on failure the NEXT resolver source
+     plays (ordered failover), and only when all are exhausted do we hand back
+     to the embed flow via nativeFailed() → playStream(false, noResolver). */
+  async function attachNativeSource(idx) {
+    const st = MXFX._state.native;
+    if (!st || !st.video) return;
+    if (st._onErr) { st.video.removeEventListener('error', st._onErr); st._onErr = null; }
+    if (st._onReady) { st.video.removeEventListener('canplay', st._onReady); st._onReady = null; }
+    if (st.hls) { try { st.hls.destroy(); } catch (_) {} st.hls = null; }
+    if (st.dash) { try { st.dash.reset(); } catch (_) {} st.dash = null; }
+
+    const src = st.sources[idx];
+    if (!src) { MXFX.nativeFailed(); return; }
+    st.idx = idx;
+    const video = st.video;
+    let failed = false;
+
+    const fail = () => {
+      if (failed) return;
+      failed = true;
+      if (MXFX._state.native !== st) return; // session was torn down meanwhile
+      if (idx + 1 < st.sources.length) attachNativeSource(idx + 1);
+      else MXFX.nativeFailed();
+    };
+    const ready = () => {
+      if (failed) return;
+      markNativeReady(src);
+    };
+    st._onErr = fail;
+    st._onReady = ready;
+    video.addEventListener('error', fail);
+    video.addEventListener('canplay', ready);
+
+    if (st.watchdog) clearTimeout(st.watchdog);
+    st.watchdog = setTimeout(() => {
+      if (MXFX._state.native === st && !st.ready) fail();
+    }, 10000);
+
+    try {
+      if (src.type === 'hls') {
+        if (window.Hls && typeof Hls.isSupported === 'function' && Hls.isSupported()) {
+          const hls = new Hls({ enableWorker: true, lowLatencyMode: false, backBufferLength: 60 });
+          st.hls = hls;
+          hls.on(Hls.Events.ERROR, (_e, d) => { if (d && d.fatal) fail(); });
+          hls.on(Hls.Events.MANIFEST_PARSED, () => { updateNativeQualityOptions(); updateNativeAudioOptions(); });
+          hls.loadSource(src.url);
+          hls.attachMedia(video);
+          return;
+        }
+        if (video.canPlayType('application/vnd.apple.mpegurl')) {
+          video.src = src.url; // Safari: native HLS
+          return;
+        }
+        fail(); // hls.js unavailable → next source / embed fallback
+        return;
+      }
+      if (src.type === 'dash') {
+        const ok = await ensureDashJs();
+        if (!ok || !window.dashjs) { fail(); return; }
+        try {
+          const player = window.dashjs.MediaPlayer().create();
+          st.dash = player;
+          player.initialize(video, src.url, true);
+          return;
+        } catch (_) { fail(); return; }
+      }
+      video.src = src.url; // mp4/webm and other browser-native containers
+    } catch (_) {
+      fail();
+    }
+  }
+
+  function markNativeReady(src) {
+    const st = MXFX._state.native;
+    if (!st || st.ready) return;
+    st.ready = true;
+    if (st.watchdog) { clearTimeout(st.watchdog); st.watchdog = null; }
+    if (typeof S !== 'undefined') {
+      if (S._failoverTimer) { clearTimeout(S._failoverTimer); S._failoverTimer = null; }
+      S._autoCascadeActive = false;
+    }
+    if (typeof setPlayerStatus === 'function') {
+      setPlayerStatus(true, `Direct ${String(src.type).toUpperCase()} • ${src.server}`);
+    }
+    updateNativeQualityOptions();
+    updateNativeAudioOptions();
+    if (typeof S !== 'undefined' && S.activeItem && src.key && typeof recordServerSuccess === 'function') {
+      try { recordServerSuccess(S.activeItem, src.key); } catch (_) {}
+    }
+    toast(`Direct ${String(src.type).toUpperCase()} via ${src.server} — no embed needed`, 'success');
+    logEv('native_ready', { type: src.type, server: src.server });
+  }
+
+  MXFX.nativeFailed = function () {
+    const st = MXFX._state.native;
+    const token = st ? st.token : null;
+    MXFX.teardownNative();
+    if (token != null && typeof S !== 'undefined' && S.playToken !== token) return; // superseded
+    logEv('native_fallback_embed', {});
+    if (typeof playStream === 'function' && typeof S !== 'undefined' && S.activeItem) {
+      playStream(false, true); // same server, resolver skipped → embed fallback
+    }
+  };
+
+  function ensureDashJs() {
+    if (window.dashjs) return Promise.resolve(true);
+    if (MXFX._state.dashLoading) return MXFX._state.dashLoading;
+    MXFX._state.dashLoading = new Promise(resolve => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/dashjs@4.7.4/dist/dash.all.min.js';
+      s.async = true;
+      s.onload = () => resolve(true);
+      s.onerror = () => resolve(false);
+      document.head.appendChild(s);
+    });
+    return MXFX._state.dashLoading;
+  }
+
+  function updateNativeQualityOptions() {
+    const sel = $('nativeQualitySel');
+    const st = MXFX._state.native;
+    if (!sel || !st || !st.hls) return;
+    try {
+      const levels = st.hls.levels || [];
+      if (!levels.length) return;
+      const keep = sel.value;
+      sel.innerHTML = '<option value="-1">Quality: Auto</option>' + levels.map((lv, i) => {
+        const label = lv.height ? lv.height + 'p' : (lv.bitrate ? Math.round(lv.bitrate / 1000) + ' kbps' : 'Level ' + (i + 1));
+        return '<option value="' + i + '">' + label + '</option>';
+      }).join('');
+      sel.value = keep;
+    } catch (_) {}
+  }
+
+  function updateNativeAudioOptions() {
+    const sel = $('nativeAudioSel');
+    const st = MXFX._state.native;
+    if (!sel || !st || !st.hls) return;
+    try {
+      const tracks = st.hls.audioTracks || [];
+      if (tracks.length < 2) return;
+      sel.innerHTML = '<option value="-1">Audio: Auto</option>' + tracks.map((t, i) =>
+        '<option value="' + i + '">' + esc(t.name || t.lang || ('Track ' + (i + 1))) + '</option>').join('');
+    } catch (_) {}
+  }
+
+  /* Speed / quality / audio / PiP / CC controls for the native player — all
+     live in the existing player pro bar and only appear while a direct
+     source is mounted (body.mx-native-on). */
+  function wireNativeControls(video) {
+    if (!video) return;
+    const speed = $('nativeSpeedSel');
+    if (speed && !speed._mxWired) {
+      speed._mxWired = true;
+      speed.addEventListener('change', () => {
+        const v = parseFloat(speed.value);
+        const vid = MXFX._state.native && MXFX._state.native.video;
+        if (vid && isFinite(v)) vid.playbackRate = v;
+      });
+    }
+    const q = $('nativeQualitySel');
+    if (q && !q._mxWired) {
+      q._mxWired = true;
+      q.addEventListener('change', () => {
+        const st = MXFX._state.native;
+        if (st && st.hls) { try { st.hls.currentLevel = parseInt(q.value, 10) || -1; } catch (_) {} }
+      });
+    }
+    const a = $('nativeAudioSel');
+    if (a && !a._mxWired) {
+      a._mxWired = true;
+      a.addEventListener('change', () => {
+        const st = MXFX._state.native;
+        if (st && st.hls) {
+          try {
+            const idx = parseInt(a.value, 10);
+            const tracks = st.hls.audioTracks || [];
+            tracks.forEach((t, i) => { t.enabled = idx < 0 ? i === 0 : i === idx; });
+          } catch (_) {}
+        }
+      });
+    }
+    const pip = $('nativePipBtn');
+    if (pip && !pip._mxWired) {
+      pip._mxWired = true;
+      pip.addEventListener('click', async () => {
+        try {
+          const vid = MXFX._state.native && MXFX._state.native.video;
+          if (!vid) return;
+          if (document.pictureInPictureElement) await document.exitPictureInPicture();
+          else if (vid.requestPictureInPicture) await vid.requestPictureInPicture();
+        } catch (_) { toast('Picture-in-Picture unavailable here', 'error'); }
+      });
+    }
+    const cc = $('nativeCcBtn');
+    if (cc && !cc._mxWired) {
+      cc._mxWired = true;
+      cc.addEventListener('click', () => {
+        const vid = MXFX._state.native && MXFX._state.native.video;
+        if (!vid) return;
+        const tracks = Array.from(vid.textTracks || []);
+        if (!tracks.length) { toast('No subtitles in this source', 'info'); return; }
+        const showing = tracks.some(t => t.mode === 'showing');
+        tracks.forEach(t => { t.mode = showing ? 'hidden' : 'showing'; });
+        cc.classList.toggle('active', !showing);
+      });
+    }
   }
 
   /* ==========================================================================

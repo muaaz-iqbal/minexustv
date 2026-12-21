@@ -3845,6 +3845,27 @@ html[data-mx-theme="oled"] body{background:#000000}
       <button type="button" class="player-pro-btn" id="playerReportBtn" onclick="window.MXFX&&MXFX.reportBrokenStream&&MXFX.reportBrokenStream()" title="Report a broken stream / dead IMDb ID">
         <i class="fas fa-flag" style="color:#ff6b6b"></i> Report
       </button>
+      <!-- Native Custom-Player controls (visible only while a direct HLS/MP4 source is mounted) -->
+      <select id="nativeSpeedSel" class="player-pro-btn native-only" title="Playback speed" aria-label="Playback speed">
+        <option value="0.5">0.5x</option>
+        <option value="0.75">0.75x</option>
+        <option value="1" selected>1x</option>
+        <option value="1.25">1.25x</option>
+        <option value="1.5">1.5x</option>
+        <option value="2">2x</option>
+      </select>
+      <select id="nativeQualitySel" class="player-pro-btn native-only" title="Stream quality" aria-label="Stream quality">
+        <option value="-1">Quality: Auto</option>
+      </select>
+      <select id="nativeAudioSel" class="player-pro-btn native-only" title="Audio track" aria-label="Audio track">
+        <option value="-1">Audio: Auto</option>
+      </select>
+      <button type="button" class="player-pro-btn native-only" id="nativePipBtn" title="Picture-in-Picture">
+        <i class="fas fa-clone"></i> PiP
+      </button>
+      <button type="button" class="player-pro-btn native-only" id="nativeCcBtn" title="Toggle subtitles / captions">
+        <i class="fas fa-closed-captioning"></i> CC
+      </button>
     </div>
   </div>
 
@@ -4559,6 +4580,7 @@ function _resolveDefaultFirebaseServer() {
 
 function mergeCustomServers(customServersObj, fromLiveFirebase) {
   window._mxCustomServersRaw = customServersObj || {}; // re-merge hook for MXFX.applyAppConfig when admin toggles arrive
+  const _mxPrevActive = (typeof S !== 'undefined' && S) ? S.activeServer : null;
   Object.keys(SERVERS).forEach(k => delete SERVERS[k]);
   const entries = Object.entries(customServersObj || {}).sort((a, b) => (a[1]?.order ?? 0) - (b[1]?.order ?? 0));
   entries.forEach(([key, s]) => {
@@ -4571,6 +4593,9 @@ function mergeCustomServers(customServersObj, fromLiveFirebase) {
       name: s.name,
       idType,
       order: s.order ?? 0,
+      // Optional direct-source patterns → edge resolver → native Custom Player
+      directMovie: typeof s.directMovie === 'string' ? s.directMovie : '',
+      directSeries: typeof s.directSeries === 'string' ? s.directSeries : '',
       buildUrl: (ids, t, se, ep) => {
         const chosenId = idType === 'tmdb' ? ids.tmdb : ids.imdb;
         const pattern = t === 'series' ? s.seriesUrl : s.movieUrl;
@@ -4590,6 +4615,10 @@ function mergeCustomServers(customServersObj, fromLiveFirebase) {
     S.defaultServer = _resolveDefaultFirebaseServer();
     if (!S.activeServer || !SERVERS[S.activeServer]) {
       S.activeServer = S.defaultServer;
+      // The server that was playing just got switched Off in Admin → fail over now
+      if (_mxPrevActive && !SERVERS[_mxPrevActive] && S.view === 'player' && S.activeItem && typeof playStream === 'function') {
+        setTimeout(() => { try { playStream(false); } catch (_) {} }, 250);
+      }
     }
     if (S.view === 'player' && typeof initServerButtons === 'function') {
       initServerButtons();
@@ -7334,7 +7363,7 @@ async function ensureIdForServer(item, srv) {
   }
 }
 
-async function playStream(isAutoFallback) {
+async function playStream(isAutoFallback, noResolver) {
   const item = S.activeItem;
   if (!item) return;
   if (!S.activeServer || !SERVERS[S.activeServer]) {
@@ -7356,6 +7385,9 @@ async function playStream(isAutoFallback) {
   // earlier click can NEVER overwrite a newer manual server switch!
   const token = (S.playToken = (S.playToken || 0) + 1);
   if (S._failoverTimer) { clearTimeout(S._failoverTimer); S._failoverTimer = null; }
+  // A native Custom-Player session belongs to the previous token — tear it down
+  // (destroys hls.js, removes <video>, restores the iframe slot) before probing.
+  if (window.MXFX && typeof MXFX.teardownNative === 'function') MXFX.teardownNative();
 
   // Highlight active server button synchronously for instant UI response
   document.querySelectorAll('.srv-btn').forEach(b => {
@@ -7389,6 +7421,20 @@ async function playStream(isAutoFallback) {
   }
 
   const url = srv.buildUrl(ids, item.type, S.activeSeason, S.activeEpisode);
+
+  // --- MINEXUS Custom Player: probe the edge resolver for direct sources -----
+  // The resolver returns normalized HLS/MP4/DASH URLs behind the ENABLED
+  // servers, in order. If the browser can play one, the native <video> takes
+  // over — no embed page, no external tab. DRM/CORS-blocked sources error out
+  // inside the native player and fall back to the embed chain below.
+  if (!noResolver && window.MXFX && typeof MXFX.tryDirectSource === 'function') {
+    const directSources = await MXFX.tryDirectSource({ item, serverKey, embedUrl: url });
+    if (S.playToken !== token || S.activeItem !== item) return; // superseded while probing
+    if (directSources && directSources.length && MXFX.mountNativePlayer(directSources, token)) {
+      if (loader) loader.style.display = 'none';
+      return; // native <video> owns playback (its error path re-enters playStream)
+    }
+  }
 
   // Replace the <iframe> element cleanly instead of mutating oldFrame.src:
   // 1. Frees previous cross-origin embed DOM/video decoder/ad timers immediately (prevents RAM growth)
@@ -11223,6 +11269,6 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
        arrows, shorts rail, music pills, Live TV fallback, Continue Watching,
        local Watchlist + Firebase sync hooks, countdown/remind wiring. -->
 <link rel="stylesheet" href="/css/cinema-grade.css?v=20261220b">
-<script src="/js/cinema-upgrade.js?v=20261220b"></script>
+<script src="/js/cinema-upgrade.js?v=20261220c"></script>
 </body>
 </html>
