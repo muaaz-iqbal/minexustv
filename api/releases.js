@@ -507,6 +507,41 @@ export default async function handler(req, res) {
     return;
   }
 
+  // 4.5 Global Release Search (`?action=search&q=`) — powers the Calendar's
+  // cross-month "coming soon" search. Returns the same calendar item shape
+  // (countdown / status / Remind / .ics all keep working), date-sorted.
+  if (action === 'search') {
+    const q = String(Array.isArray(req.query.q) ? req.query.q[0] : req.query.q || '').trim().slice(0, 80);
+    if (!q) {
+      res.status(400).json({ ok: false, error: 'q_required', items: [] });
+      return;
+    }
+    if (!apiKey) {
+      res.status(403).json({ ok: false, error: 'tmdb_not_configured', items: [] });
+      return;
+    }
+    const searchType = String(req.query.type || 'all').toLowerCase();
+    const searchRegion = String(req.query.region || 'ALL').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2) || 'ALL';
+    const [mv, tv] = await Promise.all([
+      searchType === 'series' || searchType === 'episode'
+        ? Promise.resolve(null)
+        : fetchJson(`${TMDB_BASE}/search/movie?api_key=${apiKey}&query=${encodeURIComponent(q)}&include_adult=false&page=1`),
+      searchType === 'movie'
+        ? Promise.resolve(null)
+        : fetchJson(`${TMDB_BASE}/search/tv?api_key=${apiKey}&query=${encodeURIComponent(q)}&include_adult=false&page=1`)
+    ]);
+    const items = [
+      ...(mv?.results || []).map((m) => mapTmdbItem(m, 'movie', timeZone, now, searchRegion === 'ALL' ? 'GLOBAL' : searchRegion, 'Search result')),
+      ...(tv?.results || []).map((t) => mapTmdbItem(t, 'series', timeZone, now, searchRegion === 'ALL' ? 'GLOBAL' : searchRegion, 'Search result'))
+    ]
+      .filter((it) => it.releaseDate)
+      .sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)))
+      .slice(0, 40);
+    res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600');
+    res.status(200).json({ ok: true, items, providerConfigured: true });
+    return;
+  }
+
   // 5. Full Monthly / Agenda Release Calendar (`?action=calendar`)
   const bounds = getMonthBounds(req.query.month, todayIso);
   const typeFilter = String(req.query.type || 'all').toLowerCase();

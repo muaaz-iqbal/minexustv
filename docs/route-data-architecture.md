@@ -48,10 +48,17 @@ The app is a hashless SPA. Two mechanisms resolve a URL:
 | `/leaderboard` | `viewLeaderboard` | nav | top streamers dashboard |
 | `/actors` | `viewActors` | **nav tab + home quick pill** | Actors Hub: TMDB ranking rails (Trending / Popular / Fresh / Pakistani / Indian) + Actors News feed |
 | `/actor/{tmdbId}` | `viewActor` | search results, blog links, deep link | Actor Detail: bio, known-for, filmography grid (Watch via `API.search` → `openPlayer`, Trailer via `/api/youtube`), IMDb/TMDB external links |
+| `/media` | `viewMedia` | nav tab + home quick pill | YouTube-only Media feed: Trending Trailers / Cinema Shorts / Interviews / Entertainment News rows + YouTube search (videos + Shorts → theater / 9:16 modal) |
 | `/search` | `viewSearch` | nav, Ctrl+K / `/` palette | full-screen search: fuzzy correction, intent chips (IMDb-id instant stream, Live-TV channel), grouped feeds (Movies, Series, Actors, Live TV, Music, Blogs) |
 | `/watch/{imdbId…}` | player | player, cards | Custom Player shell (embed + native direct source) |
 | `/movie/{imdbId…}`, `/series/{imdbId…}` | player | cards, sitemaps | same player flow with `?imdb=` fallback |
 | `/about`, `/blog/*`, `/privacy-policy`, `/terms-of-service` | static HTML | robots-allowed | served as files, not SPA views |
+
+Per-tab search: **Movies** and **Series** tabs each have a title search box
+(`API.search` → that tab's grid only), the **Actors** tab searches TMDB persons
+inline, the **Calendar** search box does a cross-month global release search
+(`api/releases?action=search`) with month-scoped filtering as fallback, and the
+**Media** tab searches YouTube directly.
 
 Keyboard: `Ctrl+K` or `/` opens the **command palette** (TYPE / REGION / GENRE /
 YEAR / MIN / RECENT / TRENDING filters) — it coexists with `/search` and is

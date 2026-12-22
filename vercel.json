@@ -286,6 +286,10 @@
     {
       "source": "/sitemap-blog.xml",
       "destination": "/api/sitemap?type=blog"
+    },
+    {
+      "source": "/media",
+      "destination": "/index.html"
     }
   ]
 }
