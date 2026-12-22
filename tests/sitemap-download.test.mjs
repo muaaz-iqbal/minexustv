@@ -192,10 +192,12 @@ test('sitemap + actors rewrites exist on both hosts and robots lists the family'
   const firebase = JSON.parse(fs.readFileSync('firebase.json', 'utf8')).hosting;
   const fs2 = firebase.rewrites.map(r => `${r.source}→${r.destination}`);
   for (const want of ['/actors→/index.html', '/actor/**→/index.html',
-    '/sitemap-index.xml→/api/sitemap?type=index',
     '/blog/dune-part-two-review→/blog/dune-part-two-review.html']) {
     assert.ok(fs2.includes(want), `firebase missing ${want}`);
   }
+  // Firebase has no API route: sitemaps are served from build-gated static
+  // files only — dead /api/* rewrites must NOT be registered there.
+  assert.ok(!fs2.some(x => x.startsWith('/sitemap')), 'firebase must not rewrite sitemaps to the non-existent /api route');
   const xmlHeaderPaths = firebase.headers
     .filter(h => h.headers.some(x => x.key === 'Content-Type' && /xml/.test(x.value)))
     .map(h => h.source);

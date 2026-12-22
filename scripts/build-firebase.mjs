@@ -103,7 +103,7 @@ async function main() {
       fs.writeFileSync(path.join(OUT, file), xml, 'utf8');
       console.log(`[firebase-build] Synced live ${file} for ${PRIMARY}`);
     } else {
-      console.warn(`[firebase-build] WARN: ${file} failed the XML gate — live rewrite fallback will serve it`);
+      console.warn(`[firebase-build] WARN: ${file} failed the XML gate — it will be MISSING from this deploy (Firebase serves sitemaps statically only)`);
     }
   }
   if (feedXml && feedXml.includes('<rss')) {

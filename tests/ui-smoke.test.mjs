@@ -39,6 +39,7 @@ test('all API, lib, client js, and script modules pass node --check', () => {
     'api/title-page.js',
     'api/watch.js',
     'api/resolver.js',
+    'api/download.js',
     'js/calendar-ui.js',
     'js/seasonal-events.js',
     'js/cinema-upgrade.js',

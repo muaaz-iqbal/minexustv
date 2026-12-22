@@ -81,12 +81,16 @@ untouched by the full-screen page.
   - `/actor/**` → `/index.html`
   - per-slug blog rewrites (each new blog post **must** add one):
     `/blog/<slug>` → `/blog/<slug>.html`
-  - sitemap family rewrites (fallback when the build-gated static copy is
-    absent): `/sitemap*.xml` → `/api/sitemap?type=…`
+  - **no sitemap rewrites**: Firebase Hosting has no API route — sitemaps are
+    the build-gated static copies only (`build-firebase.mjs` fetches all five
+    from the Vercel backend and gates each on `<urlset`/`<sitemapindex`+`<loc`;
+    a gate failure leaves the file missing and is warned loudly).
 - Header rules: global security headers; `/admin*` → `noindex` + `DENY`;
   **every `sitemap*.xml` path** → `Content-Type: application/xml; charset=utf-8`
   + `Cache-Control: public, max-age=1800`.
-- `/api/**` → Cloud Function `api`.
+- `/robots.txt` on Vercel is dynamic (`api/seo-verify?mode=robots`) and lists
+  all five sitemaps for the serving host; Firebase serves the build-written
+  `robots.txt` (same five lines, canonical domain).
 
 ---
 
