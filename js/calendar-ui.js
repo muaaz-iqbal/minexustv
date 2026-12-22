@@ -243,7 +243,7 @@
 
   function renderAgendaHtml(items, reminders) {
     if (!items.length) {
-      return '<div class="mc-cal-empty"><i class="fas fa-calendar-xmark"></i><p>No verified releases match your filters for ' + esc(formatMonthLabel(state.month)) + '.</p><span class="mc-cal-sub">Try switching month, clearing filters, or selecting "All Regions".</span></div>';
+      return '<div class="mc-cal-empty"><i class="fas fa-calendar-xmark"></i><p>No verified releases match your filters for ' + esc(formatMonthLabel(state.month)) + '.</p><span class="mc-cal-sub">Try switching month, clearing filters, or selecting International (all regions).</span></div>';
     }
 
     var groups = [];

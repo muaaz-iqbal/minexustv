@@ -22,7 +22,11 @@ export default async function handler(req, res) {
       'Disallow: /admin-recover.html',
       'Disallow: /api/stream',
       '',
-      `Sitemap: ${siteUrl}/sitemap.xml`
+      `Sitemap: ${siteUrl}/sitemap.xml`,
+      `Sitemap: ${siteUrl}/sitemap-index.xml`,
+      `Sitemap: ${siteUrl}/sitemap-movies.xml`,
+      `Sitemap: ${siteUrl}/sitemap-actors.xml`,
+      `Sitemap: ${siteUrl}/sitemap-blog.xml`
     ];
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');

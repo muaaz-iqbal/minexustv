@@ -282,26 +282,6 @@
         "destination": "/index.html"
       },
       {
-        "source": "/sitemap.xml",
-        "destination": "/api/sitemap"
-      },
-      {
-        "source": "/sitemap-index.xml",
-        "destination": "/api/sitemap?type=index"
-      },
-      {
-        "source": "/sitemap-movies.xml",
-        "destination": "/api/sitemap?type=movies"
-      },
-      {
-        "source": "/sitemap-actors.xml",
-        "destination": "/api/sitemap?type=actors"
-      },
-      {
-        "source": "/sitemap-blog.xml",
-        "destination": "/api/sitemap?type=blog"
-      },
-      {
         "source": "/blog/dune-part-two-review",
         "destination": "/blog/dune-part-two-review.html"
       },
