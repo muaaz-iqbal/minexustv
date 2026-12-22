@@ -3187,6 +3187,7 @@ html[data-mx-theme="oled"] body{background:#000000}
         <button class="nav-tab active" data-view="home"><i class="fas fa-house"></i>Home</button>
         <button class="nav-tab" data-view="movies"><i class="fas fa-film"></i>Movies</button>
         <button class="nav-tab" data-view="series"><i class="fas fa-tv"></i>Series</button>
+        <button class="nav-tab" data-view="actors"><i class="fas fa-users"></i>Actors</button>
         <button class="nav-tab" data-view="live"><i class="fas fa-circle" style="color:#ff3d3d;font-size:8px"></i>Live TV</button>
         <button class="nav-tab" data-view="music"><i class="fas fa-music" style="color:var(--cyan)"></i>Music</button>
         <button class="nav-tab" data-view="calendar"><i class="fas fa-calendar-days" style="color:var(--gold)"></i>Calendar</button>
@@ -3251,7 +3252,8 @@ html[data-mx-theme="oled"] body{background:#000000}
   <div class="home-quick-pills" aria-label="Quick Browse">
     <button type="button" class="home-quick-pill hot" data-view="calendar"><i class="fas fa-calendar-days"></i> Release Calendar</button>
     <button type="button" class="home-quick-pill" data-view="movies"><i class="fas fa-film"></i> Movies</button>
-    <button type="button" class="home-quick-pill" data-view="series"><i class="fas fa-tv"></i> Web Series</button>
+    <button class="home-quick-pill" data-view="series"><i class="fas fa-tv"></i> Web Series</button>
+    <button class="home-quick-pill" data-view="actors"><i class="fas fa-users"></i> Actors</button>
     <button type="button" class="home-quick-pill" data-view="live"><i class="fas fa-broadcast-tower"></i> Live TV</button>
     <button type="button" class="home-quick-pill" data-view="music"><i class="fas fa-music"></i> Music</button>
     <button type="button" class="home-quick-pill" data-view="islamic"><i class="fas fa-moon"></i> Islamic</button>
@@ -3617,6 +3619,37 @@ html[data-mx-theme="oled"] body{background:#000000}
   </div>
 </div>
 
+<!-- ===== ACTORS HUB (Top actors, ranking filters, actors feed & news) ===== -->
+<div class="view" id="viewActors">
+  <div class="actors-wrap">
+    <div class="section-header" style="margin-bottom:4px">
+      <h2 class="section-title"><span class="accent">⭐</span> Actors Hub</h2>
+    </div>
+    <p class="actors-sub">Top actors, trending cast updates, regional &amp; global talent, and industry news</p>
+    <div class="search-page-filters" id="actorsFilterRow" role="tablist" aria-label="Actor ranking filters">
+      <button class="filter-pill active" data-afilter="trending" role="tab" aria-selected="true">Trending</button>
+      <button class="filter-pill" data-afilter="popular" role="tab" aria-selected="false">Most Popular</button>
+      <button class="filter-pill" data-afilter="fresh" role="tab" aria-selected="false">Fresh Faces</button>
+      <button class="filter-pill" data-afilter="pk" role="tab" aria-selected="false">Pakistani</button>
+      <button class="filter-pill" data-afilter="in" role="tab" aria-selected="false">Indian</button>
+    </div>
+    <div id="actorsRails"><div class="mc-cal-loading"><i class="fas fa-spinner fa-spin"></i> Loading actors…</div></div>
+    <section class="section" style="margin-top:20px">
+      <div class="section-header"><h2 class="section-title"><span class="accent">📰</span> Actors News</h2></div>
+      <div id="actorsNewsGrid" class="sx-list"><div class="mc-cal-loading">Loading casting news…</div></div>
+    </section>
+    <div class="ad-pair">
+      <div class="ad-banner-slot"></div>
+      <div class="ad-banner-slot-native"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ACTOR DETAIL (biography, known-for, filmography, links) ===== -->
+<div class="view" id="viewActor">
+  <div class="actor-detail" id="actorDetail"><div class="mc-cal-loading"><i class="fas fa-spinner fa-spin"></i> Loading actor…</div></div>
+</div>
+
 <!-- ===== LEADERBOARD VIEW (TOP STREAMERS DASHBOARD) ===== -->
 <div class="view" id="viewLeaderboard">
   <div class="leaderboard-wrap">
@@ -3665,6 +3698,10 @@ html[data-mx-theme="oled"] body{background:#000000}
       <button class="filter-pill active" data-filter="all">All</button>
       <button class="filter-pill" data-filter="movie">Movies</button>
       <button class="filter-pill" data-filter="series">Series</button>
+      <button class="filter-pill" data-filter="actors">Actors</button>
+      <button class="filter-pill" data-filter="live">Live TV</button>
+      <button class="filter-pill" data-filter="music">Music</button>
+      <button class="filter-pill" data-filter="blogs">Blogs</button>
     </div>
 
     <div class="search-page-results" id="searchPageResults">
@@ -3845,6 +3882,9 @@ html[data-mx-theme="oled"] body{background:#000000}
       <button type="button" class="player-pro-btn" id="playerReportBtn" onclick="window.MXFX&&MXFX.reportBrokenStream&&MXFX.reportBrokenStream()" title="Report a broken stream / dead IMDb ID">
         <i class="fas fa-flag" style="color:#ff6b6b"></i> Report
       </button>
+      <button type="button" class="player-pro-btn" id="playerDlBtn" data-busy="0" title="Download this title (direct, non-DRM file sources only)" aria-label="Download this title (direct file sources only)">
+        <i class="fas fa-download"></i> <span id="playerDlLabel">Download</span>
+      </button>
       <!-- Native Custom-Player controls (visible only while a direct HLS/MP4 source is mounted) -->
       <select id="nativeSpeedSel" class="player-pro-btn native-only" title="Playback speed" aria-label="Playback speed">
         <option value="0.5">0.5x</option>
@@ -3905,6 +3945,7 @@ html[data-mx-theme="oled"] body{background:#000000}
           <button class="player-act-btn" id="playerLikeBtn"><i class="far fa-heart"></i> Like</button>
           <button class="player-act-btn" id="playerTrailerBtn" onclick="openCurrentMovieTrailer()"><i class="fab fa-youtube" style="color:#ff3b5c"></i> Trailer</button>
           <button class="player-act-btn" id="playerShareBtn"><i class="fas fa-share-nodes"></i> Share</button>
+          <button class="player-act-btn" id="playerDlActBtn" aria-label="Download this title (direct files only)"><i class="fas fa-download"></i> <span id="playerDlActLabel">Download</span></button>
         </div>
         <div class="mx-dub-row" id="playerDubRow" hidden aria-label="Configured audio and dub languages"></div>
         <p class="player-desc" id="playerDesc"></p>
@@ -4444,7 +4485,12 @@ window.addEventListener('beforeinstallprompt', e => {
   let pwaDismissed = false;
   try { pwaDismissed = localStorage.getItem('mx_pwa_dismissed') === 'true'; } catch (_) {}
   if (pwaDismissed && pwaBanner) pwaBanner.remove();
-  else if (pwaBanner) pwaBanner.classList.add('show');
+  else if (pwaBanner) {
+    pwaBanner.classList.add('show');
+    // Reserve bottom safe-space while the banner is visible so it can NEVER
+    // overlap cards, the footer, or the mobile tab bar (see cinema-grade.css).
+    document.body.classList.add('pwa-visible');
+  }
   // A real one-tap install is now possible — reveal the nudge (if it was
   // being held back waiting for this exact event) with a fully working button.
   if (window.__MINEXUS_PWA_WAIT__) {
@@ -4461,7 +4507,9 @@ document.getElementById('btnPwaInstall')?.addEventListener('click', async () => 
     deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
     if (outcome === 'accepted') {
-      document.getElementById('pwaBanner').style.display = 'none';
+      const pb = document.getElementById('pwaBanner');
+      if (pb) { pb.style.display = 'none'; pb.classList.remove('show'); }
+      document.body.classList.remove('pwa-visible');
     }
     deferredPrompt = null;
   }
@@ -5447,6 +5495,39 @@ function getRegisteredItem(key) {
 }
 
 /* ---- VIEW SWITCHER ---- */
+/* Keeps the active nav tab visible inside the horizontally scrollable
+   .nav-tabs row (mid-width desktops used to cut "Calendar" down to "Ca") and
+   paints edge fades so a partially visible label reads as "scroll for more"
+   instead of a broken clip. */
+function syncNavTabsFade() {
+  const row = document.querySelector('.nav-tabs');
+  if (!row) return;
+  const over = row.scrollWidth - row.clientWidth > 4;
+  const atEnd = row.scrollLeft >= row.scrollWidth - row.clientWidth - 4;
+  const atStart = row.scrollLeft <= 4;
+  row.classList.toggle('mx-fade-end', over && !atEnd);
+  row.classList.toggle('mx-fade-start', over && !atStart);
+}
+
+function revealActiveNavTab() {
+  const row = document.querySelector('.nav-tabs');
+  const active = row && row.querySelector('.nav-tab.active');
+  if (!row || !active || row.scrollWidth <= row.clientWidth) { syncNavTabsFade(); return; }
+  const target = active.offsetLeft - (row.clientWidth - active.offsetWidth) / 2;
+  const left = Math.max(0, Math.min(target, row.scrollWidth - row.clientWidth));
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  try { row.scrollTo({ left, behavior: reduce ? 'auto' : 'smooth' }); }
+  catch (_) { row.scrollLeft = left; }
+  syncNavTabsFade();
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const row = document.querySelector('.nav-tabs');
+  if (row) row.addEventListener('scroll', syncNavTabsFade, { passive: true });
+  window.addEventListener('resize', syncNavTabsFade, { passive: true });
+  syncNavTabsFade();
+});
+syncNavTabsFade(); // script runs after the nav is parsed — sync once right away
+
 function switchView(name) {
   S.prevView = S.view;
   S.view = name;
@@ -5491,6 +5572,7 @@ function switchView(name) {
 
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.view === name));
   document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  revealActiveNavTab();
 
   if (name === 'movies' && S.moviesSkip === 0) loadMoviesGrid();
   if (name === 'series' && S.seriesSkip === 0) loadSeriesGrid();
@@ -5501,6 +5583,7 @@ function switchView(name) {
   if (name === 'developer') renderDeveloperPage();
   if (name === 'calendar') renderCalendarView();
   if (name === 'islamic') initIslamicView();
+  if (name === 'actors') renderActorsView();
 
   // Track which section people actually open — powers the "most visited
   // tab" breakdown in Admin → Analytics. Excludes player/livePlayer since
@@ -6472,6 +6555,132 @@ window.addEventListener('blur', () => {
    opening a DIFFERENT title right away, is never blocked. */
 let _lastOpenedPlayerKey = null;
 let _lastOpenedPlayerAt = 0;
+
+/* ===== Player Download (safe: direct, non-DRM files only) =====
+   Priority: native-player current source → resolver candidates → honest
+   fallback state (toast, playback untouched, no fake links ever). */
+let _dlAbort = null;
+
+function mDlLabels(text, busy) {
+  const btn = document.getElementById('playerDlBtn');
+  const lbl = document.getElementById('playerDlLabel');
+  const actLbl = document.getElementById('playerDlActLabel');
+  if (lbl) lbl.textContent = text;
+  if (actLbl) actLbl.textContent = text;
+  if (btn) {
+    btn.dataset.busy = busy ? '1' : '0';
+    btn.classList.toggle('dl-active', !!busy);
+    btn.setAttribute('aria-busy', busy ? 'true' : 'false');
+  }
+}
+
+function mDlFallback(msg) {
+  toast(msg, 'info');
+}
+
+function mDlCancel() {
+  if (_dlAbort) { try { _dlAbort.abort(); } catch (_) {} }
+}
+
+async function mxStartDownload() {
+  const btn = document.getElementById('playerDlBtn');
+  if (btn && btn.dataset.busy === '1') { mDlCancel(); return; }
+
+  // 1) native player current source (already proven playable, non-DRM)
+  let src = null;
+  const nat = window.MXFX && MXFX._state && MXFX._state.native;
+  if (nat && Array.isArray(nat.sources) && nat.sources.length) {
+    src = nat.sources[nat.idx >= 0 ? nat.idx : 0] || nat.sources[0] || null;
+  }
+  // 2) resolver candidates behind the active server (mp4 first)
+  if (!src && S.activeItem && window.MXFX && typeof MXFX.tryDirectSource === 'function') {
+    try {
+      const sources = await MXFX.tryDirectSource({ item: S.activeItem, serverKey: S.activeServer, embedUrl: '' });
+      src = (sources || []).find(x => x && x.type === 'mp4') || null;
+    } catch (_) {}
+  }
+  // 3) honest fallback — playback keeps working in the Custom Player
+  if (!src) {
+    mDlFallback('No direct file source for this title — downloads stay off for embeds, DRM and proxied streams. Playback is unaffected.');
+    logAnalyticsEvent('player_download_blocked', { title: String((S.activeItem && S.activeItem.title) || '').slice(0, 80) });
+    return;
+  }
+  if (src.type !== 'mp4') {
+    mDlFallback('This source is an adaptive ' + String(src.type || 'stream').toUpperCase() + ' stream — single-file download isn\'t available. Playback keeps working in the MINEXUS Player.');
+    return;
+  }
+  await mDlRun(src);
+}
+
+async function mDlRun(src) {
+  const rawTitle = String((S.activeItem && S.activeItem.title) || 'minexus-video');
+  const safeTitle = (rawTitle.replace(/[^\w ().\-]+/g, '').trim().slice(0, 60) || 'minexus-video') + '.mp4';
+  const show = (t, busy) => mDlLabels(t, busy);
+  _dlAbort = new AbortController();
+  show('0%', true);
+  try {
+    const base = window.MX_API || (p => p);
+    const url = base('/api/download?url=' + encodeURIComponent(src.url) + '&filename=' + encodeURIComponent(safeTitle.replace(/\.mp4$/i, '')));
+    const resp = await fetch(url, { signal: _dlAbort.signal });
+    if (!resp.ok) {
+      let code = 'HTTP_' + resp.status;
+      try { const j = await resp.json(); if (j && j.error) code = String(j.error); } catch (_) {}
+      throw new Error(code);
+    }
+    const total = Number(resp.headers.get('content-length') || 0);
+    const chunks = [];
+    let got = 0;
+    if (resp.body && resp.body.getReader) {
+      const reader = resp.body.getReader();
+      for (;;) {
+        const r = await reader.read();
+        if (r.done) break;
+        if (r.value) {
+          chunks.push(r.value);
+          got += r.value.length;
+          if (got > 120 * 1024 * 1024) { try { reader.cancel(); } catch (_) {} throw new Error('too_large'); }
+          if (total > 0) show(Math.min(99, Math.round((got / total) * 100)) + '%', true);
+          else show((got / 1048576).toFixed(1) + ' MB', true);
+        }
+      }
+    } else {
+      chunks.push(new Uint8Array(await resp.arrayBuffer()));
+      got = chunks[0].byteLength;
+    }
+    const blob = new Blob(chunks, { type: 'video/mp4' });
+    const objUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = objUrl;
+    a.download = safeTitle;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(objUrl), 15000);
+    show('Saved', false);
+    toast('Download complete — saved to your device', 'success');
+    logAnalyticsEvent('player_download_complete', { title: rawTitle.slice(0, 80), bytes: got });
+    setTimeout(() => show('Download', false), 4000);
+  } catch (e) {
+    show('Download', false);
+    const code = String((e && e.message) || 'failed');
+    const friendly = ({
+      host_not_allowed: 'This host isn\'t approved for downloads',
+      blocked_host: 'Blocked host — downloads only run on public media CDNs',
+      not_media: 'This link isn\'t a media file',
+      too_large: 'File exceeds the 120 MB download cap',
+      upstream_unreachable: 'Source server didn\'t respond',
+      upstream_404: 'File not found on the source server',
+      aborted: 'Download cancelled'
+    })[code] || 'Download failed';
+    mDlFallback(friendly + ' — playback is unaffected.');
+    logAnalyticsEvent('player_download_failed', { code: code.slice(0, 40) });
+  } finally {
+    _dlAbort = null;
+  }
+}
+
+document.getElementById('playerDlBtn')?.addEventListener('click', mxStartDownload);
+document.getElementById('playerDlActBtn')?.addEventListener('click', mxStartDownload);
 
 async function openPlayer(item, forceRestart) {
   if (!item) return;
@@ -9016,7 +9225,156 @@ function directPlay(rawId) {
    always consistent between the quick dropdown and this full page. */
 let _searchPageSeq = 0;
 let _searchPageFilter = 'all';
-let _searchPageResultsCache = { movies: [], series: [] };
+let _searchPageResultsCache = { movies: [], series: [], actors: [], live: [], music: [], blogs: [], correction: null, intent: null };
+
+/* ---- AI / fuzzy keyword correction + intent matching --------------------
+   Auto-fixes typos and mixed-case queries against a living corpus (trending
+   seeds, live channel names, blog titles, recent searches) and recognizes
+   intents: "DUNYA NEWS LIVE" → Live TV, "tt1375666" → Instant Streamer. */
+const MX_SEARCH_SEEDS = ['Dune', 'Oppenheimer', 'Maula Jatt', 'The Legend of Maula Jatt', 'Mirzapur', 'Breaking Bad', 'Stranger Things', 'Jawan', 'Interstellar', 'Parizaad', 'Khoobsurat', 'Mere Paas Tum Ho', 'Alpha', 'Inception', 'Shutter Island', 'The Batman', 'Spider-Man', 'Avengers', 'Fighter', 'Pathaan', 'Animal', '12th Fail', 'Stree 2', 'Gadar 2', 'Godzilla x Kong', 'Dune Part Two', 'Deadpool', 'Wolverine', 'The Dark Knight', 'Iron Man', 'Titanic', 'Avatar', 'Frozen', 'Gladiator', 'Joker', 'Barbie', 'Oppenheimer'];
+const MX_SEARCH_LIVE_SEEDS = ['Ary News', 'Ary Digital', 'Geo News', 'Dunya News', 'Samaa TV', 'Hum TV', 'Hum News', 'Express News', 'Bol News', '92 News', 'Quran TV', 'Madani Channel', 'PTV Sports', 'Star Sports', 'Star Plus', 'Zee TV', 'Sony Entertainment', 'Colors TV', 'BBC News', 'CNN', 'Al Jazeera', 'France 24', 'DW News', 'Cartoon Network'];
+const MX_SEARCH_BLOGS = [
+  { slug: 'best-pakistani-movies-2026', title: 'Best Pakistani Movies to Watch in 2026' },
+  { slug: 'best-web-series-2026', title: 'Best Web Series 2026' },
+  { slug: 'how-to-watch-live-tv-free', title: 'How to Watch Live TV Free' },
+  { slug: 'daily-quran-ayat', title: 'Daily Quran Ayat' },
+  { slug: 'muaaz-iqbal', title: 'Muaaz Iqbal' },
+  { slug: 'top-pakistani-actors-2026', title: 'Top Pakistani Actors 2026' },
+  { slug: 'movie-review-the-legend-of-maula-jatt', title: 'Movie Review: The Legend of Maula Jatt' },
+  { slug: 'upcoming-movie-release-guide-2026', title: 'Upcoming Movie Release Guide 2026' }
+];
+
+function mxFuzzyNormalize(s) {
+  return String(s || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function mxLevenshtein(a, b, maxDist) {
+  if (a === b) return 0;
+  if (Math.abs(a.length - b.length) > maxDist) return maxDist + 1;
+  const m = a.length; const n = b.length;
+  let prev = new Array(n + 1);
+  let curr = new Array(n + 1);
+  for (let j = 0; j <= n; j++) prev[j] = j;
+  for (let i = 1; i <= m; i++) {
+    curr[0] = i;
+    let rowMin = curr[0];
+    for (let j = 1; j <= n; j++) {
+      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (curr[j] < rowMin) rowMin = curr[j];
+    }
+    if (rowMin > maxDist) return maxDist + 1;
+    [prev, curr] = [curr, prev];
+  }
+  return prev[n];
+}
+
+function mxSearchCorpus() {
+  const out = [...MX_SEARCH_SEEDS, ...MX_SEARCH_LIVE_SEEDS, ...MX_SEARCH_BLOGS.map(b => b.title)];
+  try {
+    const recent = JSON.parse(localStorage.getItem('mx_palette_recent_v1') || '[]');
+    if (Array.isArray(recent)) recent.forEach(r => { if (typeof r === 'string' && r) out.push(r); });
+  } catch (_) {}
+  return out;
+}
+
+/* Returns { corrected } when the query clearly points at a corpus entry
+   (typo or wrong case), otherwise null — exact queries never get "fixed". */
+function mxSuggestCorrection(q) {
+  const n = mxFuzzyNormalize(q);
+  if (n.length < 3) return null;
+  const corpus = mxSearchCorpus();
+  let ciExact = null;
+  let best = null;
+  let bestD = Infinity;
+  const thresh = n.length <= 4 ? 1 : n.length <= 8 ? 2 : 3;
+  for (const c of corpus) {
+    const cn = mxFuzzyNormalize(c);
+    if (!cn || cn === n) { if (cn === n && c !== q && !ciExact) ciExact = c; continue; }
+    if (Math.abs(cn.length - n.length) > thresh) continue;
+    const d = mxLevenshtein(n, cn, thresh);
+    if (d <= thresh && d < bestD) { best = c; bestD = d; }
+  }
+  if (ciExact) return { corrected: ciExact, exactCase: true };
+  if (best) return { corrected: best };
+  return null;
+}
+
+/* Intent matching: IMDb ids → Instant Streamer; live/news wording → Live TV. */
+function mxSearchIntent(q) {
+  const raw = String(q || '').trim();
+  if (/^tt\d{7,10}$/i.test(raw)) return { type: 'imdb', id: raw.toLowerCase() };
+  const n = mxFuzzyNormalize(raw);
+  if (!n) return null;
+  const stop = new Set(['live', 'stream', 'streaming', 'news', 'tv', 'channel', 'watch']);
+  const tokens = n.split(' ').filter(Boolean);
+  if (tokens.some(t => stop.has(t))) {
+    const term = tokens.filter(t => !stop.has(t)).join(' ');
+    return { type: 'live', term };
+  }
+  return null;
+}
+
+function sxInstantStream(id) {
+  toast('🔗 Opening title...', 'info');
+  API.detect(id).then(m => openPlayer(m)).catch(() => openPlayer({
+    id, title: `IMDb Stream (${id})`, type: 'movie', year: '', rating: '', genres: ['Cinema'],
+    runtime: '', poster: `${IMGB}/poster/medium/${id}/img`, backdrop: `${IMGB}/background/medium/${id}/img`,
+    synopsis: `Stream for ${id}`
+  }));
+}
+
+function sxJumpToMusic(q) {
+  switchView('music');
+  const mi = document.getElementById('musicSearchInput');
+  if (mi) mi.value = q;
+  handleMusicSearch(q);
+}
+
+async function mxSearchActors(q) {
+  if (typeof tmdbEnabled !== 'function' || !tmdbEnabled()) return [];
+  try {
+    const r = await fetch(`https://api.themoviedb.org/3/search/person?query=${encodeURIComponent(q)}&include_adult=false&page=1&api_key=${encodeURIComponent(TMDB_API_KEY)}`);
+    if (!r.ok) return [];
+    const d = await r.json();
+    return (Array.isArray(d.results) ? d.results : []).filter(p => p && p.name && p.id).slice(0, 8).map(p => ({
+      id: p.id,
+      name: p.name,
+      profile: p.profile_path ? `https://image.tmdb.org/t/p/w185${p.profile_path}` : '',
+      known: (Array.isArray(p.known_for) ? p.known_for : []).map(k => k.title || k.name).filter(Boolean).slice(0, 2).join(', ')
+    }));
+  } catch (_) { return []; }
+}
+
+async function mxSearchMusic(q) {
+  try {
+    const data = await musicApiGet(`/search/songs?query=${encodeURIComponent(q)}&limit=8`);
+    const results = (data && data.data && data.data.results) || (data && data.results) || [];
+    return results.map(normalizeSong).filter(s => s && (s.videoId || s.audioUrl)).slice(0, 8);
+  } catch (_) { return []; }
+}
+
+function mxSearchLiveChannels(q) {
+  const pool = Array.isArray(S.customChannels) ? S.customChannels : [];
+  const n = mxFuzzyNormalize(q);
+  if (!n) return [];
+  const tokens = n.split(' ').filter(t => t.length > 2);
+  return pool.filter(c => {
+    const cn = mxFuzzyNormalize(c && c.name);
+    if (!cn) return false;
+    if (cn.includes(n)) return true;
+    return tokens.some(t => cn.includes(t));
+  }).slice(0, 6);
+}
+
+function mxSearchBlogs(q) {
+  const n = mxFuzzyNormalize(q);
+  if (!n) return [];
+  const tokens = n.split(' ').filter(Boolean);
+  return MX_SEARCH_BLOGS.filter(b => {
+    const bt = mxFuzzyNormalize(b.title);
+    return bt.includes(n) || tokens.some(t => t.length > 2 && bt.includes(t));
+  }).slice(0, 4);
+}
 
 function initSearchPage() {
   const input = document.getElementById('searchPageInput');
@@ -9047,6 +9405,38 @@ function initSearchPage() {
   });
 
   document.getElementById('searchPageResults').addEventListener('click', e => {
+    const actorCard = e.target.closest('[data-sx-actor]');
+    if (actorCard) {
+      if (typeof openActor === 'function') openActor(+actorCard.dataset.sxActor);
+      return;
+    }
+    const liveRow = e.target.closest('[data-sx-live]');
+    if (liveRow) {
+      const ch = getRegisteredItem(liveRow.dataset.sxLive);
+      if (ch) openLivePlayer(ch);
+      return;
+    }
+    const musicRow = e.target.closest('[data-sx-music]');
+    if (musicRow) { sxJumpToMusic(musicRow.dataset.sxMusic); return; }
+    const blogCard = e.target.closest('[data-sx-blog]');
+    if (blogCard) { location.href = '/blog/' + blogCard.dataset.sxBlog; return; }
+    const intentChip = e.target.closest('[data-sx-intent]');
+    if (intentChip) {
+      const kind = intentChip.dataset.sxIntent;
+      const cache = _searchPageResultsCache;
+      if (kind === 'imdb' && cache.intent) sxInstantStream(cache.intent.id);
+      else if (kind === 'live' && cache.intent && cache.intent.channel) openLivePlayer(cache.intent.channel);
+      else if (kind === 'live') switchView('live');
+      return;
+    }
+    const origBtn = e.target.closest('[data-sx-orig]');
+    if (origBtn) {
+      const original = origBtn.dataset.sxOrig;
+      const input = document.getElementById('searchPageInput');
+      if (input) input.value = original;
+      runSearchPageQuery(original, true); // ask again WITHOUT auto-correcting
+      return;
+    }
     const row = e.target.closest('[data-key]');
     if (!row) return;
     const item = getRegisteredItem(row.dataset.key);
@@ -9066,16 +9456,17 @@ function openSearchPage(query) {
   if (input.value) runSearchPageQuery(input.value);
 }
 
-async function runSearchPageQuery(q) {
+async function runSearchPageQuery(q, skipCorrection) {
   const resultsEl = document.getElementById('searchPageResults');
   const mySeq = ++_searchPageSeq;
 
   if (!q) {
-    _searchPageResultsCache = { movies: [], series: [] };
+    _searchPageResultsCache = { movies: [], series: [], actors: [], live: [], music: [], blogs: [], correction: null, intent: null };
     const quickTags = ['Dune', 'Oppenheimer', 'Maula Jatt', 'Mirzapur', 'Breaking Bad', 'Stranger Things', 'Jawan', 'Interstellar'];
     resultsEl.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:34px 16px;color:var(--text2)">
       <i class="fas fa-magnifying-glass" style="font-size:32px;color:var(--accent);opacity:.65;margin-bottom:10px;display:block"></i>
-      <div style="font-size:14px;font-weight:700;margin-bottom:12px">Search MINEXUS CINEMA's full catalog</div>
+      <div style="font-size:14px;font-weight:700;margin-bottom:6px">Search MINEXUS CINEMA's full catalog</div>
+      <div style="font-size:11.5px;color:var(--text3);margin-bottom:14px">Typos auto-fix (<b>parzad</b> → <b>Parizaad</b>) • IMDb ids instant-stream (<b>tt1375666</b>) • <b>"... live"</b> jumps to Live TV</div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:520px;margin:0 auto">
         ${quickTags.map(t => `<button type="button" class="mc-cal-btn" onclick="openSearchPage(${JSON.stringify(t)})"><i class="fas fa-search" style="font-size:10px;color:var(--accent)"></i> ${t}</button>`).join('')}
       </div>
@@ -9083,12 +9474,30 @@ async function runSearchPageQuery(q) {
     return;
   }
 
+  const intent = mxSearchIntent(q);
+  const correction = skipCorrection ? null : mxSuggestCorrection(q);
+  const effectiveQ = (intent && intent.type === 'live' && intent.term) ? intent.term : (correction ? correction.corrected : q);
+
   resultsEl.innerHTML = gridSkeleton(8);
 
   try {
-    const { movies, series } = await API.search(q);
-    if (mySeq !== _searchPageSeq) return; // a newer query already superseded this one — see handleLiveSearch's identical guard for why this matters
-    _searchPageResultsCache = { movies, series };
+    const [titles, actors, music] = await Promise.all([
+      API.search(effectiveQ).catch(() => ({ movies: [], series: [] })),
+      mxSearchActors(effectiveQ).catch(() => []),
+      mxSearchMusic(effectiveQ).catch(() => [])
+    ]);
+    if (mySeq !== _searchPageSeq) return; // a newer query already superseded this one
+    const live = mxSearchLiveChannels((intent && intent.term) || effectiveQ);
+    const blogs = mxSearchBlogs(effectiveQ);
+    if (intent && intent.type === 'live' && live.length) intent.channel = live[0];
+    _searchPageResultsCache = {
+      movies: (titles && titles.movies) || [],
+      series: (titles && titles.series) || [],
+      actors, live, music, blogs,
+      correction: (!skipCorrection && correction && mxFuzzyNormalize(correction.corrected) !== mxFuzzyNormalize(q))
+        ? { from: q, to: correction.corrected } : null,
+      intent
+    };
     renderSearchPageResults();
     if (q.length > 2) logAnalyticsEvent('search_page', { query: q.slice(0, 80) });
   } catch (e) {
@@ -9099,17 +9508,355 @@ async function runSearchPageQuery(q) {
 
 function renderSearchPageResults() {
   const resultsEl = document.getElementById('searchPageResults');
-  const { movies, series } = _searchPageResultsCache;
-  let list = _searchPageFilter === 'movie' ? movies : _searchPageFilter === 'series' ? series : [...series, ...movies];
-  list = withValidIds(list);
+  const cache = _searchPageResultsCache;
+  const f = _searchPageFilter;
+  const parts = [];
 
-  if (!list.length) {
-    resultsEl.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:30px;color:var(--text3)">No titles found.</div>`;
-    return;
+  // "Showing results for" banner (AI correction) — always reversible
+  if (cache.correction) {
+    parts.push(`<div class="sx-banner" role="status"><i class="fas fa-wand-magic-sparkles" style="color:var(--cyan)"></i>
+      Showing results for <b>${esc(cache.correction.to)}</b> <span style="color:var(--text3)">— was</span> <b>${esc(cache.correction.from)}</b>
+      <button type="button" class="sx-banner-btn" data-sx-orig="${esc(cache.correction.from)}">Search original</button></div>`);
   }
 
+  // Intent chips: IMDb instant-stream / open matched live channel NOW
+  if (cache.intent && cache.intent.type === 'imdb') {
+    parts.push(`<div class="sx-banner sx-banner-hot" role="status"><i class="fas fa-bolt" style="color:var(--gold)"></i>
+      IMDb id detected — <b>${esc(cache.intent.id)}</b>
+      <button type="button" class="sx-banner-btn" data-sx-intent="imdb"><i class="fas fa-play"></i> Instant Stream now</button></div>`);
+  } else if (cache.intent && cache.intent.type === 'live') {
+    const ch = cache.intent.channel;
+    parts.push(`<div class="sx-banner" role="status"><i class="fas fa-satellite-dish" style="color:#ff3d3d"></i>
+      Live TV match${ch ? ` — <b>${esc(ch.name)}</b>` : ''}
+      <button type="button" class="sx-banner-btn" data-sx-intent="live"><i class="fas fa-play"></i> ${ch ? 'Open live now' : 'Browse Live TV'}</button></div>`);
+  }
+
+  const show = k => f === 'all' || f === k;
+  const movies = withValidIds(cache.movies || []);
+  const series = withValidIds(cache.series || []);
+
+  if (show('movie') || show('series')) {
+    const titles = f === 'movie' ? movies : f === 'series' ? series : [...series, ...movies];
+    if (titles.length) {
+      const label = f === 'movie' ? 'Movies' : f === 'series' ? 'Series' : 'Movies &amp; Series';
+      parts.push(`<div class="sx-group-head"><i class="fas fa-film"></i> ${label} <span>${titles.length}</span></div>`);
+      parts.push(titles.map(i => buildCard(i, 'standard')).join(''));
+    }
+  }
+
+  if (show('actors') && (cache.actors || []).length) {
+    const a = cache.actors;
+    parts.push(`<div class="sx-group-head"><i class="fas fa-users"></i> Actors <span>${a.length}</span></div>`);
+    parts.push(`<div class="sx-row">` + a.map(p => `
+      <button type="button" class="sx-person-card" data-sx-actor="${p.id}" aria-label="Open actor ${esc(p.name)}">
+        ${p.profile ? `<img src="${esc(p.profile)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : `<span class="sx-person-fallback"><i class="fas fa-user"></i></span>`}
+        <span class="sx-person-name">${esc(p.name)}</span>
+        ${p.known ? `<span class="sx-person-known">${esc(p.known)}</span>` : ''}
+      </button>`).join('') + `</div>`);
+  }
+
+  if (show('live') && (cache.live || []).length) {
+    parts.push(`<div class="sx-group-head"><i class="fas fa-satellite-dish"></i> Live TV <span>${cache.live.length}</span></div>`);
+    parts.push(`<div class="sx-list">` + cache.live.map(ch => {
+      const key = registerItem(ch);
+      return `<button type="button" class="sx-list-row" data-sx-live="${key}">
+        <span class="sx-live-dot"></span>
+        <span class="sx-list-title">${esc(ch.name || 'Channel')}</span>
+        <span class="sx-list-sub">${esc(ch.country || '')} • Live</span>
+        <span class="sx-list-cta"><i class="fas fa-play"></i> Watch</span>
+      </button>`;
+    }).join('') + `</div>`);
+  }
+
+  if (show('music') && (cache.music || []).length) {
+    parts.push(`<div class="sx-group-head"><i class="fas fa-music"></i> Music <span>${cache.music.length}</span></div>`);
+    parts.push(`<div class="sx-list">` + cache.music.map(s => `
+      <button type="button" class="sx-list-row" data-sx-music="${esc(s.title || 'music')}">
+        ${s.image ? `<img class="sx-list-thumb" src="${esc(s.image)}" alt="" loading="lazy" onerror="this.style.display='none'">` : `<span class="sx-list-thumb sx-list-thumb-fb"><i class="fas fa-music"></i></span>`}
+        <span class="sx-list-title">${esc(s.title || 'Song')}</span>
+        <span class="sx-list-sub">${esc(s.artist || '')}</span>
+        <span class="sx-list-cta"><i class="fas fa-play"></i> Play</span>
+      </button>`).join('') + `</div>`);
+  }
+
+  if (show('blogs') && (cache.blogs || []).length) {
+    parts.push(`<div class="sx-group-head"><i class="fas fa-newspaper"></i> Blogs <span>${cache.blogs.length}</span></div>`);
+    parts.push(`<div class="sx-list">` + cache.blogs.map(b => `
+      <button type="button" class="sx-list-row" data-sx-blog="${esc(b.slug)}">
+        <span class="sx-list-thumb sx-list-thumb-fb"><i class="fas fa-pen-nib"></i></span>
+        <span class="sx-list-title">${esc(b.title)}</span>
+        <span class="sx-list-sub">MINEXUS Blog</span>
+        <span class="sx-list-cta">Read <i class="fas fa-arrow-right"></i></span>
+      </button>`).join('') + `</div>`);
+  }
+
+  if (!parts.length) {
+    resultsEl.innerHTML = sxEmpty(`No matches for “${esc(q0())}” — try a shorter spelling, a title, an actor, or a channel name.`);
+    return;
+  }
   resultsEl.classList.remove('list-mode');
-  resultsEl.innerHTML = list.map(i => buildCard(i, 'standard')).join('');
+  resultsEl.innerHTML = parts.join('');
+}
+
+function q0() {
+  const input = document.getElementById('searchPageInput');
+  return (input && input.value) || '';
+}
+
+function sxEmpty(msg) {
+  return `<div style="grid-column:1/-1;text-align:center;padding:30px;color:var(--text3)">${msg}</div>`;
+}
+
+/* ================= ACTORS HUB (TMDB-backed) ================= */
+const MX_PK_ACTOR_SEEDS = ['Fawad Khan', 'Mahira Khan', 'Humayun Saeed', 'Sajal Aly', 'Ahad Raza Mir', 'Hamza Ali Abbasi', 'Danish Taimoor'];
+const MX_IN_ACTOR_SEEDS = ['Shah Rukh Khan', 'Amitabh Bachchan', 'Deepika Padukone', 'Alia Bhatt', 'Allu Arjun', 'Ranbir Kapoor', 'Vijay'];
+const _actorsCache = {};
+let _actorsFilter = 'trending';
+let _actorsNewsLoaded = false;
+let _axAll = []; // flat [...known, ...films] — card indices point here
+
+async function tmdbGet(path) {
+  if (typeof tmdbEnabled !== 'function' || !tmdbEnabled()) return null;
+  try {
+    const sep = path.includes('?') ? '&' : '?';
+    const r = await fetch(`https://api.themoviedb.org/3/${path}${sep}api_key=${encodeURIComponent(TMDB_API_KEY)}&language=en-US`);
+    if (!r.ok) return null;
+    return await r.json();
+  } catch (_) { return null; }
+}
+
+const _axFilterLabels = { trending: '🔥 Trending Now', popular: '⭐ Most Popular', fresh: '✨ Fresh Faces', pk: '🇵🇰 Pakistani Talent', in: '🇮🇳 Indian Talent' };
+
+async function renderActorsView() {
+  const el = document.getElementById('actorsRails');
+  const row = document.getElementById('actorsFilterRow');
+  if (!el || !row) return;
+  if (!row._axWired) {
+    row._axWired = true;
+    row.addEventListener('click', (e) => {
+      const pill = e.target.closest('[data-afilter]');
+      if (!pill) return;
+      row.querySelectorAll('.filter-pill').forEach(p => {
+        p.classList.toggle('active', p === pill);
+        p.setAttribute('aria-selected', String(p === pill));
+      });
+      _actorsFilter = pill.dataset.afilter;
+      renderActorsView();
+    });
+  }
+  if (_actorsCache[_actorsFilter]) { paintActorRails(el, _actorsCache[_actorsFilter]); loadActorsNews(); return; }
+  if (typeof tmdbEnabled !== 'function' || !tmdbEnabled()) {
+    el.innerHTML = '<div class="mc-cal-loading">Set a TMDB API key in Admin → App Config to power the Actors Hub.</div>';
+    return;
+  }
+  el.innerHTML = '<div class="mc-cal-loading"><i class="fas fa-spinner fa-spin"></i> Loading actors…</div>';
+  try {
+    let people = [];
+    const f = _actorsFilter;
+    if (f === 'trending' || f === 'popular' || f === 'fresh') {
+      const path = f === 'trending' ? 'trending/person/day' : f === 'popular' ? 'person/popular' : 'trending/person/week';
+      const d = await tmdbGet(path);
+      people = (d && d.results) || [];
+    } else {
+      const seeds = f === 'pk' ? MX_PK_ACTOR_SEEDS : MX_IN_ACTOR_SEEDS;
+      const settled = await Promise.allSettled(seeds.map(s => tmdbGet(`search/person?query=${encodeURIComponent(s)}&include_adult=false&page=1`)));
+      const seen = new Set();
+      settled.forEach(r => {
+        if (r.status !== 'fulfilled' || !r.value) return;
+        (r.value.results || []).forEach(p => { if (p && p.id && !seen.has(p.id)) { seen.add(p.id); people.push(p); } });
+      });
+      people.sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
+    }
+    people = people.filter(p => p && p.id && p.name).slice(0, 18);
+    _actorsCache[f] = people;
+    paintActorRails(el, people);
+    loadActorsNews();
+  } catch (_) {
+    el.innerHTML = '<div class="mc-cal-loading">Could not load actors — check your connection and retry.</div>';
+  }
+}
+
+function paintActorRails(el, people) {
+  if (!people.length) {
+    el.innerHTML = '<div class="mc-cal-loading">No actors found for this filter right now.</div>';
+    return;
+  }
+  el.innerHTML = `
+    <div class="section" style="margin:0">
+      <div class="section-header"><h2 class="section-title">${_axFilterLabels[_actorsFilter] || 'Actors'}</h2>
+        <span style="font-size:11px;color:var(--text3);margin-left:auto">Tap an actor for biography, known-for &amp; filmography</span>
+      </div>
+      <div class="h-scroll" id="actorsRow">${people.map(p => {
+        const dept = p.known_for_department || (p.known_for && p.known_for[0] && (p.known_for[0].title || p.known_for[0].name)) || 'Actor';
+        const img = p.profile_path ? `https://image.tmdb.org/t/p/w185${p.profile_path}` : '';
+        return `
+        <button type="button" class="ax-actor-card" data-actor-id="${p.id}" aria-label="Open ${esc(p.name)}">
+          ${img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">`
+                : `<span class="ax-actor-fb"><i class="fas fa-user"></i></span>`}
+          <span class="ax-actor-name">${esc(p.name)}</span>
+          <span class="ax-actor-dept">${esc(dept)}</span>
+        </button>`;
+      }).join('')}</div>
+    </div>`;
+  el.querySelectorAll('[data-actor-id]').forEach(b => b.addEventListener('click', () => openActor(+b.dataset.actorId)));
+}
+
+async function loadActorsNews() {
+  if (_actorsNewsLoaded) return;
+  _actorsNewsLoaded = true;
+  const grid = document.getElementById('actorsNewsGrid');
+  if (!grid) return;
+  try {
+    const base = (window.MX_API || (p => p));
+    const qs = ['casting announcement movie', 'actor interview latest'];
+    const settled = await Promise.allSettled(qs.map(q => _fetch(base(`/api/youtube?q=${encodeURIComponent(q)}&tab=all&limit=5`), 1, 900000)));
+    const seen = new Set();
+    const items = [];
+    settled.forEach(r => {
+      if (r.status !== 'fulfilled' || !r.value) return;
+      const vids = Array.isArray(r.value.videos) ? r.value.videos : [];
+      vids.forEach(v => { if (v && v.videoId && !seen.has(v.videoId) && items.length < 6) { seen.add(v.videoId); items.push(v); } });
+    });
+    if (!items.length) {
+      grid.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:8px 0">No casting news right now — check back later.</div>';
+      return;
+    }
+    grid.innerHTML = items.map(v => `
+      <button type="button" class="sx-list-row" data-actor-news="${esc(v.videoId)}" data-actor-news-title="${esc(v.title || 'Actors News')}">
+        ${v.thumb || v.thumbHq ? `<img class="sx-list-thumb" src="${esc(v.thumbHq || v.thumb)}" alt="" loading="lazy" onerror="this.style.display='none'">`
+          : `<span class="sx-list-thumb sx-list-thumb-fb"><i class="fas fa-film"></i></span>`}
+        <span class="sx-list-title">${esc(v.title || 'Actors News')}</span>
+        <span class="sx-list-sub">${esc(v.channel || '')}${v.views ? ' • ' + esc(v.views) : ''}</span>
+        <span class="sx-list-cta"><i class="fas fa-play"></i> Watch</span>
+      </button>`).join('');
+    grid.querySelectorAll('[data-actor-news]').forEach(b => b.addEventListener('click', () => {
+      const id = (window.MXFX && MXFX.extractYouTubeId) ? MXFX.extractYouTubeId(b.dataset.actorNews) : b.dataset.actorNews;
+      if (id && window.MXFX && MXFX.openTheater) {
+        MXFX.openTheater({ videoId: id, title: b.dataset.actorNewsTitle, sub: 'Actors News • MINEXUS' });
+      }
+    }));
+  } catch (_) {
+    grid.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:8px 0">Actors news is unavailable right now.</div>';
+  }
+}
+
+function axPoster(item) {
+  return item.poster_path ? `https://image.tmdb.org/t/p/w300${item.poster_path}` : _fallbackPosterSvg;
+}
+
+async function axWatch(idx) {
+  const item = _axAll[idx] || null;
+  if (!item || !item.title) return;
+  toast(`Finding “${item.title}”…`, 'info');
+  try {
+    const { movies, series } = await API.search(item.title);
+    const all = [...(series || []), ...(movies || [])];
+    const target = mxFuzzyNormalize(item.title);
+    const year = String(item.release_date || '').slice(0, 4);
+    const hit = all.find(x => x.title && mxFuzzyNormalize(x.title) === target && (!year || String(x.year) === year))
+      || all.find(x => x.title && mxFuzzyNormalize(x.title) === target)
+      || all[0];
+    if (hit) { openPlayer(hit); return; }
+  } catch (_) {}
+  toast('Not in the streamable catalog yet — try Trailer or search the title', 'info');
+}
+
+async function axTrailer(idx) {
+  const item = _axAll[idx] || null;
+  if (!item || !item.title) return;
+  const year = String(item.release_date || '').slice(0, 4);
+  try {
+    const base = (window.MX_API || (p => p));
+    const data = await _fetch(base(`/api/youtube?q=${encodeURIComponent(`${item.title} ${year} official trailer`)}&tab=trails&limit=3`), 1, 300000);
+    const v = (data && Array.isArray(data.videos) && data.videos[0]) || null;
+    const id = v && (window.MXFX && MXFX.extractYouTubeId ? MXFX.extractYouTubeId(v.videoId) : v.videoId);
+    if (id && window.MXFX && MXFX.openTheater) {
+      MXFX.openTheater({ videoId: id, title: `${item.title}${year ? ` (${year})` : ''} — Trailer`, sub: (v.channel || 'YouTube') + ' • MINEXUS Theater' });
+      return;
+    }
+  } catch (_) {}
+  toast('No trailer found right now', 'info');
+}
+
+async function openActor(tmdbId) {
+  tmdbId = +tmdbId;
+  if (!tmdbId) return;
+  switchView('actor');
+  const el = document.getElementById('actorDetail');
+  if (!el) return;
+  el.innerHTML = '<div class="mc-cal-loading"><i class="fas fa-spinner fa-spin"></i> Loading actor…</div>';
+  if (typeof tmdbEnabled !== 'function' || !tmdbEnabled()) {
+    el.innerHTML = '<div class="mc-cal-loading">Set a TMDB API key in Admin → App Config to view actor pages.</div>';
+    return;
+  }
+  try {
+    const [person, ext, credits] = await Promise.all([
+      tmdbGet(`person/${tmdbId}`),
+      tmdbGet(`person/${tmdbId}/external_ids`),
+      tmdbGet(`person/${tmdbId}/movie_credits`)
+    ]);
+    if (!person || !person.name) {
+      el.innerHTML = '<div class="mc-cal-loading">Could not load this actor — <button class="filter-pill" onclick="openActor(' + tmdbId + ')">Retry</button></div>';
+      return;
+    }
+    const cast = (credits && Array.isArray(credits.cast) ? credits.cast : []).filter(c => c && c.title);
+    const known = cast.slice().sort((a, b) => (b.popularity || 0) - (a.popularity || 0)).slice(0, 8);
+    const films = cast.slice().sort((a, b) => String(b.release_date || '').localeCompare(String(a.release_date || ''))).slice(0, 24);
+    const crew = ((credits && Array.isArray(credits.crew) ? credits.crew : [])
+      .filter(c => c && c.job === 'Director')).slice(0, 6);
+    _axAll = [...known, ...films];
+    const imdbId = ext && /^tt\d+$/.test(String(ext.imdb_id || '')) ? ext.imdb_id : '';
+    const profile = person.profile_path ? `https://image.tmdb.org/t/p/w500${person.profile_path}` : '';
+    const bio = String(person.biography || '').trim();
+    const altNames = (Array.isArray(person.also_known_as) ? person.also_known_as : []).slice(0, 4);
+
+    const filmCard = (item, idx, roleLine) => `
+      <div class="ax-film-card">
+        <img class="ax-film-poster" src="${esc(axPoster(item))}" alt="${esc(item.title)} poster" loading="lazy" decoding="async" onerror="this.src='${_fallbackPosterSvg}'">
+        <div class="ax-film-title">${esc(item.title)}${item.release_date ? ` <span>${esc(String(item.release_date).slice(0, 4))}</span>` : ''}</div>
+        <div class="ax-film-role">${esc(roleLine)}</div>
+        <div class="ax-film-actions">
+          <button type="button" class="ax-btn ax-btn-watch" data-ax-watch="${idx}" aria-label="Watch ${esc(item.title)}"><i class="fas fa-play"></i> Watch</button>
+          <button type="button" class="ax-btn" data-ax-trailer="${idx}" aria-label="Trailer for ${esc(item.title)}"><i class="fab fa-youtube"></i> Trailer</button>
+        </div>
+      </div>`;
+
+    el.innerHTML = `
+      <button type="button" class="filter-pill ax-back" id="axBackBtn"><i class="fas fa-arrow-left"></i> Actors Hub</button>
+      <div class="ax-hero">
+        ${profile ? `<img class="ax-profile" src="${esc(profile)}" alt="${esc(person.name)}" loading="lazy" decoding="async">`
+                  : `<span class="ax-profile ax-profile-fb"><i class="fas fa-user"></i></span>`}
+        <div class="ax-hero-body">
+          <h2 class="ax-name">${esc(person.name)}</h2>
+          <div class="ax-meta">${esc(person.known_for_department || 'Actor')}${person.birthday ? ` • Born ${esc(person.birthday)}` : ''}${person.place_of_birth ? ` • ${esc(person.place_of_birth)}` : ''}</div>
+          <div class="ax-links">
+            ${imdbId ? `<a class="ax-link" href="https://www.imdb.com/name/${esc(imdbId)}/" target="_blank" rel="noopener"><i class="fab fa-imdb"></i> IMDb</a>` : ''}
+            <a class="ax-link" href="https://www.themoviedb.org/person/${tmdbId}" target="_blank" rel="noopener"><i class="fas fa-database"></i> TMDB</a>
+            <span class="ax-link ax-link-plain"><i class="fas fa-film"></i> ${films.length} credits</span>
+          </div>
+          ${altNames.length ? `<div class="ax-chips">${altNames.map(n => `<span class="ax-chip">${esc(n)}</span>`).join('')}</div>` : ''}
+          ${bio ? `<p class="ax-bio">${esc(bio.length > 520 ? bio.slice(0, 520).replace(/\s+\S*$/, '') + '…' : bio)}</p>`
+                : `<p class="ax-bio" style="color:var(--text3)">Biography coming soon — see external links above.</p>`}
+        </div>
+      </div>
+      ${known.length ? `<h3 class="ax-h"><i class="fas fa-star" style="color:var(--gold)"></i> Known For</h3>
+        <div class="ax-grid">${known.map((k, i) => filmCard(k, i, k.character || k.job || (k.media_type === 'tv' ? 'Series' : 'Movie'))).join('')}</div>` : ''}
+      ${films.length ? `<h3 class="ax-h"><i class="fas fa-clapperboard"></i> Filmography <span>${films.length}</span></h3>
+        <div class="ax-grid">${films.map((f, i) => filmCard(f, i + known.length, f.character || f.job || '')).join('')}</div>` : ''}
+      ${crew.length ? `<h3 class="ax-h"><i class="fas fa-video"></i> Directing credits</h3>
+        <div class="ax-chips" style="margin-bottom:14px">${crew.map(c => `<span class="ax-chip">${esc(c.title)}${c.release_date ? ` (${esc(String(c.release_date).slice(0, 4))})` : ''}</span>`).join('')}</div>` : ''}
+      <div class="ad-pair"><div class="ad-banner-slot"></div><div class="ad-banner-slot-native"></div></div>`;
+
+    // Wire actions (indices point into _axItems.known / _axItems.films)
+    el.querySelectorAll('[data-ax-watch]').forEach(b => b.addEventListener('click', () => axWatch(+b.dataset.axWatch)));
+    el.querySelectorAll('[data-ax-trailer]').forEach(b => b.addEventListener('click', () => axTrailer(+b.dataset.axTrailer)));
+    const back = document.getElementById('axBackBtn');
+    if (back) back.addEventListener('click', () => switchView('actors'));
+    if (history.replaceState) history.replaceState(null, '', `/actor/${tmdbId}`);
+    logAnalyticsEvent('actor_open', { id: tmdbId, name: person.name.slice(0, 60) });
+  } catch (_) {
+    el.innerHTML = '<div class="mc-cal-loading">Could not load this actor — check your connection.</div>';
+  }
 }
 
 
@@ -11065,10 +11812,15 @@ document.addEventListener('DOMContentLoaded', () => {
     '/account': 'account',
     '/islamic': 'islamic',
     '/quran': 'islamic',
-    '/search': 'search'
+    '/search': 'search',
+    '/actors': 'actors'
   };
   const directView = pathViewMap[window.location.pathname];
   if (directView) switchView(directView);
+
+  // /actor/{tmdbId} deep link (sitemap-actors.xml + internal blog links)
+  const actorPathMatch = window.location.pathname.match(/^\/actor\/(\d{1,10})/);
+  if (actorPathMatch) openActor(+actorPathMatch[1]);
 
   // ---- DEEP LINK: supports BOTH "?watch=tt..." AND clean Firebase Hosting paths
   // "/movie/tt1234567-slug", "/series/tt1234567-slug", "/watch/tt1234567" ----

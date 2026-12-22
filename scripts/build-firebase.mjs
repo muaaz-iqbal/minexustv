@@ -74,16 +74,37 @@ async function main() {
     }
   }
 
-  // Pull fresh dynamic sitemap.xml, feed.xml & robots.txt scoped to PRIMARY domain
-  const [sitemapXml, feedXml, seoJson] = await Promise.all([
+  // Pull fresh dynamic sitemap family (full + index + movies/actors/blog children),
+  // feed.xml & robots.txt scoped to PRIMARY domain. Each sitemap must be valid
+  // XML containing <urlset or <sitemapindex plus <loc — GSC rejects anything else
+  // with "Couldn't fetch". Missing/stale files fall back to the live rewrites
+  // registered in firebase.json, so a gate failure never breaks the deploy.
+  const [sitemapXml, sitemapIndexXml, sitemapMoviesXml, sitemapActorsXml, sitemapBlogXml, feedXml, seoJson] = await Promise.all([
     fetchTextSafe(`${BACKEND}/api/sitemap?domain=${encodeURIComponent(PRIMARY)}`),
+    fetchTextSafe(`${BACKEND}/api/sitemap?type=index&domain=${encodeURIComponent(PRIMARY)}`),
+    fetchTextSafe(`${BACKEND}/api/sitemap?type=movies&domain=${encodeURIComponent(PRIMARY)}`),
+    fetchTextSafe(`${BACKEND}/api/sitemap?type=actors&domain=${encodeURIComponent(PRIMARY)}`),
+    fetchTextSafe(`${BACKEND}/api/sitemap?type=blog&domain=${encodeURIComponent(PRIMARY)}`),
     fetchTextSafe(`${BACKEND}/api/feed?domain=${encodeURIComponent(PRIMARY)}`),
     fetchTextSafe(`${RTDB}/app_config/seo.json`)
   ]);
 
-  if (sitemapXml && sitemapXml.includes('<urlset')) {
-    fs.writeFileSync(path.join(OUT, 'sitemap.xml'), sitemapXml, 'utf8');
-    console.log(`[firebase-build] Synced live sitemap.xml for ${PRIMARY}`);
+  const sitemapGate = (xml) =>
+    !!xml && (xml.includes('<urlset') || xml.includes('<sitemapindex')) && xml.includes('<loc');
+  const sitemapFiles = [
+    ['sitemap.xml', sitemapXml],
+    ['sitemap-index.xml', sitemapIndexXml],
+    ['sitemap-movies.xml', sitemapMoviesXml],
+    ['sitemap-actors.xml', sitemapActorsXml],
+    ['sitemap-blog.xml', sitemapBlogXml]
+  ];
+  for (const [file, xml] of sitemapFiles) {
+    if (sitemapGate(xml)) {
+      fs.writeFileSync(path.join(OUT, file), xml, 'utf8');
+      console.log(`[firebase-build] Synced live ${file} for ${PRIMARY}`);
+    } else {
+      console.warn(`[firebase-build] WARN: ${file} failed the XML gate — live rewrite fallback will serve it`);
+    }
   }
   if (feedXml && feedXml.includes('<rss')) {
     fs.writeFileSync(path.join(OUT, 'feed.xml'), feedXml, 'utf8');
@@ -101,7 +122,11 @@ async function main() {
     'Disallow: /admin-recover.html',
     'Disallow: /api/stream',
     '',
-    `Sitemap: ${PRIMARY}/sitemap.xml`
+    `Sitemap: ${PRIMARY}/sitemap.xml`,
+    `Sitemap: ${PRIMARY}/sitemap-index.xml`,
+    `Sitemap: ${PRIMARY}/sitemap-movies.xml`,
+    `Sitemap: ${PRIMARY}/sitemap-actors.xml`,
+    `Sitemap: ${PRIMARY}/sitemap-blog.xml`
   ].join('\n') + '\n';
   fs.writeFileSync(path.join(OUT, 'robots.txt'), robotsTxt, 'utf8');
 

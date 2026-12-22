@@ -7,3 +7,7 @@ Disallow: /admin-recover.html
 Disallow: /api/stream
 
 Sitemap: https://minexustvs.web.app/sitemap.xml
+Sitemap: https://minexustvs.web.app/sitemap-index.xml
+Sitemap: https://minexustvs.web.app/sitemap-movies.xml
+Sitemap: https://minexustvs.web.app/sitemap-actors.xml
+Sitemap: https://minexustvs.web.app/sitemap-blog.xml

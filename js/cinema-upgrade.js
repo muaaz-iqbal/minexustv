@@ -1092,15 +1092,102 @@
     }
 
     /* --- public open ------------------------------------------------------ */
+    /* Extract a bare 11-char YouTube ID from raw IDs, /shorts/ID, watch?v=ID,
+       youtu.be/ID, /embed/ID or /live/ID. Shorts cards sometimes carry a
+       watchUrl instead of a clean videoId, and feeding a full URL into the
+       theater used to build a broken /embed/https%3A%2F... frame. */
+    function extractYouTubeId(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+      const m = s.match(/(?:youtu\.be\/|youtube\.com\/(?:shorts\/|embed\/|live\/|v\/)|youtube-nocookie\.com\/embed\/)([A-Za-z0-9_-]{11})/);
+      if (m) return m[1];
+      const q = s.match(/[?&]v=([A-Za-z0-9_-]{11})/);
+      return q ? q[1] : '';
+    }
+    MXFX.extractYouTubeId = extractYouTubeId;
+
+    /* --- embed-refusal guard ----------------------------------------------
+       YouTube refuses some embeds (error 150 = embedding disabled by the
+       owner, 153 = video invalid, 100/101 = not found/private). Instead of a
+       blank/broken frame, swap the stage for a real fallback card: thumbnail,
+       title, an "Open on YouTube" link and Retry. A silent no-ready timeout
+       catches cases where the player never answers at all. */
+    let _theaterGuardTimer = null;
+    let _theaterReady = false;
+
+    function markTheaterReady() {
+      _theaterReady = true;
+      clearTimeout(_theaterGuardTimer);
+      _theaterGuardTimer = null;
+    }
+
+    function armTheaterGuard(id) {
+      clearTimeout(_theaterGuardTimer);
+      _theaterReady = false;
+      _theaterGuardTimer = setTimeout(() => {
+        if (T.open && T.videoId === id && !_theaterReady) showTheaterFallback(id, 'no response');
+      }, 9000);
+    }
+
+    function showTheaterFallback(id, reason) {
+      if (!T.open || !stage) return;
+      clearTimeout(_theaterGuardTimer);
+      const wrap = document.createElement('div');
+      wrap.className = 'mx-theater-fallback';
+      wrap.setAttribute('role', 'alert');
+      wrap.innerHTML = `
+        <img src="https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.style.display='none'">
+        <div class="mx-tfb-body">
+          <div class="mx-tfb-badge"><i class="fas fa-circle-exclamation"></i> Embed unavailable${reason ? ` — ${esc(String(reason))}` : ''}</div>
+          <div class="mx-tfb-title">${esc(T.title || 'YouTube video')}</div>
+          <div class="mx-tfb-sub">This video can't play inside MINEXUS right now (creator embedding restriction). Everything else keeps playing normally.</div>
+          <div class="mx-tfb-actions">
+            <a class="mx-tfb-open" href="https://www.youtube.com/watch?v=${encodeURIComponent(id)}" target="_blank" rel="noopener"><i class="fab fa-youtube"></i> Open on YouTube</a>
+            <button type="button" class="mx-tfb-retry"><i class="fas fa-rotate-right"></i> Retry</button>
+          </div>
+        </div>`;
+      wrap.querySelector('.mx-tfb-retry').addEventListener('click', () => {
+        stage.innerHTML = '';
+        stage.appendChild(buildFrame(id));
+        armTheaterGuard(id);
+      });
+      stage.innerHTML = '';
+      stage.appendChild(wrap);
+      logEv('theater_embed_fallback', { videoId: id, reason: String(reason || '') });
+    }
+
+    // ONE global listener for the life of the page (postMessage from the
+    // youtube-nocookie iframe — enablejsapi=1 is already on every embed).
+    if (!window.__mxTheaterMsgGuard) {
+      window.__mxTheaterMsgGuard = true;
+      window.addEventListener('message', (ev) => {
+        try {
+          const origin = String(ev.origin || '');
+          if (origin !== 'https://www.youtube-nocookie.com' && origin !== 'https://www.youtube.com') return;
+          const data = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
+          if (!data || typeof data !== 'object') return;
+          if (data.event === 'onReady' || data.event === 'onStateChange') { markTheaterReady(); return; }
+          if (data.event === 'onError' && T.open) {
+            const code = Number(data.info);
+            markTheaterReady(); // a definite answer — stop the timeout
+            showTheaterFallback(T.videoId, `error ${code}`);
+          }
+        } catch (_) {}
+      });
+    }
+
     MXFX.openTheater = function (opts) {
       opts = opts || {};
-      if (!opts.videoId) return;
+      const vid = extractYouTubeId(opts.videoId);
+      if (!vid) { toast('Could not read that YouTube link', 'error'); return; }
+      opts.videoId = vid;
       // A docked main-player iframe must return home first — otherwise the
       // dock content wipe below would orphan #cinemaFrame entirely.
       if (MXFX._state.cinemaDocked) MXFX.undockCinema();
-      const sameVideo = T.videoId === opts.videoId;
+      const sameVideo = T.videoId === vid;
 
-      T.videoId = opts.videoId;
+      T.videoId = vid;
       T.title = opts.title || 'YouTube Video';
       T.aspect = opts.aspect === '9:16' ? '9:16' : '16:9';
       if (opts.autoplay === false) T.autoplay = false;
@@ -1109,7 +1196,7 @@
       $('mxTheaterTitle').textContent = T.title;
       $('mxTheaterSub').textContent = opts.sub || (T.aspect === '9:16' ? 'Vertical • YouTube Shorts' : 'YouTube • Cinema Theater');
       const yt = $('mxTheaterYtLink');
-      if (yt) yt.href = `https://www.youtube.com/watch?v=${encodeURIComponent(opts.videoId)}`;
+      if (yt) yt.href = `https://www.youtube.com/watch?v=${encodeURIComponent(vid)}`;
 
       theater.classList.toggle('is-vertical', T.aspect === '9:16');
 
@@ -1123,15 +1210,20 @@
       }
 
       // Coming back from the dock → re-home the SAME iframe (keeps playing)
+      let guardNeeded = false;
       const dockedFrame = dockFrame.querySelector('iframe');
       if (dockedFrame && sameVideo && dock.contains(dockedFrame)) {
         stage.appendChild(dockedFrame);
+        markTheaterReady(); // already playing — never guard a live frame
       } else {
         // Mount a fresh frame into the stage (unless it's already there)
         const existing = stage.querySelector('iframe');
         if (!sameVideo || !existing) {
           stage.innerHTML = '';
           stage.appendChild(buildFrame(T.videoId));
+          guardNeeded = true;
+        } else {
+          markTheaterReady();
         }
       }
 
@@ -1145,9 +1237,11 @@
       const lb = $('mxTheaterLightsBtn');
       if (lb) lb.setAttribute('aria-pressed', 'false');
       setTimeout(() => $('mxTheaterCloseBtn') && $('mxTheaterCloseBtn').focus(), 60);
-      logEv('theater_open', { videoId: opts.videoId, aspect: T.aspect });
+      if (guardNeeded) armTheaterGuard(T.videoId); else markTheaterReady();
+      logEv('theater_open', { videoId: T.videoId, aspect: T.aspect });
     };
     MXFX.closeTheater = function () {
+      clearTimeout(_theaterGuardTimer);
       if (MXFX._state.cinemaDocked) { MXFX.undockCinema(); return; } // never blank the docked cinema iframe via the YT close path
       const f = stage.querySelector('iframe') || dockFrame.querySelector('iframe');
       if (f) f.src = 'about:blank';
@@ -1351,14 +1445,21 @@
     };
 
     MXFX.openShort = function (video, list, idx) {
-      if (!video || !video.videoId) return;
+      if (!video) return;
+      // Accept raw IDs AND full links (/shorts/ID, watch?v=ID, youtu.be/ID)
+      const id = extractYouTubeId(video.videoId || video.watchUrl || video.embedUrl || '');
+      if (!id) {
+        toast('This Short has no readable YouTube link', 'error');
+        logEv('short_play_failed', { idx: idx || 0 });
+        return;
+      }
       MXFX.openTheater({
-        videoId: video.videoId,
+        videoId: id,
         title: video.title || 'Cinema Short',
         sub: [video.channel, video.views].filter(Boolean).join(' • '),
         aspect: '9:16'
       });
-      logEv('short_play', { videoId: video.videoId, idx: idx || 0 });
+      logEv('short_play', { videoId: id, idx: idx || 0 });
     };
 
     /* --- main Movie/Series/Live player opening → dock safety ------------- */
@@ -2354,12 +2455,17 @@
   function initPwaPill() {
     const banner = $('pwaBanner');
     if (!banner) return;
-    if (lsGet(LS.pwaDismissed, false)) { banner.remove(); return; }
+    if (lsGet(LS.pwaDismissed, false)) {
+      banner.remove();
+      document.body.classList.remove('pwa-visible'); // never reserve space for a banner that's gone
+      return;
+    }
     const closeBtn = $('pwaBannerCloseBtn');
     if (closeBtn) {
       closeBtn.addEventListener('click', () => {
         banner.classList.remove('show');
         banner.style.display = 'none';
+        document.body.classList.remove('pwa-visible');
         lsSet(LS.pwaDismissed, true);
       });
     }
