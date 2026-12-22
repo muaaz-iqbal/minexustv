@@ -374,7 +374,7 @@
           '<option value="episode"' + (state.type === 'episode' ? ' selected' : '') + '>Episodes</option>' +
         '</select>' +
         '<select id="calRegionFilter" class="mc-cal-select" aria-label="Filter by region">' +
-          '<option value="ALL"' + (state.region === 'ALL' ? ' selected' : '') + '>All Regions</option>' +
+          '<option value="ALL"' + (state.region === 'ALL' ? ' selected' : '') + '>International (all regions)</option>' +
           '<option value="PK"' + (state.region === 'PK' ? ' selected' : '') + '>Pakistan (PK)</option>' +
           '<option value="IN"' + (state.region === 'IN' ? ' selected' : '') + '>India (IN)</option>' +
           '<option value="US"' + (state.region === 'US' ? ' selected' : '') + '>United States (US)</option>' +

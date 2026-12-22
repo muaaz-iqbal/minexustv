@@ -15,57 +15,157 @@
       {
         "source": "**",
         "headers": [
-          { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
-          { "key": "X-Content-Type-Options", "value": "nosniff" },
-          { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-          { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
-          { "key": "Content-Security-Policy", "value": "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests" }
+          {
+            "key": "Strict-Transport-Security",
+            "value": "max-age=63072000; includeSubDomains; preload"
+          },
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "strict-origin-when-cross-origin"
+          },
+          {
+            "key": "Permissions-Policy",
+            "value": "camera=(), microphone=(), geolocation=()"
+          },
+          {
+            "key": "Content-Security-Policy",
+            "value": "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
+          }
         ]
       },
       {
         "source": "/sw.js",
         "headers": [
-          { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" },
-          { "key": "Service-Worker-Allowed", "value": "/" }
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, no-store, must-revalidate"
+          },
+          {
+            "key": "Service-Worker-Allowed",
+            "value": "/"
+          }
         ]
       },
       {
         "source": "/",
         "headers": [
-          { "key": "Cache-Control", "value": "no-cache, must-revalidate" }
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, must-revalidate"
+          }
         ]
       },
       {
         "source": "/index.html",
         "headers": [
-          { "key": "Cache-Control", "value": "no-cache, must-revalidate" }
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, must-revalidate"
+          }
         ]
       },
       {
         "source": "/js/**",
         "headers": [
-          { "key": "Cache-Control", "value": "no-cache, must-revalidate" }
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, must-revalidate"
+          }
         ]
       },
       {
         "source": "/@(mx-domain|ads-engine).js",
         "headers": [
-          { "key": "Cache-Control", "value": "no-cache, must-revalidate" }
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, must-revalidate"
+          }
         ]
       },
       {
         "source": "/admin*",
         "headers": [
-          { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
-          { "key": "X-Frame-Options", "value": "DENY" },
-          { "key": "Cache-Control", "value": "no-store, max-age=0" }
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, nofollow, noarchive"
+          },
+          {
+            "key": "X-Frame-Options",
+            "value": "DENY"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-store, max-age=0"
+          }
         ]
       },
       {
         "source": "/sitemap.xml",
         "headers": [
-          { "key": "Content-Type", "value": "application/xml; charset=utf-8" },
-          { "key": "Cache-Control", "value": "public, max-age=1800" }
+          {
+            "key": "Content-Type",
+            "value": "application/xml; charset=utf-8"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=1800"
+          }
+        ]
+      },
+      {
+        "source": "/sitemap-index.xml",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/xml; charset=utf-8"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=1800"
+          }
+        ]
+      },
+      {
+        "source": "/sitemap-movies.xml",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/xml; charset=utf-8"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=1800"
+          }
+        ]
+      },
+      {
+        "source": "/sitemap-actors.xml",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/xml; charset=utf-8"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=1800"
+          }
+        ]
+      },
+      {
+        "source": "/sitemap-blog.xml",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/xml; charset=utf-8"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=1800"
+          }
         ]
       }
     ],
@@ -77,30 +177,142 @@
       }
     ],
     "rewrites": [
-      { "source": "/about", "destination": "/about.html" },
-      { "source": "/admin", "destination": "/admin.html" },
-      { "source": "/admin-recover", "destination": "/admin-recover.html" },
-      { "source": "/privacy-policy", "destination": "/privacy-policy.html" },
-      { "source": "/terms-of-service", "destination": "/terms-of-service.html" },
-      { "source": "/blog", "destination": "/blog/index.html" },
-      { "source": "/blog/best-pakistani-movies-2026", "destination": "/blog/best-pakistani-movies-2026.html" },
-      { "source": "/blog/best-web-series-2026", "destination": "/blog/best-web-series-2026.html" },
-      { "source": "/blog/how-to-watch-live-tv-free", "destination": "/blog/how-to-watch-live-tv-free.html" },
-      { "source": "/blog/daily-quran-ayat", "destination": "/blog/daily-quran-ayat.html" },
-      { "source": "/blog/muaaz-iqbal", "destination": "/blog/muaaz-iqbal.html" },
-      { "source": "/movie/**", "destination": "/index.html" },
-      { "source": "/series/**", "destination": "/index.html" },
-      { "source": "/watch/**", "destination": "/index.html" },
-      { "source": "/movies", "destination": "/index.html" },
-      { "source": "/series", "destination": "/index.html" },
-      { "source": "/live", "destination": "/index.html" },
-      { "source": "/music", "destination": "/index.html" },
-      { "source": "/calendar", "destination": "/index.html" },
-      { "source": "/leaderboard", "destination": "/index.html" },
-      { "source": "/account", "destination": "/index.html" },
-      { "source": "/islamic", "destination": "/index.html" },
-      { "source": "/quran", "destination": "/index.html" },
-      { "source": "/search", "destination": "/index.html" }
+      {
+        "source": "/about",
+        "destination": "/about.html"
+      },
+      {
+        "source": "/admin",
+        "destination": "/admin.html"
+      },
+      {
+        "source": "/admin-recover",
+        "destination": "/admin-recover.html"
+      },
+      {
+        "source": "/privacy-policy",
+        "destination": "/privacy-policy.html"
+      },
+      {
+        "source": "/terms-of-service",
+        "destination": "/terms-of-service.html"
+      },
+      {
+        "source": "/blog",
+        "destination": "/blog/index.html"
+      },
+      {
+        "source": "/blog/best-pakistani-movies-2026",
+        "destination": "/blog/best-pakistani-movies-2026.html"
+      },
+      {
+        "source": "/blog/best-web-series-2026",
+        "destination": "/blog/best-web-series-2026.html"
+      },
+      {
+        "source": "/blog/how-to-watch-live-tv-free",
+        "destination": "/blog/how-to-watch-live-tv-free.html"
+      },
+      {
+        "source": "/blog/daily-quran-ayat",
+        "destination": "/blog/daily-quran-ayat.html"
+      },
+      {
+        "source": "/blog/muaaz-iqbal",
+        "destination": "/blog/muaaz-iqbal.html"
+      },
+      {
+        "source": "/movie/**",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/series/**",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/watch/**",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/movies",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/series",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/live",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/music",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/calendar",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/leaderboard",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/account",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/islamic",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/quran",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/search",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/actors",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/actor/**",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/sitemap.xml",
+        "destination": "/api/sitemap"
+      },
+      {
+        "source": "/sitemap-index.xml",
+        "destination": "/api/sitemap?type=index"
+      },
+      {
+        "source": "/sitemap-movies.xml",
+        "destination": "/api/sitemap?type=movies"
+      },
+      {
+        "source": "/sitemap-actors.xml",
+        "destination": "/api/sitemap?type=actors"
+      },
+      {
+        "source": "/sitemap-blog.xml",
+        "destination": "/api/sitemap?type=blog"
+      },
+      {
+        "source": "/blog/dune-part-two-review",
+        "destination": "/blog/dune-part-two-review.html"
+      },
+      {
+        "source": "/blog/fawad-khan-actor-spotlight",
+        "destination": "/blog/fawad-khan-actor-spotlight.html"
+      },
+      {
+        "source": "/blog/upcoming-movies-2026-guide",
+        "destination": "/blog/upcoming-movies-2026-guide.html"
+      }
     ]
   }
 }
