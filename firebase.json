@@ -292,6 +292,10 @@
       {
         "source": "/blog/upcoming-movies-2026-guide",
         "destination": "/blog/upcoming-movies-2026-guide.html"
+      },
+      {
+        "source": "/media",
+        "destination": "/index.html"
       }
     ]
   }

@@ -28,6 +28,7 @@ const STATIC_ROUTES = [
   { path: '/leaderboard', changefreq: 'daily', priority: '0.75' },
   { path: '/search', changefreq: 'daily', priority: '0.75' },
   { path: '/actors', changefreq: 'daily', priority: '0.85' },
+  { path: '/media', changefreq: 'daily', priority: '0.85' },
   { path: '/about', changefreq: 'weekly', priority: '0.85' },
   { path: '/blog', changefreq: 'weekly', priority: '0.85' },
   { path: '/blog/best-pakistani-movies-2026', changefreq: 'weekly', priority: '0.8' },

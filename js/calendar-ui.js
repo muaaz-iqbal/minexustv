@@ -33,6 +33,8 @@
     lang: 'all',
     status: 'all',
     search: '',
+    searchHits: null, // non-null = global action=search results (cross-month)
+    _searchTimer: null,
     sort: 'soonest',
     timezone: getSavedTz(),
     loading: false,
@@ -184,7 +186,8 @@
 
   function getFilteredItems() {
     var q = state.search.trim().toLowerCase();
-    var list = state.items.filter(function (item) {
+    var source = state.searchHits || state.items;
+    var list = source.filter(function (item) {
       if (state.status !== 'all' && item.status !== state.status) return false;
       if (q && !(String(item.title || '').toLowerCase().includes(q) || String(item.overview || '').toLowerCase().includes(q))) {
         return false;
@@ -206,6 +209,7 @@
     var mySeq = ++state.seq;
     state.loading = true;
     state.error = '';
+    state.searchHits = null; // month/type/region refetch exits global-search mode
     renderCalendarShell();
 
     var qs = new URLSearchParams({
@@ -239,6 +243,32 @@
         renderCalendarShell();
       }
     }
+  }
+
+  function fetchGlobalSearch(q) {
+    var mySeq = ++state.seq;
+    state.loading = true;
+    state.error = '';
+    renderCalendarShell();
+    var qs = new URLSearchParams({ action: 'search', q: q, type: state.type, region: state.region, tz: state.timezone });
+    fetch(api('/api/releases?' + qs.toString()))
+      .then(function (resp) { if (!resp.ok) throw new Error('HTTP ' + resp.status); return resp.json(); })
+      .then(function (data) {
+        if (mySeq !== state.seq) return;
+        state.searchHits = Array.isArray(data.items) ? data.items : [];
+      })
+      .catch(function () {
+        // Keep month-scoped local filtering as the fallback (searchHits stays null)
+        if (mySeq !== state.seq) return;
+        state.searchHits = null;
+      })
+      .then(function () {
+        if (mySeq !== state.seq) return;
+        state.loading = false;
+        renderCalendarShell();
+        var el = doc.getElementById('calSearchInput');
+        if (el && state.search) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+      });
   }
 
   function renderAgendaHtml(items, reminders) {
@@ -366,7 +396,7 @@
         '</div>' +
       '</div>' +
       '<div class="mc-cal-filters">' +
-        '<input type="search" id="calSearchInput" class="mc-cal-input" placeholder="Search titles in this month..." value="' + esc(state.search) + '" aria-label="Search calendar titles">' +
+        '<input type="search" id="calSearchInput" class="mc-cal-input" placeholder="Search any release — all months & coming soon..." value="' + esc(state.search) + '" aria-label="Search calendar titles">' +
         '<select id="calTypeFilter" class="mc-cal-select" aria-label="Filter by content type">' +
           '<option value="all"' + (state.type === 'all' ? ' selected' : '') + '>All Types</option>' +
           '<option value="movie"' + (state.type === 'movie' ? ' selected' : '') + '>Movies</option>' +
@@ -411,6 +441,15 @@
       '<div class="mc-cal-notice">' +
         '<i class="fas fa-circle-info"></i> Showing verified date-only release windows in <strong>' + esc(state.timezone) + '</strong> (release times are never invented when the provider supplies a date only). ' + esc(state.attribution) +
       '</div>';
+    if (state.searchHits) {
+      controlsHtml = controlsHtml.replace(
+        /<div class="mc-cal-notice">[\s\S]*?<\/div>/,
+        '<div class="mc-cal-notice"><i class="fas fa-magnifying-glass"></i> Global release search for <strong>' +
+          esc(state.search.trim()) + '</strong> — ' + state.searchHits.length +
+          ' matching titles across all months &amp; coming soon. Clear the box to return to <strong>' +
+          esc(formatMonthLabel(state.month)) + '</strong>.</div>'
+      );
+    }
 
     var bodyHtml = '';
     if (state.loading) {
@@ -447,6 +486,13 @@
     if (searchEl) {
       searchEl.oninput = function () {
         state.search = searchEl.value;
+        var q = state.search.trim();
+        if (state._searchTimer) clearTimeout(state._searchTimer);
+        if (q.length >= 2) {
+          state._searchTimer = setTimeout(function () { fetchGlobalSearch(q); }, 450);
+        } else {
+          state.searchHits = null;
+        }
         renderCalendarShell();
         var refocused = doc.getElementById('calSearchInput');
         if (refocused) { refocused.focus(); refocused.setSelectionRange(refocused.value.length, refocused.value.length); }

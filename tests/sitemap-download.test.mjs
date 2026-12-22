@@ -229,3 +229,45 @@ test('blog expansion: three new posts exist, are carded, and cross-link internal
   assert.ok(html.includes('mxStartDownload'), 'download preserved');
   assert.ok(html.includes('openTheater'), 'theater preserved');
 });
+
+test('per-tab search (Movies/Series/Actors/Calendar) + Media (YouTube) tab wiring', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  for (const needle of [
+    'id="viewMedia"',
+    'id="moviesSearchInput"',
+    'id="seriesSearchInput"',
+    'id="actorsSearchInput"',
+    'id="mediaSearchInput"',
+    'function runTabSearch',
+    'function runActorsSearch',
+    'function renderMediaView',
+    'function runMediaSearch',
+    "'/media': 'media'",
+    'bindTabSearch('
+  ]) {
+    assert.ok(html.includes(needle), `index missing ${needle}`);
+  }
+  assert.ok((html.match(/data-view="media"/g) || []).length >= 2, 'Media must have nav tab + home quick pill');
+  assert.ok(html.includes('id="moviesSearchNote"') && html.includes('id="seriesSearchNote"'), 'search result notes');
+
+  const releases = fs.readFileSync('api/releases.js', 'utf8');
+  assert.ok(releases.includes("action === 'search'"), 'releases must expose the global search action');
+  assert.ok(releases.includes('q_required'), 'search must validate q');
+
+  const cal = fs.readFileSync('js/calendar-ui.js', 'utf8');
+  assert.ok(cal.includes('searchHits'), 'calendar global-search state');
+  assert.ok(cal.includes('fetchGlobalSearch'), 'calendar global-search fetch');
+  assert.ok(cal.includes('all months & coming soon'), 'calendar global-search notice');
+
+  const vercel = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
+  assert.ok(vercel.rewrites.some(r => r.source === '/media' && r.destination === '/index.html'), 'vercel /media rewrite');
+  const firebase = JSON.parse(fs.readFileSync('firebase.json', 'utf8')).hosting;
+  assert.ok(firebase.rewrites.some(r => r.source === '/media' && r.destination === '/index.html'), 'firebase /media rewrite');
+  const sitemapSrc = fs.readFileSync('api/sitemap.js', 'utf8');
+  assert.ok(sitemapSrc.includes("path: '/media'"), 'sitemap must list /media');
+
+  const css = fs.readFileSync('css/cinema-grade.css', 'utf8');
+  for (const sel of ['.tab-search-input', '.mdv-card', '.media-wrap']) {
+    assert.ok(css.includes(sel), `css missing ${sel}`);
+  }
+});

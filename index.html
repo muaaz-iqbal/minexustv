@@ -3190,6 +3190,7 @@ html[data-mx-theme="oled"] body{background:#000000}
         <button class="nav-tab" data-view="actors"><i class="fas fa-users"></i>Actors</button>
         <button class="nav-tab" data-view="live"><i class="fas fa-circle" style="color:#ff3d3d;font-size:8px"></i>Live TV</button>
         <button class="nav-tab" data-view="music"><i class="fas fa-music" style="color:var(--cyan)"></i>Music</button>
+        <button class="nav-tab" data-view="media"><i class="fab fa-youtube" style="color:#ff3040"></i>Media</button>
         <button class="nav-tab" data-view="calendar"><i class="fas fa-calendar-days" style="color:var(--gold)"></i>Calendar</button>
         <button class="nav-tab" data-view="islamic"><i class="fas fa-moon" style="color:#7ee8b5"></i>Islamic</button>
         <button class="nav-tab" data-view="leaderboard"><i class="fas fa-trophy" style="color:var(--gold)"></i>Leaderboard</button>
@@ -3256,6 +3257,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     <button class="home-quick-pill" data-view="actors"><i class="fas fa-users"></i> Actors</button>
     <button type="button" class="home-quick-pill" data-view="live"><i class="fas fa-broadcast-tower"></i> Live TV</button>
     <button type="button" class="home-quick-pill" data-view="music"><i class="fas fa-music"></i> Music</button>
+    <button type="button" class="home-quick-pill" data-view="media"><i class="fab fa-youtube"></i> Media</button>
     <button type="button" class="home-quick-pill" data-view="islamic"><i class="fas fa-moon"></i> Islamic</button>
     <button type="button" class="home-quick-pill" data-view="leaderboard"><i class="fas fa-trophy"></i> Leaderboard</button>
   </div>
@@ -3511,6 +3513,11 @@ html[data-mx-theme="oled"] body{background:#000000}
       <h2 class="section-title" style="margin-bottom:2px"><span class="accent">🎬</span> Movies Catalog</h2>
       <p style="font-size:11px;color:var(--text3);margin-bottom:10px">Multi-Server Cinema &amp; Live TV</p>
     </div>
+    <div class="section-inner tab-search-bar">
+      <i class="fas fa-magnifying-glass"></i>
+      <input type="search" id="moviesSearchInput" class="tab-search-input" placeholder="Search only movies… title, actor, year" aria-label="Search movies in the Movies tab">
+      <button type="button" class="tab-search-clear" id="moviesSearchClear" aria-label="Clear movie search" hidden><i class="fas fa-xmark"></i></button>
+    </div>
     <div class="filter-row" id="moviesFilterRow">
       <button class="filter-pill active" data-filter="all">All</button>
       <button class="filter-pill" data-filter="trending">Trending</button>
@@ -3522,6 +3529,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       <button class="filter-pill" data-filter="sci-fi">Sci-Fi</button>
     </div>
     <div class="section-inner" style="margin-top:16px">
+      <div id="moviesSearchNote" class="tab-search-note" hidden></div>
       <div class="grid" id="moviesGrid"></div>
       <!-- AD: below Movies grid -->
       <div class="ad-pair">
@@ -3542,6 +3550,11 @@ html[data-mx-theme="oled"] body{background:#000000}
       <h2 class="section-title" style="margin-bottom:2px"><span class="accent">📺</span> Web Series & Shows</h2>
       <p style="font-size:11px;color:var(--text3);margin-bottom:10px">All seasons & episodes</p>
     </div>
+    <div class="section-inner tab-search-bar">
+      <i class="fas fa-magnifying-glass"></i>
+      <input type="search" id="seriesSearchInput" class="tab-search-input" placeholder="Search only web series… title, actor, year" aria-label="Search series in the Series tab">
+      <button type="button" class="tab-search-clear" id="seriesSearchClear" aria-label="Clear series search" hidden><i class="fas fa-xmark"></i></button>
+    </div>
     <div class="filter-row" id="seriesFilterRow">
       <button class="filter-pill active" data-filter="all">All</button>
       <button class="filter-pill" data-filter="trending">Trending</button>
@@ -3551,6 +3564,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       <button class="filter-pill" data-filter="sci-fi">Sci-Fi</button>
     </div>
     <div class="section-inner" style="margin-top:16px">
+      <div id="seriesSearchNote" class="tab-search-note" hidden></div>
       <div class="grid" id="seriesGrid"></div>
       <!-- AD: below Series grid -->
       <div class="ad-pair">
@@ -3626,6 +3640,11 @@ html[data-mx-theme="oled"] body{background:#000000}
       <h2 class="section-title"><span class="accent">⭐</span> Actors Hub</h2>
     </div>
     <p class="actors-sub">Top actors, trending cast updates, regional &amp; global talent, and industry news</p>
+    <div class="tab-search-bar" style="max-width:560px">
+      <i class="fas fa-magnifying-glass"></i>
+      <input type="search" id="actorsSearchInput" class="tab-search-input" placeholder="Search actors by name… (e.g. Fawad Khan)" aria-label="Search actors in the Actors tab">
+      <button type="button" class="tab-search-clear" id="actorsSearchClear" aria-label="Clear actor search" hidden><i class="fas fa-xmark"></i></button>
+    </div>
     <div class="search-page-filters" id="actorsFilterRow" role="tablist" aria-label="Actor ranking filters">
       <button class="filter-pill active" data-afilter="trending" role="tab" aria-selected="true">Trending</button>
       <button class="filter-pill" data-afilter="popular" role="tab" aria-selected="false">Most Popular</button>
@@ -4206,6 +4225,25 @@ html[data-mx-theme="oled"] body{background:#000000}
     <button class="mini-player-btn" id="miniPlayerNextBtn" aria-label="Next song"><i class="fas fa-forward-step"></i></button>
     <button class="mini-player-btn" id="miniPlayerShareBtn" aria-label="Share song"><i class="fas fa-share-nodes"></i></button>
     <button class="mini-player-btn" id="miniPlayerCloseBtn" aria-label="Close player"><i class="fas fa-xmark"></i></button>
+  </div>
+</div>
+<!-- ===== MEDIA VIEW (YouTube-only feed + search) ===== -->
+<div class="view" id="viewMedia">
+  <div class="media-wrap">
+    <div class="section-header" style="margin-bottom:4px">
+      <h2 class="section-title"><span class="accent" style="color:#ff3040"><i class="fab fa-youtube"></i></span> Media</h2>
+    </div>
+    <p class="actors-sub">YouTube-only feed — trailers, cinema shorts, interviews &amp; entertainment news. Everything plays in the MINEXUS theater (Shorts open in the 9:16 modal).</p>
+    <div class="tab-search-bar" style="max-width:640px">
+      <i class="fas fa-magnifying-glass"></i>
+      <input type="search" id="mediaSearchInput" class="tab-search-input" placeholder="Search YouTube media… trailers, shorts, interviews, news" aria-label="Search YouTube media">
+      <button type="button" class="tab-search-clear" id="mediaSearchClear" aria-label="Clear media search" hidden><i class="fas fa-xmark"></i></button>
+    </div>
+    <div id="mediaFeed" class="media-feed" data-mode=""><div class="mc-cal-loading"><i class="fas fa-spinner fa-spin"></i> Loading media feed…</div></div>
+    <div class="ad-pair">
+      <div class="ad-banner-slot"></div>
+      <div class="ad-banner-slot-native"></div>
+    </div>
   </div>
 </div>
 <audio id="musicAudio" preload="metadata"></audio>
@@ -5585,6 +5623,7 @@ function switchView(name) {
   if (name === 'calendar') renderCalendarView();
   if (name === 'islamic') initIslamicView();
   if (name === 'actors') renderActorsView();
+  if (name === 'media') renderMediaView();
 
   // Track which section people actually open — powers the "most visited
   // tab" breakdown in Admin → Analytics. Excludes player/livePlayer since
@@ -6556,6 +6595,220 @@ window.addEventListener('blur', () => {
    opening a DIFFERENT title right away, is never blocked. */
 let _lastOpenedPlayerKey = null;
 let _lastOpenedPlayerAt = 0;
+
+/* ===== PER-TAB SEARCH (Movies / Series / Actors) + MEDIA (YouTube) TAB ===== */
+const _tabSearchTimers = {};
+
+function bindTabSearch(inputId, clearId, kind) {
+  const input = document.getElementById(inputId);
+  const clear = document.getElementById(clearId);
+  if (!input || input._mxBound) return;
+  input._mxBound = true;
+  const run = () => {
+    if (clear) clear.hidden = !input.value;
+    clearTimeout(_tabSearchTimers[kind]);
+    _tabSearchTimers[kind] = setTimeout(() => runTabSearch(kind, input.value), 350);
+  };
+  input.addEventListener('input', run);
+  if (clear) clear.addEventListener('click', () => { input.value = ''; run(); input.focus(); });
+}
+
+async function runTabSearch(kind, rawQ) {
+  const q = String(rawQ || '').trim();
+  const isMovie = kind === 'movie';
+  const grid = document.getElementById(isMovie ? 'moviesGrid' : 'seriesGrid');
+  const wrap = document.getElementById(isMovie ? 'moviesLoadMoreWrap' : 'seriesLoadMoreWrap');
+  const note = document.getElementById(isMovie ? 'moviesSearchNote' : 'seriesSearchNote');
+  if (!grid) return;
+  if (q.length < 2) {
+    if (note) { note.hidden = true; note.textContent = ''; }
+    if (wrap) wrap.style.display = '';
+    if (isMovie) loadMoviesGrid(); else loadSeriesGrid();
+    return;
+  }
+  grid.innerHTML = gridSkeleton(8);
+  if (wrap) wrap.style.display = 'none';
+  try {
+    const { movies, series } = await API.search(q);
+    const items = (isMovie ? movies : series) || [];
+    if (note) {
+      note.hidden = false;
+      note.innerHTML = items.length
+        ? `<i class="fas fa-magnifying-glass"></i> ${items.length} ${isMovie ? 'movie' : 'series'} result${items.length === 1 ? '' : 's'} for <b>${esc(q)}</b> <button type="button" class="tab-search-reset">Clear</button>`
+        : `<i class="fas fa-circle-info"></i> No ${isMovie ? 'movies' : 'series'} matched <b>${esc(q)}</b> — try a different spelling.`;
+      const rb = note.querySelector('.tab-search-reset');
+      if (rb) rb.addEventListener('click', () => {
+        const inp = document.getElementById(isMovie ? 'moviesSearchInput' : 'seriesSearchInput');
+        if (inp) { inp.value = ''; inp.dispatchEvent(new Event('input')); }
+      });
+    }
+    grid.innerHTML = items.length
+      ? buildGridWithAds(items, 'big', 8)
+      : `<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text3)">Nothing found for “${esc(q)}”.</div>`;
+  } catch (_) {
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text3)">Search failed — check your connection.</div>`;
+  }
+}
+
+let _actorsSearchTimer = null;
+
+function bindActorsSearch() {
+  const input = document.getElementById('actorsSearchInput');
+  const clear = document.getElementById('actorsSearchClear');
+  if (!input || input._mxBound) return;
+  input._mxBound = true;
+  const run = () => {
+    if (clear) clear.hidden = !input.value;
+    clearTimeout(_actorsSearchTimer);
+    _actorsSearchTimer = setTimeout(() => runActorsSearch(input.value.trim()), 400);
+  };
+  input.addEventListener('input', run);
+  if (clear) clear.addEventListener('click', () => { input.value = ''; run(); input.focus(); });
+}
+
+async function runActorsSearch(q) {
+  const el = document.getElementById('actorsRails');
+  if (!el) return;
+  if (q.length < 2) { renderActorsView(); return; }
+  if (typeof tmdbEnabled !== 'function' || !tmdbEnabled()) {
+    el.innerHTML = '<div class="mc-cal-loading">Set a TMDB API key in Admin → App Config to search actors.</div>';
+    return;
+  }
+  el.innerHTML = '<div class="mc-cal-loading"><i class="fas fa-spinner fa-spin"></i> Searching actors…</div>';
+  try {
+    const data = await tmdbGet(`search/person?query=${encodeURIComponent(q)}&include_adult=false&page=1`);
+    const list = ((data && data.results) || []).filter(p => p && p.id && p.name).slice(0, 24);
+    paintActorRails(el, list, `Search: “${q}”`);
+  } catch (_) {
+    el.innerHTML = '<div class="mc-cal-loading">Actor search failed — check your connection.</div>';
+  }
+}
+
+/* ---- MEDIA TAB (YouTube-only feed + search) ---- */
+const MX_MEDIA_ROWS = [
+  { title: 'Trending Trailers', icon: 'fa-film', q: 'new movie', tab: 'trailers' },
+  { title: 'Cinema Shorts', icon: 'fa-bolt', q: 'movie scenes', tab: 'shorts' },
+  { title: 'Interviews & Behind the Scenes', icon: 'fa-microphone', q: 'actor interview', tab: 'all' },
+  { title: 'Entertainment News', icon: 'fa-newspaper', q: 'movie news', tab: 'all' }
+];
+let _mediaFeedLoaded = false;
+let _mediaSearchTimer = null;
+let _mdvList = [];
+
+function mdvCard(v) {
+  const idx = _mdvList.push(v) - 1;
+  const dur = v.isShort ? 'SHORT' : (v.durationText || '');
+  return `
+    <button type="button" class="mdv-card${v.isShort ? ' mdv-is-short' : ''}" data-mdv="${idx}" aria-label="Play ${esc(v.title || 'video')}">
+      <span class="mdv-thumb">
+        <img src="${esc(v.thumbHq || v.thumb || '')}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">
+        ${dur ? `<span class="mdv-dur">${esc(dur)}</span>` : ''}
+        <span class="mdv-play"><i class="fas fa-play"></i></span>
+      </span>
+      <span class="mdv-title">${esc(v.title || 'YouTube Video')}</span>
+      <span class="mdv-sub">${esc(v.channel || 'YouTube')}${v.views ? ' • ' + esc(v.views) : ''}</span>
+    </button>`;
+}
+
+function wireMediaCards(root) {
+  root.querySelectorAll('[data-mdv]').forEach(b => b.addEventListener('click', () => {
+    const i = +b.dataset.mdv;
+    const v = _mdvList[i];
+    if (!v) return;
+    if (v.isShort && window.MXFX && typeof MXFX.openShort === 'function') {
+      MXFX.openShort(v, _mdvList, i);
+    } else if (window.MXFX && typeof MXFX.openTheater === 'function') {
+      MXFX.openTheater({ videoId: v.videoId, title: v.title || 'Media', sub: [v.channel, v.views].filter(Boolean).join(' • ') || 'YouTube • MINEXUS Theater' });
+    }
+  }));
+}
+
+async function mxFetchMedia(q, tab, limit) {
+  const base = window.MX_API || (p => p);
+  const data = await _fetch(base(`/api/youtube?q=${encodeURIComponent(q)}&tab=${encodeURIComponent(tab)}&limit=${limit || 14}`), 1, 600000);
+  const vids = (data && Array.isArray(data.videos)) ? data.videos : [];
+  const sh = (data && Array.isArray(data.shorts)) ? data.shorts : [];
+  const seen = new Set();
+  const out = [];
+  for (const v of [...vids, ...sh]) {
+    if (v && v.videoId && !seen.has(v.videoId)) { seen.add(v.videoId); out.push(v); }
+  }
+  return out;
+}
+
+async function renderMediaView() {
+  const feed = document.getElementById('mediaFeed');
+  const input = document.getElementById('mediaSearchInput');
+  if (!feed) return;
+  bindMediaSearch();
+  const q = input ? input.value.trim() : '';
+  if (q.length >= 2) { runMediaSearch(q); return; }
+  if (_mediaFeedLoaded && feed.dataset.mode === 'rows') return;
+  feed.dataset.mode = 'rows';
+  feed.innerHTML = '<div class="mc-cal-loading"><i class="fas fa-spinner fa-spin"></i> Loading media feed…</div>';
+  try {
+    const results = await Promise.allSettled(MX_MEDIA_ROWS.map(r => mxFetchMedia(r.q, r.tab, 14)));
+    _mdvList = [];
+    const sections = MX_MEDIA_ROWS.map((r, i) => {
+      const items = results[i].status === 'fulfilled' ? results[i].value : [];
+      if (!items.length) return '';
+      return `<section class="mdv-row" aria-label="${esc(r.title)}">
+        <div class="mdv-row-head">
+          <h3 class="mdv-row-title"><i class="fas ${r.icon}"></i> ${esc(r.title)}</h3>
+          <span class="mdv-row-sub">YouTube • plays in the MINEXUS theater</span>
+        </div>
+        <div class="mdv-scroll">${items.map(v => mdvCard(v)).join('')}</div>
+      </section>`;
+    }).join('');
+    feed.innerHTML = sections || '<div class="mc-cal-loading">No media right now — try the search box above.</div>';
+    wireMediaCards(feed);
+    _mediaFeedLoaded = true;
+  } catch (_) {
+    feed.innerHTML = '<div class="mc-cal-loading">Media feed failed to load — check your connection.</div>';
+  }
+}
+
+async function runMediaSearch(q) {
+  const feed = document.getElementById('mediaFeed');
+  if (!feed) return;
+  feed.dataset.mode = 'search';
+  feed.innerHTML = `<div class="mc-cal-loading"><i class="fas fa-spinner fa-spin"></i> Searching YouTube for “${esc(q)}”…</div>`;
+  try {
+    const items = await mxFetchMedia(q, 'all', 20);
+    _mdvList = [];
+    if (!items.length) {
+      feed.innerHTML = `<div class="mc-cal-loading">No YouTube results for “${esc(q)}”.</div>`;
+      return;
+    }
+    const shorts = items.filter(v => v.isShort);
+    const vids = items.filter(v => !v.isShort);
+    feed.innerHTML =
+      (vids.length ? `<section class="mdv-row"><div class="mdv-row-head"><h3 class="mdv-row-title"><i class="fas fa-film"></i> Videos</h3></div><div class="mdv-grid">${vids.map(v => mdvCard(v)).join('')}</div></section>` : '') +
+      (shorts.length ? `<section class="mdv-row"><div class="mdv-row-head"><h3 class="mdv-row-title"><i class="fas fa-bolt"></i> Shorts</h3></div><div class="mdv-grid">${shorts.map(v => mdvCard(v)).join('')}</div></section>` : '');
+    wireMediaCards(feed);
+  } catch (_) {
+    feed.innerHTML = '<div class="mc-cal-loading">Search failed — check your connection.</div>';
+  }
+}
+
+function bindMediaSearch() {
+  const input = document.getElementById('mediaSearchInput');
+  const clear = document.getElementById('mediaSearchClear');
+  if (!input || input._mxBound) return;
+  input._mxBound = true;
+  const run = () => {
+    if (clear) clear.hidden = !input.value;
+    clearTimeout(_mediaSearchTimer);
+    _mediaSearchTimer = setTimeout(() => {
+      const q = input.value.trim();
+      const feed = document.getElementById('mediaFeed');
+      if (q.length >= 2) runMediaSearch(q);
+      else if (feed) { feed.dataset.mode = ''; renderMediaView(); }
+    }, 400);
+  };
+  input.addEventListener('input', run);
+  if (clear) clear.addEventListener('click', () => { input.value = ''; run(); input.focus(); });
+}
 
 /* ===== Player Download (safe: direct, non-DRM files only) =====
    Priority: native-player current source → resolver candidates → honest
@@ -9638,6 +9891,11 @@ async function renderActorsView() {
     row.addEventListener('click', (e) => {
       const pill = e.target.closest('[data-afilter]');
       if (!pill) return;
+      const asi = document.getElementById('actorsSearchInput');
+      if (asi && asi.value) {
+        asi.value = '';
+        const c = document.getElementById('actorsSearchClear'); if (c) c.hidden = true;
+      }
       row.querySelectorAll('.filter-pill').forEach(p => {
         p.classList.toggle('active', p === pill);
         p.setAttribute('aria-selected', String(p === pill));
@@ -9646,6 +9904,9 @@ async function renderActorsView() {
       renderActorsView();
     });
   }
+  bindActorsSearch();
+  const activeActorQ = (document.getElementById('actorsSearchInput') || {}).value || '';
+  if (activeActorQ.trim().length >= 2) { runActorsSearch(activeActorQ.trim()); loadActorsNews(); return; }
   if (_actorsCache[_actorsFilter]) { paintActorRails(el, _actorsCache[_actorsFilter]); loadActorsNews(); return; }
   if (typeof tmdbEnabled !== 'function' || !tmdbEnabled()) {
     el.innerHTML = '<div class="mc-cal-loading">Set a TMDB API key in Admin → App Config to power the Actors Hub.</div>';
@@ -9678,14 +9939,14 @@ async function renderActorsView() {
   }
 }
 
-function paintActorRails(el, people) {
+function paintActorRails(el, people, labelOverride) {
   if (!people.length) {
-    el.innerHTML = '<div class="mc-cal-loading">No actors found for this filter right now.</div>';
+    el.innerHTML = `<div class="mc-cal-loading">${labelOverride ? 'No actors matched — try another spelling.' : 'No actors found for this filter right now.'}</div>`;
     return;
   }
   el.innerHTML = `
     <div class="section" style="margin:0">
-      <div class="section-header"><h2 class="section-title">${_axFilterLabels[_actorsFilter] || 'Actors'}</h2>
+      <div class="section-header"><h2 class="section-title">${labelOverride || _axFilterLabels[_actorsFilter] || 'Actors'}</h2>
         <span style="font-size:11px;color:var(--text3);margin-left:auto">Tap an actor for biography, known-for &amp; filmography</span>
       </div>
       <div class="h-scroll" id="actorsRow">${people.map(p => {
@@ -11526,6 +11787,12 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('moviesFilterRow').addEventListener('click', e => {
     const pill = e.target.closest('.filter-pill');
     if (!pill) return;
+    const msi = document.getElementById('moviesSearchInput');
+    if (msi && msi.value) {
+      msi.value = '';
+      const c = document.getElementById('moviesSearchClear'); if (c) c.hidden = true;
+      const n = document.getElementById('moviesSearchNote'); if (n) { n.hidden = true; n.textContent = ''; }
+    }
     S.moviesFilter = pill.dataset.filter;
     S.moviesSkip = 0;
     document.querySelectorAll('#moviesFilterRow .filter-pill').forEach(p => p.classList.toggle('active', p === pill));
@@ -11536,6 +11803,12 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('seriesFilterRow').addEventListener('click', e => {
     const pill = e.target.closest('.filter-pill');
     if (!pill) return;
+    const ssi = document.getElementById('seriesSearchInput');
+    if (ssi && ssi.value) {
+      ssi.value = '';
+      const c = document.getElementById('seriesSearchClear'); if (c) c.hidden = true;
+      const n = document.getElementById('seriesSearchNote'); if (n) { n.hidden = true; n.textContent = ''; }
+    }
     S.seriesFilter = pill.dataset.filter;
     S.seriesSkip = 0;
     document.querySelectorAll('#seriesFilterRow .filter-pill').forEach(p => p.classList.toggle('active', p === pill));
@@ -11545,6 +11818,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // ---- Load More Buttons ----
   document.getElementById('moviesLoadMoreBtn').addEventListener('click', () => loadMoviesGrid(true));
   document.getElementById('seriesLoadMoreBtn').addEventListener('click', () => loadSeriesGrid(true));
+
+  // ---- Per-tab search (Movies / Series / Actors / Media) ----
+  bindTabSearch('moviesSearchInput', 'moviesSearchClear', 'movie');
+  bindTabSearch('seriesSearchInput', 'seriesSearchClear', 'series');
 
   // ---- Direct Play Form ----
   document.getElementById('directPlayBtn').addEventListener('click', () => directPlay(document.getElementById('directInput').value));
@@ -11815,7 +12092,8 @@ document.addEventListener('DOMContentLoaded', () => {
     '/islamic': 'islamic',
     '/quran': 'islamic',
     '/search': 'search',
-    '/actors': 'actors'
+    '/actors': 'actors',
+    '/media': 'media'
   };
   const directView = pathViewMap[window.location.pathname];
   if (directView) switchView(directView);
