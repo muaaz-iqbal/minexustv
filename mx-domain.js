@@ -38,10 +38,12 @@
   var state = {
     primaryDomain: normOrigin(cached.primaryDomain, DEFAULT_PRIMARY),
     backendOrigin: normOrigin(cached.backendOrigin, DEFAULT_BACKEND),
-    // Default ON for exact production Vercel host -> loads https://minexustvs.web.app
-    // while keeping ALL /api/* backend calls on https://minexustv.vercel.app
-    // and never redirecting Vercel preview URLs, /admin, /api/*, or ?stay=vercel.
-    redirectToPrimaryDomain: typeof cached.redirectToPrimaryDomain === 'boolean' ? cached.redirectToPrimaryDomain : true
+    // OWNER DIRECTIVE (2026-12): minexustv.vercel.app must NOT auto-redirect.
+    // Both domains (vercel.app + web.app) serve the full site independently;
+    // only /api/* keeps bridging to the Vercel edge backend either way.
+    // Flag stays readable for SEO/share logic, but the redirect is disabled
+    // in shouldBridgeToPrimary() below regardless of RTDB/cached value.
+    redirectToPrimaryDomain: typeof cached.redirectToPrimaryDomain === 'boolean' ? cached.redirectToPrimaryDomain : false
   };
 
   function isLocalHost() {
@@ -105,6 +107,12 @@
   }
 
   function shouldBridgeToPrimary() {
+    // DISABLED: never bounce visitors off minexustv.vercel.app — both
+    // domains work standalone (web.app stays reachable for those who can
+    // open it, vercel.app stays reachable for those who can't). Re-enable
+    // only on explicit owner request.
+    return false;
+    /* eslint-disable no-unreachable */
     if (!state.redirectToPrimaryDomain) return false;
     if (isLocalHost() || isPrimaryHost()) return false;
     // Only bridge the exact production Vercel domain (minexustv.vercel.app) so

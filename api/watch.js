@@ -95,7 +95,9 @@ export default async function handler(req, res) {
   targetParams.set('watch', id);
   targetParams.set('type', kind);
   if (ref) targetParams.set('ref', ref);
-  const targetOrigin = seoCfg.redirectToPrimaryDomain ? SITE_URL : '';
+  // Cross-domain bounce DISABLED (owner directive): SEO entry pages
+  // redirect within the SAME host only (relative /?watch=... target).
+  const targetOrigin = '';
   const redirectTarget = `${targetOrigin}/?${targetParams.toString()}`;
 
   const shareUrlParams = new URLSearchParams();
