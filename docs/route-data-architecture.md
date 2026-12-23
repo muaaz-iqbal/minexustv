@@ -54,11 +54,18 @@ The app is a hashless SPA. Two mechanisms resolve a URL:
 | `/movie/{imdbId…}`, `/series/{imdbId…}` | player | cards, sitemaps | same player flow with `?imdb=` fallback |
 | `/about`, `/blog/*`, `/privacy-policy`, `/terms-of-service` | static HTML | robots-allowed | served as files, not SPA views |
 
-Per-tab search: **Movies** and **Series** tabs each have a title search box
-(`API.search` → that tab's grid only), the **Actors** tab searches TMDB persons
-inline, the **Calendar** search box does a cross-month global release search
-(`api/releases?action=search`) with month-scoped filtering as fallback, and the
-**Media** tab searches YouTube directly.
+Per-tab search: **Movies** and **Series** tabs each have a glass **command bar**
+(`.cmdbar` — compact height, focus ring, Ctrl+K palette hint, instant clear,
+recent + AI-typo suggestion dropdown, and a Relevance/Rating/Year sort select;
+results are title-deduplicated before rendering), the **Actors** tab searches
+TMDB persons inline with the same bar (origin filters: Pakistani, Indian,
+Turkish, Global; filmography Watch resolves the IMDb tt-id via TMDB
+`external_ids` for a direct Custom Player launch), the **Calendar** search box
+does a cross-month global release search (`api/releases?action=search`) with
+month-scoped filtering as fallback, and the **Media** tab searches YouTube
+directly. The PWA install prompt is a compact dismissible/collapsible pill
+(`body.pwa-visible` / `body.pwa-nudge-visible` reserve the bottom safe space;
+the real install banner replaces the nudge — never two prompts at once).
 
 Keyboard: `Ctrl+K` or `/` opens the **command palette** (TYPE / REGION / GENRE /
 YEAR / MIN / RECENT / TRENDING filters) — it coexists with `/search` and is

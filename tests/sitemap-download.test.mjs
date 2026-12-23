@@ -271,3 +271,60 @@ test('per-tab search (Movies/Series/Actors/Calendar) + Media (YouTube) tab wirin
     assert.ok(css.includes(sel), `css missing ${sel}`);
   }
 });
+
+test('UI polish: glass command bars, sort/dedupe/suggestions, PWA pill, Actors completion', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const css = fs.readFileSync('css/cinema-grade.css', 'utf8');
+
+  // 1) Glass command bars on Movies/Series/Actors (+ Media), with Ctrl+K hint,
+  //    instant clear, sort selector, and suggestion slots
+  for (const tab of ['movies', 'series', 'actors', 'media']) {
+    assert.ok(html.includes(`id="${tab}SearchInput"`), `${tab} cmd input`);
+    assert.ok(html.includes(`id="${tab}SearchClear"`), `${tab} clear button`);
+    assert.ok(html.includes(`id="${tab}SearchSuggest"`), `${tab} suggest slot`);
+    assert.ok(html.includes('data-open-palette'), `${tab} Ctrl+K hint`);
+  }
+  for (const tab of ['movies', 'series', 'actors']) {
+    assert.ok(html.includes(`id="${tab}SearchSort"`), `${tab} sort selector`);
+    assert.ok(html.includes('value="relevance"') && html.includes('value="rating"') && html.includes('value="year"'),
+      'sort options Relevance/Rating/Year');
+  }
+  assert.ok(css.includes('.cmdbar:focus-within'), 'glass focus ring');
+  assert.ok(css.includes('.cmdbar-suggest'), 'suggestion dropdown styling');
+
+  // 2) Dedupe + sort + recents + AI typo suggestions in tab results
+  assert.ok(html.includes('function mxDedupeTitles'), 'title dedupe');
+  assert.ok(html.includes('function mxSortTabItems'), 'tab sort');
+  assert.ok(html.includes('function mxTabPushRecent'), 'recent searches');
+  assert.ok(html.includes('function mxRenderSuggest'), 'suggest renderer');
+  assert.ok(html.includes('Did you mean'), 'AI typo suggestion row');
+  assert.ok(html.includes('mxDedupeTitles(raw)'), 'dedupe wired into runTabSearch');
+
+  // 3) PWA: compact dismissible/collapsible pill + reserved safe space + one prompt at a time
+  assert.ok(html.includes('id="pwaNudgeCollapseBtn"'), 'collapsible nudge');
+  assert.ok(html.includes('pwa-nudge-visible'), 'nudge reserves bottom space');
+  assert.ok(html.includes('One prompt at a time'), 'banner replaces nudge (no double overlap)');
+  assert.ok(css.includes('body.pwa-nudge-visible'), 'css reserves space for nudge');
+  assert.ok(css.includes('border-radius: 999px'), 'pill shape');
+  assert.ok(!css.includes('padding-bottom: 112px'), 'old bulky reservation removed');
+
+  // 4) Actors completion: Region/Origin filters incl. Turkish + Global, news groups, direct tt-ID launch
+  for (const f of ['pk', 'in', 'tr', 'global']) {
+    assert.ok(html.includes(`data-afilter="${f}"`), `actor filter ${f}`);
+  }
+  assert.ok(html.includes('MX_TR_ACTOR_SEEDS') && html.includes('MX_GLOBAL_ACTOR_SEEDS'), 'seed lists');
+  for (const label of ['Cast News', 'Interviews', 'Trailers']) {
+    assert.ok(html.includes(`label: '${label}'`), `news group ${label}`);
+  }
+  assert.ok(html.includes('function axWatch'), 'axWatch');
+  assert.ok(/axWatch[\s\S]{0,800}external_ids/.test(html), 'direct IMDb tt-ID launch via external_ids');
+  assert.ok(html.includes('function axTitle'), 'TV credits use .name fallback');
+
+  // 5) Core intact — Custom Player, resolver servers, Shorts fallback, Live TV, zero-CLS ads
+  for (const keep of ['openPlayer', 'extractYouTubeId', 'openLivePlayer', 'ad-banner-slot', 'tryDirectSource']) {
+    assert.ok(html.includes(keep), `core feature ${keep} preserved`);
+  }
+  const upgrade = fs.readFileSync('js/cinema-upgrade.js', 'utf8');
+  assert.ok(upgrade.includes('serverToggles'), 'admin per-server On/Off toggles preserved');
+  assert.ok(html.includes('applyAppConfig'), 'server config bridge preserved');
+});
