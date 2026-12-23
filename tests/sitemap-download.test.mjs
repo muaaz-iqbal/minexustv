@@ -334,3 +334,48 @@ test('UI polish: glass command bars, sort/dedupe/suggestions, PWA pill, Actors c
   assert.ok(upgrade.includes('serverToggles'), 'admin per-server On/Off toggles preserved');
   assert.ok(html.includes('applyAppConfig'), 'server config bridge preserved');
 });
+
+test('Media resilience: embed detector + next-clip, offline vs API errors, chips, theater chrome', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const css = fs.readFileSync('css/cinema-grade.css', 'utf8');
+  const fx = fs.readFileSync('js/cinema-upgrade.js', 'utf8');
+
+  // 1) Theater: real iframe load/error/timeout detector + full fallback flow
+  assert.ok(fx.includes('_theaterLoadTimer'), 'iframe load detector timer');
+  assert.ok(/addEventListener\('load'/.test(fx), 'iframe load listener');
+  assert.ok(fx.includes('Next Available Clip / Trailer'), 'next clip action label');
+  assert.ok(fx.includes('function nextAltClip'), 'nextAltClip implementation');
+  assert.ok(fx.includes('T.altQuery'), 'altQuery carried for alternates');
+  assert.ok(fx.includes('mx-tfb-next'), 'next button in fallback');
+  assert.ok(fx.includes('Open on YouTube') && fx.includes('mx-tfb-retry'), 'open + retry kept');
+  assert.ok(fx.includes('i.ytimg.com'), 'poster preview kept');
+  assert.ok(fx.includes('allowFullscreen = true'), 'native YouTube controls kept intact');
+  assert.ok(fx.includes('armTheaterGuard'), 'timeout guard kept');
+
+  // 2) Media search: real offline vs API/quota/CORS + cached fallback
+  assert.ok(html.includes('function mxMediaOffline'), 'offline helper');
+  assert.ok(html.includes('navigator.onLine === false'), 'real navigator.onLine check');
+  assert.ok(html.includes('function mxMediaCacheGet') && html.includes('function mxMediaCachePut'), 'search result cache');
+  assert.ok(html.includes("You\'re offline"), 'offline-only message');
+  assert.ok(html.includes('rate limit or network'), 'honest online-failure message');
+  assert.ok(!html.includes("feed.innerHTML = '<div class=\"mc-cal-loading\">Search failed"), 'blanket connection error removed from media search');
+
+  // 3) Instant category chips + clear/reset state
+  for (const c of ['all', 'vod', 'trailers', 'shorts', 'interviews', 'live']) {
+    assert.ok(html.includes(`data-mcat="${c}"`), `chip ${c}`);
+  }
+  assert.ok(html.includes('function mxCatOf'), 'category classifier');
+  assert.ok(html.includes('function bindMediaChips'), 'chip wiring');
+  assert.ok(html.includes('function mxRenderMediaGrid'), 'filtered grid renderer');
+  assert.ok(css.includes('.mdv-chip'), 'chip styling');
+
+  // 4) Theater chrome never wraps + responsive/safe-viewport audit
+  assert.ok(/\.mx-theater-tools \{[^}]*flex-wrap: nowrap/.test(css), 'tools nowrap');
+  assert.ok(/\.mx-theater-head \{[^}]*flex-wrap: nowrap/.test(css), 'head nowrap');
+  assert.ok(css.includes('.mx-theater-tool span { display: none; }'), 'icon-only tools on phones');
+  assert.ok(css.includes('aspect-ratio: 16 / 9') && css.includes('aspect-ratio: 9 / 16'), '16:9 theater + 9:16 Shorts locks');
+  assert.ok(css.includes('overflow-x: clip') && html.includes('overflow-x:clip'), 'zero horizontal overflow');
+  assert.ok(css.includes('safe-area-inset-left'), 'safe viewport padding');
+  assert.ok(css.includes('@media (max-width: 400px)'), '360-420px breakpoint covered');
+  assert.ok(css.includes('orientation: landscape'), 'landscape short-viewport theater fit');
+});
