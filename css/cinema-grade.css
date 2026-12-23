@@ -1796,12 +1796,14 @@ body.mx-native-on select.native-only{display:inline-block}
 }
 .mx-tfb-retry:hover { background: rgba(255,255,255,.14); }
 
-/* PWA install banner: reserve safe bottom space while visible so it never
-   overlaps cards/footer (desktop) and sits ABOVE the mobile tab bar */
-body.pwa-visible { padding-bottom: 112px; }
+/* PWA install pills (banner + nudge) are compact floating pills now — reserve
+   just enough bottom space so they NEVER overlap posters, Save/Trailer buttons,
+   or the footer (desktop + above the mobile tab bar). */
+body.pwa-visible,
+body.pwa-nudge-visible { padding-bottom: 76px; }
 @media (max-width: 768px) {
-  body.pwa-visible { padding-bottom: calc(var(--bottom-h, 56px) + 98px + env(safe-area-inset-bottom, 0px)); }
-  .pwa-install-banner { bottom: calc(var(--bottom-h, 56px) + 10px + env(safe-area-inset-bottom, 0px)); }
+  body.pwa-visible,
+  body.pwa-nudge-visible { padding-bottom: calc(var(--bottom-h, 56px) + 66px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* Nav tabs overflow: edge fades tell users the row scrolls (fixes the
@@ -1978,3 +1980,65 @@ body.pwa-visible { padding-bottom: 112px; }
 .mdv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 16px; }
 .mdv-grid .mdv-card { width: auto; }
 @media (max-width: 480px) { .mdv-card { width: 214px; } }
+
+
+/* ===== STAGE 9: Glass command bars (Movies/Series/Actors/Media search) ===== */
+.cmdbar {
+  position: relative; display: flex; align-items: center; gap: 8px;
+  max-width: 680px; margin: 10px 0 6px; padding: 4px 6px 4px 12px;
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 14px;
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+}
+.cmdbar:focus-within {
+  border-color: rgba(0, 210, 255, .55);
+  box-shadow: 0 0 0 3px rgba(0, 210, 255, .12);
+  background: rgba(255, 255, 255, .07);
+}
+.cmdbar-icon { color: var(--text3); font-size: 13px; flex-shrink: 0; }
+.cmdbar-input {
+  flex: 1; min-width: 0; height: 34px; border: 0; background: transparent;
+  color: #fff; font-size: 13.5px; outline: none;
+}
+.cmdbar-input::placeholder { color: var(--text3); }
+.cmdbar-input::-webkit-search-cancel-button { display: none; }
+.cmdbar-kbd {
+  flex-shrink: 0; font-size: 9.5px; font-weight: 800; letter-spacing: .6px;
+  color: var(--text3); background: var(--bg4); border: 1px solid var(--border);
+  border-radius: 7px; padding: 4px 7px; cursor: pointer; font-family: inherit;
+}
+.cmdbar-kbd:hover { color: var(--cyan); border-color: var(--cyan); }
+.cmdbar-select {
+  flex-shrink: 0; height: 30px; border-radius: 9px; background: var(--bg4);
+  border: 1px solid var(--border); color: var(--text2); font-size: 11.5px;
+  font-weight: 700; padding: 0 6px; outline: none; cursor: pointer;
+}
+.cmdbar-select:focus { border-color: var(--cyan); }
+.cmdbar-clear {
+  flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; border: 0;
+  background: rgba(255, 255, 255, .08); color: var(--text2); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 12px;
+}
+.cmdbar-clear:hover { background: rgba(255, 255, 255, .16); color: #fff; }
+.cmdbar-suggest {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 120;
+  background: rgba(14, 16, 24, .97); border: 1px solid var(--border);
+  border-radius: 12px; padding: 6px; box-shadow: 0 16px 40px rgba(0, 0, 0, .5);
+  max-height: 264px; overflow: auto;
+}
+.cmdbar-suggest[hidden] { display: none; }
+.cmdbar-sug-label {
+  font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .6px;
+  color: var(--text3); padding: 6px 8px 4px; display: flex; align-items: center; gap: 6px;
+}
+.cmdbar-sug-row {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px;
+  border: 0; background: transparent; color: var(--text2); font-size: 12.5px;
+  border-radius: 8px; cursor: pointer; text-align: left;
+}
+.cmdbar-sug-row:hover { background: rgba(0, 210, 255, .1); color: #fff; }
+.cmdbar-sug-ai { color: var(--cyan); }
+.cmdbar-sug-ai b { color: #fff; }
+.sx-news-group { margin-bottom: 6px; }
