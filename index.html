@@ -164,7 +164,7 @@ html.light-theme{
   --text3:#8b91a2;
 }
 html, body{transition:background-color .25s ease, color .25s ease}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;overflow-x:clip}
 body{
   font-family:var(--font);
   background:var(--bg);
@@ -4287,6 +4287,14 @@ html[data-mx-theme="oled"] body{background:#000000}
       <button type="button" class="cmdbar-clear" id="mediaSearchClear" aria-label="Clear media search" hidden><i class="fas fa-xmark"></i></button>
       <div class="cmdbar-suggest" id="mediaSearchSuggest" hidden role="listbox" aria-label="Media search suggestions"></div>
     </div>
+    <div class="mdv-chips" id="mediaChips" role="tablist" aria-label="Media category filters">
+      <button type="button" class="mdv-chip active" data-mcat="all" role="tab" aria-selected="true"><i class="fas fa-border-all"></i> All</button>
+      <button type="button" class="mdv-chip" data-mcat="vod" role="tab" aria-selected="false"><i class="fas fa-film"></i> VOD</button>
+      <button type="button" class="mdv-chip" data-mcat="trailers" role="tab" aria-selected="false"><i class="fas fa-clapperboard"></i> Trailers</button>
+      <button type="button" class="mdv-chip" data-mcat="shorts" role="tab" aria-selected="false"><i class="fas fa-bolt"></i> Shorts</button>
+      <button type="button" class="mdv-chip" data-mcat="interviews" role="tab" aria-selected="false"><i class="fas fa-microphone"></i> Interviews</button>
+      <button type="button" class="mdv-chip" data-mcat="live" role="tab" aria-selected="false"><i class="fas fa-tower-broadcast"></i> Live</button>
+    </div>
     <div id="mediaFeed" class="media-feed" data-mode=""><div class="mc-cal-loading"><i class="fas fa-spinner fa-spin"></i> Loading media feed…</div></div>
     <div class="ad-pair">
       <div class="ad-banner-slot"></div>
@@ -6907,6 +6915,79 @@ const MX_MEDIA_ROWS = [
 let _mediaFeedLoaded = false;
 let _mediaSearchTimer = null;
 let _mdvList = [];
+let _mediaCat = 'all';
+let _mdvItems = [];
+let _mdvQuery = '';
+const MX_MEDIA_CACHE_KEY = 'mx_media_search_cache_v1';
+
+/* TRUE offline (device has no network) — vs API/quota/CORS failures that
+   happen while the user IS online and must NOT claim "check your connection". */
+function mxMediaOffline() {
+  try { return navigator.onLine === false; } catch (_) { return false; }
+}
+
+/* Per-query cache of the last successful Media search results so a YouTube
+   quota/CORS failure can still show something useful. */
+function mxMediaCacheGet(q) {
+  try {
+    const key = String(q || '').toLowerCase().trim();
+    const all = JSON.parse(localStorage.getItem(MX_MEDIA_CACHE_KEY) || '{}');
+    return Array.isArray(all[key]) ? all[key] : null;
+  } catch (_) { return null; }
+}
+function mxMediaCachePut(q, items) {
+  try {
+    const key = String(q || '').toLowerCase().trim();
+    if (!key || !Array.isArray(items) || !items.length) return;
+    const slim = items.slice(0, 24).map(v => ({
+      videoId: v.videoId, title: v.title || '', channel: v.channel || '',
+      views: v.views || '', durationText: v.durationText || '',
+      isShort: !!v.isShort, thumb: v.thumb || v.thumbHq || ''
+    }));
+    const all = JSON.parse(localStorage.getItem(MX_MEDIA_CACHE_KEY) || '{}');
+    all[key] = slim;
+    const keys = Object.keys(all);
+    while (keys.length > 6) delete all[keys.shift()];
+    localStorage.setItem(MX_MEDIA_CACHE_KEY, JSON.stringify(all));
+  } catch (_) {}
+}
+
+/* Instant category classification for the chips (client-side, no refetch). */
+function mxCatOf(v) {
+  if (!v) return 'vod';
+  if (v.isShort) return 'shorts';
+  const t = String(v.title || '').toLowerCase();
+  if (/\b(trailer|teaser|first look|promo)\b/.test(t)) return 'trailers';
+  if (/\b(interview|press conference|behind the scenes|q&a|red carpet|chat with)\b/.test(t)) return 'interviews';
+  if (/\b(live|livestream)\b/.test(t) && !/\b(trailer|teaser|interview)\b/.test(t)) return 'live';
+  return 'vod';
+}
+const MX_MEDIA_CAT_LABELS = { all: 'All', vod: 'VOD', trailers: 'Trailers', shorts: 'Shorts', interviews: 'Interviews', live: 'Live' };
+
+function mxSyncMediaChips() {
+  const row = document.getElementById('mediaChips');
+  if (!row) return;
+  row.querySelectorAll('[data-mcat]').forEach(b => {
+    const on = (b.dataset.mcat || 'all') === _mediaCat;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', String(on));
+  });
+}
+
+/* Single-grid renderer used by category filtering + cached fallbacks. */
+function mxRenderMediaGrid(items, notice) {
+  const feed = document.getElementById('mediaFeed');
+  if (!feed) return;
+  feed.dataset.mode = 'search';
+  _mdvList = [];
+  if (!items.length) {
+    feed.innerHTML = `<div class="mc-cal-loading">${notice ? esc(notice) + ' — ' : ''}no clips in this category.</div>`;
+    return;
+  }
+  feed.innerHTML = (notice ? `<div class="mdv-notice"><i class="fas fa-circle-info"></i> ${esc(notice)}</div>` : '') +
+    `<section class="mdv-row"><div class="mdv-row-head"><h3 class="mdv-row-title"><i class="fas fa-layer-group"></i> ${items.length} clip${items.length === 1 ? '' : 's'}</h3></div><div class="mdv-grid">${items.map(v => mdvCard(v)).join('')}</div></section>`;
+  wireMediaCards(feed);
+}
 
 function mdvCard(v) {
   const idx = _mdvList.push(v) - 1;
@@ -6954,6 +7035,7 @@ async function renderMediaView() {
   const input = document.getElementById('mediaSearchInput');
   if (!feed) return;
   bindMediaSearch();
+  bindMediaChips();
   const q = input ? input.value.trim() : '';
   if (q.length >= 2) { runMediaSearch(q); return; }
   if (_mediaFeedLoaded && feed.dataset.mode === 'rows') return;
@@ -6962,6 +7044,7 @@ async function renderMediaView() {
   try {
     const results = await Promise.allSettled(MX_MEDIA_ROWS.map(r => mxFetchMedia(r.q, r.tab, 14)));
     _mdvList = [];
+    _mdvItems = results.flatMap(r => (r.status === 'fulfilled' && Array.isArray(r.value)) ? r.value : []);
     const sections = MX_MEDIA_ROWS.map((r, i) => {
       const items = results[i].status === 'fulfilled' ? results[i].value : [];
       if (!items.length) return '';
@@ -6975,9 +7058,18 @@ async function renderMediaView() {
     }).join('');
     feed.innerHTML = sections || '<div class="mc-cal-loading">No media right now — try the search box above.</div>';
     wireMediaCards(feed);
+    mxSyncMediaChips();
     _mediaFeedLoaded = true;
   } catch (_) {
-    feed.innerHTML = '<div class="mc-cal-loading">Media feed failed to load — check your connection.</div>';
+    if (mxMediaOffline()) {
+      feed.innerHTML = '<div class="mc-cal-loading"><i class="fas fa-wifi"></i> You\'re offline — reconnect to load the media feed.</div>';
+      return;
+    }
+    if ((_mdvItems || []).length) {
+      mxRenderMediaGrid(_mdvItems.slice(0, 24), 'YouTube feed unavailable right now — showing your recent results');
+      return;
+    }
+    feed.innerHTML = '<div class="mc-cal-loading">Media feed unavailable right now — try again in a moment.</div>';
   }
 }
 
@@ -6986,22 +7078,67 @@ async function runMediaSearch(q) {
   if (!feed) return;
   feed.dataset.mode = 'search';
   feed.innerHTML = `<div class="mc-cal-loading"><i class="fas fa-spinner fa-spin"></i> Searching YouTube for “${esc(q)}”…</div>`;
+  const splitHtml = (items) => {
+    const shorts = items.filter(v => v.isShort);
+    const vids = items.filter(v => !v.isShort);
+    return (vids.length ? `<section class="mdv-row"><div class="mdv-row-head"><h3 class="mdv-row-title"><i class="fas fa-film"></i> Videos</h3></div><div class="mdv-grid">${vids.map(v => mdvCard(v)).join('')}</div></section>` : '') +
+      (shorts.length ? `<section class="mdv-row"><div class="mdv-row-head"><h3 class="mdv-row-title"><i class="fas fa-bolt"></i> Shorts</h3></div><div class="mdv-grid">${shorts.map(v => mdvCard(v)).join('')}</div></section>` : '');
+  };
   try {
     const items = await mxFetchMedia(q, 'all', 20);
     _mdvList = [];
+    _mdvQuery = q;
     if (!items.length) {
+      _mdvItems = [];
       feed.innerHTML = `<div class="mc-cal-loading">No YouTube results for “${esc(q)}”.</div>`;
       return;
     }
-    const shorts = items.filter(v => v.isShort);
-    const vids = items.filter(v => !v.isShort);
-    feed.innerHTML =
-      (vids.length ? `<section class="mdv-row"><div class="mdv-row-head"><h3 class="mdv-row-title"><i class="fas fa-film"></i> Videos</h3></div><div class="mdv-grid">${vids.map(v => mdvCard(v)).join('')}</div></section>` : '') +
-      (shorts.length ? `<section class="mdv-row"><div class="mdv-row-head"><h3 class="mdv-row-title"><i class="fas fa-bolt"></i> Shorts</h3></div><div class="mdv-grid">${shorts.map(v => mdvCard(v)).join('')}</div></section>` : '');
+    _mdvItems = items;
+    mxMediaCachePut(q, items);
+    feed.innerHTML = splitHtml(items);
     wireMediaCards(feed);
+    mxSyncMediaChips();
   } catch (_) {
-    feed.innerHTML = '<div class="mc-cal-loading">Search failed — check your connection.</div>';
+    // Real offline vs online-but-failing API (quota/CORS) — never lie.
+    if (mxMediaOffline()) {
+      feed.innerHTML = `<div class="mc-cal-loading"><i class="fas fa-wifi"></i> You're offline — reconnect, then search again.</div>`;
+      return;
+    }
+    const cached = mxMediaCacheGet(q);
+    const fallback = (cached && cached.length) ? cached : ((_mdvItems || []).length ? _mdvItems.slice(0, 24) : []);
+    if (fallback.length) {
+      _mdvList = [];
+      feed.innerHTML = `<div class="mdv-notice"><i class="fas fa-triangle-exclamation"></i> YouTube isn't responding right now (rate limit or network) — showing recent results instead.</div>` + splitHtml(fallback);
+      wireMediaCards(feed);
+      mxSyncMediaChips();
+      return;
+    }
+    feed.innerHTML = `<div class="mc-cal-loading">YouTube didn't respond — try again in a moment.</div>`;
   }
+}
+
+function bindMediaChips() {
+  const row = document.getElementById('mediaChips');
+  if (!row || row._mxBound) return;
+  row._mxBound = true;
+  row.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-mcat]');
+    if (!chip) return;
+    _mediaCat = chip.dataset.mcat || 'all';
+    mxSyncMediaChips();
+    const feed = document.getElementById('mediaFeed');
+    const input = document.getElementById('mediaSearchInput');
+    const q = input ? input.value.trim() : '';
+    if (_mediaCat === 'all') {
+      // Restore the full result set (fetches are TTL-cached → instant).
+      if (feed) feed.dataset.mode = '';
+      if (q.length >= 2) runMediaSearch(q); else renderMediaView();
+      return;
+    }
+    const items = (_mdvItems || []).filter(v => mxCatOf(v) === _mediaCat);
+    const label = MX_MEDIA_CAT_LABELS[_mediaCat] || _mediaCat;
+    mxRenderMediaGrid(items, q.length >= 2 ? `“${q}” — ${label}` : label);
+  });
 }
 
 function bindMediaSearch() {
@@ -7025,7 +7162,14 @@ function bindMediaSearch() {
   input.addEventListener('input', run);
   input.addEventListener('focus', () => mxRenderSuggest('media', input, suggest, clear));
   input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { mxCloseSuggest(suggest); input.blur(); } });
-  if (clear) clear.addEventListener('click', () => { input.value = ''; mxCloseSuggest(suggest); run(); input.focus(); });
+  if (clear) clear.addEventListener('click', () => {
+    input.value = '';
+    mxCloseSuggest(suggest);
+    _mediaCat = 'all';
+    mxSyncMediaChips();
+    run();
+    input.focus();
+  });
   document.addEventListener('click', (e) => {
     if (!suggest || suggest.hidden) return;
     if (suggest.contains(e.target) || input.contains(e.target)) return;

@@ -63,7 +63,15 @@ Turkish, Global; filmography Watch resolves the IMDb tt-id via TMDB
 `external_ids` for a direct Custom Player launch), the **Calendar** search box
 does a cross-month global release search (`api/releases?action=search`) with
 month-scoped filtering as fallback, and the **Media** tab searches YouTube
-directly. The PWA install prompt is a compact dismissible/collapsible pill
+directly. Media results carry **instant category chips** (All / VOD /
+Trailers / Shorts / Interviews / Live, client-side filter) and a per-query
+localStorage cache: a true offline state (`navigator.onLine === false`) says
+"You're offline", while online API/quota/CORS failures show the cached
+results instead of a false connection error. The theater embed has a real
+iframe load/timeout detector with poster + Open on YouTube + Retry +
+**Next Available Clip / Trailer** fallback, and its chrome never wraps
+(icon-compact below 560px). The PWA install prompt is a compact
+dismissible/collapsible pill
 (`body.pwa-visible` / `body.pwa-nudge-visible` reserve the bottom safe space;
 the real install banner replaces the nudge — never two prompts at once).
 

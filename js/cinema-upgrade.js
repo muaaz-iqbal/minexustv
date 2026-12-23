@@ -1057,6 +1057,16 @@
       f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen';
       f.allowFullscreen = true;
       f.referrerPolicy = 'strict-origin-when-cross-origin';
+      // Real load/error detector: a healthy player answers via postMessage
+      // shortly after `load`; a dead embed loads its HTML but never reports
+      // ready — cut the remaining wait to 4.5s after load instead of hanging
+      // on a blank frame until the outer guard.
+      f.addEventListener('load', () => {
+        clearTimeout(_theaterLoadTimer);
+        _theaterLoadTimer = setTimeout(() => {
+          if (T.open && T.videoId === videoId && !_theaterReady) showTheaterFallback(videoId, 'no response');
+        }, 4500);
+      });
       return f;
     }
 
@@ -1114,16 +1124,25 @@
        title, an "Open on YouTube" link and Retry. A silent no-ready timeout
        catches cases where the player never answers at all. */
     let _theaterGuardTimer = null;
+    let _theaterLoadTimer = null;
     let _theaterReady = false;
+    let _altQuery = '';
+    const _altTried = new Set();
+
+    function clearTheaterTimers() {
+      clearTimeout(_theaterGuardTimer);
+      clearTimeout(_theaterLoadTimer);
+      _theaterGuardTimer = null;
+      _theaterLoadTimer = null;
+    }
 
     function markTheaterReady() {
       _theaterReady = true;
-      clearTimeout(_theaterGuardTimer);
-      _theaterGuardTimer = null;
+      clearTheaterTimers();
     }
 
     function armTheaterGuard(id) {
-      clearTimeout(_theaterGuardTimer);
+      clearTheaterTimers();
       _theaterReady = false;
       _theaterGuardTimer = setTimeout(() => {
         if (T.open && T.videoId === id && !_theaterReady) showTheaterFallback(id, 'no response');
@@ -1132,7 +1151,7 @@
 
     function showTheaterFallback(id, reason) {
       if (!T.open || !stage) return;
-      clearTimeout(_theaterGuardTimer);
+      clearTheaterTimers();
       const wrap = document.createElement('div');
       wrap.className = 'mx-theater-fallback';
       wrap.setAttribute('role', 'alert');
@@ -1144,6 +1163,7 @@
           <div class="mx-tfb-sub">This video can't play inside MINEXUS right now (creator embedding restriction). Everything else keeps playing normally.</div>
           <div class="mx-tfb-actions">
             <a class="mx-tfb-open" href="https://www.youtube.com/watch?v=${encodeURIComponent(id)}" target="_blank" rel="noopener"><i class="fab fa-youtube"></i> Open on YouTube</a>
+            <button type="button" class="mx-tfb-next" title="Play the next available clip or trailer for this title"><i class="fas fa-forward-step"></i> Next Available Clip / Trailer</button>
             <button type="button" class="mx-tfb-retry"><i class="fas fa-rotate-right"></i> Retry</button>
           </div>
         </div>`;
@@ -1152,9 +1172,39 @@
         stage.appendChild(buildFrame(id));
         armTheaterGuard(id);
       });
+      const nextBtn = wrap.querySelector('.mx-tfb-next');
+      if (nextBtn) nextBtn.addEventListener('click', () => { nextBtn.disabled = true; nextAltClip(); });
       stage.innerHTML = '';
       stage.appendChild(wrap);
       logEv('theater_embed_fallback', { videoId: id, reason: String(reason || '') });
+    }
+
+    /* One-click fallback: pull the next UNTRIED result for this title from
+       /api/youtube and mount it (its own guard handles a second refusal).
+       _altTried cycles within a title so the button keeps finding fresh
+       clips instead of looping the same blocked video. */
+    async function nextAltClip() {
+      const q = T.altQuery || T.title || '';
+      if (!q) { toast('No alternate clip available', 'info'); return; }
+      if (q !== _altQuery) { _altQuery = q; _altTried.clear(); if (T.videoId) _altTried.add(T.videoId); }
+      toast('Finding the next available clip…', 'info');
+      try {
+        const data = await _fetch(api(`/api/youtube?q=${encodeURIComponent(q)}&tab=all&limit=10`), 1, 120000);
+        const vids = (data && Array.isArray(data.videos)) ? data.videos : [];
+        const shorts = (data && Array.isArray(data.shorts)) ? data.shorts : [];
+        const next = [...vids, ...shorts].find(v => v && v.videoId && !_altTried.has(v.videoId));
+        if (!next) { toast('No more clips for this title — open on YouTube for the full list', 'info'); return; }
+        _altTried.add(next.videoId);
+        MXFX.openTheater({
+          videoId: next.videoId,
+          title: next.title || T.title,
+          sub: [next.channel, 'Next clip'].filter(Boolean).join(' • '),
+          aspect: (T.aspect === '9:16' || next.isShort) ? '9:16' : '16:9',
+          altQuery: q
+        });
+      } catch (_) {
+        toast('Could not load alternates right now — try Retry or Open on YouTube', 'error');
+      }
     }
 
     // ONE global listener for the life of the page (postMessage from the
@@ -1189,6 +1239,7 @@
 
       T.videoId = vid;
       T.title = opts.title || 'YouTube Video';
+      T.altQuery = opts.altQuery || opts.title || '';
       T.aspect = opts.aspect === '9:16' ? '9:16' : '16:9';
       if (opts.autoplay === false) T.autoplay = false;
       T.prevFocus = document.activeElement;
@@ -1241,7 +1292,7 @@
       logEv('theater_open', { videoId: T.videoId, aspect: T.aspect });
     };
     MXFX.closeTheater = function () {
-      clearTimeout(_theaterGuardTimer);
+      clearTheaterTimers();
       if (MXFX._state.cinemaDocked) { MXFX.undockCinema(); return; } // never blank the docked cinema iframe via the YT close path
       const f = stage.querySelector('iframe') || dockFrame.querySelector('iframe');
       if (f) f.src = 'about:blank';
