@@ -5539,8 +5539,7 @@ const S = {
   settings: {
     theme: localStorage.getItem('minexus_theme') || 'dark',
     autoRotate: localStorage.getItem('minexus_autorotate') !== 'off', // default ON
-    dataSaver: localStorage.getItem('minexus_datasaver') === 'on',   // default OFF
-    autoplayNext: localStorage.getItem('minexus_autoplaynext') !== 'off' // default ON
+    dataSaver: localStorage.getItem('minexus_datasaver') === 'on'    // default OFF
   }
 };
 
@@ -8093,39 +8092,8 @@ function buildPlayerUI() {
   initServerButtons();
 }
 
-/* ---- AUTOPLAY NEXT EPISODE (best-effort) ----
-   Several VidSrc-family embed players broadcast a postMessage when playback
-   ends (commonly {type:'PLAYER_EVENT', data:{event:'ended'}} or similar
-   shapes across providers). This listens globally for anything that looks
-   like an "ended" signal and auto-advances to the next episode if the
-   setting is on. Not every embed provider sends these — for ones that
-   don't, the manual "Next Episode" button still works as a fallback, so
-   nothing breaks either way. */
-window.addEventListener('message', (e) => {
-  if (!S.settings.autoplayNext) return;
-  if (S.view !== 'player' || !S.activeItem || S.activeItem.type !== 'series') return;
-  if (S.playToken === undefined) return;
-
-  let looksLikeEnded = false;
-  try {
-    const d = e.data;
-    if (typeof d === 'string') {
-      looksLikeEnded = /["']?event["']?\s*:\s*["']ended["']/i.test(d) || d === 'ended';
-    } else if (d && typeof d === 'object') {
-      const evt = d.event || (d.data && d.data.event) || d.type;
-      looksLikeEnded = typeof evt === 'string' && /ended|finish|complete/i.test(evt);
-    }
-  } catch (err) { /* ignore malformed messages from unrelated origins */ }
-
-  if (looksLikeEnded) {
-    // Small delay avoids double-firing if a provider sends the event twice.
-    if (S._autoplayDebounce) return;
-    S._autoplayDebounce = true;
-    setTimeout(() => { S._autoplayDebounce = false; }, 3000);
-    toast('⏭️ Autoplaying next episode...', 'info');
-    selectEp(S.activeEpisode + 1);
-  }
-});
+/* AUTOPLAY NEXT EPISODE system removed (owner request): episodes only
+   advance via the manual Next Episode button (#nextEpBtn). */
 
 /* ---- DEDICATED FULLSCREEN CONTROL ----
    Fullscreens our own frame wrapper container (not the iframe itself) via
@@ -11416,17 +11384,6 @@ function renderSettingsTab(contentEl) {
 
       <div class="settings-row">
         <div class="settings-row-text">
-          <div class="settings-row-title"><i class="fas fa-forward"></i> Autoplay Next Episode</div>
-          <div class="settings-row-sub">Automatically start the next episode when one ends</div>
-        </div>
-        <label class="switch">
-          <input type="checkbox" id="setAutoplayNext" ${s.autoplayNext ? 'checked' : ''}>
-          <span class="switch-slider"></span>
-        </label>
-      </div>
-
-      <div class="settings-row">
-        <div class="settings-row-text">
           <div class="settings-row-title"><i class="fas fa-gauge-simple-high"></i> Data Saver</div>
           <div class="settings-row-sub">Load smaller poster images to save mobile data</div>
         </div>
@@ -11475,11 +11432,6 @@ function renderSettingsTab(contentEl) {
     S.settings.autoRotate = e.target.checked;
     localStorage.setItem('minexus_autorotate', e.target.checked ? 'on' : 'off');
     toast(e.target.checked ? 'Auto-rotate enabled' : 'Auto-rotate disabled', 'info');
-  });
-  document.getElementById('setAutoplayNext').addEventListener('change', e => {
-    S.settings.autoplayNext = e.target.checked;
-    localStorage.setItem('minexus_autoplaynext', e.target.checked ? 'on' : 'off');
-    toast(e.target.checked ? 'Autoplay next episode enabled' : 'Autoplay next episode disabled', 'info');
   });
   document.getElementById('setDataSaver').addEventListener('change', e => {
     S.settings.dataSaver = e.target.checked;

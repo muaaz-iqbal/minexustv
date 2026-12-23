@@ -86,7 +86,9 @@ export default async function handler(req, res) {
   const slug = slugify(title);
   const canonicalPath = `/${kind}/${imdbId}${slug ? `-${slug}` : ''}`;
   const canonicalUrl = `${SITE_URL}${canonicalPath}`;
-  const targetOrigin = seoCfg.redirectToPrimaryDomain ? SITE_URL : '';
+  // Cross-domain bounce DISABLED (owner directive): SEO entry pages
+  // redirect within the SAME host only (relative /?watch=... target).
+  const targetOrigin = '';
   const redirectTarget = isSeries
     ? `${targetOrigin}/?watch=${encodeURIComponent(imdbId)}&type=series`
     : `${targetOrigin}/?watch=${encodeURIComponent(imdbId)}`;

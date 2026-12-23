@@ -1484,7 +1484,7 @@ tr:hover td{background:var(--bg-card-hover)}
               <input type="checkbox" id="seoRedirectPrimary" style="width:18px;height:18px;accent-color:var(--cyan)">
               <span>
                 <strong style="color:#fff">Auto-Cover Vercel Links &rarr; Primary Domain (minexustvs.web.app)</strong><br>
-                <span style="font-size:11.5px;color:var(--text-muted);font-weight:400">Turn ON after deploying Firebase Hosting (<code>npx firebase deploy --only hosting</code>). Every visitor opening <code>minexustv.vercel.app/...</code> automatically lands on <code>minexustvs.web.app/...</code> while <code>/admin</code>, <code>/api/*</code> &amp; <code>?stay=vercel</code> always stay safely accessible.</span>
+                <span style="font-size:11.5px;color:var(--text-muted);font-weight:400"><strong style="color:#ffd479">Currently DISABLED in the build</strong> — <code>minexustv.vercel.app</code> and <code>minexustvs.web.app</code> both serve the full site with <em>no cross-domain redirect</em> (only <code>/api/*</code> still bridges to the Vercel edge). Toggle is kept for a future opt-in.</span>
               </span>
             </label>
           </div>

@@ -1057,15 +1057,17 @@
       f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen';
       f.allowFullscreen = true;
       f.referrerPolicy = 'strict-origin-when-cross-origin';
-      // Real load/error detector: a healthy player answers via postMessage
-      // shortly after `load`; a dead embed loads its HTML but never reports
-      // ready — cut the remaining wait to 4.5s after load instead of hanging
-      // on a blank frame until the outer guard.
+      // Deep-check detector: raw enablejsapi iframes stay SILENT until the
+      // parent sends the `listening` handshake — without it a healthy,
+      // playing video looks dead and gets covered by a false fallback.
+      // On load: handshake first, then only after 5s of TOTAL silence from
+      // THIS frame do we even consider the fallback (and re-verify then).
       f.addEventListener('load', () => {
+        ytHandshake();
         clearTimeout(_theaterLoadTimer);
         _theaterLoadTimer = setTimeout(() => {
-          if (T.open && T.videoId === videoId && !_theaterReady) showTheaterFallback(videoId, 'no response');
-        }, 4500);
+          if (T.open && T.videoId === videoId && !_theaterReady) requestTheaterFallback(videoId, 'no response');
+        }, 5000);
       });
       return f;
     }
@@ -1125,32 +1127,67 @@
        catches cases where the player never answers at all. */
     let _theaterGuardTimer = null;
     let _theaterLoadTimer = null;
+    let _theaterVerifyTimer = null;
     let _theaterReady = false;
+    let _theaterFallbackShown = false;
     let _altQuery = '';
     const _altTried = new Set();
 
     function clearTheaterTimers() {
       clearTimeout(_theaterGuardTimer);
       clearTimeout(_theaterLoadTimer);
+      clearTimeout(_theaterVerifyTimer);
       _theaterGuardTimer = null;
       _theaterLoadTimer = null;
+      _theaterVerifyTimer = null;
     }
 
     function markTheaterReady() {
       _theaterReady = true;
-      clearTheaterTimers();
+      clearTheaterTimers(); // any event from our frame cancels every fallback path
+    }
+
+    /* Wake an enablejsapi embed: YouTube only starts reporting (onReady /
+       onStateChange …) after the parent posts `listening`; also ping current
+       state so a live-but-quiet player answers immediately. */
+    function ytHandshake() {
+      const f = (stage && stage.querySelector('iframe')) || (dockFrame && dockFrame.querySelector('iframe'));
+      if (!f || !f.contentWindow) return null;
+      try {
+        f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'minexus-theater' }), '*');
+        f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'getPlayerState', args: [], id: 'minexus-theater' }), '*');
+      } catch (_) {}
+      return f;
+    }
+
+    /* Timeout fired → DEEP CHECK before covering anything: re-handshake and
+       wait 2.5s for ANY message from THEATER's own frame. Only total silence
+       (truly dead / embedding-blocked embed) shows the fallback card — a
+       video that is actually playing never gets interrupted. */
+    function requestTheaterFallback(id, reason) {
+      if (!T.open || T.videoId !== id || _theaterReady || _theaterFallbackShown) return;
+      clearTimeout(_theaterGuardTimer);
+      clearTimeout(_theaterLoadTimer);
+      clearTimeout(_theaterVerifyTimer);
+      const f = ytHandshake();
+      if (!f) { showTheaterFallback(id, reason); return; }
+      _theaterVerifyTimer = setTimeout(() => {
+        if (T.open && T.videoId === id && !_theaterReady && !_theaterFallbackShown) showTheaterFallback(id, reason);
+      }, 2500);
     }
 
     function armTheaterGuard(id) {
       clearTheaterTimers();
       _theaterReady = false;
+      _theaterFallbackShown = false;
       _theaterGuardTimer = setTimeout(() => {
-        if (T.open && T.videoId === id && !_theaterReady) showTheaterFallback(id, 'no response');
+        if (T.open && T.videoId === id && !_theaterReady) requestTheaterFallback(id, 'no response');
       }, 9000);
     }
 
     function showTheaterFallback(id, reason) {
-      if (!T.open || !stage) return;
+      if (!T.open || !stage || _theaterFallbackShown) return;
+      _theaterFallbackShown = true;
       clearTheaterTimers();
       const wrap = document.createElement('div');
       wrap.className = 'mx-theater-fallback';
@@ -1215,14 +1252,21 @@
         try {
           const origin = String(ev.origin || '');
           if (origin !== 'https://www.youtube-nocookie.com' && origin !== 'https://www.youtube.com') return;
+          // Only trust messages from THEATER's own frame — home/shorts/music
+          // embeds elsewhere on the page must never mask (or fake) liveness.
+          const f = (stage && stage.querySelector('iframe')) || (dockFrame && dockFrame.querySelector('iframe'));
+          if (!f || ev.source !== f.contentWindow) return;
           const data = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
-          if (!data || typeof data !== 'object') return;
-          if (data.event === 'onReady' || data.event === 'onStateChange') { markTheaterReady(); return; }
+          if (!data || typeof data !== 'object' || typeof data.event !== 'string') return;
           if (data.event === 'onError' && T.open) {
             const code = Number(data.info);
-            markTheaterReady(); // a definite answer — stop the timeout
+            markTheaterReady(); // a definite answer — stop the timers
             showTheaterFallback(T.videoId, `error ${code}`);
+            return;
           }
+          // ANY other event from our frame (onReady, onStateChange,
+          // onAutoplayBlocked, …) proves the player is alive → never cover it.
+          markTheaterReady();
         } catch (_) {}
       });
     }
@@ -1283,6 +1327,7 @@
       overlay.hidden = false;
       void overlay.offsetWidth;
       T.open = true;
+      _theaterFallbackShown = false;
       document.body.classList.add('no-scroll');
       document.body.classList.remove('mx-lights-out');
       const lb = $('mxTheaterLightsBtn');

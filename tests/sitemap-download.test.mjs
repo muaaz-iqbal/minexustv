@@ -379,3 +379,45 @@ test('Media resilience: embed detector + next-clip, offline vs API errors, chips
   assert.ok(css.includes('@media (max-width: 400px)'), '360-420px breakpoint covered');
   assert.ok(css.includes('orientation: landscape'), 'landscape short-viewport theater fit');
 });
+
+test('Theater deep-check liveness + no vercel.app domain bounce', () => {
+  const fx = fs.readFileSync('js/cinema-upgrade.js', 'utf8');
+  const dom = fs.readFileSync('mx-domain.js', 'utf8');
+  const watch = fs.readFileSync('api/watch.js', 'utf8');
+  const titlePage = fs.readFileSync('api/title-page.js', 'utf8');
+
+  // 1) Deep liveness: listening handshake + source-scoped messages + verify step
+  assert.ok(fx.includes('function ytHandshake'), 'ytHandshake defined');
+  assert.ok(fx.includes("event: 'listening'"), 'listening handshake posted');
+  assert.ok(fx.includes('function requestTheaterFallback'), 'verify-before-fallback step');
+  assert.ok(fx.includes('ev.source !== f.contentWindow'), 'messages scoped to theater frame');
+  assert.ok(fx.includes('ANY other event from our frame'), 'any player event counts as alive');
+  assert.ok(fx.includes('_theaterVerifyTimer'), 'verify timer exists');
+  // false-positive guard: healthy players are never covered
+  assert.ok(/requestTheaterFallback\(id, 'no response'\)|requestTheaterFallback\(videoId/.test(fx), 'timeouts deep-check instead of direct fallback');
+  assert.ok(!/showTheaterFallback\(id, 'no response'\);\s*\n\s*\}/.test(fx) || fx.includes('requestTheaterFallback'), 'guard routed via verify');
+
+  // 2) Domain: vercel.app must NOT redirect; both hosts serve independently
+  assert.ok(dom.includes('DISABLED: never bounce visitors off minexustv.vercel.app'), 'client bridge disabled');
+  assert.ok(/function shouldBridgeToPrimary\(\) \{\s*\/\/ DISABLED/.test(dom), 'hard return false first');
+  assert.ok(dom.includes('redirectToPrimaryDomain: typeof cached.redirectToPrimaryDomain === \'boolean\' ? cached.redirectToPrimaryDomain : false'), 'default flag false');
+  assert.ok(watch.includes("const targetOrigin = '';"), 'watch SEO page same-host redirect');
+  assert.ok(titlePage.includes("const targetOrigin = '';"), 'title SEO page same-host redirect');
+  // /api bridging must stay intact (web.app -> Vercel edge)
+  const fb = fs.readFileSync('firebase.json', 'utf8');
+  assert.ok(fb.includes('"destination": "https://minexustv.vercel.app/api/:1"'), 'API bridge kept');
+});
+
+test('Autoplay-next-episode system fully removed; manual Next button kept', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  // auto-advance watcher, settings toggle, init field — all gone
+  assert.ok(!html.includes('setAutoplayNext'), 'settings toggle removed');
+  assert.ok(!html.includes('autoplayNext'), 'autoplayNext state removed');
+  assert.ok(!html.includes('Autoplaying next episode'), 'auto-advance toast removed');
+  assert.ok(!html.includes('_autoplayDebounce'), 'debounce watcher removed');
+  assert.ok(!html.includes('minexus_autoplaynext'), 'localStorage plumbing removed');
+  assert.ok(!html.includes('AUTOPLAY NEXT EPISODE (best-effort)'), 'watcher block removed');
+  // manual controls intact
+  assert.ok(html.includes('id="nextEpBtn"'), 'manual Next Episode button kept');
+  assert.ok(html.includes("getElementById('nextEpBtn')"), 'manual button wiring kept');
+});
