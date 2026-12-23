@@ -436,9 +436,9 @@ body.cinema-lights-off .player-frame-wrap{
 .tab-btn.active{color:var(--accent)}
 .tab-btn.active i{transform:scale(1.1)}
 @media(max-width:400px){
-  /* 7 tabs is tight on small phones — shrink further before anything wraps */
-  .tab-btn{font-size:8.5px;padding:5px 0}
-  .tab-btn i{font-size:14px}
+  /* 8 tabs (incl. Actors) is tight on small phones — shrink further before anything wraps */
+  .tab-btn{font-size:8.5px;padding:5px 0;gap:2px}
+  .tab-btn i{font-size:13.5px}
 }
 .tab-btn.active::after{
   content:'';position:absolute;top:0;left:26%;right:26%;
@@ -4306,6 +4306,9 @@ html[data-mx-theme="oled"] body{background:#000000}
   </button>
   <button class="tab-btn" data-view="series">
     <i class="fas fa-tv"></i><span>Series</span>
+  </button>
+  <button class="tab-btn" data-view="actors">
+    <i class="fas fa-masks-theater"></i><span>Actors</span>
   </button>
   <button class="tab-btn" data-view="live">
     <i class="fas fa-broadcast-tower"></i><span>Live TV</span>
