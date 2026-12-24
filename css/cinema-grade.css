@@ -2640,3 +2640,132 @@ body.mx-pwa-bar-visible .footer{padding-bottom:96px}
   border: 1px solid rgba(255,107,107,.35);
 }
 .mx-ad-debug-panel { border-radius: 14px; backdrop-filter: blur(10px); }
+
+/* ========================================================================
+   ANIMATION UPGRADE — opening/view motion system
+   One easing language everywhere; every block respects reduced-motion.
+   - .view.active: richer cinematic enter (was a plain .22s fade)
+   - [data-mx-reveal]: scroll-triggered reveal (JS adds .mx-revealed;
+     elements only hide once JS arms the page via html.mx-reveal-ready,
+     so a JS failure can never leave blank sections)
+   - Developer page: avatar ring, name shine, count-up stats, skill bars
+   - Guided tour: spotlight ring + pop card (index.html animation engine)
+   ======================================================================== */
+:root {
+  --mx-ease-out: cubic-bezier(.22, 1, .36, 1);
+  --mx-ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+}
+.view.active { animation: mxViewIn .38s var(--mx-ease-out) both; }
+@keyframes mxViewIn {
+  from { opacity: 0; transform: translateY(12px) scale(.998); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+html.mx-reveal-ready [data-mx-reveal] {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity .6s var(--mx-ease-out), transform .6s var(--mx-ease-out);
+  transition-delay: var(--mx-reveal-delay, 0s);
+  will-change: opacity, transform;
+}
+html.mx-reveal-ready [data-mx-reveal].mx-revealed {
+  opacity: 1;
+  transform: translateY(0);
+  will-change: auto;
+}
+
+/* --- Developer page polish --------------------------------------------- */
+.dev-hero-avatar { position: relative; overflow: visible; transition: transform .35s var(--mx-ease-spring); }
+.dev-hero-avatar:hover { transform: scale(1.05) rotate(-1deg); }
+.dev-hero-avatar::before {
+  content: ''; position: absolute; inset: -6px; border-radius: 26px; z-index: -1;
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(229,9,20,.85) 80deg, transparent 160deg, rgba(255,255,255,.5) 220deg, transparent 300deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  animation: mxDevRing 5s linear infinite;
+}
+.dev-hero-avatar img { border-radius: 20px; }
+@keyframes mxDevRing { to { transform: rotate(360deg); } }
+.mx-dev-shine {
+  background: linear-gradient(110deg, #fff 35%, #ff6b74 50%, #fff 65%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  animation: mxNameShine 4.5s ease-in-out infinite;
+}
+@keyframes mxNameShine { 0%,100% { background-position: 120% 0; } 50% { background-position: -20% 0; } }
+.dev-verified-chip { animation: mxChipGlow 2.6s ease-in-out infinite; }
+@keyframes mxChipGlow { 0%,100% { box-shadow: 0 0 0 rgba(46,204,113,0); } 50% { box-shadow: 0 0 18px rgba(46,204,113,.28); } }
+.mx-dev-stats {
+  display: flex; justify-content: center; gap: 0; margin: 16px auto 4px;
+  max-width: 420px; border: 1px solid var(--border); border-radius: 16px;
+  background: linear-gradient(160deg, rgba(229,9,20,.08), rgba(255,255,255,.02));
+  overflow: hidden;
+}
+.mx-dev-stat { flex: 1; padding: 12px 6px; display: flex; flex-direction: column; gap: 2px; }
+.mx-dev-stat + .mx-dev-stat { border-left: 1px solid var(--border); }
+.mx-dev-stat strong { font-family: var(--font2); font-size: 20px; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; }
+.mx-dev-stat > span { font-size: 9.5px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text3); }
+.mx-dev-replay-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+.dev-section { transition: border-color .3s, box-shadow .3s, transform .3s; }
+.dev-section:hover { border-color: rgba(229,9,20,.45); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.dev-project-pill { display: inline-flex; align-items: center; gap: 7px; transition: transform .25s var(--mx-ease-spring), border-color .25s, background .25s; }
+.dev-project-pill i { color: var(--accent); }
+.dev-project-pill:hover { transform: translateY(-2px) scale(1.03); border-color: var(--accent); background: rgba(229,9,20,.14); }
+.mx-skill-row { margin-bottom: 14px; }
+.mx-skill-row:last-child { margin-bottom: 2px; }
+.mx-skill-head { display: flex; justify-content: space-between; gap: 10px; font-size: 11.5px; font-weight: 800; margin-bottom: 6px; }
+.mx-skill-head span:last-child { color: var(--text3); font-weight: 700; font-size: 10px; letter-spacing: .6px; text-transform: uppercase; }
+.mx-skill-track { height: 8px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
+.mx-skill-fill {
+  height: 100%; width: 0; border-radius: 999px;
+  background: linear-gradient(90deg, #8d0008, #e50914, #ff6b74);
+  box-shadow: 0 0 14px rgba(229,9,20,.55);
+  transition: width 1.1s var(--mx-ease-out);
+  transition-delay: var(--mx-reveal-delay, .15s);
+}
+.mx-revealed .mx-skill-fill { width: var(--mx-w, 80%); }
+
+/* --- Guided tour (mxStartGuide) ---------------------------------------- */
+.mx-guide-ring {
+  position: fixed; z-index: 2147482900; pointer-events: none;
+  border-radius: 18px;
+  box-shadow: 0 0 0 2px rgba(229,9,20,.95), 0 0 0 9999px rgba(2,2,5,.74), 0 0 34px rgba(229,9,20,.65);
+  animation: mxGuidePulse 1.8s ease-in-out infinite;
+  transition: left .35s var(--mx-ease-out), top .35s var(--mx-ease-out), width .35s var(--mx-ease-out), height .35s var(--mx-ease-out);
+}
+@keyframes mxGuidePulse { 0%,100% { box-shadow: 0 0 0 2px rgba(229,9,20,.95), 0 0 0 9999px rgba(2,2,5,.74), 0 0 22px rgba(229,9,20,.5); } 50% { box-shadow: 0 0 0 3px rgba(255,70,84,.95), 0 0 0 9999px rgba(2,2,5,.74), 0 0 40px rgba(229,9,20,.8); } }
+.mx-guide-card {
+  position: fixed; z-index: 2147482901; width: min(340px, calc(100vw - 24px));
+  border-radius: 18px; padding: 16px 16px 12px;
+  background: linear-gradient(160deg, rgba(229,9,20,.14), rgba(10,10,14,.96) 48%);
+  border: 1px solid rgba(255,107,107,.4);
+  box-shadow: 0 22px 60px rgba(0,0,0,.65), inset 0 0 0 1px rgba(255,255,255,.05);
+  backdrop-filter: blur(12px); color: #fff;
+  animation: mxGuideIn .45s var(--mx-ease-spring) both;
+}
+@keyframes mxGuideIn { from { opacity: 0; transform: translateY(12px) scale(.94); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.mx-guide-kicker { font-size: 9.5px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; color: #ff6b74; margin-bottom: 5px; }
+.mx-guide-title { font-family: var(--font2); font-size: 16px; font-weight: 900; margin-bottom: 6px; }
+.mx-guide-text { font-size: 12.5px; line-height: 1.55; color: var(--text2); margin-bottom: 12px; }
+.mx-guide-text kbd { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; font-size: 11px; }
+.mx-guide-foot { display: flex; align-items: center; gap: 8px; }
+.mx-guide-dots { display: flex; gap: 5px; margin-right: auto; }
+.mx-guide-dot { width: 7px; height: 7px; border-radius: 999px; background: rgba(255,255,255,.25); transition: all .3s var(--mx-ease-out); }
+.mx-guide-dot.on { width: 20px; background: #e50914; box-shadow: 0 0 10px rgba(229,9,20,.8); }
+.mx-guide-btn {
+  border: 1px solid var(--border); background: rgba(255,255,255,.06); color: #fff;
+  font: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+  padding: 8px 13px; border-radius: 999px; transition: transform .15s var(--mx-ease-spring), background .2s;
+}
+.mx-guide-btn:hover { background: rgba(255,255,255,.14); }
+.mx-guide-btn:active { transform: scale(.94); }
+.mx-guide-btn.primary { background: #e50914; border-color: #e50914; }
+.mx-guide-btn.primary:hover { background: #ff2233; }
+
+@media (prefers-reduced-motion: reduce) {
+  .view.active { animation: none; }
+  html.mx-reveal-ready [data-mx-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .mx-dev-shine, .dev-hero-avatar::before, .dev-verified-chip, .mx-guide-ring, .mx-guide-card { animation: none !important; }
+  .mx-skill-fill { transition: none; }
+  .mx-guide-ring { transition: none; }
+}

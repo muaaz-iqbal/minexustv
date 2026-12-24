@@ -2734,6 +2734,35 @@ html[data-mx-theme="oled"] body{background:#000000}
 }
 .mx-splash.play .mx-splash-tagline{animation:mxSubReveal .55s ease-out 2.3s forwards}
 
+/* Founder credit — the opening screen ends on its maker (Muaaz Iqbal intro) */
+.mx-splash-founder{
+  margin-top:22px;display:flex;align-items:center;gap:12px;opacity:0;
+  padding:9px 16px 9px 10px;border-radius:999px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 0 24px rgba(229,9,20,.22),inset 0 0 18px rgba(255,255,255,.03);
+  backdrop-filter:blur(6px);text-align:left;
+}
+.mx-splash.play .mx-splash-founder{animation:mxFounderIn .6s cubic-bezier(.22,1,.36,1) 2.5s forwards}
+.mx-splash-founder-ring{
+  position:relative;width:38px;height:38px;border-radius:50%;flex:0 0 auto;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font2,system-ui,sans-serif);font-size:17px;font-weight:900;color:#fff;
+  background:linear-gradient(145deg,#ff2e3b,#8d0008);
+  box-shadow:0 0 0 2px rgba(255,255,255,.25),0 0 18px rgba(229,9,20,.8);
+}
+.mx-splash-founder-ring::before{
+  content:'';position:absolute;inset:-5px;border-radius:50%;
+  background:conic-gradient(from 0deg,transparent 0deg,#ff2a36 70deg,transparent 140deg,#ffffff 200deg,transparent 270deg);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));
+          mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));
+  animation:mxFounderRing 2.4s linear infinite;
+}
+.mx-splash-founder-text{display:flex;flex-direction:column;line-height:1.25}
+.mx-splash-founder-text strong{font-size:12px;font-weight:900;letter-spacing:2.6px;color:#fff}
+.mx-splash-founder-text small{font-size:9px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,255,255,.62)}
+@keyframes mxFounderIn{0%{opacity:0;transform:translateY(14px) scale(.96)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes mxFounderRing{to{transform:rotate(360deg)}}
+
 .mx-splash-track-wrap{
   margin-top:20px;width:min(300px,72vw);display:flex;flex-direction:column;gap:6px;
 }
@@ -2769,7 +2798,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   .mx-splash-hud-hide-sm{display:none}
 }
 @media (prefers-reduced-motion:reduce){
-  .mx-splash-laser,.mx-splash-kicker,.mx-splash-mi,.mx-splash-mi::after,.mx-splash-divider,.mx-splash-sub,.mx-splash-tagline,.mx-splash-cursor{
+  .mx-splash-laser,.mx-splash-kicker,.mx-splash-mi,.mx-splash-mi::after,.mx-splash-divider,.mx-splash-sub,.mx-splash-tagline,.mx-splash-cursor,.mx-splash-founder,.mx-splash-founder-ring::before{
     animation:none!important;opacity:1!important;transform:none!important;
   }
 }
@@ -2802,6 +2831,13 @@ html[data-mx-theme="oled"] body{background:#000000}
     <div class="mx-splash-divider" aria-hidden="true"></div>
     <div class="mx-splash-sub"><span>C</span> I N E M <span>A</span></div>
     <div class="mx-splash-tagline">Movies • Web Series • Verified Releases • Live TV</div>
+    <div class="mx-splash-founder" id="mxSplashFounder" aria-label="A Muaaz Iqbal experience">
+      <span class="mx-splash-founder-ring" aria-hidden="true">M</span>
+      <span class="mx-splash-founder-text">
+        <strong>MUAZ IQBAL</strong>
+        <small>Founder &amp; Lead Developer · Kasur, Pakistan</small>
+      </span>
+    </div>
     <div class="mx-splash-track-wrap">
       <div class="mx-splash-track"><div class="mx-splash-fill" id="mxSplashFill"></div></div>
       <div class="mx-splash-status">
@@ -2830,10 +2866,16 @@ html[data-mx-theme="oled"] body{background:#000000}
   function closeSplash() {
     var el = document.getElementById('mxCinemaSplash');
     if (!el || !el.classList.contains('active')) {
-      window._mxSplashFinished = true;
-      window.dispatchEvent(new CustomEvent('mx-splash-done'));
+      if (!window._mxSplashFinished) { // already-closed path: fire at most once
+        window._mxSplashFinished = true;
+        window.dispatchEvent(new CustomEvent('mx-splash-done'));
+      }
       return;
     }
+    // Guard: the RAF loop end AND the failsafe timer can both reach here —
+    // without this flag mx-splash-done fired twice per open.
+    if (closeSplash._closing) return;
+    closeSplash._closing = true;
     clearTimeout(doneTimer);
     stopCanvas();
     el.classList.add('exiting');
@@ -2858,6 +2900,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     } catch (_) {}
 
     clearTimeout(doneTimer);
+    closeSplash._closing = false; // fresh replay (developer page) re-arms the guard
     stopCanvas();
 
     var nexusEl = document.getElementById('mxSplashNexusText');
@@ -2954,6 +2997,7 @@ html[data-mx-theme="oled"] body{background:#000000}
         if (elapsed < 850) phaseEl.textContent = 'LOCKING RED CORE...';
         else if (elapsed < 2050) phaseEl.textContent = 'DECODING MINEXUS STREAM...';
         else if (elapsed < 2850) phaseEl.textContent = 'SYNCING CINEMA ENGINE...';
+        else if (elapsed < 3250) phaseEl.textContent = 'PRESENTED BY MUAZ IQBAL...';
         else phaseEl.textContent = 'SYSTEM ONLINE // READY';
       }
 
@@ -4005,26 +4049,44 @@ html[data-mx-theme="oled"] body{background:#000000}
     </button>
 
     <div class="dev-hero">
-      <div class="dev-hero-avatar" id="devHeroAvatar">
+      <div class="dev-hero-avatar" id="devHeroAvatar" data-mx-reveal>
         <img src="https://i.ibb.co/ycDrk5Hp/file-00000000eca48208bff02ce8e3e3bdf0.png" alt="Muaaz Iqbal — Founder &amp; Lead Developer">
       </div>
-      <h2 class="dev-hero-name" id="devHeroName">Muaaz Iqbal</h2>
-      <p class="dev-hero-role" id="devHeroRole">Founder &amp; Lead Developer • MINEXUS TV &amp; MiTV Network</p>
-      <div class="dev-verified-chip"><i class="fas fa-circle-check"></i> Verified Founder • Kasur, Punjab, Pakistan</div>
+      <h2 class="dev-hero-name mx-dev-shine" id="devHeroName" data-mx-reveal style="--mx-reveal-delay:.08s">Muaaz Iqbal</h2>
+      <p class="dev-hero-role" id="devHeroRole" data-mx-reveal style="--mx-reveal-delay:.16s">Founder &amp; Lead Developer • MINEXUS TV &amp; MiTV Network</p>
+      <div class="dev-verified-chip" data-mx-reveal style="--mx-reveal-delay:.24s"><i class="fas fa-circle-check"></i> Verified Founder • Kasur, Punjab, Pakistan</div>
+      <div class="mx-dev-stats" data-mx-reveal style="--mx-reveal-delay:.32s" aria-label="Muaaz Iqbal at a glance">
+        <div class="mx-dev-stat"><strong><span data-mx-count="6" data-mx-suffix="+">0</span></strong><span>Projects Built</span></div>
+        <div class="mx-dev-stat"><strong><span data-mx-count="2">0</span></strong><span>Networks</span></div>
+        <div class="mx-dev-stat"><strong><span data-mx-count="100" data-mx-suffix="%">0</span></strong><span>Free Forever</span></div>
+      </div>
+      <div class="mx-dev-replay-row" data-mx-reveal style="--mx-reveal-delay:.4s">
+        <button type="button" class="player-pro-btn" onclick="window.playCinemaSplash&&window.playCinemaSplash()"><i class="fas fa-play"></i> Replay Opening Intro</button>
+        <button type="button" class="player-pro-btn" onclick="window.mxStartGuide&&window.mxStartGuide(true)"><i class="fas fa-compass"></i> Replay Guide Tour</button>
+      </div>
     </div>
 
-    <div class="dev-section" id="devAboutSection">
+    <div class="dev-section" id="devAboutSection" data-mx-reveal>
       <h3><i class="fas fa-user-pen" style="color:var(--accent)"></i> About the Founder</h3>
       <img class="dev-cover-banner" src="https://i.ibb.co/0yqS66nD/Chat-GPT-Image-Aug-17-2026-04-45-52-AM.png" alt="MINEXUS TV by Muaaz Iqbal" loading="lazy">
       <p id="devAboutText">Muaaz Iqbal is an independent developer, entrepreneur, educator, writer, and trader from Kasur, Punjab, Pakistan. Building MINEXUS TV &amp; MiTV Network to bring fast, free HD movies, web series, Pakistani live TV, dual-engine music, and daily Quran ayat to everyone.</p>
       <div class="dev-projects-pills">
-        <span class="dev-project-pill">🎬 MINEXUS TV</span>
-        <span class="dev-project-pill">📡 MiTV Network</span>
-        <span class="dev-project-pill">📱 MI Trade Master</span>
-        <span class="dev-project-pill">🤖 MI NEXUS AI &amp; Signal Bots</span>
-        <span class="dev-project-pill">☪️ Muslim Islam</span>
-        <span class="dev-project-pill">🛒 MICH Digital Shop</span>
+        <span class="dev-project-pill"><i class="fas fa-clapperboard"></i> MINEXUS TV</span>
+        <span class="dev-project-pill"><i class="fas fa-satellite-dish"></i> MiTV Network</span>
+        <span class="dev-project-pill"><i class="fas fa-chart-line"></i> MI Trade Master</span>
+        <span class="dev-project-pill"><i class="fas fa-robot"></i> MI NEXUS AI &amp; Signal Bots</span>
+        <span class="dev-project-pill"><i class="fas fa-mosque"></i> Muslim Islam</span>
+        <span class="dev-project-pill"><i class="fas fa-cart-shopping"></i> MICH Digital Shop</span>
       </div>
+    </div>
+
+    <div class="dev-section mx-dev-expertise" data-mx-reveal>
+      <h3><i class="fas fa-bolt" style="color:var(--gold)"></i> Expertise</h3>
+      <div class="mx-skill-row"><div class="mx-skill-head"><span>Web App Engineering</span><span>MINEXUS CINEMA</span></div><div class="mx-skill-track"><div class="mx-skill-fill" style="--mx-w:92%"></div></div></div>
+      <div class="mx-skill-row"><div class="mx-skill-head"><span>Streaming Platforms</span><span>Multi-Server • Live TV</span></div><div class="mx-skill-track"><div class="mx-skill-fill" style="--mx-w:90%"></div></div></div>
+      <div class="mx-skill-row"><div class="mx-skill-head"><span>Trading Systems &amp; Bots</span><span>Signals • Automation</span></div><div class="mx-skill-track"><div class="mx-skill-fill" style="--mx-w:85%"></div></div></div>
+      <div class="mx-skill-row"><div class="mx-skill-head"><span>Content &amp; Community</span><span>Blog • Education</span></div><div class="mx-skill-track"><div class="mx-skill-fill" style="--mx-w:88%"></div></div></div>
+    </div>
       <div style="margin-top:12px">
         <a href="/blog/muaaz-iqbal" style="font-size:12.5px;font-weight:700;color:var(--cyan);text-decoration:none">
           <i class="fas fa-arrow-up-right-from-square"></i> Read Full Founder Biography &amp; Profile
@@ -4037,7 +4099,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       <div id="devPartnersList"></div>
     </div>
 
-    <div class="dev-section" id="devContactSection">
+    <div class="dev-section" id="devContactSection" data-mx-reveal>
       <h3><i class="fas fa-envelope" style="color:var(--cyan)"></i> Get in Touch</h3>
       <div id="devContactLinks" class="dev-contact-links"></div>
     </div>
@@ -14373,7 +14435,211 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
        Theater + floating mini dock, ambient dominant-color glow, carousel
        arrows, shorts rail, music pills, Live TV fallback, Continue Watching,
        local Watchlist + Firebase sync hooks, countdown/remind wiring. -->
-<link rel="stylesheet" href="/css/cinema-grade.css?v=20261224c">
+<link rel="stylesheet" href="/css/cinema-grade.css?v=20261224d">
+<script>
+/* ================= ANIMATION ENGINE (intro upgrade) =====================
+   1. Scroll reveal: [data-mx-reveal] elements fade/rise in once visible.
+      The page is only armed (html.mx-reveal-ready) when this runs, so a
+      JS failure can never leave sections invisible.
+   2. Count-up stats: [data-mx-count] animate 0 -> target on first view.
+   3. Guided tour (mxStartGuide): first-visit spotlight walkthrough after
+      the opening splash — welcome hero, quick-browse pills, navigation.
+      Force-replay anytime from the Developer page. Splash itself still
+      plays on EVERY open (no seen-guard); only the guide is one-time. */
+(function () {
+  'use strict';
+  var reduced = false;
+  try { reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) {}
+
+  /* ---- 1+2. Reveal + count-up ------------------------------------------ */
+  var revealed = new WeakSet();
+  function revealEl(el) {
+    if (revealed.has(el)) return;
+    revealed.add(el);
+    el.classList.add('mx-revealed');
+  }
+  var counted = new WeakSet();
+  function countUp(el) {
+    if (counted.has(el)) return; // never re-count (MO rescans re-observe)
+    counted.add(el);
+    var target = parseInt(el.getAttribute('data-mx-count'), 10);
+    if (!isFinite(target)) return;
+    var suffix = el.getAttribute('data-mx-suffix') || '';
+    if (reduced) { el.textContent = target + suffix; return; }
+    var t0 = performance.now(), dur = 950;
+    (function tick(now) {
+      var p = Math.min(1, (now - t0) / dur);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * eased) + suffix;
+      if (p < 1) requestAnimationFrame(tick);
+    })(t0);
+  }
+  var io = null;
+  if (typeof IntersectionObserver !== 'undefined' && !reduced) {
+    document.documentElement.classList.add('mx-reveal-ready');
+    io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        revealEl(e.target);
+        io.unobserve(e.target);
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+  }
+  var countedIO = null;
+  if (typeof IntersectionObserver !== 'undefined') {
+    countedIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        countedIO.unobserve(e.target);
+        countUp(e.target);
+      });
+    }, { threshold: 0.4 });
+  }
+  function scanReveal(root) {
+    try {
+      (root || document).querySelectorAll('[data-mx-reveal]').forEach(function (el) {
+        if (revealed.has(el)) return;
+        if (io) io.observe(el); else revealEl(el);
+      });
+      (root || document).querySelectorAll('[data-mx-count]').forEach(function (el) {
+        if (countedIO) countedIO.observe(el); else countUp(el);
+      });
+    } catch (_) {}
+  }
+  scanReveal(document);
+  var scanTimer = null;
+  try {
+    new MutationObserver(function () {
+      clearTimeout(scanTimer);
+      scanTimer = setTimeout(function () { scanReveal(document); }, 300);
+    }).observe(document.body, { childList: true, subtree: true });
+  } catch (_) {}
+
+  /* ---- 3. Guided tour ---------------------------------------------------- */
+  var GUIDE_KEY = 'mx_guide_seen_v1';
+  var STEPS = [
+    { sel: '#heroSection', kick: 'Welcome', title: 'MINEXUS CINEMA',
+      text: 'Movies, web series, verified releases and Live TV — everything opens right here. This is your opening screen after the intro.' },
+    { sel: '.home-quick-pills', kick: 'Browse', title: 'Jump anywhere, fast',
+      text: 'Quick-browse pills take you straight to trending movies, series, Live TV and more — no digging through menus.' },
+    { sel: '.bottom-bar', kick: 'Navigate', title: 'Your cinema controls',
+      text: 'Switch between Home, Movies, Series, Live and Music anytime. Inside the player you also get server switching, Lights Off and fullscreen.' },
+    { sel: '#viewHome', kick: 'Pro tip', title: 'Press <kbd>/</kbd> to search',
+      text: 'Hit the <kbd>/</kbd> key (or Ctrl+K) anywhere for instant search across movies, channels and music. Enjoy the film — Muaaz Iqbal' }
+  ];
+  var guideOn = false, stepIdx = 0, ringEl = null, cardEl = null, stepsNow = [];
+
+  function visibleTarget(sel) {
+    var els = document.querySelectorAll(sel);
+    for (var i = 0; i < els.length; i++) {
+      var r = els[i].getBoundingClientRect();
+      if (r.width > 8 && r.height > 8 && r.bottom > 0 && r.top < window.innerHeight) return els[i];
+    }
+    return null;
+  }
+  function buildGuideDOM() {
+    if (ringEl && cardEl) return;
+    ringEl = document.createElement('div');
+    ringEl.className = 'mx-guide-ring';
+    ringEl.id = 'mxGuideRing';
+    ringEl.setAttribute('aria-hidden', 'true');
+    cardEl = document.createElement('div');
+    cardEl.className = 'mx-guide-card';
+    cardEl.id = 'mxGuideCard';
+    cardEl.setAttribute('role', 'dialog');
+    cardEl.setAttribute('aria-label', 'MINEXUS CINEMA guided tour');
+    document.body.appendChild(ringEl);
+    document.body.appendChild(cardEl);
+  }
+  function positionGuide() {
+    if (!guideOn || !ringEl || !cardEl) return;
+    var step = stepsNow[stepIdx];
+    if (!step) return;
+    var el = visibleTarget(step.sel);
+    if (!el) { nextStep(); return; }
+    var r = el.getBoundingClientRect();
+    var pad = 8;
+    ringEl.style.left = Math.max(4, r.left - pad) + 'px';
+    ringEl.style.top = Math.max(4, r.top - pad) + 'px';
+    ringEl.style.width = Math.min(window.innerWidth - 8, r.width + pad * 2) + 'px';
+    ringEl.style.height = Math.min(window.innerHeight - 8, r.height + pad * 2) + 'px';
+    cardEl.innerHTML =
+      '<div class="mx-guide-kicker">' + step.kick + ' · ' + (stepIdx + 1) + '/' + stepsNow.length + '</div>' +
+      '<div class="mx-guide-title">' + step.title + '</div>' +
+      '<div class="mx-guide-text">' + step.text + '</div>' +
+      '<div class="mx-guide-foot"><span class="mx-guide-dots">' +
+        stepsNow.map(function (_, i) { return '<span class="mx-guide-dot' + (i === stepIdx ? ' on' : '') + '"></span>'; }).join('') +
+      '</span>' +
+      (stepIdx > 0 ? '<button type="button" class="mx-guide-btn" id="mxGuideBack">Back</button>' : '') +
+      '<button type="button" class="mx-guide-btn" id="mxGuideSkip">Skip</button>' +
+      '<button type="button" class="mx-guide-btn primary" id="mxGuideNext">' + (stepIdx === stepsNow.length - 1 ? 'Start Watching' : 'Next') + '</button></div>';
+    var back = cardEl.querySelector('#mxGuideBack');
+    if (back) back.addEventListener('click', function () { stepIdx = Math.max(0, stepIdx - 1); positionGuide(); });
+    cardEl.querySelector('#mxGuideSkip').addEventListener('click', function () { closeGuide(); });
+    cardEl.querySelector('#mxGuideNext').addEventListener('click', function () {
+      if (stepIdx === stepsNow.length - 1) closeGuide(); else nextStep();
+    });
+    // Card below the target when it fits, otherwise above; always clamped.
+    var cw = cardEl.offsetWidth || 320, ch = cardEl.offsetHeight || 170;
+    var top = r.bottom + 18;
+    if (top + ch > window.innerHeight - 10) top = Math.max(10, r.top - ch - 18);
+    var left = Math.min(Math.max(12, r.left), window.innerWidth - cw - 12);
+    cardEl.style.left = left + 'px';
+    cardEl.style.top = top + 'px';
+  }
+  function nextStep() {
+    stepIdx++;
+    if (stepIdx >= stepsNow.length) { closeGuide(); return; }
+    var step = stepsNow[stepIdx];
+    var el = visibleTarget(step.sel);
+    if (el && el.scrollIntoView) { try { el.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' }); } catch (_) {} }
+    requestAnimationFrame(function () { setTimeout(positionGuide, reduced ? 0 : 60); });
+  }
+  var onGuideKey = function (e) {
+    if (!guideOn) return;
+    if (e.key === 'Escape') closeGuide();
+    else if (e.key === 'ArrowRight') nextStep();
+    else if (e.key === 'ArrowLeft' && stepIdx > 0) { stepIdx--; positionGuide(); }
+  };
+  var onGuideResize = function () { positionGuide(); };
+  function closeGuide() {
+    if (!guideOn) return;
+    guideOn = false;
+    try { localStorage.setItem(GUIDE_KEY, '1'); } catch (_) {}
+    if (ringEl) ringEl.style.display = 'none';
+    if (cardEl) cardEl.style.display = 'none';
+    document.removeEventListener('keydown', onGuideKey, true);
+    window.removeEventListener('resize', onGuideResize);
+  }
+  function mxStartGuide(force) {
+    try {
+      if (!force && localStorage.getItem(GUIDE_KEY) === '1') return;
+      if (reduced && !force) return; // never auto-open over reduced-motion users
+      if (window.location.search.indexOf('watch=') > -1 && !force) return; // deep link straight into the player
+      if (typeof S !== 'undefined' && S && S.view && S.view !== 'home' && !force) return;
+    } catch (_) {}
+    stepsNow = STEPS.filter(function (s) { return !!visibleTarget(s.sel); });
+    if (!stepsNow.length) return;
+    buildGuideDOM();
+    guideOn = true;
+    stepIdx = 0;
+    ringEl.style.display = '';
+    cardEl.style.display = '';
+    document.addEventListener('keydown', onGuideKey, true);
+    window.addEventListener('resize', onGuideResize);
+    var first = visibleTarget(stepsNow[0].sel);
+    if (first && first.scrollIntoView) { try { first.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' }); } catch (_) {} }
+    requestAnimationFrame(function () { setTimeout(positionGuide, reduced ? 0 : 60); });
+  }
+  window.mxStartGuide = mxStartGuide;
+  window.mxCloseGuide = closeGuide;
+
+  /* Auto-start only after the opening splash finishes (first visit only). */
+  function scheduleGuide() { setTimeout(function () { mxStartGuide(false); }, 350); }
+  if (window._mxSplashFinished) scheduleGuide();
+  else window.addEventListener('mx-splash-done', scheduleGuide, { once: true });
+})();
+</script>
 <script src="/js/cinema-upgrade.js?v=20261224d"></script>
 <script src="/js/studios-ui.js?v=20261224b"></script>
 </body>
