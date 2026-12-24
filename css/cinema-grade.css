@@ -2769,3 +2769,63 @@ html.mx-reveal-ready [data-mx-reveal].mx-revealed {
   .mx-skill-fill { transition: none; }
   .mx-guide-ring { transition: none; }
 }
+
+/* ===== AD SLOT BEAUTY PASS ===============================================
+   Every sponsored slot reads as a neat, centered card that belongs to the
+   page design — never a full-bleed strip jammed against the edges:
+   - Standalone banner/native slots: capped width, auto-centered, same
+     16px vertical rhythm everywhere.
+   - .ad-pair children: margins removed (the grid gap owns spacing now),
+     so paired slots sit tight instead of floating with double margins.
+   - "Sponsored" label becomes a small frosted chip that stays legible
+     over any bright creative. Card-inline slots hide it (unchanged).
+   ======================================================================== */
+.ad-banner-slot,
+.ad-banner-slot-native {
+  max-width: min(680px, calc(100% - 28px));
+  margin-left: auto;
+  margin-right: auto;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .018));
+}
+.ad-banner-slot-728x90 { margin-top: 16px; margin-bottom: 16px; }
+.ad-banner-slot-300x250, .ad-banner-slot-160x300 { max-width: calc(100% - 28px); }
+html.light-theme .ad-banner-slot,
+html.light-theme .ad-banner-slot-native { background: rgba(0, 0, 0, .03); border-color: rgba(0, 0, 0, .07); }
+
+.ad-pair .ad-banner-slot,
+.ad-pair .ad-banner-slot-native,
+.ad-pair .ad-banner-slot-160x300,
+.ad-pair .ad-banner-slot-300x250,
+.ad-pair .ad-banner-slot-728x90 {
+  margin: 0;
+  max-width: none;
+  min-width: 0;
+}
+
+.ad-banner-slot::before,
+.ad-banner-slot-native::before,
+.ad-banner-slot-160x300::before,
+.ad-banner-slot-300x250::before,
+.ad-banner-slot-728x90::before {
+  top: 6px; left: 8px; z-index: 3;
+  padding: 2px 9px; border-radius: 999px;
+  background: rgba(4, 4, 8, .55);
+  border: 1px solid rgba(255, 255, 255, .16);
+  color: rgba(255, 255, 255, .88);
+  font-size: 8px; font-weight: 800; letter-spacing: .12em;
+  opacity: 1; backdrop-filter: blur(4px);
+}
+
+.ad-banner-slot iframe, .ad-banner-slot-native iframe,
+.ad-banner-slot-160x300 iframe, .ad-banner-slot-300x250 iframe,
+.ad-banner-slot-728x90 iframe {
+  display: block; width: 100%; height: 100%; border: 0;
+}
+
+/* Leaderboard: the strip now sits under the Top-3 podium inside the hero
+   card — podium first, ad second, then Global Rankings. */
+#viewLeaderboard .leaderboard-hero .ad-banner-slot {
+  max-width: 640px;
+  margin: 12px auto 2px;
+}

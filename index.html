@@ -3889,10 +3889,9 @@ html[data-mx-theme="oled"] body{background:#000000}
         <button type="button" class="mx-leader-period" data-lb-period="today" role="tab" aria-selected="false" onclick="setLeaderboardPeriod('today')"><i class="fas fa-sun"></i> Today</button>
       </div>
       <div class="mx-leader-breakdown" id="leaderBreakdown" aria-live="polite"></div>
-      <!-- AD: Leaderboard strip -->
-      <div class="ad-banner-slot"></div>
-
       <div class="leader-podium" id="leaderPodium"></div>
+      <!-- AD: Leaderboard strip (below podium so Top-3 stays the hero) -->
+      <div class="ad-banner-slot"></div>
     </div>
 
     <h3 style="font-size:14px;font-weight:800;margin-bottom:10px"><i class="fas fa-ranking-star" style="color:var(--cyan)"></i> Global Rankings</h3>
@@ -14435,7 +14434,7 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
        Theater + floating mini dock, ambient dominant-color glow, carousel
        arrows, shorts rail, music pills, Live TV fallback, Continue Watching,
        local Watchlist + Firebase sync hooks, countdown/remind wiring. -->
-<link rel="stylesheet" href="/css/cinema-grade.css?v=20261224d">
+<link rel="stylesheet" href="/css/cinema-grade.css?v=20261224e">
 <script>
 /* ================= ANIMATION ENGINE (intro upgrade) =====================
    1. Scroll reveal: [data-mx-reveal] elements fade/rise in once visible.
