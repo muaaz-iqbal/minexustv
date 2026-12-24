@@ -3128,7 +3128,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <div class="auth-lock-card">
     <div class="auth-lock-logo">M</div>
     <h2 class="auth-lock-title">MINE<span>XUS</span> CINEMA</h2>
-    <p class="auth-lock-sub">Sign in to sync your Watchlist, Continue Watching &amp; Release Calendar</p>
+    <p class="auth-lock-sub" id="authLockSub">Sign in to sync your Watchlist, Continue Watching &amp; Release Calendar</p>
 
     <div class="auth-toggle-row">
       <button class="auth-tbtn active" id="lockTabLogin">Login</button>
@@ -3182,6 +3182,8 @@ html[data-mx-theme="oled"] body{background:#000000}
       <button class="btn btn-lock-submit" id="lockForgotSubmitBtn"><i class="fas fa-paper-plane"></i> Send Reset Link</button>
       <a href="#" id="lockBackToLoginLink" style="display:block;text-align:center;font-size:11.5px;color:var(--text2);margin-top:14px;text-decoration:underline">← Back to Sign In</a>
     </div>
+
+    <a href="#" id="lockGateBackLink" style="display:none;text-align:center;font-size:11.5px;color:var(--text2);margin-top:14px;text-decoration:underline">← Back to browsing (watching needs an account)</a>
 
     <div style="display:flex;gap:8px;justify-content:center;margin-top:18px;padding-top:14px;border-top:1px solid var(--border)">
       <a href="/privacy-policy.html" target="_blank" style="font-size:10.5px;color:var(--text3);text-decoration:underline">Privacy Policy</a>
@@ -5354,6 +5356,68 @@ function mxDedupeHistory(items) {
   return Array.from(byKey.values()).sort((a, b) => b.ts - a.ts).map((e) => e.item);
 }
 
+/* ---- ACCOUNT-REQUIRED-TO-WATCH GATE (mirror lib/data-hygiene.js) ----
+   Browsing stays free for everyone. PLAYING media (movie/series player,
+   direct IMDb play, Live TV, music, YouTube theater trailers/shorts)
+   requires a signed-in account UNLESS the admin deliberately allows guest
+   playback in Admin → Version ("Account required to watch" = NO). Only an
+   explicit app_config/guest_playback === true opens guests; unset/false is
+   gated by default. Blocked attempts remember the intended title and
+   auto-resume it right after sign-in/sign-up. */
+function mxResolveAllowGuestPlayback(cfg) { return !!(cfg && cfg.guest_playback === true); }
+function mxShouldBlockPlayback(kind) {
+  if (S && S.user) return false;
+  if (S && S.allowGuestPlayback === true) return false;
+  const k = String(kind || 'player').toLowerCase();
+  return ['player', 'movie', 'series', 'direct', 'live', 'music', 'theater', 'trailer', 'shorts'].includes(k);
+}
+let _mxPendingPlayback = null;
+const _MX_PENDING_PLAYBACK_KEY = 'mx_pending_playback_v1';
+const _MX_AUTH_LOCK_SUB_DEFAULT = 'Sign in to sync your Watchlist, Continue Watching & Release Calendar';
+function mxStorePendingPlayback(p) {
+  _mxPendingPlayback = p;
+  try {
+    if (p && ['player', 'direct', 'live', 'theater'].includes(p.kind)) {
+      sessionStorage.setItem(_MX_PENDING_PLAYBACK_KEY, JSON.stringify(p));
+    }
+  } catch (_) {}
+}
+function mxLoadPendingPlayback() {
+  try { const raw = sessionStorage.getItem(_MX_PENDING_PLAYBACK_KEY); return raw ? JSON.parse(raw) : null; } catch (_) { return null; }
+}
+function mxClearPendingPlayback() { try { sessionStorage.removeItem(_MX_PENDING_PLAYBACK_KEY); } catch (_) {} }
+function mxHideAuthGate() {
+  const lock = document.getElementById('authLockOverlay'); if (lock) lock.style.display = 'none';
+  const sub = document.getElementById('authLockSub'); if (sub) sub.textContent = _MX_AUTH_LOCK_SUB_DEFAULT;
+  const back = document.getElementById('lockGateBackLink'); if (back) back.style.display = 'none';
+}
+/* Returns true when playback is BLOCKED for this guest. */
+function mxRequireAccount(kind, pending) {
+  if (!mxShouldBlockPlayback(kind)) return false;
+  mxStorePendingPlayback(pending || { kind: kind || 'player' });
+  const sub = document.getElementById('authLockSub');
+  if (sub) sub.textContent = '🔒 Account required to watch — Login or Create account to play movies, series, Live TV & music.';
+  const lock = document.getElementById('authLockOverlay');
+  if (lock) lock.style.display = 'flex';
+  const back = document.getElementById('lockGateBackLink'); if (back) back.style.display = 'block';
+  if (typeof toast === 'function') toast('🔒 Account required to watch — please Login or Create Account.', 'info');
+  return true;
+}
+window.mxRequireAccount = mxRequireAccount;
+function mxResumePendingPlayback() {
+  const p = _mxPendingPlayback || mxLoadPendingPlayback();
+  if (!p) return;
+  if (!((S && S.user) || (S && S.allowGuestPlayback === true))) return; // still gated: keep pending
+  _mxPendingPlayback = null; mxClearPendingPlayback(); mxHideAuthGate();
+  try {
+    if (p.kind === 'player' && p.item) openPlayer(p.item);
+    else if (p.kind === 'direct' && p.id) directPlay(p.id);
+    else if (p.kind === 'live' && p.ch) openLivePlayer(p.ch);
+    else if (p.kind === 'music' && p.queue) { musicState.queue = p.queue; playMusicAt(p.idx || 0); }
+    else if (p.kind === 'theater' && p.opts && window.MXFX && MXFX.openTheater) MXFX.openTheater(p.opts);
+  } catch (_) {}
+}
+
 function mapMeta(m, type) {
   return {
     id: m.id,
@@ -5926,7 +5990,7 @@ const API = {
 const S = {
   view: 'home', prevView: 'home',
   user: null, watchlist: {}, likes: {}, history: {}, searches: [],
-  allowGuestPlayback: true, // Admin → Version → Guest Playback (default ON: guests watch freely)
+  allowGuestPlayback: (_bootCfg && _bootCfg.guest_playback === true), // Account required by default; only an explicit admin guest_playback=true opens guest watching
   heroItems: [], heroIdx: 0, heroTimer: null,
   activeItem: null,
   activeServer: (_bootCfg.default_server && SERVERS[_bootCfg.default_server]) ? _bootCfg.default_server : (Object.keys(SERVERS)[0] || ''),
@@ -6910,6 +6974,9 @@ function renderLiveQuickZapper(activeCh) {
 }
 
 function openLivePlayer(ch) {
+  // Account-required gate FIRST (before closing any docked theater):
+  // guests browse channels freely but need an account to watch live.
+  if (mxRequireAccount('live', { kind: 'live', ch })) return;
   if (window.MXFX && MXFX.onLivePlayerOpen) { try { MXFX.onLivePlayerOpen(); } catch (_) {} }
   switchView('livePlayer');
   document.getElementById('livePlayerTitle').textContent = ch.name;
@@ -7801,14 +7868,11 @@ async function openPlayer(item, forceRestart) {
     window.MX_CALENDAR.openDetail(item);
     return;
   }
-  // Guest playback gate (Admin → Version → Guest Playback, default ON).
-  // Only a deliberate admin OFF blocks guests here — signed-in users are
-  // never affected. Upcoming-title detail above stays visible to everyone.
-  if (!S.user && S.allowGuestPlayback === false) {
-    toast('🔒 Sign in required to watch — guest playback is turned off right now. Please sign in from the Account tab.', 'info');
-    switchView('account');
-    return;
-  }
+  // Account-required-to-watch gate (Admin → Version → Account required:
+  // unset guest_playback = REQUIRED, only explicit true allows guests).
+  // Signed-in users are never affected; upcoming-title detail above stays
+  // visible to everyone (its trailer is gated separately at the theater).
+  if (mxRequireAccount('player', { kind: 'player', item })) return;
   const key = `${item && item.id}:${item && item.type}`;
   const now = Date.now();
   if (key === _lastOpenedPlayerKey && (now - _lastOpenedPlayerAt) < 1200) return;
@@ -10475,6 +10539,9 @@ function preloadNextQueueTrack(currentIdx) {
 async function playMusicAt(idx) {
   const song = musicState.queue[idx];
   if (!song) return;
+  // Account-required gate for music playback (same admin setting);
+  // the queue is remembered so the song auto-plays after sign-in.
+  if (mxRequireAccount('music', { kind: 'music', idx, queue: musicState.queue })) return;
 
   const myPlaySeq = ++_musicPlaySeq;
 
@@ -10830,6 +10897,8 @@ function directPlay(rawId) {
   if (!id) return;
   if (/^\d+$/.test(id)) id = 'tt' + id;
   if (!id.startsWith('tt')) { toast('Enter valid IMDb ID', 'error'); return; }
+  // Direct-play bypass closed: same account-required gate as openPlayer.
+  if (mxRequireAccount('direct', { kind: 'direct', id })) return;
   toast('Connecting to Firebase stream server...', 'info');
   API.detect(id).then(m => openPlayer(m)).catch(() => {
     openPlayer({ id, title: `IMDb Stream (${id})`, type: 'movie', year: '', rating: '', genres: ['Cinema'], runtime: '', poster: `${IMGB}/poster/medium/${id}/img`, backdrop: `${IMGB}/background/medium/${id}/img`, synopsis: `Stream for ${id}` });
@@ -12948,9 +13017,11 @@ db.ref('app_config').on('value', snap => {
     document.getElementById('forceUpdateOverlay').style.display = 'none';
   }
 
-  // Guest playback switch (Admin → Version → Guest Playback). Unset = ON:
-  // guests browse AND watch freely until an admin deliberately turns it off.
-  S.allowGuestPlayback = !(cfg && cfg.guest_playback === false);
+  // Account-required switch (Admin → Version → Account required to watch).
+  // Unset/false = REQUIRED (guests browse only); ONLY an explicit
+  // guest_playback === true lets guests watch without an account.
+  S.allowGuestPlayback = mxResolveAllowGuestPlayback(cfg);
+  if (S.allowGuestPlayback === true) { try { mxResumePendingPlayback(); } catch (_) {} }
 
   // Live-sync default streaming server from admin panel (Firebase custom_servers only).
   const newDefaultServer = (cfg && cfg.default_server) || '';
@@ -12962,7 +13033,8 @@ db.ref('app_config').on('value', snap => {
   try {
     localStorage.setItem('mx_boot_cfg', JSON.stringify({
       tmdb_api_key: (cfg && cfg.tmdb_api_key) || '',
-      default_server: S.defaultServer || newDefaultServer
+      default_server: S.defaultServer || newDefaultServer,
+      guest_playback: S.allowGuestPlayback === true
     }));
   } catch (_) {}
 
@@ -13089,12 +13161,15 @@ auth.onAuthStateChanged(user => {
     });
 
     processReferralCredit(user);
+    // Signed in (incl. after Google redirect back): resume the title the
+    // guest clicked before the account gate stopped them.
+    try { mxResumePendingPlayback(); } catch (_) {}
   } else {
-    // Guests can browse and watch everything freely — login is no longer
-    // required just to open the app. Account-specific features (watchlist,
-    // likes, history sync, invite points) prompt for sign-in individually
-    // at the point of use (see toggleWatchlist/toggleLike/etc), which is a
-    // much better experience than a wall blocking the whole app up front.
+    // Guests browse everything freely — login is not required just to open
+    // the app. PLAYING media (movies/series/live/music/trailers) is gated
+    // by mxRequireAccount when the admin account-required setting is on
+    // (the default), and account features (watchlist, likes, history sync)
+    // prompt for sign-in at the point of use.
     lock.style.display = 'none';
     S.watchlist = {}; S.likes = {}; S.history = {};
     document.getElementById('accAvatar').textContent = 'G';
@@ -13392,6 +13467,11 @@ document.addEventListener('DOMContentLoaded', () => {
   if (desktopAccBtn) desktopAccBtn.addEventListener('click', () => switchView('account'));
 
   // ---- Auth Handlers ----
+  // Gate escape: browsing stays free — only watching needs the account.
+  document.getElementById('lockGateBackLink')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    _mxPendingPlayback = null; mxClearPendingPlayback(); mxHideAuthGate();
+  });
   document.getElementById('lockTabLogin').addEventListener('click', () => {
     document.getElementById('lockLoginForm').style.display = 'block';
     document.getElementById('lockSignupForm').style.display = 'none';
@@ -13842,7 +13922,7 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
        arrows, shorts rail, music pills, Live TV fallback, Continue Watching,
        local Watchlist + Firebase sync hooks, countdown/remind wiring. -->
 <link rel="stylesheet" href="/css/cinema-grade.css?v=20261224b">
-<script src="/js/cinema-upgrade.js?v=20261220c"></script>
+<script src="/js/cinema-upgrade.js?v=20261224c"></script>
 <script src="/js/studios-ui.js?v=20261224b"></script>
 </body>
 </html>
