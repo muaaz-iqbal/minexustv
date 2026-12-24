@@ -826,6 +826,13 @@ tr:hover td{background:var(--bg-card-hover)}
               <option value="false">No — Optional</option>
             </select>
           </div>
+          <div class="form-group">
+            <label>Guest Playback — watch without login?</label>
+            <select class="form-control" id="appGuestPlayback">
+              <option value="true">Yes — Anyone can watch instantly (recommended)</option>
+              <option value="false">No — Login required for movies/series</option>
+            </select>
+          </div>
           <div style="grid-column:1/-1">
             <button type="submit" class="btn btn-primary"><i class="fas fa-sync-alt"></i> Publish Update Settings</button>
           </div>
@@ -2535,6 +2542,7 @@ db.ref('app_config').on('value', snap => {
   document.getElementById('appUpdateUrl').value = cfg.update_url || 'https://minexustv.vercel.app';
   document.getElementById('appUpdateMsg').value = cfg.update_msg || '';
   document.getElementById('appForceUpdate').value = cfg.force_update ? 'true' : 'false';
+  document.getElementById('appGuestPlayback').value = cfg.guest_playback === false ? 'false' : 'true';
   document.getElementById('tmdbApiKey').value = cfg.tmdb_api_key || '';
   document.getElementById('tmdbStatus').textContent = cfg.tmdb_api_key ? '✅ Live TMDB data active' : '⚠️ Not set — using Cinemeta fallback';
   document.getElementById('groqApiKey').value = cfg.groq_api_key || '';
@@ -2553,7 +2561,8 @@ document.getElementById('versionForm').onsubmit = async (e) => {
     version: document.getElementById('appVersion').value.trim(),
     update_url: document.getElementById('appUpdateUrl').value.trim(),
     update_msg: document.getElementById('appUpdateMsg').value.trim(),
-    force_update: document.getElementById('appForceUpdate').value === 'true'
+    force_update: document.getElementById('appForceUpdate').value === 'true',
+    guest_playback: document.getElementById('appGuestPlayback').value === 'true'
   });
   toast('Version & Force Update Config Saved!');
 };

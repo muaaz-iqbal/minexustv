@@ -3383,7 +3383,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <section class="section mx-cw-section" id="continueWatchingSection" style="display:none">
     <div class="section-inner">
       <div class="section-header">
-        <h2 class="section-title"><span class="accent">▶</span> Continue Watching</h2>
+        <h2 class="section-title"><span class="accent"><i class="fas fa-play"></i></span> Continue Watching</h2>
         <button class="see-all" id="cwClearBtn" title="Clear Continue Watching on this device">Clear</button>
       </div>
       <div class="h-scroll" id="continueWatchingRow"></div>
@@ -3421,7 +3421,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <section class="section">
     <div class="section-inner">
       <div class="section-header">
-        <h2 class="section-title"><span class="accent">🔥</span> Trending Blockbusters</h2>
+        <h2 class="section-title"><span class="accent"><i class="fas fa-fire"></i></span> Trending Blockbusters</h2>
         <button class="see-all" data-view="movies">See All</button>
       </div>
       <div class="h-scroll" id="trendingRow"></div>
@@ -3438,7 +3438,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <section class="section">
     <div class="section-inner">
       <div class="section-header" style="flex-wrap:wrap;gap:8px">
-        <h2 class="section-title"><span class="accent">📅</span> New &amp; Upcoming Releases</h2>
+        <h2 class="section-title"><span class="accent"><i class="fas fa-calendar-days"></i></span> New &amp; Upcoming Releases</h2>
         <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
           <div class="home-rel-switch" id="homeRelSwitch" role="tablist" aria-label="Filter home releases">
             <button type="button" class="home-rel-tab active" data-home-rel="all">All</button>
@@ -3456,7 +3456,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <section class="section" id="mxShortsSection" style="display:none">
     <div class="section-inner">
       <div class="section-header">
-        <h2 class="section-title"><span class="accent">⚡</span> Trending Trailers &amp; Cinema Shorts</h2>
+        <h2 class="section-title"><span class="accent"><i class="fas fa-bolt"></i></span> Trending Trailers &amp; Cinema Shorts</h2>
         <button class="see-all" id="mxShortsRefreshBtn" aria-label="Refresh shorts rail">Refresh</button>
       </div>
       <div class="mx-shorts-rail" id="mxShortsRail" role="list" aria-label="Vertical cinema shorts"></div>
@@ -3467,7 +3467,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <section class="section" id="mxFeedsSection" style="display:none">
     <div class="section-inner">
       <div class="section-header">
-        <h2 class="section-title"><span class="accent">📺</span> YouTube Feeds</h2>
+        <h2 class="section-title"><span class="accent"><i class="fab fa-youtube"></i></span> YouTube Feeds</h2>
         <button class="see-all" id="mxFeedsRefreshBtn" aria-label="Refresh YouTube feeds">Refresh</button>
       </div>
       <div class="mx-feeds-tabs" role="tablist" aria-label="YouTube feed categories" id="mxFeedsTabs">
@@ -3492,7 +3492,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <section class="section">
     <div class="section-inner">
       <div class="section-header">
-        <h2 class="section-title"><span class="accent">🎬</span> Pakistani & Indian Cinema</h2>
+        <h2 class="section-title"><span class="accent"><i class="fas fa-film"></i></span> Pakistani &amp; Indian Cinema</h2>
         <button class="see-all" data-filter="bollywood" data-view="movies">See All</button>
       </div>
       <div class="h-scroll" id="bollywoodRow"></div>
@@ -3509,7 +3509,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <section class="section">
     <div class="section-inner">
       <div class="section-header">
-        <h2 class="section-title"><span class="accent">📺</span> Top Web Series</h2>
+        <h2 class="section-title"><span class="accent"><i class="fas fa-tv"></i></span> Top Web Series</h2>
         <button class="see-all" data-view="series">See All</button>
       </div>
       <div class="h-scroll" id="seriesRow"></div>
@@ -3526,7 +3526,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <section class="section" id="mxHomeStudiosSection">
     <div class="section-inner">
       <div class="section-header">
-        <h2 class="section-title"><span class="accent">🏭</span> Studios &amp; Industries</h2>
+        <h2 class="section-title"><span class="accent"><i class="fas fa-industry"></i></span> Studios &amp; Industries</h2>
         <button class="see-all" data-view="studios">All Studios →</button>
       </div>
       <div class="mx-brand-row" id="mxHomeStudiosRow"></div>
@@ -3555,7 +3555,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <section class="section">
     <div class="section-inner">
       <div class="section-header">
-        <h2 class="section-title"><span class="accent">🎵</span> Trending Music</h2>
+        <h2 class="section-title"><span class="accent"><i class="fas fa-music"></i></span> Trending Music</h2>
         <button class="see-all" data-view="music">See All</button>
       </div>
       <div class="h-scroll music-home-row" id="musicPrevRow"></div>
@@ -5879,6 +5879,7 @@ const API = {
 const S = {
   view: 'home', prevView: 'home',
   user: null, watchlist: {}, likes: {}, history: {}, searches: [],
+  allowGuestPlayback: true, // Admin → Version → Guest Playback (default ON: guests watch freely)
   heroItems: [], heroIdx: 0, heroTimer: null,
   activeItem: null,
   activeServer: (_bootCfg.default_server && SERVERS[_bootCfg.default_server]) ? _bootCfg.default_server : (Object.keys(SERVERS)[0] || ''),
@@ -7732,6 +7733,14 @@ async function openPlayer(item, forceRestart) {
   // verified dates, countdown, Remind & .ics) instead of an empty embed iframe!
   if (item.notYetReleased && window.MX_CALENDAR && typeof window.MX_CALENDAR.openDetail === 'function') {
     window.MX_CALENDAR.openDetail(item);
+    return;
+  }
+  // Guest playback gate (Admin → Version → Guest Playback, default ON).
+  // Only a deliberate admin OFF blocks guests here — signed-in users are
+  // never affected. Upcoming-title detail above stays visible to everyone.
+  if (!S.user && S.allowGuestPlayback === false) {
+    toast('🔒 Sign in required to watch — guest playback is turned off right now. Please sign in from the Account tab.', 'info');
+    switchView('account');
     return;
   }
   const key = `${item && item.id}:${item && item.type}`;
@@ -12872,6 +12881,10 @@ db.ref('app_config').on('value', snap => {
   } else {
     document.getElementById('forceUpdateOverlay').style.display = 'none';
   }
+
+  // Guest playback switch (Admin → Version → Guest Playback). Unset = ON:
+  // guests browse AND watch freely until an admin deliberately turns it off.
+  S.allowGuestPlayback = !(cfg && cfg.guest_playback === false);
 
   // Live-sync default streaming server from admin panel (Firebase custom_servers only).
   const newDefaultServer = (cfg && cfg.default_server) || '';

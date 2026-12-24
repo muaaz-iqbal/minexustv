@@ -627,7 +627,7 @@
     state.query = '';
     state.visibleList = [];
     state.timelineMode = entry && entry.timeline ? 'chrono' : null;
-    state.sort = entry && entry.timeline ? 'featured' : 'featured';
+    state.sort = 'featured';
     var q = $('mxStudioQuery'); if (q) q.value = '';
     var grid = $('mxStudioGrid');
     if (grid) grid.innerHTML = (typeof gridSkeleton === 'function') ? gridSkeleton(12) : '';
@@ -715,7 +715,7 @@
       if (e.target.closest && e.target.closest('#mxStudioResetBtn')) {
         state.query = '';
         var q = $('mxStudioQuery'); if (q) q.value = '';
-        state.sort = state.entry && state.entry.timeline ? 'featured' : 'featured';
+        state.sort = 'featured';
         state.timelineMode = state.entry && state.entry.timeline ? 'chrono' : null;
         state.ignoreArticles = true;
         var cb = $('mxStudioIgnoreArticles'); if (cb) cb.checked = true;
