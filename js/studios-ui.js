@@ -286,6 +286,9 @@
   }
   async function hydrateLogos(root) {
     try {
+      // TMDB key hydrates async from Firebase on a fresh origin — if it is
+      // not here yet, arm the retry watcher instead of silently giving up.
+      if (!tmdbReady()) scheduleLogoHydration();
       var scope = root && root.querySelectorAll ? root : document;
       var slugs = [];
       scope.querySelectorAll('img[data-mxlogo]').forEach(function (img) {
@@ -307,6 +310,33 @@
         }));
       }
     } catch (e) { /* logos are progressive enhancement; emoji fallback stays */ }
+  }
+
+  /* Logo retry watcher: on a first visit to a fresh origin (e.g. Vercel,
+     whose localStorage has no mx_boot_cfg yet) TMDB_API_KEY starts empty
+     and only arrives when the Firebase app_config listener fires — which
+     is AFTER boot()'s first hydrateLogos pass. Without this watcher those
+     first passes return null and logos never retry (emoji forever).
+     The watcher waits (bounded) for the key, hydrates all logos + any
+     not-yet-loaded home feed rows, then re-passes twice to absorb
+     transient TMDB/network failures. */
+  var _logoWatchTimer = null, _logoWatching = false;
+  function scheduleLogoHydration() {
+    if (_logoWatching) return;
+    _logoWatching = true;
+    var waits = 0, passes = 0;
+    var tick = function () {
+      _logoWatchTimer = null;
+      if (!tmdbReady()) {
+        if (++waits <= 45) { _logoWatchTimer = setTimeout(tick, 700); return; }
+        _logoWatching = false; return;
+      }
+      hydrateLogos(document);
+      if (!state.homeFeedLoaded) loadHomeFeedRows();
+      if (++passes <= 2) { _logoWatchTimer = setTimeout(tick, 5000); return; }
+      _logoWatching = false;
+    };
+    _logoWatchTimer = setTimeout(tick, 600);
   }
 
   /* ---------------- Home feed studio rows ---------------- */
@@ -765,6 +795,7 @@
   function boot() {
     renderHomeShelf();
     renderHomeFeed();
+    scheduleLogoHydration();
     bindEvents();
     subscribeCustom();
   }
