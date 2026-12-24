@@ -2,7 +2,7 @@ import { setCorsHeaders } from '../lib/domain.js';
 import {
   buildYouTubeQueries,
   classifyMediaType,
-  filterYouTubeCandidates,
+  parseViewsCount,
   rankYouTubeCandidates
 } from '../lib/data-hygiene.js';
 
@@ -12,6 +12,25 @@ const REQUEST_HEADERS = {
   Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
   'Accept-Language': 'en-US,en;q=0.9'
 };
+
+// In-memory response cache (per warm instance): repeat searches for the
+// same title/episode return instantly instead of re-scraping YouTube.
+// Combined with the s-maxage CDN headers this makes the MINEXUS YT server
+// feel instant after the first hit. Only successful, non-empty payloads
+// are cached so a transient YouTube hiccup never poisons the cache.
+const _ytCache = new Map(); // key -> { data, expires }
+const YT_CACHE_TTL_MS = 10 * 60 * 1000;
+function ytCacheGet(key) {
+  const hit = _ytCache.get(key);
+  if (!hit) return null;
+  if (hit.expires > Date.now()) return hit.data;
+  _ytCache.delete(key);
+  return null;
+}
+function ytCacheSet(key, data) {
+  if (_ytCache.size >= 300) _ytCache.delete(_ytCache.keys().next().value);
+  _ytCache.set(key, { data, expires: Date.now() + YT_CACHE_TTL_MS });
+}
 
 function extractText(obj) {
   if (!obj) return '';
@@ -42,6 +61,7 @@ function normalizeVideoItem({ videoId, title, channel, durationText, views, publ
     durationText: String(durationText || (shortFlag ? 'SHORTS' : '')).trim(),
     durationSec: secs,
     views: String(views || '').trim(),
+    viewsCount: parseViewsCount(views),
     publishedTime: String(publishedTime || '').trim(),
     isShort: shortFlag,
     thumb: `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`,
@@ -153,7 +173,7 @@ async function searchYouTubeRaw(query, { sp = '', maxVideos = 14, maxShorts = 12
     (sp ? `&sp=${encodeURIComponent(sp)}` : '');
   const resp = await fetch(url, {
     headers: REQUEST_HEADERS,
-    signal: AbortSignal.timeout(6500)
+    signal: AbortSignal.timeout(4500)
   });
   if (!resp.ok) throw new Error(`YouTube HTTP ${resp.status}`);
   const html = await resp.text();
@@ -208,6 +228,15 @@ export default async function handler(req, res) {
   const isEpisodeMode = kind === 'episode' || kind === 'series' || (season > 0 && episode > 0 && kind === '' && type === 'series');
   const withBadge = (v) => ({ ...v, mediaType: classifyMediaType(v) });
 
+  const t0 = Date.now();
+  const cacheKey = [kind, tab, type, q.toLowerCase(), year, season, episode, language.toLowerCase(), strictFilter ? '1' : '0', limit].join('|');
+  const cachedHit = ytCacheGet(cacheKey);
+  if (cachedHit) {
+    res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=86400');
+    res.status(200).json({ ...cachedHit, cached: true, tookMs: Date.now() - t0 });
+    return;
+  }
+
   try {
     let videos = [];
     let shorts = [];
@@ -227,8 +256,7 @@ export default async function handler(req, res) {
       const merged = results.flatMap((r) => r.videos || []);
       videos = rankYouTubeCandidates(merged, { strict: strictFilter, type: 'series', season, episode }).map(withBadge);
       shorts = [];
-      res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=86400');
-      res.status(200).json({
+      const payload = {
         success: true,
         query: q,
         tab,
@@ -238,8 +266,12 @@ export default async function handler(req, res) {
         queries,
         primary: videos[0] || null,
         videos,
-        shorts
-      });
+        shorts,
+        tookMs: Date.now() - t0
+      };
+      if (videos.length) ytCacheSet(cacheKey, payload);
+      res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=86400');
+      res.status(200).json(payload);
       return;
     } else if (tab === 'shorts') {
       const [r1, r2] = await Promise.all([
@@ -254,13 +286,24 @@ export default async function handler(req, res) {
         if (shorts.length >= limit) break;
       }
     } else if (tab === 'full') {
-      // Full-movie mode (also the MINEXUS YT movie search): exact
-      // "{title} {year} full movie" query first (lib/data-hygiene), then
-      // shorts/edits/reactions filtered out by default and ranked so the
-      // most plausible full upload is videos[0].
+      // Full-movie mode (also the MINEXUS YT movie search): run the exact
+      // "{title} {year} full movie" query AND its first fallback in parallel
+      // (wall time ~= one fetch, not two), merge, drop shorts/edits by
+      // default, then rank so the most plausible + most-watched full upload
+      // is videos[0]. A failed query never 502s the whole search.
       const queries = buildYouTubeQueries({ title: q, year, type, language });
-      const r = await searchYouTubeRaw(queries[0], { maxVideos: limit, maxShorts: 4 });
-      videos = rankYouTubeCandidates(r.videos, { strict: strictFilter, type }).map(withBadge);
+      const useQueries = [...new Set(queries.slice(0, 2))];
+      const results = await Promise.all(
+        useQueries.map((cq) => searchYouTubeRaw(cq, { maxVideos: limit, maxShorts: 4 }).catch(() => ({ videos: [], shorts: [] })))
+      );
+      const seenIds = new Set();
+      const merged = [];
+      for (const r of results) {
+        for (const v of r.videos || []) {
+          if (v?.videoId && !seenIds.has(v.videoId)) { seenIds.add(v.videoId); merged.push(v); }
+        }
+      }
+      videos = rankYouTubeCandidates(merged, { strict: strictFilter, type }).map(withBadge);
       shorts = [];
     } else if (tab === 'trailers') {
       const r = await searchYouTubeRaw(`${q}${yearPart} official trailer teaser clips`, { maxVideos: limit, maxShorts: 6 });
@@ -304,16 +347,19 @@ export default async function handler(req, res) {
 
     videos = videos.map(withBadge);
     shorts = shorts.map(withBadge);
-    res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=86400');
-    res.status(200).json({
+    const payload = {
       success: true,
       query: q,
       tab,
       kind: isEpisodeMode ? 'episode' : 'movie',
       primary: videos[0] || null,
       videos,
-      shorts
-    });
+      shorts,
+      tookMs: Date.now() - t0
+    };
+    if (videos.length || shorts.length) ytCacheSet(cacheKey, payload);
+    res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=86400');
+    res.status(200).json(payload);
   } catch (err) {
     res.status(502).json({
       success: false,
