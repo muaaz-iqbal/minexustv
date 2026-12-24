@@ -2419,3 +2419,24 @@ body:has(#miniPlayer[style*="block"]) .pwa-nudge {
 .mx-pos-badge{position:absolute;top:26px;left:6px;z-index:6;background:rgba(5,8,16,.9);border:1px solid rgba(245,197,24,.5);color:var(--gold);border-radius:999px;padding:2px 8px;font-size:9.5px;font-weight:800;letter-spacing:.02em;pointer-events:none;max-width:calc(100% - 54px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mx-studio-empty{text-align:center;padding:34px 16px;color:var(--text3)}
 @media(max-width:640px){.mx-brand-card{min-width:126px}.mx-brand-big{min-width:144px}.mx-cat-search{margin-left:0;width:100%}.mx-studio-cat-head{padding:13px}}
+
+/* ===== STUDIOS v12 — real TMDB logos + Home feed rows ===== */
+.mx-brand-logo{display:none;max-height:30px;max-width:142px;object-fit:contain}
+.mx-brand-logo.mx-logo-ok{display:block}
+.mx-brand-card:has(.mx-brand-logo.mx-logo-ok) .mx-brand-emoji{display:none}
+.mx-chip-logo{display:none;height:15px;width:auto;max-width:66px;object-fit:contain;vertical-align:-2px;margin-right:3px}
+.mx-chip-logo.mx-logo-ok{display:inline-block}
+.mx-studio-chip.mx-has-logo .mx-chip-emoji{display:none}
+.mx-feed-row{margin-top:16px}
+.mx-feed-row-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 8px}
+.mx-feed-row-title{display:inline-flex;align-items:center;gap:8px;background:none;border:0;color:var(--text);font-size:14.5px;font-weight:800;cursor:pointer;padding:0;font-family:inherit}
+.mx-feed-logo{display:none;height:20px;width:auto;max-width:118px;object-fit:contain}
+.mx-feed-logo.mx-logo-ok{display:block}
+.mx-feed-row-title.mx-has-logo .mx-feed-emoji{display:none}
+.mx-feed-posters{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x mandatory}
+.mx-feed-skel{flex:0 0 auto;width:138px;height:207px;border-radius:14px;background:linear-gradient(110deg,var(--bg3) 30%,var(--bg4) 50%,var(--bg3) 70%);background-size:200% 100%;animation:mxSkelPulse 1.4s linear infinite}
+@keyframes mxSkelPulse{from{background-position:180% 0}to{background-position:-20% 0}}
+.mx-studio-cat-logo{display:none;max-height:46px;max-width:190px;object-fit:contain}
+.mx-studio-cat-logo.mx-logo-ok{display:block}
+.mx-studio-cat-head.mx-logo-ok .mx-studio-cat-emoji{display:none}
+@media (prefers-reduced-motion: reduce){.mx-feed-skel{animation:none}}

@@ -238,12 +238,174 @@
     return typeof TMDB_API_KEY !== 'undefined' && !!TMDB_API_KEY && typeof TMDB_BASE === 'string' && typeof _fetch === 'function';
   }
 
+  /* ---------------- real studio logos (TMDB company/network) ----------------
+     Official TMDB company/network wordmark logos, fetched live and cached
+     in localStorage. Industries have no single TMDB logo — they keep the
+     styled flag-emoji fallback. Any failure leaves the emoji in place. */
+  var LOGO_CACHE_KEY = 'mx_studio_logos_v1';
+  var _logoCache = null;
+  var _logoInflight = {};
+  function logoCacheLoad() {
+    if (_logoCache) return _logoCache;
+    try { _logoCache = JSON.parse(localStorage.getItem(LOGO_CACHE_KEY) || '{}') || {}; }
+    catch (e) { _logoCache = {}; }
+    return _logoCache;
+  }
+  function logoCacheSave() {
+    try { localStorage.setItem(LOGO_CACHE_KEY, JSON.stringify(_logoCache || {})); } catch (e) {}
+  }
+  function applyLogoToImgs(slug, url) {
+    document.querySelectorAll('img[data-mxlogo="' + slug + '"]').forEach(function (img) {
+      if (!url) return;
+      img.src = url;
+      img.classList.add('mx-logo-ok');
+      var chip = img.closest('.mx-studio-chip'); if (chip) chip.classList.add('mx-has-logo');
+      var head = img.closest('.mx-studio-cat-head'); if (head) head.classList.add('mx-logo-ok');
+      var fc = img.closest('.mx-feed-row-title'); if (fc) fc.classList.add('mx-has-logo');
+    });
+  }
+  async function fetchStudioLogo(entry) {
+    var cache = logoCacheLoad();
+    if (Object.prototype.hasOwnProperty.call(cache, entry.slug)) return cache[entry.slug] || '';
+    if (_logoInflight[entry.slug]) return _logoInflight[entry.slug];
+    if (!tmdbReady()) return null; // retry later once the key hydrates
+    if (entry.kind === 'industry' || !entry.tmdbId) { cache[entry.slug] = ''; logoCacheSave(); return ''; }
+    var endpoint = entry.kind === 'network' ? 'network' : 'company';
+    _logoInflight[entry.slug] = (async function () {
+      try {
+        var url = TMDB_BASE + '/' + endpoint + '/' + entry.tmdbId + '?api_key=' + encodeURIComponent(TMDB_API_KEY);
+        var d = await _fetch(url, 1, 2592000000);
+        var logo = d && d.logo_path ? 'https://image.tmdb.org/t/p/w185' + d.logo_path : '';
+        cache[entry.slug] = logo;
+        logoCacheSave();
+        return logo;
+      } catch (e) { return null; }
+      finally { delete _logoInflight[entry.slug]; }
+    })();
+    return _logoInflight[entry.slug];
+  }
+  async function hydrateLogos(root) {
+    try {
+      // TMDB key hydrates async from Firebase on a fresh origin — if it is
+      // not here yet, arm the retry watcher instead of silently giving up.
+      if (!tmdbReady()) scheduleLogoHydration();
+      var scope = root && root.querySelectorAll ? root : document;
+      var slugs = [];
+      scope.querySelectorAll('img[data-mxlogo]').forEach(function (img) {
+        var slug = img.getAttribute('data-mxlogo');
+        if (slug && slugs.indexOf(slug) === -1 && !img.classList.contains('mx-logo-ok')) slugs.push(slug);
+      });
+      if (!slugs.length) return;
+      var cache = logoCacheLoad();
+      slugs.forEach(function (slug) {
+        if (Object.prototype.hasOwnProperty.call(cache, slug) && cache[slug]) applyLogoToImgs(slug, cache[slug]);
+      });
+      var pending = slugs.filter(function (s) { return !cache[s]; });
+      for (var i = 0; i < pending.length; i += 4) {
+        await Promise.all(pending.slice(i, i + 4).map(async function (slug) {
+          var entry = getBySlug(state.entries, slug);
+          if (!entry) return;
+          var url = await fetchStudioLogo(entry);
+          if (url) applyLogoToImgs(slug, url);
+        }));
+      }
+    } catch (e) { /* logos are progressive enhancement; emoji fallback stays */ }
+  }
+
+  /* Logo retry watcher: on a first visit to a fresh origin (e.g. Vercel,
+     whose localStorage has no mx_boot_cfg yet) TMDB_API_KEY starts empty
+     and only arrives when the Firebase app_config listener fires — which
+     is AFTER boot()'s first hydrateLogos pass. Without this watcher those
+     first passes return null and logos never retry (emoji forever).
+     The watcher waits (bounded) for the key, hydrates all logos + any
+     not-yet-loaded home feed rows, then re-passes twice to absorb
+     transient TMDB/network failures. */
+  var _logoWatchTimer = null, _logoWatching = false;
+  function scheduleLogoHydration() {
+    if (_logoWatching) return;
+    _logoWatching = true;
+    var waits = 0, passes = 0;
+    var tick = function () {
+      _logoWatchTimer = null;
+      if (!tmdbReady()) {
+        if (++waits <= 45) { _logoWatchTimer = setTimeout(tick, 700); return; }
+        _logoWatching = false; return;
+      }
+      hydrateLogos(document);
+      if (!state.homeFeedLoaded) loadHomeFeedRows();
+      if (++passes <= 2) { _logoWatchTimer = setTimeout(tick, 5000); return; }
+      _logoWatching = false;
+    };
+    _logoWatchTimer = setTimeout(tick, 600);
+  }
+
+  /* ---------------- Home feed studio rows ---------------- */
+  var HOME_FEED = ['marvel', 'pixar', 'netflix', 'indian'];
+  async function fetchDiscoverItems(entry, media, page, limit) {
+    var params = buildDiscoverParams(entry, media, page);
+    if (!params) return [];
+    var type = media === 'tv' ? 'tv' : 'movie';
+    var qs = new URLSearchParams(Object.keys(params).map(function (k) { return [k, String(params[k])]; })).toString();
+    var url = TMDB_BASE + '/discover/' + type + '?api_key=' + encodeURIComponent(TMDB_API_KEY) + '&' + qs;
+    var d = await _fetch(url, 1, 600000);
+    return ((d && d.results) || []).slice(0, limit || 12).map(function (m) {
+      var it = (typeof mapTmdb === 'function') ? mapTmdb(m, media === 'tv' ? 'series' : 'movie') : null;
+      if (!it) return null;
+      it._pop = m.popularity || 0; it._votes = m.vote_count || 0;
+      return it;
+    }).filter(function (i) { return i && i.id; });
+  }
+  async function loadHomeFeedRows() {
+    if (state.homeFeedLoaded || !tmdbReady()) return;
+    state.homeFeedLoaded = true;
+    var rows = document.querySelectorAll('#mxHomeStudiosRows .mx-feed-row');
+    for (var i = 0; i < rows.length; i++) {
+      var rowEl = rows[i];
+      var entry = getBySlug(state.entries, rowEl.getAttribute('data-mxfeed'));
+      var target = rowEl.querySelector('.mx-feed-posters');
+      if (!entry || !target) continue;
+      try {
+        var items = await fetchDiscoverItems(entry, supportsMedia(entry, 'movie') ? 'movie' : 'tv', 1, 12);
+        target.innerHTML = items.length
+          ? (typeof buildRowWithAds === 'function' ? buildRowWithAds(items, 'standard', 6) : items.map(function (x) { return buildCard(x, 'standard'); }).join(''))
+          : '<p class="mx-studio-empty-note">No titles available right now.</p>';
+      } catch (e) {
+        target.innerHTML = '<p class="mx-studio-empty-note">Couldn’t load this row — check connection.</p>';
+      }
+      hydrateLogos(target);
+    }
+  }
+  function renderHomeFeed() {
+    var wrap = $('mxHomeStudiosRows');
+    if (!wrap || wrap.childElementCount) return;
+    var skel = '<div class="mx-feed-skel"></div><div class="mx-feed-skel"></div><div class="mx-feed-skel"></div><div class="mx-feed-skel"></div><div class="mx-feed-skel"></div><div class="mx-feed-skel"></div>';
+    wrap.innerHTML = HOME_FEED.map(function (slug) {
+      var e = getBySlug(state.entries, slug);
+      if (!e) return '';
+      return '<div class="mx-feed-row" data-mxfeed="' + escHtml(e.slug) + '">' +
+        '<div class="mx-feed-row-head">' +
+        '<button type="button" class="mx-feed-row-title" data-mxstudio="' + escHtml(e.slug) + '" aria-label="Open ' + escHtml(e.name) + ' catalog">' +
+        '<img class="mx-feed-logo" data-mxlogo="' + escHtml(e.slug) + '" alt="' + escHtml(e.name) + ' logo" loading="lazy" referrerpolicy="no-referrer">' +
+        '<span class="mx-feed-emoji">' + escHtml(e.emoji || '🎬') + '</span><span>' + escHtml(e.name) + '</span></button>' +
+        '<button type="button" class="see-all" data-mxstudio="' + escHtml(e.slug) + '">View all →</button>' +
+        '</div><div class="h-scroll mx-feed-posters">' + skel + '</div></div>';
+    }).join('');
+    hydrateLogos(wrap);
+    if (typeof IntersectionObserver === 'function') {
+      var io = new IntersectionObserver(function (entries) {
+        if (entries.some(function (en) { return en.isIntersecting; })) { io.disconnect(); loadHomeFeedRows(); }
+      }, { rootMargin: '320px 0px' });
+      io.observe(wrap);
+      setTimeout(function () { if (!state.homeFeedLoaded) loadHomeFeedRows(); }, 4000);
+    } else loadHomeFeedRows();
+  }
+
   /* ---------------- hub rendering ---------------- */
   function brandCard(entry, big) {
     var label = KIND_LABELS[entry.kind] || (entry.custom ? 'Custom' : 'Studio');
     return '<button type="button" class="mx-brand-card' + (big ? ' mx-brand-big' : '') + '" data-mxstudio="' + escHtml(entry.slug) + '"' +
       ' style="--mx-brand:' + escHtml(entry.color || '#f5c518') + '" aria-label="Open ' + escHtml(entry.name) + ' catalog">' +
-      '<span class="mx-brand-emoji">' + escHtml(entry.emoji || '🎬') + '</span>' +
+      '<span class="mx-brand-logo-slot"><img class="mx-brand-logo" data-mxlogo="' + escHtml(entry.slug) + '" alt="' + escHtml(entry.name) + ' logo" loading="lazy" referrerpolicy="no-referrer"><span class="mx-brand-emoji">' + escHtml(entry.emoji || '🎬') + '</span></span>' +
       '<span class="mx-brand-name">' + escHtml(entry.name) + '</span>' +
       '<span class="mx-brand-kind">' + escHtml(label) + '</span>' +
       '</button>';
@@ -264,9 +426,10 @@
     chipsEl.innerHTML = state.entries.map(function (e) {
       var active = state.entry && state.entry.slug === e.slug;
       return '<button type="button" class="mx-studio-chip' + (active ? ' active' : '') + '" data-mxstudio="' + escHtml(e.slug) + '">' +
-        escHtml(e.emoji || '🎬') + ' ' + escHtml(e.name) + '</button>';
+        '<span class="mx-chip-emoji">' + escHtml(e.emoji || '🎬') + '</span><img class="mx-chip-logo" data-mxlogo="' + escHtml(e.slug) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' + escHtml(e.name) + '</button>';
     }).join('');
     applyHubSearch();
+    hydrateLogos(document);
   }
   function applyHubSearch() {
     var input = $('mxStudioSearch');
@@ -289,6 +452,7 @@
     var picks = HOME_FEATURED.map(function (s) { return getBySlug(state.entries, s); }).filter(Boolean);
     if (state.entries && state.entries.length && !picks.length) picks = state.entries.slice(0, 10);
     row.innerHTML = picks.map(function (e) { return brandCard(e, false); }).join('');
+    hydrateLogos(row);
   }
 
   /* ---------------- catalog header / counts ---------------- */
@@ -298,6 +462,13 @@
     if (!wrap || !entry) return;
     wrap.hidden = false;
     var emojiEl = $('mxStudioEmoji'), nameEl = $('mxStudioName'), tagEl = $('mxStudioTagline'), badgeEl = $('mxStudioKindBadge');
+    var catLogo = $('mxStudioCatLogo');
+    if (catLogo) {
+      catLogo.dataset.mxlogo = entry.slug;
+      catLogo.classList.remove('mx-logo-ok');
+      var catHead = catLogo.closest('.mx-studio-cat-head');
+      if (catHead) catHead.classList.remove('mx-logo-ok');
+    }
     if (emojiEl) emojiEl.textContent = entry.emoji || '🎬';
     if (nameEl) nameEl.textContent = entry.name;
     if (tagEl) tagEl.textContent = entry.tagline || '';
@@ -327,6 +498,7 @@
       var isTimelineSort = state.timelineMode && storeSortMode() === b.getAttribute('data-mxsort');
       b.classList.toggle('active', !state.timelineMode && b.getAttribute('data-mxsort') === state.sort || !!isTimelineSort);
     });
+    hydrateLogos(document);
     updateCounts();
   }
   function storeSortMode() { return state.timelineMode || state.sort; }
@@ -485,7 +657,7 @@
     state.query = '';
     state.visibleList = [];
     state.timelineMode = entry && entry.timeline ? 'chrono' : null;
-    state.sort = entry && entry.timeline ? 'featured' : 'featured';
+    state.sort = 'featured';
     var q = $('mxStudioQuery'); if (q) q.value = '';
     var grid = $('mxStudioGrid');
     if (grid) grid.innerHTML = (typeof gridSkeleton === 'function') ? gridSkeleton(12) : '';
@@ -573,7 +745,7 @@
       if (e.target.closest && e.target.closest('#mxStudioResetBtn')) {
         state.query = '';
         var q = $('mxStudioQuery'); if (q) q.value = '';
-        state.sort = state.entry && state.entry.timeline ? 'featured' : 'featured';
+        state.sort = 'featured';
         state.timelineMode = state.entry && state.entry.timeline ? 'chrono' : null;
         state.ignoreArticles = true;
         var cb = $('mxStudioIgnoreArticles'); if (cb) cb.checked = true;
@@ -622,6 +794,8 @@
      custom-company subscription and deep-link preselect. */
   function boot() {
     renderHomeShelf();
+    renderHomeFeed();
+    scheduleLogoHydration();
     bindEvents();
     subscribeCustom();
   }
