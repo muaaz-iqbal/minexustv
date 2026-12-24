@@ -18,6 +18,7 @@ import {
   filterYouTubeCandidates,
   scoreYouTubeCandidate,
   rankYouTubeCandidates,
+  parseViewsCount,
   extractYouTubeId,
   cleanAyatTranslation,
   strictReleasePill
@@ -150,6 +151,26 @@ test('scoreYouTubeCandidate rewards exact episode codes for series', () => {
   const exact = { videoId: 'a'.repeat(11), title: 'Show S02E03', isShort: false, durationSec: 2700 };
   const vague = { videoId: 'b'.repeat(11), title: 'Show episode', isShort: false, durationSec: 2700 };
   assert.ok(scoreYouTubeCandidate(exact, { type: 'series', season: 2, episode: 3 }) > scoreYouTubeCandidate(vague, { type: 'series', season: 2, episode: 3 }));
+});
+
+test('parseViewsCount parses compact YouTube view counts', () => {
+  assert.equal(parseViewsCount('3.4M views'), 3400000);
+  assert.equal(parseViewsCount('856K views'), 856000);
+  assert.equal(parseViewsCount('1,234,567 views'), 1234567);
+  assert.equal(parseViewsCount('2.1B views'), 2100000000);
+  assert.equal(parseViewsCount('987 views'), 987);
+  assert.equal(parseViewsCount('No views'), 0);
+  assert.equal(parseViewsCount(''), 0);
+  assert.equal(parseViewsCount(null), 0);
+});
+
+test('scoreYouTubeCandidate breaks ties toward the most-watched upload', () => {
+  const base = { title: 'Dune Part Two (2024) Full Movie', isShort: false, durationSec: 9000 };
+  const viral = { ...base, videoId: 'a'.repeat(11), views: '50M views' };
+  const obscure = { ...base, videoId: 'b'.repeat(11), views: '213 views' };
+  assert.ok(scoreYouTubeCandidate(viral, { type: 'movie' }) > scoreYouTubeCandidate(obscure, { type: 'movie' }));
+  const ranked = rankYouTubeCandidates([obscure, viral], { type: 'movie' });
+  assert.equal(ranked[0].videoId, 'a'.repeat(11));
 });
 
 test('extractYouTubeId accepts bare ids and watch/shorts/youtu.be URLs', () => {
