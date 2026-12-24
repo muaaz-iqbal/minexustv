@@ -1,6 +1,7 @@
-// Guest playback (default ON, Admin on/off) + Home real icons.
-// Guests watch freely by default; only a deliberate admin OFF
-// (app_config/guest_playback === false) gates the movie/series player.
+// Account-required-to-watch (Admin on/off) + Home real icons.
+// Guests BROWSE freely but cannot play any media unless the admin
+// deliberately allows it: only app_config/guest_playback === true opens
+// guest watching; unset/false (the default) requires an account.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -9,24 +10,25 @@ const index = fs.readFileSync('index.html', 'utf8');
 const admin = fs.readFileSync('admin.html', 'utf8');
 const ui = fs.readFileSync('js/studios-ui.js', 'utf8');
 
-test('frontend: guest playback defaults ON and syncs from app_config', () => {
-  assert.ok(index.includes('allowGuestPlayback: true,'), 'S default ON');
-  assert.ok(index.includes("S.allowGuestPlayback = !(cfg && cfg.guest_playback === false);"), 'live cfg sync');
+test('frontend: account required by default, syncs from app_config', () => {
+  assert.ok(index.includes('allowGuestPlayback: (_bootCfg && _bootCfg.guest_playback === true)'), 'S default gated (only cached explicit-true opens)');
+  assert.ok(index.includes('S.allowGuestPlayback = mxResolveAllowGuestPlayback(cfg);'), 'live cfg sync');
+  assert.ok(index.includes('guest_playback: S.allowGuestPlayback === true'), 'setting persisted in boot cache');
 });
 
-test('frontend: openPlayer gate blocks only guests when admin turned it OFF', () => {
+test('frontend: openPlayer gate blocks only guests and runs before the player', () => {
   const start = index.indexOf('async function openPlayer(item, forceRestart)');
   assert.ok(start > -1);
   const head = index.slice(start, start + 3000);
-  assert.ok(head.includes('S.allowGuestPlayback === false'), 'gate checks the setting');
-  assert.ok(head.includes("switchView('account')"), 'blocked guests land on Account/sign-in');
-  assert.ok(head.indexOf('allowGuestPlayback === false') < head.indexOf("switchView('player')"), 'gate runs before the player opens');
-  assert.ok(head.includes('!S.user && S.allowGuestPlayback === false'), 'gate negates signed-in users (only guests blocked)');
+  assert.ok(head.includes("mxRequireAccount('player', { kind: 'player', item })"), 'player gate remembers the clicked title');
+  assert.ok(head.indexOf("mxRequireAccount('player'") < head.indexOf("switchView('player')"), 'gate runs before the player opens');
+  assert.ok(index.includes('if (S && S.user) return false;'), 'signed-in users are never blocked');
 });
 
-test('admin: Guest Playback on/off lives in Version settings form', () => {
+test('admin: Account Required on/off lives in Version settings form', () => {
   assert.ok(admin.includes('id="appGuestPlayback"'));
-  assert.ok(admin.includes("cfg.guest_playback === false ? 'false' : 'true'"), 'loads with allow-default');
+  assert.ok(admin.includes('Account Required to Watch?'), 'labelled as account-required for the owner');
+  assert.ok(admin.includes("cfg.guest_playback === true ? 'true' : 'false'"), 'loads gated by default (unset = required)');
   assert.ok(admin.includes("guest_playback: document.getElementById('appGuestPlayback').value === 'true'"), 'saved in versionForm update payload');
 });
 

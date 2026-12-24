@@ -827,11 +827,14 @@ tr:hover td{background:var(--bg-card-hover)}
             </select>
           </div>
           <div class="form-group">
-            <label>Guest Playback — watch without login?</label>
+            <label>Account Required to Watch? (Movies, Series, Live TV, Music, Trailers)</label>
             <select class="form-control" id="appGuestPlayback">
-              <option value="true">Yes — Anyone can watch instantly (recommended)</option>
-              <option value="false">No — Login required for movies/series</option>
+              <option value="false">YES — Account lazmi: Login / Create Account required to watch (guests blocked)</option>
+              <option value="true">NO — Guests can watch freely without any account</option>
             </select>
+            <p style="font-size:11px;color:var(--text-muted);line-height:1.5;margin-top:6px">
+              Default (aur jab ye setting set na ho) = <strong>account required</strong>: guests browse kar sakte hain lekin koi bhi movie/series/media play karne ke liye pehle account banana ya login karna lazmi hai. Public watching dobara kholni ho to yahan <strong>NO</strong> select karke “Publish Update Settings” dabayein — poori site par foran apply ho jayega.
+            </p>
           </div>
           <div style="grid-column:1/-1">
             <button type="submit" class="btn btn-primary"><i class="fas fa-sync-alt"></i> Publish Update Settings</button>
@@ -2542,7 +2545,8 @@ db.ref('app_config').on('value', snap => {
   document.getElementById('appUpdateUrl').value = cfg.update_url || 'https://minexustv.vercel.app';
   document.getElementById('appUpdateMsg').value = cfg.update_msg || '';
   document.getElementById('appForceUpdate').value = cfg.force_update ? 'true' : 'false';
-  document.getElementById('appGuestPlayback').value = cfg.guest_playback === false ? 'false' : 'true';
+  // Unset = account required (guests blocked); only explicit true opens guest watching.
+  document.getElementById('appGuestPlayback').value = cfg.guest_playback === true ? 'true' : 'false';
   document.getElementById('tmdbApiKey').value = cfg.tmdb_api_key || '';
   document.getElementById('tmdbStatus').textContent = cfg.tmdb_api_key ? '✅ Live TMDB data active' : '⚠️ Not set — using Cinemeta fallback';
   document.getElementById('groqApiKey').value = cfg.groq_api_key || '';

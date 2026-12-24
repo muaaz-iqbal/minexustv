@@ -1277,6 +1277,12 @@
       const vid = extractYouTubeId(opts.videoId);
       if (!vid) { toast('Could not read that YouTube link', 'error'); return; }
       opts.videoId = vid;
+      // Account-required gate (same admin setting as the movie player):
+      // trailers/shorts/music-videos are media too — guests must log in or
+      // create an account, then the clip auto-resumes. Centralised here so
+      // every theater caller (drawer trailers, shorts rail, home feeds,
+      // palette, music-video expand) is covered with no bypass.
+      if (typeof mxRequireAccount === 'function' && mxRequireAccount('theater', { kind: 'theater', opts })) return;
       // A docked main-player iframe must return home first — otherwise the
       // dock content wipe below would orphan #cinemaFrame entirely.
       if (MXFX._state.cinemaDocked) MXFX.undockCinema();
