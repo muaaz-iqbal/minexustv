@@ -3251,6 +3251,7 @@ html[data-mx-theme="oled"] body{background:#000000}
         <button class="nav-tab active" data-view="home"><i class="fas fa-house"></i>Home</button>
         <button class="nav-tab" data-view="movies"><i class="fas fa-film"></i>Movies</button>
         <button class="nav-tab" data-view="series"><i class="fas fa-tv"></i>Series</button>
+        <button class="nav-tab" data-view="studios"><i class="fas fa-industry"></i>Studios</button>
         <button class="nav-tab" data-view="actors"><i class="fas fa-users"></i>Actors</button>
         <button class="nav-tab" data-view="live"><i class="fas fa-circle" style="color:#ff3d3d;font-size:8px"></i>Live TV</button>
         <button class="nav-tab" data-view="music"><i class="fas fa-music" style="color:var(--cyan)"></i>Music</button>
@@ -3319,6 +3320,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     <button type="button" class="home-quick-pill hot" data-view="calendar"><i class="fas fa-calendar-days"></i> Release Calendar</button>
     <button type="button" class="home-quick-pill" data-view="movies"><i class="fas fa-film"></i> Movies</button>
     <button class="home-quick-pill" data-view="series"><i class="fas fa-tv"></i> Web Series</button>
+    <button type="button" class="home-quick-pill" data-view="studios"><i class="fas fa-industry"></i> Studios</button>
     <button class="home-quick-pill" data-view="actors"><i class="fas fa-users"></i> Actors</button>
     <button type="button" class="home-quick-pill" data-view="live"><i class="fas fa-broadcast-tower"></i> Live TV</button>
     <button type="button" class="home-quick-pill" data-view="music"><i class="fas fa-music"></i> Music</button>
@@ -3545,6 +3547,17 @@ html[data-mx-theme="oled"] body{background:#000000}
         <button class="see-all" data-view="music">See All</button>
       </div>
       <div class="h-scroll music-home-row" id="musicPrevRow"></div>
+    </div>
+  </section>
+
+  <!-- STUDIOS / INDUSTRIES SHELF (filled by js/studios-ui.js) -->
+  <section class="section" id="mxHomeStudiosSection">
+    <div class="section-inner">
+      <div class="section-header">
+        <h2 class="section-title"><span class="accent">🏭</span> Studios &amp; Industries</h2>
+        <button class="see-all" data-view="studios">All Studios →</button>
+      </div>
+      <div class="mx-brand-row" id="mxHomeStudiosRow"></div>
     </div>
   </section>
 
@@ -3829,6 +3842,82 @@ html[data-mx-theme="oled"] body{background:#000000}
      dropdown), opened via Enter/submit on the search box or "See all
      results". Reuses the exact same API.search() the dropdown already
      calls, so results are always consistent between the two. ===== -->
+<!-- ===== STUDIOS & INDUSTRIES VIEW ===== -->
+<div class="view" id="viewStudios">
+  <div class="section-inner mx-studios-wrap">
+    <div class="mx-studios-hero">
+      <span style="font-size:22px" aria-hidden="true">🏭</span>
+      <div>
+        <h2 class="section-title" style="margin-bottom:2px">Studios &amp; Industries</h2>
+        <p class="mx-studios-sub">Every movie &amp; series from the world’s great studios, networks and film industries — loaded completely, page by page. A Mizanora Org catalog.</p>
+      </div>
+    </div>
+    <div class="mx-hub-search">
+      <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+      <input type="search" id="mxStudioSearch" placeholder="Search studios, networks, industries… (Marvel, Netflix, Anime)" aria-label="Search studios and industries" autocomplete="off">
+    </div>
+    <p id="mxStudioHubEmpty" class="mx-studio-empty-note" style="display:none">No studio matches your search. Try “Marvel”, “Netflix” or “Anime”.</p>
+    <div id="mxStudioShelves"></div>
+    <div class="mx-studio-chips-label">All companies:</div>
+    <div id="mxStudioChips" class="mx-studio-chips"></div>
+
+    <div id="mxStudioCatalog" hidden>
+      <div class="mx-studio-cat-head">
+        <div class="mx-studio-cat-emoji" id="mxStudioEmoji">🎬</div>
+        <div class="mx-studio-cat-titles">
+          <h3 id="mxStudioName">Studio</h3>
+          <span class="mx-kind-badge" id="mxStudioKindBadge">Studio</span>
+          <p id="mxStudioTagline"></p>
+          <p id="mxStudioSagaLine" class="mx-saga-line"></p>
+        </div>
+      </div>
+      <div class="mx-studio-count" id="mxStudioCount" aria-live="polite"></div>
+
+      <div class="mx-studio-toolbar">
+        <div class="mx-seg" id="mxStudioMediaBar" role="tablist" aria-label="Media type">
+          <button type="button" data-mxmedia="movie" class="active"><i class="fas fa-film"></i> Movies</button>
+          <button type="button" data-mxmedia="tv"><i class="fas fa-tv"></i> Series</button>
+        </div>
+        <div class="mx-seg mx-timeline-bar" id="mxStudioTimelineBar" style="display:none" role="tablist" aria-label="Marvel timeline order">
+          <button type="button" data-mxtimeline="chrono" class="active">🕰️ Chronological</button>
+          <button type="button" data-mxtimeline="relAsc">Release ↑</button>
+          <button type="button" data-mxtimeline="relDesc">Release ↓</button>
+        </div>
+      </div>
+
+      <div class="mx-sort-bar" id="mxStudioSortBar" aria-label="Sort catalog">
+        <span class="mx-sort-label">Sort:</span>
+        <button type="button" class="filter-pill" data-mxsort="featured">Featured</button>
+        <button type="button" class="filter-pill" data-mxsort="trending">Trending</button>
+        <button type="button" class="filter-pill" data-mxsort="az">A–Z</button>
+        <button type="button" class="filter-pill" data-mxsort="za">Z–A</button>
+        <button type="button" class="filter-pill" data-mxsort="yearDesc">Year ↓</button>
+        <button type="button" class="filter-pill" data-mxsort="yearAsc">Year ↑</button>
+        <button type="button" class="filter-pill" data-mxsort="rating">Top Rated</button>
+        <label class="mx-sort-toggle"><input type="checkbox" id="mxStudioIgnoreArticles" checked> Ignore “The/A/An”</label>
+        <div class="mx-cat-search">
+          <i class="fas fa-search" aria-hidden="true"></i>
+          <input type="search" id="mxStudioQuery" placeholder="Filter loaded titles…" aria-label="Filter loaded titles" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="grid" id="mxStudioGrid"></div>
+      <div id="mxStudioEmpty" class="mx-studio-empty" style="display:none">
+        <p>No titles match. Try clearing the filter or sorting differently.</p>
+        <button type="button" class="filter-pill" id="mxStudioResetBtn"><i class="fas fa-rotate-left"></i> Reset view</button>
+      </div>
+      <div class="mx-loadmore-wrap" style="text-align:center;padding:18px 16px 6px">
+        <button type="button" class="btn btn-secondary" id="mxStudioLoadMoreBtn" style="display:none"><i class="fas fa-plus"></i> Load more titles</button>
+      </div>
+      <!-- AD: below Studios catalog -->
+      <div class="ad-pair">
+        <div class="ad-banner-slot"></div>
+        <div class="ad-banner-slot-native"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="view" id="viewSearch">
   <div class="search-page-wrap">
     <div class="search-page-bar">
@@ -5974,6 +6063,7 @@ function switchView(name) {
   if (name === 'islamic') initIslamicView();
   if (name === 'actors') renderActorsView();
   if (name === 'media') renderMediaView();
+  if (name === 'studios' && window.MXStudios) MXStudios.init();
 
   // Track which section people actually open — powers the "most visited
   // tab" breakdown in Admin → Analytics. Excludes player/livePlayer since
@@ -13384,7 +13474,8 @@ document.addEventListener('DOMContentLoaded', () => {
     '/quran': 'islamic',
     '/search': 'search',
     '/actors': 'actors',
-    '/media': 'media'
+    '/media': 'media',
+    '/studios': 'studios'
   };
   const directView = pathViewMap[window.location.pathname];
   if (directView) switchView(directView);
@@ -13671,5 +13762,6 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
        local Watchlist + Firebase sync hooks, countdown/remind wiring. -->
 <link rel="stylesheet" href="/css/cinema-grade.css?v=20261224a">
 <script src="/js/cinema-upgrade.js?v=20261220c"></script>
+<script src="/js/studios-ui.js?v=20261224a"></script>
 </body>
 </html>

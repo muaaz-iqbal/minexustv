@@ -44,6 +44,7 @@ const STATIC_ROUTES = [
   { path: '/contact', changefreq: 'yearly', priority: '0.5' },
   { path: '/disclaimer', changefreq: 'yearly', priority: '0.4' },
   { path: '/dmca', changefreq: 'yearly', priority: '0.4' },
+  { path: '/studios', changefreq: 'weekly', priority: '0.8' },
   { path: '/blog/muaaz-iqbal-full-profile', changefreq: 'weekly', priority: '0.85' },
   { path: '/blog/mizanora-org-ecosystem-guide', changefreq: 'weekly', priority: '0.8' }
 ];

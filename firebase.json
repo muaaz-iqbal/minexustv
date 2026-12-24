@@ -250,6 +250,10 @@
         "destination": "/index.html"
       },
       {
+        "source": "/studios",
+        "destination": "/index.html"
+      },
+      {
         "source": "/series",
         "destination": "/index.html"
       },
