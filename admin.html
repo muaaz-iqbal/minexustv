@@ -662,6 +662,29 @@ tr:hover td{background:var(--bg-card-hover)}
             <div class="stat-icon" style="color:var(--cyan)"><i class="fas fa-chart-column"></i></div>
             <div><div class="stat-val" id="adStatRpm">—</div><div class="stat-label">Viewable RPM (per 1k visits)</div></div>
           </div>
+          <div class="stat-card">
+            <div class="stat-icon" style="color:var(--green)"><i class="fas fa-layer-group"></i></div>
+            <div>
+              <div class="stat-label" style="margin-bottom:4px">Ad Density (mounted slots, max 6)</div>
+              <style>
+.mx-house-ad{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 14px;box-sizing:border-box;position:relative;background:linear-gradient(120deg,rgba(229,9,20,.14),rgba(10,10,14,.92) 55%);border:1px solid rgba(255,107,107,.35);border-radius:12px;color:#fff}
+.mx-house-badge{position:absolute;top:6px;right:8px;font-size:8px;font-weight:900;letter-spacing:.18em;color:var(--text-muted)}
+.mx-house-icon{font-size:22px;color:#ff6b6b;flex:0 0 auto}
+.mx-house-text{display:flex;flex-direction:column;min-width:0;flex:1}
+.mx-house-text strong{font-size:13.5px}
+.mx-house-text small{font-size:11px;color:var(--text-muted)}
+.mx-house-cta{flex:0 0 auto;background:#e50914;color:#fff;font-weight:800;font-size:12px;padding:8px 14px;border-radius:999px}
+</style>
+              <select id="adDensitySelect" class="form-control" style="width:auto;padding:6px 10px;font-size:12px">
+                <option value="low">Low — 2 slots</option>
+                <option value="balanced">Balanced — 4 slots</option>
+                <option value="high" selected>High — 6 slots</option>
+                <option value="cinemasafe">Cinema-Safe — 3 slots</option>
+              </select>
+              <button type="button" class="btn" id="adRotationTestBtn" style="margin-top:8px;background:var(--bg-card);border:1px solid var(--border);color:var(--cyan);padding:6px 12px;font-size:11.5px"><i class="fas fa-rotate"></i> Test Slot Rotation</button>
+              <div id="adRotationPreview" style="margin-top:10px"></div>
+            </div>
+          </div>
         </div>
         <div id="adSlotBreakdown" style="padding:0 16px 12px;display:flex;flex-wrap:wrap;gap:8px"></div>
         <div class="table-wrap">
@@ -3949,6 +3972,39 @@ if (_exportJsonBtn) {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
     toast('Analytics JSON exported!');
+  });
+}
+
+/* ---- Ad density + rotation tester (AdSlotManager control) ---- */
+const _adDensitySelect = document.getElementById('adDensitySelect');
+if (_adDensitySelect) {
+  db.ref('app_config/adDensity').once('value').then(snap => {
+    const v = snap.val();
+    const valid = ['low', 'balanced', 'high', 'cinemasafe'];
+    _adDensitySelect.value = valid.includes(v) ? v : (localStorage.getItem('mx_ad_density') || 'high');
+  }).catch(() => { _adDensitySelect.value = localStorage.getItem('mx_ad_density') || 'high'; });
+  _adDensitySelect.addEventListener('change', async () => {
+    const v = _adDensitySelect.value;
+    localStorage.setItem('mx_ad_density', v);
+    try { await db.ref('app_config/adDensity').set(v); toast('Ad density updated: ' + v); }
+    catch (e) { toast('Saved locally — Firebase write failed', 'info'); }
+  });
+}
+const _adRotationBtn = document.getElementById('adRotationTestBtn');
+if (_adRotationBtn) {
+  const _promoCycle = [
+    { icon: 'fa-solid fa-download', title: 'Install MINEXUS App', sub: 'Faster cinema, offline-ready' },
+    { icon: 'fa-solid fa-clapperboard', title: 'Join Mizanora Org', sub: 'One app — movies, TV, music & more' },
+    { icon: 'fa-solid fa-calendar-days', title: 'Explore Release Calendar', sub: 'Every upcoming premiere, tracked' }
+  ];
+  let _promoIdx = 0;
+  _adRotationBtn.addEventListener('click', () => {
+    const box = document.getElementById('adRotationPreview');
+    if (!box) return;
+    const p = _promoCycle[_promoIdx % _promoCycle.length];
+    _promoIdx++;
+    box.innerHTML = `<div class="mx-house-ad" style="min-height:64px"><span class="mx-house-badge">SPONSORED</span><span class="mx-house-icon"><i class="${p.icon}"></i></span><span class="mx-house-text"><strong>${p.title}</strong><small>${p.sub} · rotation #${_promoIdx}</small></span><span class="mx-house-cta">Preview</span></div>`;
+    if (window.AdSlotManager) { try { window.AdSlotManager.testRotation(); } catch (_) {} }
   });
 }
 
