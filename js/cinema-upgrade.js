@@ -304,9 +304,9 @@
         return;
       }
       // Keyboard-accessible cards (Enter/Space on a focused card)
-      const cwCard = e.target.closest('.mx-cw-card[data-cw-id]');
+      const cwCard = e.target.closest('.mx-cw-card[data-cw-key], .mx-cw-card[data-cw-id]');
       if (cwCard && !e.target.closest('button')) {
-        MXFX.openContinueItem(cwCard.dataset.cwId);
+        MXFX.openContinueItem(cwCard.dataset.cwKey || cwCard.dataset.cwId);
       }
     }, true); // capture: drawer buttons must win over the document card handler
 
@@ -337,7 +337,7 @@
         try { const item = getRegisteredItem(t.dataset.key); if (item) openPlayer(item); } catch (_) {}
       } else if (t.classList.contains('mx-cw-card')) {
         e.preventDefault();
-        MXFX.openContinueItem(t.dataset.cwId);
+        MXFX.openContinueItem(t.dataset.cwKey || t.dataset.cwId);
       }
     });
   }
@@ -1602,14 +1602,17 @@
       applyDockTransform();
     };
 
-    /* --- broken-stream / dead-IMDb report queue -------------------------- */
-    MXFX.reportBrokenStream = function () {
-      const item = (typeof S !== 'undefined' && S.activeItem) || null;
+    /* --- Report Broken Link modal + report queue ------------------------ */
+    function mxQueueStreamReport(patch) {
       const payload = {
         kind: 'stream',
-        id: (item && item.id) || '',
-        title: String((item && item.title) || 'Unknown title').slice(0, 160),
-        server: String((typeof S !== 'undefined' && S.activeServer) || ''),
+        id: String((patch && patch.id) || ''),
+        title: String((patch && patch.title) || 'Unknown title').slice(0, 160),
+        server: String((patch && patch.server) || ''),
+        reason: String((patch && patch.reason) || 'other'),
+        details: String((patch && patch.details) || '').slice(0, 500),
+        season: (patch && patch.season) || null,
+        episode: (patch && patch.episode) || null,
         ua: String(navigator.userAgent || '').slice(0, 160),
         ts: Date.now(),
         status: 'open'
@@ -1622,8 +1625,68 @@
           db.ref('stream_reports').push(payload).catch((e) => console.warn('[MXFX] stream report kept locally (deploy database.rules.json to sync):', e && e.message));
         }
       } catch (_) {}
-      toast('Report queued \u2014 we\u2019ll rotate this stream', 'success');
-      logEv('stream_report', { id: payload.id, server: payload.server });
+      toast('Report sent — thanks! We’ll rotate this stream if it’s broken', 'success');
+      logEv('stream_report', { id: payload.id, server: payload.server, reason: payload.reason });
+    }
+    function mxCloseReportModal() {
+      const o = document.getElementById('mxReportOverlay');
+      if (o) o.classList.remove('open');
+    }
+    MXFX.reportBrokenStream = function () {
+      const item = (typeof S !== 'undefined' && S.activeItem) || null;
+      const overlay = document.getElementById('mxReportOverlay');
+      if (!overlay) { // modal markup missing — queue a minimal report directly
+        mxQueueStreamReport({ id: (item && item.id) || '', title: (item && item.title) || 'Unknown title', server: (typeof S !== 'undefined' && S.activeServer) || '' });
+        return;
+      }
+      // Lazy one-time wiring (buttons live in index.html).
+      if (!overlay.dataset.wired) {
+        overlay.dataset.wired = '1';
+        const cancelBtn = document.getElementById('mxReportCancelBtn');
+        if (cancelBtn) cancelBtn.addEventListener('click', mxCloseReportModal);
+        overlay.addEventListener('click', (e) => { if (e.target === overlay) mxCloseReportModal(); });
+        const submitBtn = document.getElementById('mxReportSubmitBtn');
+        if (submitBtn) submitBtn.addEventListener('click', () => {
+          const cur = (typeof S !== 'undefined' && S.activeItem) || null;
+          const val = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
+          mxQueueStreamReport({
+            id: val('mxReportId') || (cur && cur.id) || '',
+            title: (cur && cur.title) || 'Unknown title',
+            server: val('mxReportServer'),
+            reason: val('mxReportReason') || 'other',
+            details: val('mxReportDetails'),
+            season: (typeof S !== 'undefined' && S.activeSeason) || null,
+            episode: (typeof S !== 'undefined' && S.activeEpisode) || null
+          });
+          mxCloseReportModal();
+        });
+      }
+      // Server dropdown from the player's live registry (incl. MINEXUS YT).
+      let servers = {};
+      try { servers = (typeof SERVERS !== 'undefined' && SERVERS) || {}; } catch (_) {}
+      const active = String((typeof S !== 'undefined' && S.activeServer) || '');
+      const sel = document.getElementById('mxReportServer');
+      const keys = Object.keys(servers);
+      if (sel) {
+        sel.innerHTML = keys.length
+          ? keys.map((k) => `<option value="${esc(k)}"${k === active ? ' selected' : ''}>${esc((servers[k] && (servers[k].label || servers[k].name)) || k)}</option>`).join('')
+          : `<option value="${esc(active)}">${esc(active || 'Current server')}</option>`;
+      }
+      const idInput = document.getElementById('mxReportId');
+      if (idInput) idInput.value = String((item && item.id) || '');
+      const isSeries = !!(item && (item.type === 'series' || item._kind === 'series'));
+      const seWrap = document.getElementById('mxReportSeWrap');
+      if (seWrap) seWrap.style.display = isSeries ? '' : 'none';
+      const seInput = document.getElementById('mxReportSe');
+      if (seInput) seInput.value = isSeries
+        ? `S${Number((typeof S !== 'undefined' && S.activeSeason) || 1)}E${Number((typeof S !== 'undefined' && S.activeEpisode) || 1)}`
+        : '';
+      const reasonSel = document.getElementById('mxReportReason');
+      if (reasonSel) reasonSel.selectedIndex = 0;
+      const det = document.getElementById('mxReportDetails');
+      if (det) det.value = '';
+      overlay.classList.add('open');
+      try { if (reasonSel) reasonSel.focus(); } catch (_) {}
     };
   }
 
@@ -2188,33 +2251,71 @@
     } catch (_) {}
   };
 
-  MXFX.openContinueItem = function (id) {
-    const local = lsGet(LS.cw, {})[id];
-    let hist = null;
-    try { hist = S.history && S.history[id]; } catch (_) {}
-    const item = hist || local;
+  MXFX.openContinueItem = function (keyOrId) {
+    let item = null;
+    try { item = MXFX._state.cwByKey && MXFX._state.cwByKey[keyOrId]; } catch (_) {}
+    if (!item) {
+      try {
+        const localMap = lsGet(LS.cw, {});
+        const local = localMap[keyOrId] || Object.values(localMap).find((l) => l && cwContentKey(l) === keyOrId);
+        const hist = (S.history && S.history[keyOrId]) || Object.values(S.history || {}).find((h) => h && cwContentKey(h) === keyOrId);
+        item = hist || local;
+      } catch (_) {}
+    }
     if (item && item.id) openPlayer(item);
   };
+
+  /* Continue Watching identity (mirrors index.html mxContentKey/mxTitleKey):
+     one card per content (+season/episode), latest timestamp wins — the same
+     title journaled from Firebase history AND the local journal must never
+     render as two cards. */
+  function cwTitleKey(raw) {
+    return String(raw == null ? '' : raw).toLowerCase().replace(/['’"]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');
+  }
+  function cwContentKey(item) {
+    if (!item || typeof item !== 'object') return '';
+    const id = String(item.imdbId || item.id || '').trim();
+    const base = /^tt\d{5,12}$/i.test(id) ? id : (id || (item.tmdbId ? `tmdb-${item.tmdbId}` : `t:${cwTitleKey(item.title)}:${item.year || ''}`));
+    if (item.type === 'series' || item._kind === 'series') return `${base}#s${Number(item.season) || 1}e${Number(item.episode) || 1}`;
+    return base;
+  }
+  function cwMergeInto(map, raw) {
+    if (!raw || typeof raw !== 'object') return;
+    const key = cwContentKey(raw);
+    if (!key) return;
+    const ts = Math.max(Number(raw.updatedAt) || 0, Number(raw.watchedAt) || 0);
+    const prev = map.get(key);
+    if (!prev) { map.set(key, { item: { ...raw, updatedAt: ts }, ts }); return; }
+    const [newer, older] = ts >= prev.ts ? [{ ...raw, updatedAt: ts }, prev.item] : [prev.item, { ...raw, updatedAt: ts }];
+    const merged = { ...older, ...newer };
+    for (const f of ['id', 'imdbId', 'tmdbId', 'title', 'poster', 'backdrop', 'year', 'type', 'rating', 'progress', 'season', 'episode']) {
+      const v = merged[f];
+      if (v == null || v === '' || (typeof v === 'number' && !v)) {
+        if (older[f] != null && older[f] !== '' && older[f] !== 0) merged[f] = older[f];
+        else if (newer[f] != null && newer[f] !== '' && newer[f] !== 0) merged[f] = newer[f];
+      }
+    }
+    merged.updatedAt = Math.max(ts, prev.ts);
+    map.set(key, { item: merged, ts: merged.updatedAt });
+  }
 
   function renderContinueWatching() {
     const section = $('continueWatchingSection');
     const row = $('continueWatchingRow');
     if (!section || !row) return;
 
-    const merged = new Map();
+    const merged = new Map(); // contentKey -> { item, ts } (latest wins, no dup cards)
     try {
-      Object.values(S.history || {}).forEach((h) => {
-        if (h && h.id && h.title) merged.set(h.id, { ...h, updatedAt: h.watchedAt || h.updatedAt || 0 });
-      });
+      Object.values(S.history || {}).forEach((h) => { if (h && h.title) cwMergeInto(merged, h); });
     } catch (_) {}
     const local = lsGet(LS.cw, {});
-    Object.values(local).forEach((l) => {
-      if (!l || !l.id || !l.title) return;
-      const prev = merged.get(l.id);
-      if (!prev || (l.updatedAt || 0) >= (prev.updatedAt || 0)) merged.set(l.id, { ...prev, ...l });
-    });
+    Object.values(local).forEach((l) => { if (l && l.title) cwMergeInto(merged, l); });
+
+    MXFX._state.cwByKey = {};
+    merged.forEach((v, key) => { MXFX._state.cwByKey[key] = v.item; });
 
     const items = Array.from(merged.values())
+      .map((v) => v.item)
       .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
       .slice(0, 12);
 
@@ -2229,7 +2330,7 @@
       const poster = it.poster || '';
       const pct = Math.round(Math.min(0.96, Math.max(0.06, it.progress || 0)) * 100);
       return `
-      <div class="mx-cw-card" role="button" tabindex="0" data-cw-id="${esc(it.id)}"
+      <div class="mx-cw-card" role="button" tabindex="0" data-cw-key="${esc(cwContentKey(it))}" data-cw-id="${esc(it.id)}"
         aria-label="Continue watching ${esc(it.title)}">
         ${poster ? `<img src="${esc(poster)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
         <div class="mx-cw-grad"></div>
@@ -2548,10 +2649,31 @@
   /* ==========================================================================
      12. PWA PILL — dismissal persisted so it never nags twice
      ======================================================================== */
+  const PWA_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000; // dismissed install bar returns after a week
+  function mxPwaDismissalState() {
+    const d = lsGet(LS.pwaDismissed, null);
+    if (!d) return null;
+    if (d === true || d === 'true') {
+      // Legacy permanent dismissal (pre-cooldown build): migrate to a fresh
+      // timestamp so the bar stays hidden for one cooldown window instead
+      // of never showing again.
+      const migrated = { v: 1, ts: Date.now() };
+      lsSet(LS.pwaDismissed, migrated);
+      return migrated;
+    }
+    return d;
+  }
+  function mxPwaCoolingDown() {
+    const d = mxPwaDismissalState();
+    if (!d || typeof d !== 'object') return false;
+    if (d.installed) return true; // actually installed — never nag again
+    const ts = Number(d.ts) || 0;
+    return ts > 0 && (Date.now() - ts) < PWA_COOLDOWN_MS;
+  }
   function initPwaPill() {
     const banner = $('pwaBanner');
     if (!banner) return;
-    if (lsGet(LS.pwaDismissed, false)) {
+    if (mxPwaCoolingDown()) {
       banner.remove();
       document.body.classList.remove('pwa-visible'); // never reserve space for a banner that's gone
       return;
@@ -2562,7 +2684,7 @@
         banner.classList.remove('show');
         banner.style.display = 'none';
         document.body.classList.remove('pwa-visible');
-        lsSet(LS.pwaDismissed, true);
+        lsSet(LS.pwaDismissed, { v: 1, ts: Date.now() }); // 7-day cooldown, not forever
       });
     }
     const installBtn = $('btnPwaInstall');
@@ -2573,10 +2695,10 @@
       }, { once: true });
     }
     try {
-      window.addEventListener('appinstalled', () => lsSet(LS.pwaDismissed, true), { once: true });
+      window.addEventListener('appinstalled', () => lsSet(LS.pwaDismissed, { v: 2, installed: true, ts: Date.now() }), { once: true });
     } catch (_) {}
   }
-  MXFX.isPwaDismissed = function () { return lsGet(LS.pwaDismissed, false); };
+  MXFX.isPwaDismissed = function () { return mxPwaCoolingDown(); };
 
   /* ==========================================================================
      13. APP CONFIG BRIDGE — server toggles, language matrix, spotlight

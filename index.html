@@ -3217,6 +3217,7 @@ html[data-mx-theme="oled"] body{background:#000000}
         <button class="nav-tab" data-view="calendar"><i class="fas fa-calendar-days" style="color:var(--gold)"></i>Calendar</button>
         <button class="nav-tab" data-view="islamic"><i class="fas fa-moon" style="color:#7ee8b5"></i>Islamic</button>
         <button class="nav-tab" data-view="leaderboard"><i class="fas fa-trophy" style="color:var(--gold)"></i>Leaderboard</button>
+        <a class="nav-tab nav-admin-link" href="/admin.html" title="Open minexus.admin Control Room"><i class="fas fa-shield-halved" style="color:var(--cyan)"></i>minexus.admin</a>
       </nav>
     </div>
 
@@ -3260,7 +3261,7 @@ html[data-mx-theme="oled"] body{background:#000000}
 </div>
 
 <!-- ===== HOME VIEW ===== -->
-<div class="view active" id="viewHome">
+<div class="view active" id="viewHome" tabindex="-1" aria-label="Home — movies, series, Live TV and more">
   <!-- SEARCH BAR (BELOW HEADER) -->
   <div class="mobile-search-row">
     <div class="search-box-container">
@@ -3313,7 +3314,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     <div class="hero-content" id="heroContent">
       <div class="hero-badges" id="heroBadges">
         <span class="badge badge-accent">🔥 SPOTLIGHT</span>
-        <span class="badge badge-gold"><i class="fas fa-star"></i> <span id="heroRating">—</span></span>
+        <span class="badge badge-gold" id="heroRatingBadge"><i class="fas fa-star"></i> <span id="heroRating">—</span></span>
         <span class="badge badge-outline" id="heroTypeBadge">MOVIE</span>
       </div>
       <h1 class="hero-title" id="heroTitle">MINEXUS CINEMA</h1>
@@ -3524,7 +3525,17 @@ html[data-mx-theme="oled"] body{background:#000000}
     </nav>
     <div class="footer-bottom">
       <span>© 2026 MINEXUS CINEMA</span>
-      <span>minexustvs.web.app • Official Cinema Engine</span>
+      <span>Developed by Muaaz Iqbal &amp; MI Org Partners</span>
+    </div>
+    <div class="mx-org-footer">
+      <div class="mx-org-links">
+        <a class="mx-org-link" href="https://mizanoraorg.web.app/" target="_blank" rel="noopener"><i class="fas fa-landmark"></i> Mizanora Org</a>
+        <a class="mx-org-link" href="https://mizanora.vercel.app/" target="_blank" rel="noopener"><i class="fas fa-globe"></i> Mizanora</a>
+        <a class="mx-org-link" href="/about"><i class="fas fa-circle-info"></i> About &amp; Status</a>
+      </div>
+      <p class="mx-status-line" id="mxOrgStatusLine"><i class="fas fa-server"></i> MINEXUS CINEMA is part of the Mizanora Org ecosystem. Live TV and stream servers are third-party feeds — if one is unavailable, try MINEXUS YT in the player.</p>
+      <p class="mx-org-disclaimer">MINEXUS CINEMA aggregates publicly available metadata and embeds from third-party providers; it does not host or store media files. All titles, artwork and streams remain the property of their respective owners. Live TV availability and release dates may change without notice — see the Release Calendar for verified dates.</p>
+      <p style="font-size:10.5px;color:var(--text3);margin-top:6px">Also live on <strong>minexustv.vercel.app</strong> • <strong>minexustvs.web.app</strong></p>
     </div>
   </footer>
 </div>
@@ -3721,6 +3732,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     <div class="leaderboard-hero">
       <div class="leaderboard-title"><i class="fas fa-trophy" style="color:var(--gold)"></i> Community Leaderboard</div>
       <p style="font-size:12px;color:var(--text2)">Top users who watched the most content & streams</p>
+      <p style="font-size:11px;color:var(--text3);margin-top:3px"><i class="fas fa-star" style="color:var(--gold)"></i> Earn <b style="color:var(--gold)">+15 pts</b> per title streamed &nbsp;•&nbsp; Referral bonus <b style="color:var(--gold)">+50 pts</b></p>
 
       <div class="mx-leader-periods" role="tablist" aria-label="Leaderboard period filter">
         <button type="button" class="mx-leader-period active" data-lb-period="all" role="tab" aria-selected="true" onclick="setLeaderboardPeriod('all')"><i class="fas fa-infinity"></i> All-Time</button>
@@ -3782,6 +3794,15 @@ html[data-mx-theme="oled"] body{background:#000000}
 <div class="view" id="viewIslamic">
   <div class="isl-wrap">
     <div class="isl-hero"><small><i class="fas fa-moon"></i> Ayat of the Day</small><div id="islDaily"><div class="spinner" style="margin:20px auto"></div></div></div>
+    <div class="mx-isl-controls" aria-label="Ayat display controls">
+      <label class="mx-isl-toggle"><input type="checkbox" id="islTglAr" checked onchange="mxIslToggleScript('ar')"> Arabic</label>
+      <label class="mx-isl-toggle"><input type="checkbox" id="islTglUr" checked onchange="mxIslToggleScript('ur')"> Urdu</label>
+      <label class="mx-isl-toggle"><input type="checkbox" id="islTglEn" checked onchange="mxIslToggleScript('en')"> English</label>
+      <span style="font-size:11px;color:var(--text3);font-weight:700;margin-left:4px">Text size</span>
+      <button type="button" class="mx-isl-scale-btn" onclick="mxIslScale(-0.1)" aria-label="Decrease ayat text size">A−</button>
+      <button type="button" class="mx-isl-scale-btn" onclick="mxIslScale(0.1)" aria-label="Increase ayat text size">A+</button>
+      <span style="font-size:11px;color:var(--text3)">🔊 plays Qari recitation (Alafasy)</span>
+    </div>
     <div id="islFeed"></div>
     <button class="isl-btn" onclick="loadIslamicFeed(6)"><i class="fas fa-book-quran"></i> More Ayat</button>
   </div>
@@ -3863,8 +3884,12 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
 
     <!-- Account Sub-tabs -->
+    <div style="display:flex;justify-content:flex-end;padding:0 2px 8px">
+      <button type="button" class="player-pro-btn" id="accExportBtn" onclick="mxExportAccountJson()"><i class="fas fa-file-export"></i> Export History JSON</button>
+    </div>
     <div class="acc-sub-tabs" id="accSubTabs">
       <button class="acc-stab active" data-sub="history"><i class="fas fa-history"></i> Watch History</button>
+      <button class="acc-stab" data-sub="channels"><i class="fas fa-satellite-dish"></i> Recent Channels</button>
       <button class="acc-stab" data-sub="watchlist"><i class="fas fa-bookmark"></i> My Watchlist</button>
       <button class="acc-stab" data-sub="likes"><i class="fas fa-heart"></i> Liked</button>
       <button class="acc-stab" data-sub="searches"><i class="fas fa-search"></i> Searches</button>
@@ -3978,6 +4003,13 @@ html[data-mx-theme="oled"] body{background:#000000}
   <div class="server-section">
     <div class="server-label"><i class="fas fa-server"></i> Active Stream Server: <span id="serverCount" style="color:var(--text3);font-weight:400"></span></div>
     <div class="servers-row" id="serversRow"></div>
+    <div class="mx-yt-override-row" id="ytOverrideRow" style="display:none">
+      <span style="font-size:11.5px;font-weight:800;color:#ff8fa0"><i class="fab fa-youtube"></i> MINEXUS YT</span>
+      <input type="text" id="ytOverrideInput" placeholder="Paste a YouTube link or video ID for this title/episode (optional override)" autocomplete="off" aria-label="YouTube URL or video ID override" onkeydown="if(event.key==='Enter'){event.preventDefault();mxYtOverridePlay();}">
+      <button type="button" class="player-pro-btn" onclick="mxYtOverridePlay()"><i class="fas fa-play"></i> Play Link</button>
+      <button type="button" class="player-pro-btn" onclick="mxYtClearOverride()" title="Forget saved YouTube link for this title"><i class="fas fa-trash"></i></button>
+    </div>
+    <p class="mx-yt-server-note" id="ytServerNote" style="display:none">MINEXUS YT auto-searches YouTube for the full movie / exact episode and filters out shorts, edits and reactions. If an embed is blocked it retries the next upload, then offers a direct YouTube link.</p>
   </div>
 
   <!-- AD SLOT: Player (below server picker, never covers the video — highest natural engagement zone) -->
@@ -3995,6 +4027,7 @@ html[data-mx-theme="oled"] body{background:#000000}
         <button class="ep-nav-btn" id="nextEpBtn"><i class="fas fa-forward-step"></i></button>
       </div>
     </div>
+    <button type="button" class="player-pro-btn" id="nextEpBigBtn" style="display:none;margin:10px 0"><i class="fas fa-forward-step"></i> Next Episode</button>
     <div class="episodes-scroll" id="episodesScroll"></div>
   </div>
 
@@ -4010,8 +4043,8 @@ html[data-mx-theme="oled"] body{background:#000000}
           <button class="player-act-btn" id="playerLikeBtn"><i class="far fa-heart"></i> Like</button>
           <button class="player-act-btn" id="playerTrailerBtn" onclick="openCurrentMovieTrailer()"><i class="fab fa-youtube" style="color:#ff3b5c"></i> Trailer</button>
           <button class="player-act-btn" id="playerShareBtn"><i class="fas fa-share-nodes"></i> Share</button>
-          <button class="player-act-btn" id="playerDlActBtn" aria-label="Download this title (direct files only)"><i class="fas fa-download"></i> <span id="playerDlActLabel">Download</span></button>
         </div>
+        <div class="mx-player-meta-chips" id="playerMetaChips" style="display:none" aria-label="Title details"></div>
         <div class="mx-dub-row" id="playerDubRow" hidden aria-label="Configured audio and dub languages"></div>
         <p class="player-desc" id="playerDesc"></p>
       </div>
@@ -4148,7 +4181,6 @@ html[data-mx-theme="oled"] body{background:#000000}
     <button type="button" class="mx-music-pill" data-mxcat="pk" role="tab" aria-selected="false">🇵🇰 Pakistani / Urdu</button>
     <button type="button" class="mx-music-pill" data-mxcat="bolly" role="tab" aria-selected="false">🎬 Bollywood OSTs</button>
     <button type="button" class="mx-music-pill" data-mxcat="lofi" role="tab" aria-selected="false">🌙 Lofi &amp; Phonk</button>
-    <button type="button" class="mx-music-pill" data-mxcat="trending" role="tab" aria-selected="false">🔥 Trending</button>
   </div>
 
   <!-- Sub-tabs: Trending / YouTube Music / Liked / Playlists / Downloaded / History -->
@@ -4214,6 +4246,41 @@ html[data-mx-theme="oled"] body{background:#000000}
 </div>
 
 <!-- ===== CAST / ACTOR FULL PROFILE MODAL ===== -->
+<!-- ===== REPORT BROKEN LINK MODAL ===== -->
+<div class="mx-report-overlay" id="mxReportOverlay" role="dialog" aria-modal="true" aria-labelledby="mxReportTitle">
+  <div class="mx-report-dialog">
+    <h3 id="mxReportTitle" style="font-size:16px;font-weight:900;color:#fff"><i class="fas fa-flag" style="color:#ff6b6b"></i> Report Broken Link</h3>
+    <p style="font-size:12px;color:var(--text2);margin-top:4px">Tell us exactly what failed so the team can rotate or fix this source. Your report is queued on this device and synced when signed in.</p>
+    <label for="mxReportServer">Stream server</label>
+    <select id="mxReportServer"></select>
+    <div class="mx-report-grid">
+      <div>
+        <label for="mxReportId">IMDb / TMDB ID</label>
+        <input id="mxReportId" readonly>
+      </div>
+      <div id="mxReportSeWrap">
+        <label for="mxReportSe">Season / Episode</label>
+        <input id="mxReportSe" readonly>
+      </div>
+    </div>
+    <label for="mxReportReason">What happened?</label>
+    <select id="mxReportReason">
+      <option value="not_loading">Stream doesn't load</option>
+      <option value="error_153">Error 153 / embed blocked</option>
+      <option value="region_blocked">Region blocked</option>
+      <option value="wrong_content">Wrong content / wrong episode</option>
+      <option value="buffering">Buffering forever</option>
+      <option value="other">Other</option>
+    </select>
+    <label for="mxReportDetails">Details (optional)</label>
+    <textarea id="mxReportDetails" rows="3" placeholder="e.g. loads forever on this server, works after switching server"></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap">
+      <button type="button" class="player-pro-btn" id="mxReportCancelBtn">Cancel</button>
+      <button type="button" class="player-pro-btn active" id="mxReportSubmitBtn"><i class="fas fa-paper-plane"></i> Send Report</button>
+    </div>
+  </div>
+</div>
+
 <div class="cast-modal-overlay" id="castProfileModal" onclick="if(event.target===this)closeCastProfile()">
   <div class="cast-profile-dialog" role="dialog" aria-modal="true" aria-label="Cast Profile">
     <button type="button" class="cast-profile-close" onclick="closeCastProfile()" aria-label="Close"><i class="fas fa-xmark"></i></button>
@@ -4294,6 +4361,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       <button type="button" class="mdv-chip" data-mcat="shorts" role="tab" aria-selected="false"><i class="fas fa-bolt"></i> Shorts</button>
       <button type="button" class="mdv-chip" data-mcat="interviews" role="tab" aria-selected="false"><i class="fas fa-microphone"></i> Interviews</button>
       <button type="button" class="mdv-chip" data-mcat="live" role="tab" aria-selected="false"><i class="fas fa-tower-broadcast"></i> Live</button>
+      <button type="button" class="mdv-chip" data-mcat="later" role="tab" aria-selected="false"><i class="far fa-clock"></i> Watch Later <span id="mediaLaterCount"></span></button>
     </div>
     <div id="mediaFeed" class="media-feed" data-mode=""><div class="mc-cal-loading"><i class="fas fa-spinner fa-spin"></i> Loading media feed…</div></div>
     <div class="ad-pair">
@@ -4577,10 +4645,23 @@ window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault();
   deferredPrompt = e;
   const pwaBanner = document.getElementById('pwaBanner');
-  // Respect the user's dismissal: once they close the pill it never re-shows
-  // (persisted in localStorage — see MXFX.initPwaPill in js/cinema-upgrade.js).
+  // Respect the user's dismissal for a 7-day cooldown (persisted in
+  // localStorage — see MXFX.initPwaPill in js/cinema-upgrade.js). Once the
+  // app is actually installed the banner never returns; a legacy permanent
+  // `true` from older builds is migrated to a fresh timestamp so it expires
+  // after one cooldown window instead of hiding the bar forever.
   let pwaDismissed = false;
-  try { pwaDismissed = localStorage.getItem('mx_pwa_dismissed') === 'true'; } catch (_) {}
+  try {
+    const rawDismiss = localStorage.getItem('mx_pwa_dismissed');
+    if (rawDismiss === 'true') {
+      localStorage.setItem('mx_pwa_dismissed', JSON.stringify({ v: 1, ts: Date.now() }));
+      pwaDismissed = true;
+    } else if (rawDismiss) {
+      const d = JSON.parse(rawDismiss);
+      if (d && d.installed) pwaDismissed = true;
+      else if (d && Number(d.ts) && (Date.now() - Number(d.ts)) < 7 * 24 * 60 * 60 * 1000) pwaDismissed = true;
+    }
+  } catch (_) {}
   if (pwaDismissed && pwaBanner) pwaBanner.remove();
   else if (pwaBanner) {
     pwaBanner.classList.add('show');
@@ -4773,6 +4854,18 @@ function mergeCustomServers(customServersObj, fromLiveFirebase) {
       }
     };
   });
+
+  // MINEXUS YT (YouTube Auto) is always available alongside the Firebase
+  // servers — it is not stored in Firebase, never toggled off by admin
+  // server switches, and sorts last so the auto-failover cascade tries
+  // Firebase embeds first, then YouTube uploads, before giving up.
+  SERVERS['minexus_yt'] = {
+    name: 'MINEXUS YT',
+    idType: 'imdb',
+    order: 9999,
+    isYouTube: true,
+    buildUrl: () => ''
+  };
 
   if (fromLiveFirebase) {
     _customServersLoaded = true;
@@ -4999,13 +5092,75 @@ async function _fetch(url, retries = 1, cacheMs = LIVE_CACHE_MS) {
   return _netDedup(url, retries, cacheMs);
 }
 
+
+/* ---- DATA HYGIENE MIRRORS (lib/data-hygiene.js is the tested source) ---- */
+function mxCleanRatingVal(raw) {
+  if (raw == null || raw === '') return '';
+  const n = typeof raw === 'number' ? raw : parseFloat(String(raw).replace(/[^0-9.]/g, ''));
+  return (Number.isFinite(n) && n > 0 && n <= 10) ? n.toFixed(1) : '';
+}
+const _MX_SMALL_WORDS = new Set(['a','an','the','of','on','in','at','to','for','and','or','but','with','by','from','as','is','el','la','le','de','da','di','du']);
+function mxNormalizeTitle(raw) {
+  const t = String(raw == null ? '' : raw).replace(/\s+/g, ' ').replace(/\s+-\s*/g, ' - ').replace(/\s+([:,.!?;…])/g, '$1').trim();
+  if (!t) return t;
+  const letters = t.replace(/[^A-Za-z]/g, '');
+  if (!letters) return t;
+  if ((letters.match(/[A-Z]/g) || []).length / letters.length < 0.85) return t;
+  return t.split(' ').map((word, i) => word === '-' ? word : word.split('-').map((part, j) => {
+    const clean = part.replace(/[^A-Za-z0-9]/g, '');
+    if (!clean) return part;
+    const lower = part.toLowerCase();
+    if (i > 0 && j === 0 && _MX_SMALL_WORDS.has(clean.toLowerCase())) return lower;
+    if (['II','III','IV','3D','HD','TV','USA','UK','MX'].includes(part)) return part;
+    if (/^[A-Z0-9]{2}$/.test(part) && /\d/.test(part)) return part;
+    return lower.charAt(0).toUpperCase() + lower.slice(1);
+  }).join('-')).join(' ');
+}
+function mxTitleKey(raw) {
+  return String(raw == null ? '' : raw).toLowerCase().replace(/['’"]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');
+}
+/* Unique key for ONE watched item: content id + season/episode for series. */
+function mxContentKey(item) {
+  if (!item || typeof item !== 'object') return '';
+  const id = String(item.imdbId || item.id || '').trim();
+  const base = /^tt\d{5,12}$/i.test(id) ? id : (id || (item.tmdbId ? `tmdb-${item.tmdbId}` : `t:${mxTitleKey(item.title)}:${item.year || ''}`));
+  if (item.type === 'series' || item._kind === 'series') return `${base}#s${Number(item.season) || 1}e${Number(item.episode) || 1}`;
+  return base;
+}
+/* Dedupe history-like arrays by mxContentKey, latest timestamp wins. */
+function mxDedupeHistory(items) {
+  const byKey = new Map();
+  const tsOf = (it) => Number(it && (it.updatedAt ?? it.watchedAt ?? it.likedAt ?? it.savedAt ?? it.addedAt ?? 0)) || 0;
+  for (const raw of items || []) {
+    if (!raw || typeof raw !== 'object') continue;
+    const key = mxContentKey(raw);
+    if (!key) continue;
+    const item = { ...raw };
+    if (item.title) item.title = mxNormalizeTitle(item.title);
+    const ts = tsOf(item);
+    const prev = byKey.get(key);
+    if (!prev) { byKey.set(key, { item, ts }); continue; }
+    const [newer, older] = ts >= prev.ts ? [item, prev.item] : [prev.item, item];
+    const merged = { ...older, ...newer };
+    for (const f of ['id','imdbId','tmdbId','title','poster','backdrop','year','type','rating','genres','synopsis','overview']) {
+      const v = merged[f];
+      if (v == null || v === '' || (Array.isArray(v) && !v.length)) {
+        if (older[f] != null && older[f] !== '') merged[f] = older[f];
+        else if (newer[f] != null && newer[f] !== '') merged[f] = newer[f];
+      }
+    }
+    byKey.set(key, { item: merged, ts: Math.max(ts, prev.ts) });
+  }
+  return Array.from(byKey.values()).sort((a, b) => b.ts - a.ts).map((e) => e.item);
+}
+
 function mapMeta(m, type) {
   return {
     id: m.id,
-    title: m.name,
+    title: (typeof mxNormalizeTitle === 'function' ? mxNormalizeTitle(m.name) : m.name),
     type,
-    year: (m.releaseInfo || m.year || '').toString().split('–')[0] || '2024',
-    rating: m.imdbRating ? parseFloat(m.imdbRating).toFixed(1) : '8.2',
+    year: (m.releaseInfo || m.year || '').toString().split('–')[0] || '',
+    rating: (typeof mxCleanRatingVal === 'function' ? mxCleanRatingVal(m.imdbRating) : (m.imdbRating ? parseFloat(m.imdbRating).toFixed(1) : '')),
     genres: m.genres || [m.genre || 'Cinema'],
     runtime: m.runtime || (type === 'series' ? 'TV Series' : 'HD Movie'),
     poster: m.poster || `${IMGB}/poster/medium/${m.id}/img`,
@@ -5025,7 +5180,7 @@ function isRealImdbId(id) { return /^tt\d{5,12}$/i.test(String(id || '')); }
    lazily resolve ONLY the single clicked title in ensureIdForServer / loadPlayerMeta. */
 function mapTmdb(m, type) {
   const imdbId = m.imdb_id || (m.external_ids && m.external_ids.imdb_id) || null;
-  const title = m.title || m.name || 'Untitled';
+  const title = mxNormalizeTitle(m.title || m.name || 'Untitled');
   const date = m.release_date || m.first_air_date || '';
   const genreNames = Array.isArray(m.genres) && m.genres.length
     ? m.genres.map(g => g.name).filter(Boolean)
@@ -5036,11 +5191,11 @@ function mapTmdb(m, type) {
     tmdbType: type === 'series' ? 'tv' : 'movie',
     title,
     type,
-    year: date ? date.split('-')[0] : '2026',
+    year: date ? date.split('-')[0] : '',
     releaseDate: date || '', // full YYYY-MM-DD, used by the Release Calendar
-    rating: m.vote_average ? m.vote_average.toFixed(1) : '8.0',
+    rating: mxCleanRatingVal(m.vote_count === undefined || Number(m.vote_count || 0) >= 1 || m.vote_average ? m.vote_average : ''),
     genres: genreNames.length ? genreNames : ['Cinema'],
-    runtime: type === 'series' ? 'TV Series' : (m.runtime ? `${m.runtime}m` : 'HD Movie'),
+    runtime: type === 'series' ? (Array.isArray(m.episode_run_time) && m.episode_run_time[0] ? `${m.episode_run_time[0]}m/ep` : '') : (m.runtime ? `${m.runtime}m` : ''),
     poster: m.poster_path ? `${TMDB_IMG}/w342${m.poster_path}` : '',
     backdrop: m.backdrop_path ? `${TMDB_IMG}/w1280${m.backdrop_path}` : '',
     synopsis: m.overview || 'Watch now in full HD on MINEXUS TV.',
@@ -5150,11 +5305,11 @@ const API = {
       tmdbId: it.tmdbId || null,
       imdbId: it.imdbId || '',
       type: it.type === 'series' || it.type === 'episode' ? 'series' : 'movie',
-      title: it.title || 'Untitled',
+      title: mxNormalizeTitle(it.title || 'Untitled'),
       poster: it.poster || '',
       backdrop: it.backdrop || it.poster || '',
       year: it.releaseDate ? String(it.releaseDate).slice(0, 4) : (st === 'tba' ? 'TBA' : ''),
-      rating: it.rating || '',
+      rating: mxCleanRatingVal(it.rating),
       genres: Array.isArray(it.genres) ? it.genres : [],
       description: it.overview || '',
       overview: it.overview || '',
@@ -5164,7 +5319,7 @@ const API = {
       statusLabel: pillLabel,
       countdownText: it.countdownText || '',
       showCountdown: Boolean(it.showCountdown),
-      notYetReleased: isUnreleased,
+      notYetReleased: isUnreleased || (() => { try { const rd = String(it.releaseDate || '').slice(0, 10); const t = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi' }).format(new Date()); return /^\d{4}-\d{2}-\d{2}$/.test(rd) && rd > t; } catch (_) { return false; } })(),
       isAdminOverride: Boolean(it.isAdminOverride || it.adminVerified),
       calendarVerified: Boolean(it.isAdminOverride || it.adminVerified)
     };
@@ -5212,9 +5367,12 @@ const API = {
     try {
       const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
       const isUp = mode === 'upcoming';
+      // "New" is bounded to the last 60 days (mirrors /api/releases?action=home)
+      // so legacy/off-era catalog titles never pose as new releases.
+      const past60 = new Date(new Date(`${today}T00:00:00Z`).getTime() - 60 * 86400000).toISOString().slice(0, 10);
       const params = isUp
         ? `primary_release_date.gte=${today}&sort_by=popularity.desc`
-        : `primary_release_date.lte=${today}&sort_by=popularity.desc`;
+        : `primary_release_date.gte=${past60}&primary_release_date.lte=${today}&sort_by=popularity.desc`;
       const d = await _fetch(`${TMDB_BASE}/discover/movie?api_key=${TMDB_API_KEY}&${params}&vote_count.gte=${isUp ? 0 : 5}`);
       const results = (d.results || []).slice(0, limit);
 
@@ -5292,7 +5450,7 @@ const API = {
         if (tmdbNumericId) {
           // Single combined request fetches detail + IMDb ID + Cast together!
           const detail = await _fetch(
-            `${TMDB_BASE}/${tmdbType}/${tmdbNumericId}?api_key=${TMDB_API_KEY}&append_to_response=external_ids,credits`,
+            `${TMDB_BASE}/${tmdbType}/${tmdbNumericId}?api_key=${TMDB_API_KEY}&append_to_response=external_ids,credits,release_dates,content_ratings`,
             1,
             1800000
           );
@@ -5300,6 +5458,21 @@ const API = {
           const mapped = mapTmdb({ ...detail, imdb_id: resolvedImdb }, type);
           mapped.tmdbId = tmdbNumericId;
           mapped.tmdbType = tmdbType;
+          // Maturity (age) + language for the player meta chips. Movie:
+          // release_dates certification (PK preferred, then US, then any);
+          // Series: content_ratings with the same preference order.
+          try {
+            const _certBlocks = (type === 'series' ? detail.content_ratings?.results : detail.release_dates?.results) || [];
+            const _pickCert = (b) => !b ? '' : (type === 'series' ? (b.rating || '') : ((b.release_dates || []).map((r) => String(r.certification || '').trim()).find(Boolean) || ''));
+            const _pk = _certBlocks.find((b) => b.iso_3166_1 === 'PK');
+            const _us = _certBlocks.find((b) => b.iso_3166_1 === 'US');
+            mapped.certification = _pickCert(_pk) || _pickCert(_us) || _certBlocks.map(_pickCert).find(Boolean) || '';
+          } catch (_) { mapped.certification = ''; }
+          try {
+            const _langNames = { ur: 'Urdu', hi: 'Hindi', pa: 'Punjabi', en: 'English', tr: 'Turkish', ko: 'Korean', ja: 'Japanese', ar: 'Arabic', fa: 'Persian', bn: 'Bengali', ta: 'Tamil', te: 'Telugu' };
+            const _spoken = (detail.spoken_languages || []).map((l) => l.english_name || l.name).filter(Boolean);
+            mapped.language = _spoken.length ? _spoken.slice(0, 2).join(' • ') : (_langNames[String(detail.original_language || '').toLowerCase()] || '');
+          } catch (_) { mapped.language = ''; }
           const castList = (detail.credits?.cast || []).slice(0, 16).map(c => ({
             id: c.id || null,
             name: c.name,
@@ -5360,7 +5533,16 @@ const API = {
     if (!pid && fallbackName) {
       try {
         const sr = await _fetch(`${TMDB_BASE}/search/person?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(fallbackName)}`, 1, 3600000);
-        pid = sr?.results?.[0]?.id || 0;
+        // Match by normalized name — never blindly take results[0], which can
+        // be a different person with a similar name (wrong-profile bug).
+        const results = Array.isArray(sr?.results) ? sr.results : [];
+        const want = mxTitleKey(fallbackName);
+        const exact = results.find(r => mxTitleKey(r.name || r.original_name) === want);
+        const partial = exact || results.find(r => {
+          const k = mxTitleKey(r.name || r.original_name);
+          return k && want && (k.includes(want) || want.includes(k));
+        });
+        pid = partial?.id || 0;
       } catch (_) {}
     }
     if (!pid) return null;
@@ -5777,17 +5959,28 @@ function interleaveAdCards(htmlPieces, wrapClass, everyN = 8) {
    buildCard() and the hourly ticker in js/cinema-upgrade.js. */
 function mxReleaseCountdown(item) {
   try {
+    // STRICT (lib/data-hygiene.js strictReleasePill mirror): cancelled /
+    // delayed / tba status always wins, and a FUTURE releaseDate can never
+    // render "Released" no matter what a stale statusLabel claims — the
+    // "Dune: Part Three marked Released" bug class.
+    const status = String((item && (item.statusCode || item.status)) || '').toLowerCase();
+    if (status === 'cancelled' || status === 'canceled') return { cls: 'soon', label: 'Cancelled', date: '' };
+    if (status === 'delayed') return { cls: 'soon', label: 'Delayed', date: '' };
     const dateStr = item && item.releaseDate ? String(item.releaseDate).slice(0, 10) : '';
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-      return (item && item.notYetReleased) ? { cls: 'soon', label: 'Coming Soon', date: '' } : null;
+      return (status === 'upcoming' || status === 'tba' || (item && item.notYetReleased))
+        ? { cls: 'soon', label: status === 'tba' ? 'Date TBA' : 'Coming Soon', date: '' } : null;
     }
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-    if (dateStr < today) return { cls: 'out', label: 'Released', date: dateStr };
+    if (dateStr > today) {
+      const diff = Math.round((Date.parse(dateStr + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86400000);
+      if (diff === 1) return { cls: 'soon', label: 'Tomorrow', date: dateStr };
+      if (diff <= 60) return { cls: 'soon', label: `In ${diff} days`, date: dateStr };
+      return { cls: 'soon', label: 'Coming Soon', date: dateStr };
+    }
+    if (status === 'upcoming' || status === 'tba') return { cls: 'soon', label: 'Coming Soon', date: dateStr };
     if (dateStr === today) return { cls: 'today', label: 'Released Today', date: dateStr };
-    const diff = Math.round((Date.parse(dateStr + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86400000);
-    if (diff === 1) return { cls: 'soon', label: 'Tomorrow', date: dateStr };
-    if (diff <= 60) return { cls: 'soon', label: `In ${diff} days`, date: dateStr };
-    return { cls: 'soon', label: 'Coming Soon', date: dateStr };
+    return { cls: 'out', label: 'Released', date: dateStr };
   } catch (_) { return null; }
 }
 function mxIsReminded(id) {
@@ -5802,7 +5995,9 @@ function musicListSkeleton(n = 6) {
 }
 
 function buildCard(item, size = 'standard') {
-  const rating = item.rating ? `<div class="card-rating"><i class="fas fa-star"></i>${item.rating}</div>` : '';
+  if (item && item.title) item.title = mxNormalizeTitle(item.title);
+  const _cleanRating = mxCleanRatingVal(item.rating);
+  const rating = _cleanRating ? `<div class="card-rating"><i class="fas fa-star"></i>${_cleanRating}</div>` : '';
   const typeBadge = `<div class="card-type">${item.type === 'series' ? 'SERIES' : 'MOVIE'}</div>`;
   const key = registerItem(item);
 
@@ -5836,7 +6031,7 @@ function buildCard(item, size = 'standard') {
     : (item.statusLabel
       ? `<div class="card-release-pill st-${esc(item.statusCode || 'upcoming')}" title="${esc(item.statusLabel)}">${esc(item.statusLabel)}</div>`
       : '');
-  const isUpcoming = !!cd && (cd.cls === 'soon' || cd.cls === 'today');
+  const isUpcoming = !!cd && (cd.cls === 'today' || (cd.cls === 'soon' && cd.label !== 'Cancelled' && cd.label !== 'Delayed'));
   const reminded = mxIsReminded(item.id);
   const remindBtn = isUpcoming
     ? `<button type="button" class="mx-remind-btn${reminded ? ' active' : ''}" data-remind-key="${key}"
@@ -5852,7 +6047,7 @@ function buildCard(item, size = 'standard') {
   const locallySaved = !!(S.watchlist && S.watchlist[item.id]) ||
     !!(window.MXFX && MXFX.isLocallySaved && MXFX.isLocallySaved(item.id));
   const drawer = `
-    <div class="card-preview-drawer">
+    <div class="card-preview-drawer" aria-hidden="true">
       <div class="mx-drawer-title">${esc(item.title)}</div>
       <div class="mx-drawer-meta">
         ${item.rating ? `<span class="mx-drawer-rate"><i class="fas fa-star"></i>${esc(item.rating)}</span>` : ''}
@@ -5935,7 +6130,7 @@ function renderHero() {
   document.getElementById('heroYear').textContent = item.year;
   document.getElementById('heroRuntime').textContent = item.runtime;
   document.getElementById('heroGenre').textContent = (item.genres || []).slice(0, 2).join(' • ');
-  document.getElementById('heroRating').textContent = item.rating || '8.5';
+  { const _hr = document.getElementById('heroRating'); const _hb = document.getElementById('heroRatingBadge'); const _rv = mxCleanRatingVal(item.rating); if (_hr) _hr.textContent = _rv || '—'; if (_hb) _hb.style.display = _rv ? '' : 'none'; }
   document.getElementById('heroTypeBadge').textContent = item.type === 'series' ? 'SERIES' : 'MOVIE';
   document.querySelectorAll('.hero-dot').forEach((d, i) => d.classList.toggle('active', i === S.heroIdx));
 
@@ -6988,13 +7183,50 @@ function mxRenderMediaGrid(items, notice) {
   wireMediaCards(feed);
 }
 
+function mxMediaBadgeOf(v) {
+  if (!v) return 'Clip';
+  if (v.mediaType) return v.mediaType;
+  if (v.isShort) return 'Short';
+  const t = String(v.title || '');
+  if (/\b(concept trailer|fan made|fanmade|unofficial trailer|imagined trailer)\b/i.test(t)) return 'Concept';
+  if (/\b(interview|press conference|behind the scenes|making of|red carpet|chat with)\b/i.test(t)) return 'Interview';
+  if (/\b(teaser|first look|promo)\b/i.test(t) && !/\btrailer\b/i.test(t)) return 'Teaser';
+  if (/\b(official trailer|trailer)\b/i.test(t)) return /official/i.test(t) ? 'Official Trailer' : 'Trailer';
+  if (/\b(clip|scene)\b/i.test(t)) return 'Clip';
+  return 'Clip';
+}
+function mxWatchLaterList() {
+  try { const l = JSON.parse(localStorage.getItem('mx_media_watchlater_v1') || '[]'); return Array.isArray(l) ? l : []; } catch (_) { return []; }
+}
+function mxSyncMediaLaterCount() {
+  const el = document.getElementById('mediaLaterCount');
+  if (el) { const n = mxWatchLaterList().length; el.textContent = n ? `(${n})` : ''; }
+}
+function mxToggleWatchLater(v, el) {
+  if (!v || !v.videoId) return;
+  let list = mxWatchLaterList();
+  const exists = list.some((x) => x.videoId === v.videoId);
+  if (exists) { list = list.filter((x) => x.videoId !== v.videoId); toast('Removed from Watch Later', 'info'); }
+  else {
+    list.unshift({ videoId: v.videoId, title: v.title || '', channel: v.channel || '', views: v.views || '', durationText: v.durationText || '', isShort: !!v.isShort, thumb: v.thumb || v.thumbHq || '', thumbHq: v.thumbHq || v.thumb || '' });
+    toast('Saved to Watch Later — open the Watch Later filter anytime', 'success');
+  }
+  try { localStorage.setItem('mx_media_watchlater_v1', JSON.stringify(list.slice(0, 60))); } catch (_) {}
+  if (el) el.classList.toggle('active', !exists);
+  mxSyncMediaLaterCount();
+}
 function mdvCard(v) {
   const idx = _mdvList.push(v) - 1;
   const dur = v.isShort ? 'SHORT' : (v.durationText || '');
+  const badge = mxMediaBadgeOf(v);
+  const badgeCls = badge === 'Interview' ? 'badge-interview' : badge === 'Concept' ? 'badge-concept' : (badge.includes('Trailer') || badge === 'Teaser') ? 'badge-trailer' : '';
+  const inLater = mxWatchLaterList().some((x) => x.videoId === v.videoId);
   return `
     <button type="button" class="mdv-card${v.isShort ? ' mdv-is-short' : ''}" data-mdv="${idx}" aria-label="Play ${esc(v.title || 'video')}">
       <span class="mdv-thumb">
         <img src="${esc(v.thumbHq || v.thumb || '')}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">
+        <span class="mdv-badge ${badgeCls}">${esc(badge)}</span>
+        <span class="mdv-later-btn${inLater ? ' active' : ''}" data-media-later="${idx}" role="button" tabindex="0" aria-label="Save ${esc(v.title || 'video')} to Watch Later" title="Watch Later"><i class="far fa-clock"></i></span>
         ${dur ? `<span class="mdv-dur">${esc(dur)}</span>` : ''}
         <span class="mdv-play"><i class="fas fa-play"></i></span>
       </span>
@@ -7004,6 +7236,11 @@ function mdvCard(v) {
 }
 
 function wireMediaCards(root) {
+  root.querySelectorAll('[data-media-later]').forEach(el => {
+    const toggle = (e) => { e.preventDefault(); e.stopPropagation(); const v = _mdvList[+el.dataset.mediaLater]; mxToggleWatchLater(v, el); };
+    el.addEventListener('click', toggle);
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') toggle(e); });
+  });
   root.querySelectorAll('[data-mdv]').forEach(b => b.addEventListener('click', () => {
     const i = +b.dataset.mdv;
     const v = _mdvList[i];
@@ -7023,8 +7260,13 @@ async function mxFetchMedia(q, tab, limit) {
   const sh = (data && Array.isArray(data.shorts)) ? data.shorts : [];
   const seen = new Set();
   const out = [];
+  const isNewsQuery = /news/i.test(String(q || ''));
   for (const v of [...vids, ...sh]) {
-    if (v && v.videoId && !seen.has(v.videoId)) { seen.add(v.videoId); out.push(v); }
+    if (!v || !v.videoId || seen.has(v.videoId)) continue;
+    // Entertainment News curation: drop spam/dubbed downloads, reactions and
+    // concept uploads (explicit searches still show everything).
+    if (isNewsQuery && mxIsSpammyTitleClient(String(v.title || ''))) continue;
+    seen.add(v.videoId); out.push(v);
   }
   return out;
 }
@@ -7120,6 +7362,7 @@ function bindMediaChips() {
   const row = document.getElementById('mediaChips');
   if (!row || row._mxBound) return;
   row._mxBound = true;
+  mxSyncMediaLaterCount();
   row.addEventListener('click', (e) => {
     const chip = e.target.closest('[data-mcat]');
     if (!chip) return;
@@ -7132,6 +7375,10 @@ function bindMediaChips() {
       // Restore the full result set (fetches are TTL-cached → instant).
       if (feed) feed.dataset.mode = '';
       if (q.length >= 2) runMediaSearch(q); else renderMediaView();
+      return;
+    }
+    if (_mediaCat === 'later') {
+      mxRenderMediaGrid(mxWatchLaterList(), 'Watch Later');
       return;
     }
     const items = (_mdvItems || []).filter(v => mxCatOf(v) === _mediaCat);
@@ -7300,7 +7547,7 @@ async function mDlRun(src) {
 }
 
 document.getElementById('playerDlBtn')?.addEventListener('click', mxStartDownload);
-document.getElementById('playerDlActBtn')?.addEventListener('click', mxStartDownload);
+/* Single Download control lives in the player pro-bar (#playerDlBtn) — the duplicate action-row button was removed to avoid two competing controls. */
 
 async function openPlayer(item, forceRestart) {
   if (!item) return;
@@ -7327,8 +7574,8 @@ async function openPlayer(item, forceRestart) {
   // always restarting at S1E1. Passing forceRestart=true (used by the
   // "Watch from Start" button) skips this and always starts fresh.
   const savedProgress = !forceRestart && S.user && S.history && S.history[item.id];
-  S.activeSeason = (savedProgress && savedProgress.season) || 1;
-  S.activeEpisode = (savedProgress && savedProgress.episode) || 1;
+  S.activeSeason = (savedProgress && savedProgress.season) || item.season || 1;
+  S.activeEpisode = (savedProgress && savedProgress.episode) || item.episode || 1;
   S.resumedFromHistory = !!savedProgress && (savedProgress.season > 1 || savedProgress.episode > 1);
 
   if (window.MXFX && MXFX.onMainPlayerOpen) { try { MXFX.onMainPlayerOpen(); } catch (_) {} }
@@ -7426,14 +7673,28 @@ function applyAutoRotate(entering) {
    switch, so "Continue Watching" always reflects the real last-watched spot. */
 function saveWatchProgress(item) {
   if (!S.user) return;
+  // Accumulate the watched-episode set per season so the episode picker can
+  // show honest watched ticks (✓) instead of guessing from the last episode.
+  const prev = (S.history && S.history[item.id]) || {};
+  const watchedEps = { ...(prev.watchedEps || {}) };
+  try {
+    const sk = String(S.activeSeason || 1);
+    const set = new Set(watchedEps[sk] || []);
+    set.add(S.activeEpisode || 1);
+    watchedEps[sk] = Array.from(set).sort((a, b) => a - b);
+  } catch (_) {}
   db.ref(`users/${S.user.uid}/history/${item.id}`).update({
     id: item.id,
     title: item.title,
     poster: item.poster || '',
+    backdrop: item.backdrop || '',
+    tmdbId: item.tmdbId || null,
     type: item.type || 'movie',
-    year: item.year || '2024',
+    year: item.year || '',
+    rating: mxCleanRatingVal(item.rating),
     season: S.activeSeason || 1,
     episode: S.activeEpisode || 1,
+    watchedEps,
     watchedAt: firebase.database.ServerValue.TIMESTAMP
   });
 }
@@ -7579,15 +7840,23 @@ async function loadCastSection(meta) {
 
   _currentCastList = cast;
   section.style.display = 'block';
-  scroll.innerHTML = cast.map((c, idx) => `
+  // Group Cast vs Crew into separate rails (was one mixed scroll where
+  // directors were indistinguishable from actors). Global indices are kept
+  // so tap-to-profile wiring below is unchanged.
+  const castCardHtml = ({ c, idx }) => `
     <div class="cast-card" role="button" tabindex="0" data-cast-idx="${idx}" title="View ${esc(c.name)} profile &amp; filmography">
       <img class="cast-photo" src="${esc(c.photo || _fallbackPosterSvg)}" alt="${esc(c.name)}" loading="lazy"
         onerror="this.src='${_fallbackPosterSvg}'">
       <div class="cast-name">${esc(c.name)}</div>
       <div class="cast-char">${esc(c.character || '')}</div>
       ${c.role && c.role !== 'Cast' ? `<span class="cast-card-role-pill">${esc(c.role)}</span>` : ''}
-    </div>
-  `).join('');
+    </div>`;
+  const indexed = cast.map((c, idx) => ({ c, idx }));
+  const castOnly = indexed.filter((x) => !x.c.role || x.c.role === 'Cast');
+  const crewOnly = indexed.filter((x) => x.c.role && x.c.role !== 'Cast');
+  scroll.innerHTML = `
+    ${castOnly.length ? `<div class="mx-cast-group-title"><i class="fas fa-users" style="color:var(--gold)"></i> Cast</div><div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:6px">${castOnly.map(castCardHtml).join('')}</div>` : ''}
+    ${crewOnly.length ? `<div class="mx-cast-group-title"><i class="fas fa-clapperboard" style="color:var(--cyan)"></i> Crew</div><div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:6px">${crewOnly.map(castCardHtml).join('')}</div>` : ''}`;
 
   scroll.querySelectorAll('.cast-card[data-cast-idx]').forEach(card => {
     const open = () => {
@@ -7963,7 +8232,8 @@ function initServerButtons() {
   const countEl = document.getElementById('serverCount');
   if (!row) return;
   const keys = Object.keys(SERVERS);
-  if (countEl) countEl.textContent = `(${keys.length} Firebase source${keys.length === 1 ? '' : 's'})`;
+  const _fbCount = keys.filter((k) => k !== 'minexus_yt').length;
+  if (countEl) countEl.textContent = `(${_fbCount} Firebase source${_fbCount === 1 ? '' : 's'} + MINEXUS YT)`;
   if (!keys.length) {
     row.innerHTML = `<span style="font-size:12px;color:var(--text2);padding:6px 10px">${_customServersLoaded ? 'No Firebase servers configured yet — add servers in Admin Panel.' : 'Loading Firebase servers...'}</span>`;
     return;
@@ -7972,7 +8242,7 @@ function initServerButtons() {
     const needsTmdbButOff = SERVERS[k].idType === 'tmdb' && !tmdbEnabled();
     return `
     <button class="srv-btn${k === S.activeServer ? ' active' : ''}${needsTmdbButOff ? ' srv-btn-limited' : ''}" data-server="${k}" ${needsTmdbButOff ? 'title="Needs a TMDB API key set in Admin Panel"' : ''}>
-      <i class="fas ${k === S.defaultServer ? 'fa-star' : 'fa-server'}"></i> ${esc(SERVERS[k].name)}${k === S.defaultServer ? ' (Default)' : ''}${needsTmdbButOff ? ' <i class="fas fa-triangle-exclamation" style="font-size:9px;color:#ffb648"></i>' : ''}
+      <i class="${k === 'minexus_yt' ? 'fab fa-youtube' : (k === S.defaultServer ? 'fas fa-star' : 'fas fa-server')}"></i> ${esc(SERVERS[k].name)}${k === S.defaultServer ? ' (Default)' : ''}${needsTmdbButOff ? ' <i class="fas fa-triangle-exclamation" style="font-size:9px;color:#ffb648"></i>' : ''}
     </button>
   `;
   }).join('');
@@ -8052,9 +8322,10 @@ function buildPlayerUI() {
 
   // Watchlist button
   const wlBtn = document.getElementById('playerWlBtn');
-  const inWl = !!(S.watchlist && S.watchlist[item.id]);
+  const inWl = !!(S.watchlist && S.watchlist[item.id]) || !!(window.MXFX && MXFX.isLocallySaved && MXFX.isLocallySaved(item.id));
   wlBtn.className = 'player-act-btn' + (inWl ? ' active' : '');
   wlBtn.innerHTML = inWl ? '<i class="fas fa-bookmark"></i> Saved' : '<i class="far fa-bookmark"></i> Watchlist';
+  wlBtn.setAttribute('aria-pressed', String(inWl));
   // BUG FIX: buildPlayerUI() runs every time a title/episode opens or the
   // player refreshes (including from the smart-server-cascade's own
   // re-render), and `wlBtn.onclick = null` only ever cleared the .onclick
@@ -8077,6 +8348,8 @@ function buildPlayerUI() {
   const inLike = !!(S.likes && S.likes[item.id]);
   lkBtn.className = 'player-act-btn' + (inLike ? ' active' : '');
   lkBtn.innerHTML = inLike ? '<i class="fas fa-heart"></i> Liked' : '<i class="far fa-heart"></i> Like';
+  lkBtn.setAttribute('aria-pressed', String(inLike));
+  try { mxRenderPlayerMetaChips(item); } catch (_) {}
   // Same duplicate-listener bug and same fix as the watchlist button above.
   const freshLkBtn = lkBtn.cloneNode(true);
   lkBtn.replaceWith(freshLkBtn);
@@ -8198,6 +8471,12 @@ async function playStream(isAutoFallback, noResolver) {
     loader.innerHTML = `<div class="spinner"></div><span>${isAutoFallback ? `Trying ${esc(srv.name)}...` : `Connecting to ${esc(srv.name)}...`}</span>`;
   }
   setPlayerStatus(false, `${isAutoFallback ? 'Switching to' : 'Connecting:'} ${srv.name}...`);
+  if (serverKey === 'minexus_yt' || srv.isYouTube) {
+    if (typeof mxToggleYtOverrideRow === 'function') mxToggleYtOverrideRow(true);
+    await playYouTubeAutoServer(item, token);
+    return;
+  }
+  if (typeof mxToggleYtOverrideRow === 'function') mxToggleYtOverrideRow(false);
 
   await ensureIdForServer(item, srv);
   if (S.activeItem !== item || S.playToken !== token) return; // user navigated away or picked another server
@@ -8269,6 +8548,236 @@ async function playStream(isAutoFallback, noResolver) {
   }, AUTO_FAILOVER_TIMEOUT_MS);
 }
 
+
+/* ==========================================================================
+   MINEXUS YT — YouTube Auto server (movies + exact series episodes)
+   Search: movies "{title} {year} full movie" (+ hindi/urdu/english
+   fallbacks server-side via /api/youtube?tab=full), series episodes
+   "{series} Season {s} Episode {e}" / "S{ss}E{ee}" (kind=episode).
+   Shorts/edits/reactions/reviews are filtered out by default (server +
+   client mirror below, source of truth: lib/data-hygiene.js). On embed
+   failure (incl. YouTube Error 153/100/101 reported via the iframe API
+   postMessage channel, or a load timeout) the next ranked candidate is
+   tried automatically; when all fail a direct "Watch on YouTube" link is
+   offered. A manual YouTube URL/ID override can be saved per
+   title+episode and is then used first. Continue Watching + Next Episode
+   sync through the existing saveWatchProgress/selectEp paths untouched.
+   ========================================================================== */
+const MX_YT_OVERRIDE_KEY = 'mx_yt_override_v1';
+function mxYtKeyFor(item) {
+  const base = { ...(item || {}) };
+  if (base.type === 'series') {
+    base.season = (typeof S !== 'undefined' && S.activeSeason) || base.season || 1;
+    base.episode = (typeof S !== 'undefined' && S.activeEpisode) || base.episode || 1;
+  }
+  return mxContentKey(base);
+}
+function mxYtGetOverride(item) {
+  try { return (JSON.parse(localStorage.getItem(MX_YT_OVERRIDE_KEY) || '{}'))[mxYtKeyFor(item)] || ''; } catch (_) { return ''; }
+}
+function mxYtSetOverride(item, id) {
+  try {
+    const m = JSON.parse(localStorage.getItem(MX_YT_OVERRIDE_KEY) || '{}');
+    const k = mxYtKeyFor(item);
+    if (id) m[k] = id; else delete m[k];
+    localStorage.setItem(MX_YT_OVERRIDE_KEY, JSON.stringify(m));
+  } catch (_) {}
+}
+function mxExtractYtId(raw) {
+  const v = String(raw == null ? '' : raw).trim();
+  if (/^[a-zA-Z0-9_-]{11}$/.test(v)) return v;
+  const mm = v.match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?[^#]*v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i);
+  return mm ? mm[1] : '';
+}
+function mxYtIsUnofficial(v) {
+  if (!v || v.isShort) return true;
+  const t = String(v.title || '');
+  return /\b(reaction|reacts to|breakdown|easter eggs? explained|ending explained|review|honest review)\b/i.test(t)
+    || /\b(edit|montage|recap|story explained|movie explained|explained in hindi|explained in urdu)\b/i.test(t);
+}
+function mxYtScore(v, item) {
+  let score = 0;
+  const t = String(v.title || '');
+  const secs = Number(v.durationSec) || 0;
+  if (item && item.type === 'series') {
+    const sNum = (typeof S !== 'undefined' && S.activeSeason) || item.season || 1;
+    const eNum = (typeof S !== 'undefined' && S.activeEpisode) || item.episode || 1;
+    const code = `S${String(sNum).padStart(2, '0')}E${String(eNum).padStart(2, '0')}`;
+    if (t.toUpperCase().includes(code)) score += 60;
+    if (new RegExp(`season\\s*${sNum}\\b`, 'i').test(t) && new RegExp(`episode\\s*${eNum}\\b`, 'i').test(t)) score += 55;
+    if (secs >= 1200) score += 18; else if (secs > 0 && secs < 300) score -= 30;
+  } else {
+    if (/\bfull (movie|film)\b/i.test(t)) score += 45;
+    if (secs >= 3600) score += 30; else if (secs >= 1800) score += 12; else if (secs > 0 && secs < 600) score -= 25;
+  }
+  if (/official/i.test(String(v.channel || '') + ' ' + t)) score += 8;
+  if (mxYtIsUnofficial(v)) score -= 100;
+  return score;
+}
+async function mxFetchYtCandidates(item) {
+  const base = (window.MX_API || (p => p));
+  const isSeries = item.type === 'series';
+  const season = (typeof S !== 'undefined' && S.activeSeason) || item.season || 1;
+  const episode = (typeof S !== 'undefined' && S.activeEpisode) || item.episode || 1;
+  const url = isSeries
+    ? base(`/api/youtube?q=${encodeURIComponent(item.title)}&kind=episode&season=${season}&episode=${episode}&type=series&limit=12`)
+    : base(`/api/youtube?q=${encodeURIComponent(item.title)}&tab=full&year=${encodeURIComponent(item.year || '')}&type=movie&limit=12`);
+  const data = await _fetch(url, 1, 300000);
+  const vids = (data && Array.isArray(data.videos)) ? data.videos : [];
+  return vids.filter((v) => v && v.videoId && !v.isShort && !mxYtIsUnofficial(v))
+    .sort((a, b) => mxYtScore(b, item) - mxYtScore(a, item));
+}
+function mxToggleYtOverrideRow(show) {
+  const row = document.getElementById('ytOverrideRow');
+  const note = document.getElementById('ytServerNote');
+  if (row) row.style.display = show ? 'flex' : 'none';
+  if (note) note.style.display = show ? 'block' : 'none';
+  if (show && row) {
+    const inp = document.getElementById('ytOverrideInput');
+    const cur = (typeof S !== 'undefined' && S.activeItem) ? mxYtGetOverride(S.activeItem) : '';
+    if (inp && cur && document.activeElement !== inp) inp.value = cur;
+  }
+}
+function mxYtOverridePlay() {
+  const item = (typeof S !== 'undefined' && S.activeItem) || null;
+  const inp = document.getElementById('ytOverrideInput');
+  if (!item) { toast('Open a title first', 'error'); return; }
+  const id = mxExtractYtId(inp ? inp.value : '');
+  if (!id) { toast('Paste a valid YouTube link or 11-character video ID', 'error'); return; }
+  mxYtSetOverride(item, id);
+  S.activeServer = 'minexus_yt';
+  toast('Saved YouTube link for this title/episode', 'success');
+  playStream(false);
+}
+function mxYtClearOverride() {
+  const item = (typeof S !== 'undefined' && S.activeItem) || null;
+  if (!item) return;
+  mxYtSetOverride(item, '');
+  const inp = document.getElementById('ytOverrideInput');
+  if (inp) inp.value = '';
+  toast('Saved YouTube link removed — auto-search will run again', 'info');
+  if (S.activeServer === 'minexus_yt') playStream(false);
+}
+function mxMountYtIframe(videoId, token, item, onFail) {
+  const loader = document.getElementById('playerLoader');
+  const oldFrame = document.getElementById('cinemaFrame');
+  if (!oldFrame) { if (typeof onFail === 'function') onFail('player-missing'); return; }
+  oldFrame.onload = null;
+  oldFrame.src = 'about:blank';
+  const frame = document.createElement('iframe');
+  frame.id = 'cinemaFrame';
+  frame.title = 'MINEXUS YT Player';
+  frame.allowFullscreen = true;
+  frame.setAttribute('allowfullscreen', '');
+  frame.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write');
+  frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+  let origin = '';
+  try { origin = encodeURIComponent(window.location.origin); } catch (_) {}
+  frame.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&origin=${origin}`;
+  let settled = false;
+  let timer = null;
+  const cleanup = () => {
+    if (timer) { clearTimeout(timer); timer = null; }
+    window.removeEventListener('message', onMsg);
+  };
+  const fail = (why) => {
+    if (settled) return;
+    settled = true;
+    cleanup();
+    if (typeof onFail === 'function') onFail(why);
+  };
+  const onMsg = (e) => {
+    try {
+      const host = new URL(e.origin).hostname;
+      if (!/(^|\.)youtube(-nocookie)?\.com$/i.test(host)) return;
+      const d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+      if (!d || typeof d !== 'object') return;
+      if (d.event === 'onError' && d.data !== undefined) { fail('yt-error-' + d.data); return; }
+      if (d.event === 'onReady' && !settled) {
+        settled = true;
+        cleanup();
+        if (S.playToken !== token || S.activeItem !== item) return;
+        if (loader) loader.style.display = 'none';
+        setPlayerStatus(true, 'HD Live • MINEXUS YT');
+        recordServerSuccess(item, 'minexus_yt');
+        if (typeof S !== 'undefined') S._autoCascadeActive = false;
+      }
+    } catch (_) {}
+  };
+  window.addEventListener('message', onMsg);
+  // No ready/error signal within 12s (slow network, region block page,
+  // Error 153 without API handshake) counts as a failed embed: retry the
+  // next candidate automatically instead of leaving a blank player.
+  timer = setTimeout(() => fail('yt-timeout'), 12000);
+  oldFrame.replaceWith(frame);
+}
+async function playYouTubeAutoServer(item, token) {
+  const loader = document.getElementById('playerLoader');
+  const showLoader = (html) => { if (loader) { loader.style.display = 'flex'; loader.innerHTML = html; } };
+  const isSeries = item.type === 'series';
+  const season = (typeof S !== 'undefined' && S.activeSeason) || item.season || 1;
+  const episode = (typeof S !== 'undefined' && S.activeEpisode) || item.episode || 1;
+  document.querySelectorAll('.srv-btn').forEach((b) => b.classList.toggle('active', b.dataset.server === 'minexus_yt'));
+  showLoader(`<div class="spinner"></div><span>MINEXUS YT is finding ${isSeries ? `“${esc(item.title)}” S${season}E${episode}` : `“${esc(item.title)}”`} on YouTube…</span>`);
+  setPlayerStatus(false, 'MINEXUS YT searching…');
+  let candidates = [];
+  const overrideId = mxExtractYtId(mxYtGetOverride(item));
+  if (overrideId) {
+    candidates = [{ videoId: overrideId, title: `${item.title} (your saved YouTube link)`, watchUrl: `https://www.youtube.com/watch?v=${overrideId}` }];
+  } else {
+    try { candidates = await mxFetchYtCandidates(item); } catch (_) { candidates = []; }
+  }
+  if (S.playToken !== token || S.activeItem !== item) return;
+  const searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(isSeries ? `${item.title} Season ${season} Episode ${episode}` : `${item.title} ${item.year || ''} full movie`)}`;
+  if (!candidates.length) {
+    showLoader(`<span style="color:#ffb648">No playable YouTube upload found for ${isSeries ? 'this episode' : 'this title'} yet. Paste a YouTube link above, try another server, or watch on YouTube directly.</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;justify-content:center">
+        <a class="filter-pill" href="${esc(searchUrl)}" target="_blank" rel="noopener"><i class="fab fa-youtube"></i> Search on YouTube</a>
+        <button type="button" class="filter-pill" onclick="tryNextServer()"><i class="fas fa-forward"></i> Try Next Server</button>
+      </div>`);
+    setPlayerStatus(false, 'MINEXUS YT: no match found');
+    return;
+  }
+  let idx = 0;
+  const playOne = () => mxMountYtIframe(candidates[idx].videoId, token, item, tryNext);
+  const tryNext = (why) => {
+    if (S.playToken !== token || S.activeItem !== item) return;
+    idx += 1;
+    if (idx < candidates.length) {
+      showLoader(`<div class="spinner"></div><span>That upload couldn't play here — trying the next YouTube result…</span>`);
+      setTimeout(() => { if (S.playToken === token && S.activeItem === item) playOne(); }, 400);
+      return;
+    }
+    const top = candidates[0];
+    const direct = top.watchUrl || `https://www.youtube.com/watch?v=${top.videoId}`;
+    showLoader(`<span style="color:#ffb648">YouTube blocked the embed for every matching upload${why ? ` (${esc(String(why))})` : ''}. Watch directly on YouTube instead — your place is saved in Continue Watching.</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;justify-content:center">
+        <a class="filter-pill" href="${esc(direct)}" target="_blank" rel="noopener"><i class="fab fa-youtube"></i> Watch on YouTube</a>
+        <button type="button" class="filter-pill" onclick="tryNextServer()"><i class="fas fa-forward"></i> Try Next Server</button>
+      </div>`);
+    setPlayerStatus(false, 'MINEXUS YT embed blocked — direct link ready');
+  };
+  playOne();
+}
+
+/* ---- Player meta chips (runtime / age / language / year / rating) ---- */
+function mxRenderPlayerMetaChips(item) {
+  const box = document.getElementById('playerMetaChips');
+  if (!box || !item) return;
+  const chips = [];
+  const rating = mxCleanRatingVal(item.rating);
+  if (rating) chips.push(`<span class="mx-meta-chip mx-meta-rating"><i class="fas fa-star"></i> ${rating}</span>`);
+  if (item.year) chips.push(`<span class="mx-meta-chip"><i class="fas fa-calendar"></i> ${esc(String(item.year))}</span>`);
+  const rt = String(item.runtime || '').trim();
+  if (rt && rt !== 'TV Series' && rt !== 'HD Movie') chips.push(`<span class="mx-meta-chip"><i class="fas fa-clock"></i> ${esc(rt)}</span>`);
+  const cert = String(item.certification || item.ageRating || '').trim();
+  if (cert) chips.push(`<span class="mx-meta-chip"><i class="fas fa-shield-halved"></i> Ages ${esc(cert)}</span>`);
+  const lang = String(item.language || item.originalLanguage || '').trim();
+  if (lang) chips.push(`<span class="mx-meta-chip"><i class="fas fa-language"></i> ${esc(lang)}</span>`);
+  box.innerHTML = chips.join('');
+  box.style.display = chips.length ? 'flex' : 'none';
+}
+
 function setPlayerStatus(isLive, text) {
   const pill = document.getElementById('playerStatusPill');
   const label = document.getElementById('playerStatusText');
@@ -8320,7 +8829,7 @@ function autoAdvanceServer(item, reason) {
     const loader = document.getElementById('playerLoader');
     S._triedServers = new Set();
     S._autoCascadeActive = false;
-    loader.innerHTML = `<span style="color:#ffb648">All Firebase servers are currently slow or unavailable.</span>
+    loader.innerHTML = `<span style="color:#ffb648">All Firebase servers and MINEXUS YT are currently slow or unavailable for this title.</span>
       <button class="filter-pill" style="margin-top:10px" onclick="tryNextServer()"><i class="fas fa-forward"></i> Retry</button>`;
     return;
   }
@@ -8643,6 +9152,35 @@ async function clearMusicSearchHistory() {
   if (musicState.activeTab === 'history') renderMusicSubtab('history');
 }
 
+
+/* Music dedupe + artist avatar fallback (mirrors lib/data-hygiene.js). */
+function mxSongKey(song) {
+  if (!song || typeof song !== 'object') return '';
+  if (song.id) return `id:${String(song.id).trim().toLowerCase()}`;
+  if (song.videoId) return `yt:${String(song.videoId).trim().toLowerCase()}`;
+  return `t:${mxTitleKey(song.title)}|${mxTitleKey(String(song.artist || '').split(',')[0])}`;
+}
+function mxDedupeSongs(songs) {
+  const byKey = new Map(); const out = [];
+  for (const raw of songs || []) {
+    if (!raw || typeof raw !== 'object') continue;
+    const key = mxSongKey(raw);
+    if (!key || key === 't:|') continue;
+    const idx = byKey.get(key);
+    if (idx === undefined) { byKey.set(key, out.length); out.push({ ...raw }); }
+    else { const prev = out[idx]; for (const f of ['image', 'audioUrl', 'videoId', 'artist', 'album', 'durationText']) { if ((prev[f] == null || prev[f] === '') && raw[f]) prev[f] = raw[f]; } }
+  }
+  return out;
+}
+function mxArtistInitials(name) {
+  return String(name || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
+}
+function mxArtistChipArt(name, image, cls) {
+  const initials = `<span class="${esc(cls || 'artist-chip-art')} mx-artist-initials" aria-hidden="true" style="${image ? 'display:none' : 'display:inline-flex'}">${esc(mxArtistInitials(name))}</span>`;
+  if (!image) return initials;
+  return `<img class="${esc(cls || 'artist-chip-art')}" src="${esc(image)}" alt="${esc(name)}" loading="lazy" decoding="async" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex'">${initials}`;
+}
+
 function normalizeSong(raw) {
   // YouTube Music track returned by /api/music?source=yt or source=all
   if (raw && (raw.source === 'youtube' || raw.videoId)) {
@@ -8755,7 +9293,7 @@ async function renderMusicSubtab(tab) {
     if (!S.user) { list.innerHTML = emptyMusicState('Sign in to like songs and see them here.'); return; }
     list.innerHTML = musicListSkeleton(6);
     const snap = await db.ref(`users/${S.user.uid}/music/liked`).get();
-    const songs = Object.values(snap.val() || {});
+    const songs = mxDedupeSongs(Object.values(snap.val() || {}));
     musicState.queue = songs;
     if (!songs.length) { list.innerHTML = emptyMusicState('No liked songs yet — tap the ❤️ on any song.'); return; }
     renderMusicList(songs);
@@ -8771,12 +9309,12 @@ async function renderMusicSubtab(tab) {
     }
     window._mxDlBlobUrls = [];
     const songs = await getAllOfflineSongs();
-    musicState.queue = songs.map(s => {
+    musicState.queue = mxDedupeSongs(songs.map(s => {
       if (!s.imageBlob) return s;
       const u = URL.createObjectURL(s.imageBlob);
       window._mxDlBlobUrls.push(u);
       return { ...s, image: u };
-    });
+    }));
     if (!songs.length) { list.innerHTML = emptyMusicState('No downloads yet — tap ⬇️ on any song to save it for offline.'); return; }
     renderMusicList(musicState.queue);
     return;
@@ -8857,7 +9395,7 @@ async function renderOpenPlaylist(id) {
   const pl = snap.val();
   if (!pl) { musicState.openPlaylistId = null; renderPlaylistsList(); return; }
 
-  const songs = Object.values(pl.songs || {});
+  const songs = mxDedupeSongs(Object.values(pl.songs || {}));
   musicState.queue = songs;
 
   pane.innerHTML = `
@@ -8894,7 +9432,7 @@ async function renderOpenPlaylist(id) {
 const MUSIC_GENRES = [
   { key: 'bollywood', label: '🎬 Bollywood Hits', seed: 'Bollywood hits 2026' },
   { key: 'punjabi', label: '🎵 Punjabi Hits', seed: 'Punjabi hits 2026' },
-  { key: 'pakistani', label: '🇵🇰 Pakistani Hits', seed: 'Pakistani hits' },
+  { key: 'pakistani', label: '🇵🇰 Pakistani Hits', seed: 'Atif Aslam Rahat Fateh Ali Khan Ali Zafar Pakistani OST hits' },
   { key: 'romantic', label: '❤️ Romantic', seed: 'romantic hindi songs' },
   { key: 'lofi', label: '🌙 Lo-fi & Chill', seed: 'lofi chill hindi' }
 ];
@@ -8933,7 +9471,14 @@ async function loadTrendingSongs() {
     // each song's position in the flat queue is tracked via a data
     // attribute rather than assuming index order matches DOM order.
     const masterQueue = [];
-    validGenres.forEach(g => g.songs.forEach(s => masterQueue.push(s)));
+    const genreQueueIndex = new Map();
+    validGenres.forEach(g => {
+      g.songs = mxDedupeSongs(g.songs);
+      g.songs.forEach(s => {
+        const k = mxSongKey(s);
+        if (!genreQueueIndex.has(k)) { genreQueueIndex.set(k, masterQueue.length); masterQueue.push(s); }
+      });
+    });
     musicState.queue = masterQueue;
     let queueOffset = 0;
 
@@ -8981,7 +9526,7 @@ async function loadTrendingSongs() {
         <div class="artist-chip-row">
           ${topArtists.map(([name, image]) => `
             <div class="artist-chip" data-artist-chip="${esc(name)}">
-              <img class="artist-chip-art" src="${esc(image)}" alt="${esc(name)}" loading="lazy" decoding="async" onerror="this.style.opacity=0">
+              ${mxArtistChipArt(name, image, 'artist-chip-art')}
               <div class="artist-chip-name">${esc(name)}</div>
             </div>
           `).join('')}
@@ -9003,7 +9548,7 @@ async function loadTrendingSongs() {
             ${g.songs.map((s, i) => {
               const liked = isSongLiked(s.id);
               return `
-              <div class="music-card" data-play-idx="${startIdx + i}">
+              <div class="music-card" data-play-idx="${genreQueueIndex.get(mxSongKey(s))}">
                 <div class="music-card-art-wrap">
                   <img src="${esc(s.image)}" alt="" loading="lazy" decoding="async" onerror="this.style.opacity=0">
                   <div class="music-card-playbtn"><i class="fas fa-play"></i></div>
@@ -9011,9 +9556,9 @@ async function loadTrendingSongs() {
                 <div class="music-card-title">${esc(s.title)}</div>
                 <div class="music-card-artist">${esc(s.artist)}</div>
                 <div class="music-card-actions">
-                  <button class="music-card-action-btn${liked ? ' liked' : ''}" data-card-like="${startIdx + i}" title="Like"><i class="${liked ? 'fas' : 'far'} fa-heart"></i></button>
-                  <button class="music-card-action-btn" data-card-download="${startIdx + i}" title="Download"><i class="fas fa-download"></i></button>
-                  <button class="music-card-action-btn" data-card-playlist="${startIdx + i}" title="Add to playlist"><i class="fas fa-plus"></i></button>
+                  <button class="music-card-action-btn${liked ? ' liked' : ''}" data-card-like="${genreQueueIndex.get(mxSongKey(s))}" title="Like"><i class="${liked ? 'fas' : 'far'} fa-heart"></i></button>
+                  <button class="music-card-action-btn" data-card-download="${genreQueueIndex.get(mxSongKey(s))}" title="Download"><i class="fas fa-download"></i></button>
+                  <button class="music-card-action-btn" data-card-playlist="${genreQueueIndex.get(mxSongKey(s))}" title="Add to playlist"><i class="fas fa-plus"></i></button>
                 </div>
               </div>
             `;
@@ -9113,7 +9658,7 @@ async function loadYouTubeMusicTab(customQuery) {
   try {
     const data = await musicApiGet(`/search/songs?query=${encodeURIComponent(query)}&limit=18`, { source: 'yt' });
     const results = data?.data?.results || data?.results || [];
-    musicState.queue = results.map(normalizeSong).filter(s => s.videoId || s.audioUrl);
+    musicState.queue = mxDedupeSongs(results.map(normalizeSong).filter(s => s.videoId || s.audioUrl));
     if (!musicState.queue.length) {
       list.innerHTML = emptyMusicState('YouTube Music is temporarily busy — try searching a song name above.');
       return;
@@ -9214,7 +9759,7 @@ function handleMusicSearch(q) {
       const data = await musicApiGet(`/search/songs?query=${encodeURIComponent(q.trim())}&limit=24`, { source: _musicSearchSource });
       if (mySeq !== _musicSearchSeq) return; // a newer keystroke's search already superseded this one
       const results = data?.data?.results || data?.results || [];
-      musicState.queue = results.map(normalizeSong).filter(s => s.audioUrl || s.videoId);
+      musicState.queue = mxDedupeSongs(results.map(normalizeSong).filter(s => s.audioUrl || s.videoId));
       recordMusicSearchHistory(q.trim());
       if (!musicState.queue.length) {
         list.innerHTML = `<div style="text-align:center;padding:24px;color:var(--text3);font-size:12px">No songs found for "${esc(q)}"</div>`;
@@ -9741,6 +10286,50 @@ async function shareSong(song) {
   document.getElementById('miniPlayerInfo')?.addEventListener('click', () => switchView('music'));
 })();
 
+
+/* Watched-episode set for the OPEN series: explicit watchedEps when saved,
+   otherwise episodes before the last-watched one this season (honest
+   inference, clearly just ticks — never blocks later episodes). */
+function mxWatchedEpisodeSet(item) {
+  const out = new Set();
+  try {
+    const season = String((typeof S !== 'undefined' && S.activeSeason) || 1);
+    const hist = (typeof S !== 'undefined' && S.history && item && S.history[item.id]) || null;
+    const localMap = (() => { try { return JSON.parse(localStorage.getItem('mx_continue_watching_v1') || '{}'); } catch (_) { return {}; } })();
+    const local = item ? (localMap[item.id] || Object.values(localMap).find((x) => x && x.id === item.id && String(x.season || 1) === season)) : null;
+    const src = hist || local || {};
+    const explicit = (src.watchedEps || {})[season];
+    if (Array.isArray(explicit) && explicit.length) explicit.forEach((e) => out.add(Number(e)));
+    else if (src.episode && String(src.season || 1) === season) {
+      for (let e = 1; e < Number(src.episode); e++) out.add(e);
+    }
+  } catch (_) {}
+  return out;
+}
+function mxMarkEpisodeWatchedLocal(item) {
+  try {
+    const map = JSON.parse(localStorage.getItem('mx_continue_watching_v1') || '{}');
+    const entry = map[item.id] || Object.values(map).find((x) => x && x.id === item.id);
+    if (!entry) return;
+    const sk = String(S.activeSeason || 1);
+    entry.watchedEps = entry.watchedEps || {};
+    const set = new Set(entry.watchedEps[sk] || []);
+    set.add(S.activeEpisode || 1);
+    entry.watchedEps[sk] = Array.from(set).sort((a, b) => a - b);
+    localStorage.setItem('mx_continue_watching_v1', JSON.stringify(map));
+  } catch (_) {}
+}
+function mxUpdateNextEpBigBtn() {
+  const btn = document.getElementById('nextEpBigBtn');
+  if (!btn) return;
+  const isSeries = !!(typeof S !== 'undefined' && S.activeItem && S.activeItem.type === 'series');
+  btn.style.display = isSeries ? '' : 'none';
+  if (isSeries) {
+    btn.innerHTML = `<i class="fas fa-forward-step"></i> Next Episode S${S.activeSeason}:E${(S.activeEpisode || 1) + 1}`;
+    btn.onclick = () => selectEp((S.activeEpisode || 1) + 1);
+  }
+}
+
 function buildEpisodes() {
   const meta = S.seriesMeta;
   if (!meta || !meta.videos || !meta.videos.length) {
@@ -9756,11 +10345,14 @@ function buildEpisodes() {
   sel.value = S.activeSeason;
 
   const renderChips = (eps) => {
+    const watched = mxWatchedEpisodeSet(S.activeItem);
     document.getElementById('episodesScroll').innerHTML = eps.map((ep, i) => {
       const epNum = ep.episode || (i + 1);
-      return `<button class="ep-chip${S.activeEpisode === epNum ? ' active' : ''}" onclick="selectEp(${epNum})">Ep ${epNum}</button>`;
+      const isWatched = watched.has(epNum);
+      return `<button class="ep-chip${S.activeEpisode === epNum ? ' active' : ''}${isWatched ? ' watched-ep' : ''}" onclick="selectEp(${epNum})" title="${isWatched ? 'Watched' : 'Episode ' + epNum}">Ep ${epNum}${isWatched ? '<span class="ep-tick"><i class="fas fa-check"></i></span>' : ''}</button>`;
     }).join('');
     document.getElementById('curEpBadge').textContent = `S${S.activeSeason}:E${S.activeEpisode}`;
+    mxUpdateNextEpBigBtn();
   };
 
   renderChips(bySeason[S.activeSeason] || []);
@@ -9780,14 +10372,18 @@ function buildEpisodes() {
 function renderFallbackEpisodes(eps) {
   const sel = document.getElementById('seasonSelect');
   sel.innerHTML = '<option value="1">Season 1</option>';
+  const watched = mxWatchedEpisodeSet(S.activeItem);
   document.getElementById('episodesScroll').innerHTML = eps.map((ep, i) => {
     const epNum = i + 1;
-    return `<button class="ep-chip${S.activeEpisode === epNum ? ' active' : ''}" onclick="selectEp(${epNum})">Ep ${epNum}</button>`;
+    const isWatched = watched.has(epNum);
+    return `<button class="ep-chip${S.activeEpisode === epNum ? ' active' : ''}${isWatched ? ' watched-ep' : ''}" onclick="selectEp(${epNum})">Ep ${epNum}${isWatched ? '<span class="ep-tick"><i class="fas fa-check"></i></span>' : ''}</button>`;
   }).join('');
+  mxUpdateNextEpBigBtn();
 }
 
 function selectEp(epNum) {
   S.activeEpisode = epNum;
+  try { if (S.activeItem) mxMarkEpisodeWatchedLocal(S.activeItem); } catch (_) {}
   document.querySelectorAll('.ep-chip').forEach(c => {
     const chipEp = parseInt(c.textContent.replace('Ep', '').trim());
     c.classList.toggle('active', chipEp === epNum);
@@ -10310,6 +10906,36 @@ const MX_ACTOR_NEWS_GROUPS = [
   { key: 'trailers', label: 'Trailers', icon: 'fa-film', q: 'official movie trailer' }
 ];
 
+
+/* Strict Actors-News buckets (mirror of lib/data-hygiene.js actorNewsKind):
+   a video's OWN title decides its bucket, so Trailers can never appear
+   inside Interviews, and a global seen-set prevents duplicate cards. */
+function mxIsSpammyTitleClient(t) {
+  return /\b(reaction|reacts to|breakdown|ending explained|easter eggs? explained|honest review)\b/i.test(t)
+    || /\b(hindi dubbed|urdu dubbed|480p|720p download|full movie download|250mb)\b/i.test(t);
+}
+function mxActorNewsKind(v) {
+  if (!v || !v.videoId || v.isShort) return null;
+  const t = String(v.title || '');
+  if (/\b(concept trailer|fan made|fanmade|unofficial trailer|imagined trailer)\b/i.test(t)) return null;
+  if (/\b(interview|press conference|behind the scenes|making of|red carpet|chat with|conversation|podcast)\b/i.test(t)) return 'interviews';
+  if (/\b(official trailer|trailer|teaser|first look|promo)\b/i.test(t)) return 'trailers';
+  if (mxIsSpammyTitleClient(t)) return null;
+  return 'cast';
+}
+function mxActorFollows() { try { return JSON.parse(localStorage.getItem('mx_actor_follows_v1') || '{}'); } catch (_) { return {}; } }
+function mxIsActorFollowed(id) { return !!mxActorFollows()[String(id)]; }
+function mxToggleActorFollow(id, btn) {
+  const map = mxActorFollows();
+  const key = String(id);
+  if (map[key]) delete map[key]; else map[key] = { id: Number(id) || id, followedAt: Date.now() };
+  try { localStorage.setItem('mx_actor_follows_v1', JSON.stringify(map)); } catch (_) {}
+  const on = !!map[key];
+  if (btn) { btn.classList.toggle('active', on); btn.setAttribute('aria-pressed', String(on)); btn.innerHTML = on ? '<i class="fas fa-user-check"></i> Following' : '<i class="fas fa-user-plus"></i> Follow'; }
+  toast(on ? 'Following actor — find them in Actors Hub filters soon' : 'Unfollowed actor', on ? 'success' : 'info');
+  return on;
+}
+
 async function loadActorsNews() {
   if (_actorsNewsLoaded) return;
   _actorsNewsLoaded = true;
@@ -10320,12 +10946,17 @@ async function loadActorsNews() {
     const settled = await Promise.allSettled(
       MX_ACTOR_NEWS_GROUPS.map(g => _fetch(base(`/api/youtube?q=${encodeURIComponent(g.q)}&tab=all&limit=5`), 1, 900000))
     );
+    const _globalSeenNews = new Set();
     const html = MX_ACTOR_NEWS_GROUPS.map((g, gi) => {
       const r = settled[gi];
       const vids = (r.status === 'fulfilled' && r.value && Array.isArray(r.value.videos)) ? r.value.videos : [];
-      const seen = new Set();
       const items = [];
-      vids.forEach(v => { if (v && v.videoId && !seen.has(v.videoId) && items.length < 4) { seen.add(v.videoId); items.push(v); } });
+      vids.forEach(v => {
+        if (!v || !v.videoId || _globalSeenNews.has(v.videoId) || items.length >= 4) return;
+        if (mxActorNewsKind(v) !== g.key) return; // strict bucket by the video's own title
+        _globalSeenNews.add(v.videoId);
+        items.push(v);
+      });
       if (!items.length) return '';
       return `<section class="sx-news-group" aria-label="${esc(g.label)}">
         <div class="sx-group-head"><i class="fas ${g.icon}"></i> ${esc(g.label)} <span>${items.length}</span></div>
@@ -10444,7 +11075,8 @@ async function openActor(tmdbId) {
     }
     const cast = (credits && Array.isArray(credits.cast) ? credits.cast : []).filter(c => c && c.title);
     const known = cast.slice().sort((a, b) => (b.popularity || 0) - (a.popularity || 0)).slice(0, 8);
-    const films = cast.slice().sort((a, b) => String(b.release_date || '').localeCompare(String(a.release_date || ''))).slice(0, 24);
+    const _knownIds = new Set(known.map((k) => k.id));
+    const films = cast.filter((c) => !_knownIds.has(c.id)).slice().sort((a, b) => String(b.release_date || '').localeCompare(String(a.release_date || ''))).slice(0, 24);
     const crew = ((credits && Array.isArray(credits.crew) ? credits.crew : [])
       .filter(c => c && c.job === 'Director')).slice(0, 6);
     _axAll = [...known, ...films];
@@ -10475,6 +11107,7 @@ async function openActor(tmdbId) {
           <div class="ax-links">
             ${imdbId ? `<a class="ax-link" href="https://www.imdb.com/name/${esc(imdbId)}/" target="_blank" rel="noopener"><i class="fab fa-imdb"></i> IMDb</a>` : ''}
             <a class="ax-link" href="https://www.themoviedb.org/person/${tmdbId}" target="_blank" rel="noopener"><i class="fas fa-database"></i> TMDB</a>
+            <button type="button" class="ax-link ax-follow-btn${mxIsActorFollowed(tmdbId) ? ' active' : ''}" id="axFollowBtn" aria-pressed="${mxIsActorFollowed(tmdbId)}"><i class="fas ${mxIsActorFollowed(tmdbId) ? 'fa-user-check' : 'fa-user-plus'}"></i> ${mxIsActorFollowed(tmdbId) ? 'Following' : 'Follow'}</button>
             <span class="ax-link ax-link-plain"><i class="fas fa-film"></i> ${films.length} credits</span>
           </div>
           ${altNames.length ? `<div class="ax-chips">${altNames.map(n => `<span class="ax-chip">${esc(n)}</span>`).join('')}</div>` : ''}
@@ -10491,6 +11124,8 @@ async function openActor(tmdbId) {
       <div class="ad-pair"><div class="ad-banner-slot"></div><div class="ad-banner-slot-native"></div></div>`;
 
     // Wire actions (indices point into _axItems.known / _axItems.films)
+    const _followBtn = document.getElementById('axFollowBtn');
+    if (_followBtn) _followBtn.addEventListener('click', () => mxToggleActorFollow(tmdbId, _followBtn));
     el.querySelectorAll('[data-ax-watch]').forEach(b => b.addEventListener('click', () => axWatch(+b.dataset.axWatch)));
     el.querySelectorAll('[data-ax-trailer]').forEach(b => b.addEventListener('click', () => axTrailer(+b.dataset.axTrailer)));
     const back = document.getElementById('axBackBtn');
@@ -10810,6 +11445,10 @@ async function renderNewsMode(el) {
 }
 
 /* ---- COMMUNITY LEADERBOARD DASHBOARD ---- */
+function mxNormalizeLeaderName(name) {
+  let h = String(name == null ? '' : name).trim().replace(/\s+/g, ' ').replace(/^@+/, '').trim();
+  return h || 'Member';
+}
 function setLeaderboardPeriod(p) {
   if (p !== 'all' && p !== 'week' && p !== 'today') return;
   S.leaderboardPeriod = p;
@@ -10845,7 +11484,7 @@ function renderLeaderboard() {
     let rankList = Object.entries(users).map(([uid, u]) => {
       const entry = {
         uid,
-        name: String((u && u.name) || 'Member'),
+        name: mxNormalizeLeaderName((u && u.name) || 'Member'),
         watchCount: Number((u && u.watchCount) || 0),
         points: Number((u && u.points) || 0),
         daily: (u && u.daily) || null,
@@ -10896,7 +11535,7 @@ function renderLeaderboard() {
       ${top2 ? `
         <div class="podium-item second">
           <div class="podium-avatar">${esc(top2.name.charAt(0).toUpperCase())}</div>
-          <div class="podium-name">${esc(top2.name)}</div>
+          <div class="podium-name">#2 ${esc(top2.name)}${S.user && S.user.uid === top2.uid ? '<span class="podium-you">YOU</span>' : ''}</div>
           <div class="podium-hours">${scoreOf(top2)}</div>
         </div>
       ` : ''}
@@ -10904,14 +11543,14 @@ function renderLeaderboard() {
         <div class="podium-item first">
           <i class="fas fa-crown crown-icon"></i>
           <div class="podium-avatar">${esc(top1.name.charAt(0).toUpperCase())}</div>
-          <div class="podium-name">${esc(top1.name)}</div>
+          <div class="podium-name">#1 ${esc(top1.name)}${S.user && S.user.uid === top1.uid ? '<span class="podium-you">YOU</span>' : ''}</div>
           <div class="podium-hours">${scoreOf(top1)}</div>
         </div>
       ` : ''}
       ${top3 ? `
         <div class="podium-item third">
           <div class="podium-avatar">${esc(top3.name.charAt(0).toUpperCase())}</div>
-          <div class="podium-name">${esc(top3.name)}</div>
+          <div class="podium-name">#3 ${esc(top3.name)}${S.user && S.user.uid === top3.uid ? '<span class="podium-you">YOU</span>' : ''}</div>
           <div class="podium-hours">${scoreOf(top3)}</div>
         </div>
       ` : ''}
@@ -10976,6 +11615,27 @@ function refreshAccountCounts() {
    content type — matching how a real account/profile page works rather
    than treating music and live TV as second-class, invisible-in-account
    features. */
+function mxExportAccountJson() {
+  try {
+    const payload = {
+      app: 'MINEXUS CINEMA',
+      exportedAt: new Date().toISOString(),
+      history: mxDedupeHistory(Object.values(S.history || {})),
+      watchlist: mxDedupeHistory(Object.values(S.watchlist || {})),
+      likes: mxDedupeHistory(Object.values(S.likes || {}))
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'minexus-cinema-history.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast('History exported as JSON', 'success');
+  } catch (_) { toast('Export failed — your browser blocked the download', 'error'); }
+}
 async function renderAccountView() {
   // RACE-CONDITION FIX: this function is async with several await points
   // (liveHistory, music/liked reads). Because S.history/S.watchlist/S.likes
@@ -11000,7 +11660,7 @@ async function renderAccountView() {
   // Settings (theme, autoplay, etc) are device-level, not account-bound —
   // guests can use these freely without signing in. Invite also has its
   // own dedicated layout. Neither needs the content-type filter row.
-  const showsTypeFilter = !['settings', 'invite'].includes(sub);
+  const showsTypeFilter = !['settings', 'invite', 'channels'].includes(sub);
   if (typeFilterEl) typeFilterEl.style.display = showsTypeFilter ? 'flex' : 'none';
 
   if (sub === 'settings') { renderSettingsTab(contentEl); return; }
@@ -11043,7 +11703,7 @@ async function renderAccountView() {
     combined.push(...items.map(i => ({ ...i, _kind: i.type === 'series' ? 'series' : 'movie', _sortTime: i.watchedAt || i.addedAt || i.likedAt || 0 })));
   }
 
-  if ((typeFilter === 'all' || typeFilter === 'live') && sub === 'history') {
+  if ((typeFilter === 'all' || typeFilter === 'live') && sub === 'channels') { // Live TV lives in its own Recent Channels tab now
     // Live TV only has a watch history (no separate "watchlist" or "like"
     // concept for a channel — you either watch it or you don't), so it
     // only appears under the History tab, not Watchlist/Likes.
@@ -11082,7 +11742,9 @@ async function renderAccountView() {
   }
 
   if (!stillCurrent()) return; // final guard right before painting anything to the DOM
-  combined.sort((a, b) => (b._sortTime || 0) - (a._sortTime || 0));
+  combined = mxDedupeHistory(combined); // one row per content (+episode), latest wins
+  window._mxAccCombined = combined;
+  combined.sort((a, b) => (b._sortTime || b.watchedAt || b.updatedAt || 0) - (a._sortTime || a.watchedAt || a.updatedAt || 0));
 
   if (!combined.length) {
     contentEl.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:30px;color:var(--text3)">No items saved in ${esc(sub)}${typeFilter !== 'all' ? ` (${esc(typeFilter)})` : ''} yet.</div>`;
@@ -12624,13 +13286,91 @@ async function _islFetch(ref){
   const j=await _fetch(`https://api.alquran.cloud/v1/ayah/${ref}/editions/quran-uthmani,ur.jalandhry,en.sahih`,1,86400000);
   if(!j||!j.data)throw 0;return j.data;
 }
+function mxCleanAyatClient(raw) {
+  // Translation-only cleanup (mirror of lib/data-hygiene.js): strip stray
+  // surrounding quotes + collapse accidental doubled words. Arabic is
+  // never word-deduped (repetition can be legitimate there).
+  let t = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
+  t = t.replace(/^["“”']+/, '').replace(/["“”']+$/, '').trim();
+  return t.replace(/\b(\S+)\s+\1\b/gi, '$1');
+}
+function _islPrefs() { try { return JSON.parse(localStorage.getItem('mx_isl_prefs_v1') || '{"ar":true,"ur":true,"en":true}'); } catch (_) { return { ar: true, ur: true, en: true }; } }
+let _islScale = 1.0;
+try { _islScale = parseFloat(localStorage.getItem('mx_isl_scale_v1')) || 1.0; } catch (_) {}
+function mxIslApplyScale() { document.querySelectorAll('.isl-wrap').forEach((w) => { w.style.fontSize = (_islScale * 16) + 'px'; }); }
+function mxIslScale(d) {
+  _islScale = Math.min(1.5, Math.max(0.85, Math.round((_islScale + d) * 20) / 20));
+  try { localStorage.setItem('mx_isl_scale_v1', String(_islScale)); } catch (_) {}
+  mxIslApplyScale();
+}
+function mxIslToggleScript(lang) {
+  const p = _islPrefs();
+  p[lang] = !p[lang];
+  if (!p.ar && !p.ur && !p.en) p[lang] = true; // never hide everything
+  try { localStorage.setItem('mx_isl_prefs_v1', JSON.stringify(p)); } catch (_) {}
+  const cls = lang === 'ar' ? '.isl-ar' : lang === 'ur' ? '.isl-ur' : '.isl-en';
+  document.querySelectorAll(cls).forEach((el) => el.classList.toggle('isl-hidden-forced', !p[lang]));
+  const box = document.getElementById(lang === 'ar' ? 'islTglAr' : lang === 'ur' ? 'islTglUr' : 'islTglEn');
+  if (box) box.checked = !!p[lang];
+}
+let _islAudio = null;
+function mxIslToggleAudio(globalNo, btn) {
+  if (!globalNo) return;
+  if (_islAudio && !_islAudio.paused) {
+    _islAudio.pause(); _islAudio = null;
+    document.querySelectorAll('[data-isl-audio]').forEach((b) => b.classList.remove('playing'));
+    return;
+  }
+  document.querySelectorAll('[data-isl-audio]').forEach((b) => b.classList.remove('playing'));
+  _islAudio = new Audio(`https://cdn.islamic.network/quran/audio/128/ar.alafasy/${globalNo}.mp3`);
+  _islAudio.play().then(() => btn.classList.add('playing')).catch(() => { toast('Recitation audio unavailable right now', 'error'); _islAudio = null; });
+  _islAudio.onended = () => { btn.classList.remove('playing'); _islAudio = null; };
+}
 function _islCard(d,big){
   const [a,u,e]=d;
-  return `<div class="${big?'':'isl-card'}"><div class="isl-ar">${esc(a.text)}</div><div class="isl-ur">${esc(u.text)}</div><div class="isl-en">${esc(e.text)}</div>
+  const prefs=_islPrefs();
+  const cleanAr=String(a.text||'').replace(/\s+/g,' ').trim();
+  const cleanUr=mxCleanAyatClient(u.text);
+  const cleanEn=mxCleanAyatClient(e.text);
+  const copyText=`${cleanAr}\n${cleanUr}\n${cleanEn}\n— ${a.surah.englishName} ${a.surah.number}:${a.numberInSurah} (MINEXUS CINEMA)`;
+  return `<div class="${big?'':'isl-card'}" data-isl-card data-global-no="${esc(String(a.number || ''))}">
+  <div class="isl-ar${prefs.ar?'':' isl-hidden-forced'}">${esc(cleanAr)}</div>
+  <div class="isl-ur${prefs.ur?'':' isl-hidden-forced'}">${esc(cleanUr)}</div>
+  <div class="isl-en${prefs.en?'':' isl-hidden-forced'}">${esc(cleanEn)}</div>
   <div class="isl-ref"><span>${esc(a.surah.englishName)} (${esc(a.surah.name)}) · ${a.surah.number}:${a.numberInSurah}</span>
-  <button onclick="navigator.share?navigator.share({title:'Quran ${a.surah.number}:${a.numberInSurah}',text:'${a.surah.englishName} ${a.surah.number}:${a.numberInSurah} — MINEXUS TV',url:location.origin+'/islamic'}):copyToClipboard(location.origin+'/islamic')"><i class="fas fa-share-nodes"></i></button></div></div>`;
+  <span style="display:inline-flex;gap:6px">
+    <button type="button" class="mx-isl-scale-btn mx-isl-audio-btn" data-isl-audio="${esc(String(a.number || ''))}" aria-label="Play Qari recitation for this ayat" title="Qari audio — Mishary Alafasy"><i class="fas fa-volume-high"></i></button>
+    <button type="button" class="mx-isl-scale-btn" data-isl-copy="${esc(copyText)}" aria-label="Copy ayat with translation" title="Copy ayat"><i class="fas fa-copy"></i></button>
+    <button type="button" class="mx-isl-scale-btn" data-isl-share="${a.surah.number}:${a.numberInSurah}" aria-label="Share ayat" title="Share ayat"><i class="fas fa-share-nodes"></i></button>
+  </span></div></div>`;
+}
+function mxIslBindCardActions() {
+  if (window._mxIslBound) return;
+  window._mxIslBound = true;
+  document.addEventListener('click', (ev) => {
+    const cp = ev.target.closest('[data-isl-copy]');
+    if (cp) {
+      if (typeof copyToClipboard === 'function') copyToClipboard(cp.dataset.islCopy);
+      const old = cp.innerHTML;
+      cp.innerHTML = '<i class="fas fa-check"></i>';
+      setTimeout(() => { cp.innerHTML = old; }, 1600);
+      toast('Ayat copied — paste anywhere to share', 'success');
+      return;
+    }
+    const sh = ev.target.closest('[data-isl-share]');
+    if (sh) {
+      const ref = sh.dataset.islShare;
+      if (navigator.share) navigator.share({ title: 'Quran ' + ref, text: 'Quran ' + ref + ' — MINEXUS CINEMA', url: location.origin + '/islamic' }).catch(() => {});
+      else if (typeof copyToClipboard === 'function') copyToClipboard(location.origin + '/islamic');
+      return;
+    }
+    const au = ev.target.closest('[data-isl-audio]');
+    if (au) mxIslToggleAudio(au.dataset.islAudio, au);
+  });
 }
 async function initIslamicView(){
+  mxIslBindCardActions();
+  try { const p=_islPrefs(); const a=document.getElementById('islTglAr'); if(a)a.checked=!!p.ar; const u=document.getElementById('islTglUr'); if(u)u.checked=!!p.ur; const en=document.getElementById('islTglEn'); if(en)en.checked=!!p.en; mxIslApplyScale(); } catch (_) {}
   const d=document.getElementById('islDaily');if(!d||d.dataset.ok)return;
   try{
     const day=Math.floor(Date.now()/864e5);

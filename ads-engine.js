@@ -105,8 +105,26 @@
       if (!el) return;
       this._clearRetryTimer(el);
       el.innerHTML = '';
-      el.style.display = 'none';
+      // CLS-safe: do NOT collapse the shell. The fixed-height slot stays
+      // reserved (cinema-grade.css shows the Sponsored placeholder) so a
+      // late fill never shifts cards/footer. Admin toggle-OFF uses the
+      // explicit _hideSlot() below instead.
+      el.style.removeProperty('display');
       el.classList.remove('ad-banner-visible');
+      el.classList.add('ad-empty');
+      delete el.dataset.bannerKey;
+      delete el.dataset.nativeLoaded;
+      delete el.dataset.adsterraLoaded;
+      delete el.dataset.adQueued;
+    },
+
+    _hideSlot(el) {
+      // Admin toggle OFF: fully remove the shell (deliberate layout change).
+      if (!el) return;
+      this._clearRetryTimer(el);
+      el.innerHTML = '';
+      el.style.display = 'none';
+      el.classList.remove('ad-banner-visible', 'ad-empty');
       delete el.dataset.bannerKey;
       delete el.dataset.nativeLoaded;
       delete el.dataset.adsterraLoaded;
@@ -144,7 +162,7 @@
         el.dataset.bannerKey = this._last160x300Key;
         this._activeInlineSlots.add(el);
         this.renderBanner(el, this._last160x300Key, 160, 300);
-        el.classList.add('ad-banner-visible');
+        el.classList.remove('ad-empty'); el.classList.add('ad-banner-visible');
         return;
       }
 
@@ -156,14 +174,14 @@
           el.dataset.nativeLoaded = this._lastNativeScriptSrc;
           this._activeInlineSlots.add(el);
           this.renderDirectScript(el, this._lastNativeScriptSrc, 'ad-banner-slot-native');
-          el.classList.add('ad-banner-visible');
+          el.classList.remove('ad-empty'); el.classList.add('ad-banner-visible');
         } else if (this._lastBannerKey && this._isOn('adsterraBanners')) {
           if (el.dataset.bannerKey === this._lastBannerKey) return;
           if (!this._canHydrateInlineSlot(el)) return;
           el.dataset.bannerKey = this._lastBannerKey;
           this._activeInlineSlots.add(el);
           this.renderBanner(el, this._lastBannerKey, 320, 50);
-          el.classList.add('ad-banner-visible');
+          el.classList.remove('ad-empty'); el.classList.add('ad-banner-visible');
         }
         return;
       }
@@ -175,7 +193,7 @@
         el.dataset.bannerKey = this._lastBannerKey;
         this._activeInlineSlots.add(el);
         this.renderBanner(el, this._lastBannerKey, 320, 50);
-        el.classList.add('ad-banner-visible');
+        el.classList.remove('ad-empty'); el.classList.add('ad-banner-visible');
       }
     },
 
@@ -206,7 +224,7 @@
           }
         });
         document.querySelectorAll('.ad-banner-slot, .ad-banner-slot-160x300').forEach(el => {
-          this._clearSlot(el);
+          this._hideSlot(el);
           this._activeInlineSlots.delete(el);
         });
       } else {
@@ -222,7 +240,7 @@
           delete el.dataset.adsterraLoaded;
         }
         document.querySelectorAll('.ad-banner-slot-native').forEach(el2 => {
-          this._clearSlot(el2);
+          this._hideSlot(el2);
           this._activeInlineSlots.delete(el2);
         });
       } else if (this._lastNativeScriptSrc || this._lastBannerKey) {

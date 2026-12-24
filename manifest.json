@@ -2,6 +2,7 @@
   "name": "MINEXUS CINEMA — Movies, Web Series, Release Calendar & Live TV",
   "short_name": "MINEXUS CINEMA",
   "description": "Explore Pakistani, Indian, Punjabi & international movies, web series, verified movies & episodes release calendar, Live TV, Music and daily Quran ayat on MINEXUS CINEMA.",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -137,9 +137,22 @@
     }
   }
 
+  /* BOTH production hosts are intentional (Mizanora Org brief):
+     minexustvs.web.app (Firebase) and minexustv.vercel.app (Vercel) are
+     independently valid deployments — NOT a redirect bug. Canonical tags
+     are therefore PER-TARGET: whichever production host is actually serving
+     the page canonicalizes to itself; preview/local hosts fall back to the
+     configured primary. Mirrors lib/domain.js resolvePerTargetCanonical(). */
+  var PRODUCTION_HOSTS = ['minexustvs.web.app', 'minexustv.vercel.app'];
+  function canonicalOrigin() {
+    var h = String((win.location && win.location.hostname) || '').toLowerCase();
+    if (PRODUCTION_HOSTS.indexOf(h) !== -1) return 'https://' + h;
+    return state.primaryDomain;
+  }
+
   function syncHeadCanonical() {
     try {
-      var canonicalBase = state.primaryDomain;
+      var canonicalBase = canonicalOrigin();
       var path = win.location.pathname || '/';
       var cleanPath = path === '/index.html' ? '/' : path;
       var canonicalHref = canonicalBase + cleanPath;
@@ -181,6 +194,12 @@
     get redirectToPrimaryDomain() { return state.redirectToPrimaryDomain; },
     isPrimaryHost: isPrimaryHost,
     isVercelHost: isVercelHost,
+    isProductionHost: function () {
+      var h = String((win.location && win.location.hostname) || '').toLowerCase();
+      return PRODUCTION_HOSTS.indexOf(h) !== -1;
+    },
+    canonicalOrigin: canonicalOrigin,
+    allProductionOrigins: PRODUCTION_HOSTS.map(function (h) { return 'https://' + h; }),
     api: apiUrl,
     publicOrigin: publicOrigin,
     shareOrigin: shareOrigin,
