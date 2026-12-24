@@ -25,7 +25,9 @@
     { id: 'custom', label: 'Added by Mizanora Org' }
   ];
   var KIND_LABELS = { company: 'Studio', network: 'Network', industry: 'Industry', custom: 'Custom' };
-  var HOME_FEATURED = ['marvel', 'disney', 'pixar', 'netflix', 'warner', 'universal', 'a24', 'ghibli', 'indian', 'pakistani', 'anime', 'paramount'];
+  /* Home feed plan is derived from the full catalog via
+     homeFeedEntries() — every studio/network/industry gets a feed shelf,
+     so there is no separate featured shortlist to drift out of sync. */
   var PREFETCH_MAX_PAGE = 14;
   var CHUNK = 24;
 
@@ -206,6 +208,27 @@
     for (var i = 0; i < (list || []).length; i++) if (list[i].slug === s) return list[i];
     return null;
   }
+  /* Home-feed plan (mirror lib/studios.js): every discoverable studio /
+     network / industry exactly once, catalog order, first slug wins — a
+     studio can never render two shelves or two "View all →" headers. */
+  function dedupeStudioEntries(entries) {
+    var seen = {}, out = [];
+    (Array.isArray(entries) ? entries : []).forEach(function (entry) {
+      if (!entry || !entry.slug) return;
+      var slug = String(entry.slug).trim().toLowerCase();
+      if (!slug || seen[slug]) return;
+      seen[slug] = 1;
+      out.push(entry);
+    });
+    return out;
+  }
+  function homeFeedEntries(entries) {
+    return dedupeStudioEntries(entries).filter(function (entry) {
+      if (supportsMedia(entry, 'movie') && buildDiscoverParams(entry, 'movie', 1)) return true;
+      if (supportsMedia(entry, 'tv') && buildDiscoverParams(entry, 'tv', 1)) return true;
+      return false;
+    });
+  }
 
   /* ---------------- state ---------------- */
   var state = {
@@ -332,72 +355,206 @@
         _logoWatching = false; return;
       }
       hydrateLogos(document);
-      if (!state.homeFeedLoaded) loadHomeFeedRows();
+      loadHomeFeedRows(); // idempotent: enqueues only not-yet-loaded rows
       if (++passes <= 2) { _logoWatchTimer = setTimeout(tick, 5000); return; }
       _logoWatching = false;
     };
     _logoWatchTimer = setTimeout(tick, 600);
   }
 
-  /* ---------------- Home feed studio rows ---------------- */
-  var HOME_FEED = ['marvel', 'pixar', 'netflix', 'indian'];
-  async function fetchDiscoverItems(entry, media, page, limit) {
+  /* ---------------- Home feed studio rows ----------------
+     EVERY catalog studio/network/industry gets exactly one shelf, loaded
+     lazily as it approaches the viewport (max 3 fetches in flight).
+     Sponsored/ad cards are NEVER interleaved into these poster rails —
+     ads live only in the dedicated Advertisement slot after the rows
+     (see #mxHomeStudiosSection in index.html), so a "Sponsored" label can
+     never attach itself to a studio logo/header. */
+  function sanitizeFeedItem(it) {
+    if (!it) return it;
+    if (typeof mxNormalizeTitle === 'function' && it.title) it.title = mxNormalizeTitle(it.title);
+    if (typeof mxCleanRatingVal === 'function') it.rating = mxCleanRatingVal(it.rating);
+    // Release-status hygiene: a future releaseDate can never stay labelled
+    // "Released" (stale provider statusLabel), whatever its source said.
+    try {
+      var rd = String(it.releaseDate || '').slice(0, 10);
+      var today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi' }).format(new Date());
+      if (/^\d{4}-\d{2}-\d{2}$/.test(rd) && rd > today) {
+        it.notYetReleased = true;
+        if (it.statusLabel && /released/i.test(it.statusLabel)) it.statusLabel = 'Coming Soon';
+      }
+    } catch (e) { /* date hygiene is best-effort; buildCard re-checks too */ }
+    return it;
+  }
+  async function fetchDiscoverItems(entry, media, page, limit, opts) {
     var params = buildDiscoverParams(entry, media, page);
     if (!params) return [];
+    if (opts && opts.minVotes != null) params['vote_count.gte'] = opts.minVotes;
     var type = media === 'tv' ? 'tv' : 'movie';
     var qs = new URLSearchParams(Object.keys(params).map(function (k) { return [k, String(params[k])]; })).toString();
     var url = TMDB_BASE + '/discover/' + type + '?api_key=' + encodeURIComponent(TMDB_API_KEY) + '&' + qs;
     var d = await _fetch(url, 1, 600000);
-    return ((d && d.results) || []).slice(0, limit || 12).map(function (m) {
+    var mapped = ((d && d.results) || []).slice(0, limit || 12).map(function (m) {
       var it = (typeof mapTmdb === 'function') ? mapTmdb(m, media === 'tv' ? 'series' : 'movie') : null;
       if (!it) return null;
       it._pop = m.popularity || 0; it._votes = m.vote_count || 0;
-      return it;
+      return sanitizeFeedItem(it);
     }).filter(function (i) { return i && i.id; });
+    return dedupeById(mapped);
   }
-  async function loadHomeFeedRows() {
-    if (state.homeFeedLoaded || !tmdbReady()) return;
-    state.homeFeedLoaded = true;
-    var rows = document.querySelectorAll('#mxHomeStudiosRows .mx-feed-row');
-    for (var i = 0; i < rows.length; i++) {
-      var rowEl = rows[i];
-      var entry = getBySlug(state.entries, rowEl.getAttribute('data-mxfeed'));
-      var target = rowEl.querySelector('.mx-feed-posters');
-      if (!entry || !target) continue;
+  /* Fallback chain so a shelf is never an empty dead end (the reported
+     empty-Netflix-shelf bug): preferred media ->
+     the other media type (networks: movies use the company mapping, TV
+     uses with_networks) -> same media with the vote floor dropped to 0. */
+  async function fetchHomeFeedItems(entry) {
+    var preferred = supportsMedia(entry, 'movie') ? 'movie' : 'tv';
+    var other = preferred === 'movie' ? 'tv' : 'movie';
+    var attempts = [[preferred, null]];
+    if (supportsMedia(entry, other)) attempts.push([other, null]);
+    attempts.push([preferred, 0]);
+    if (supportsMedia(entry, other)) attempts.push([other, 0]);
+    var lastError = null, sawEmptySuccess = false;
+    for (var i = 0; i < attempts.length; i++) {
       try {
-        var items = await fetchDiscoverItems(entry, supportsMedia(entry, 'movie') ? 'movie' : 'tv', 1, 12);
-        target.innerHTML = items.length
-          ? (typeof buildRowWithAds === 'function' ? buildRowWithAds(items, 'standard', 6) : items.map(function (x) { return buildCard(x, 'standard'); }).join(''))
-          : '<p class="mx-studio-empty-note">No titles available right now.</p>';
-      } catch (e) {
-        target.innerHTML = '<p class="mx-studio-empty-note">Couldn’t load this row — check connection.</p>';
+        var items = await fetchDiscoverItems(entry, attempts[i][0], 1, 12,
+          attempts[i][1] == null ? undefined : { minVotes: attempts[i][1] });
+        if (items.length) return items;
+        sawEmptySuccess = true; // this fallback answered, just with no titles
+      } catch (e) { lastError = e; /* try the next fallback before giving up */ }
+    }
+    if (lastError && !sawEmptySuccess) throw lastError;
+    return [];
+  }
+  var _feedQueue = [], _feedActive = 0, _feedIO = null;
+  function feedRowHtml(entry) {
+    var skel = '<div class="mx-feed-skel"></div><div class="mx-feed-skel"></div><div class="mx-feed-skel"></div><div class="mx-feed-skel"></div><div class="mx-feed-skel"></div><div class="mx-feed-skel"></div>';
+    var slug = escHtml(entry.slug);
+    return '<div class="mx-feed-row" data-mxfeed="' + slug + '" data-mxfeed-state="pending">' +
+      '<div class="mx-feed-row-head">' +
+      '<button type="button" class="mx-feed-row-title" data-mxstudio="' + slug + '" aria-label="Open ' + escHtml(entry.name) + ' catalog">' +
+      '<img class="mx-feed-logo" data-mxlogo="' + slug + '" alt="' + escHtml(entry.name) + ' logo" loading="lazy" referrerpolicy="no-referrer">' +
+      '<span class="mx-feed-emoji">' + escHtml(entry.emoji || '🎬') + '</span><span>' + escHtml(entry.name) + '</span></button>' +
+      '<button type="button" class="see-all" data-mxstudio="' + slug + '">View all →</button>' +
+      '</div><div class="mx-feed-rail-wrap">' +
+      '<div class="h-scroll mx-feed-posters" data-mxfeed-rail="' + slug + '">' + skel + '</div>' +
+      '<button type="button" class="mx-feed-nav mx-feed-prev" data-mxfeed-nav="-1" aria-label="Scroll ' + escHtml(entry.name) + ' titles left"><i class="fas fa-chevron-left"></i></button>' +
+      '<button type="button" class="mx-feed-nav mx-feed-next" data-mxfeed-nav="1" aria-label="Scroll ' + escHtml(entry.name) + ' titles right"><i class="fas fa-chevron-right"></i></button>' +
+      '</div></div>';
+  }
+  function syncFeedNav(rowEl) {
+    if (!rowEl) return;
+    var rail = rowEl.querySelector('.mx-feed-posters');
+    if (!rail) return;
+    var prev = rowEl.querySelector('[data-mxfeed-nav="-1"]');
+    var next = rowEl.querySelector('[data-mxfeed-nav="1"]');
+    var max = rail.scrollWidth - rail.clientWidth;
+    var can = max > 12;
+    rowEl.classList.toggle('mx-feed-can-scroll', can);
+    if (prev) prev.disabled = !can || rail.scrollLeft <= 4;
+    if (next) next.disabled = !can || rail.scrollLeft >= max - 4;
+  }
+  async function loadHomeFeedRow(rowEl) {
+    var slug = rowEl.getAttribute('data-mxfeed');
+    var entry = getBySlug(state.entries, slug);
+    var target = rowEl.querySelector('.mx-feed-posters');
+    if (!entry || !target) { rowEl.setAttribute('data-mxfeed-state', 'empty'); return; }
+    rowEl.setAttribute('data-mxfeed-state', 'loading');
+    try {
+      var items = await fetchHomeFeedItems(entry);
+      if (!rowEl.isConnected) return; // section rebuilt mid-flight
+      if (items.length) {
+        // Plain title cards only — no ad interleaving inside studio rails.
+        target.innerHTML = (typeof buildCard === 'function')
+          ? items.map(function (x) { return buildCard(x, 'standard'); }).join('')
+          : '';
+        rowEl.setAttribute('data-mxfeed-state', 'loaded');
+        syncFeedNav(rowEl);
+      } else {
+        // Every fallback answered empty: collapse the shelf entirely
+        // instead of rendering a dead "fetched nothing" header + note.
+        rowEl.setAttribute('data-mxfeed-state', 'empty');
+        rowEl.style.display = 'none';
       }
-      hydrateLogos(target);
+    } catch (e) {
+      if (!rowEl.isConnected) return;
+      rowEl.setAttribute('data-mxfeed-state', 'error');
+      target.innerHTML = '<button type="button" class="mx-feed-retry" data-mxfeed-retry="' + escHtml(entry.slug) + '">' +
+        '<i class="fas fa-rotate-right"></i> Couldn’t load ' + escHtml(entry.name) + ' — Retry</button>';
+    }
+    hydrateLogos(rowEl);
+  }
+  function pumpFeedQueue() {
+    while (_feedActive < 3 && _feedQueue.length) {
+      var rowEl = _feedQueue.shift();
+      if (!rowEl.isConnected) continue;
+      var st = rowEl.getAttribute('data-mxfeed-state');
+      if (st === 'loaded' || st === 'loading' || st === 'empty') continue;
+      _feedActive++;
+      loadHomeFeedRow(rowEl).then(function () {
+        _feedActive--; pumpFeedQueue();
+      }, function () { _feedActive--; pumpFeedQueue(); });
     }
   }
+  function enqueueFeedRow(rowEl) {
+    if (!rowEl || !tmdbReady()) return;
+    var st = rowEl.getAttribute('data-mxfeed-state');
+    if (st === 'loaded' || st === 'loading' || st === 'queued' || st === 'empty') return;
+    rowEl.setAttribute('data-mxfeed-state', 'queued');
+    _feedQueue.push(rowEl);
+    pumpFeedQueue();
+  }
+  function observeFeedRow(rowEl) {
+    if (!rowEl) return;
+    if (typeof IntersectionObserver !== 'function') { enqueueFeedRow(rowEl); return; }
+    if (!_feedIO) {
+      _feedIO = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) { _feedIO.unobserve(en.target); enqueueFeedRow(en.target); }
+        });
+      }, { rootMargin: '320px 0px' });
+    }
+    _feedIO.observe(rowEl);
+  }
+  function loadHomeFeedRows() {
+    if (!tmdbReady()) { scheduleLogoHydration(); return; }
+    document.querySelectorAll('#mxHomeStudiosRows .mx-feed-row').forEach(function (rowEl) {
+      var st = rowEl.getAttribute('data-mxfeed-state');
+      if (st === 'error') return; // explicit Retry button owns those
+      // Enqueue rows in/near the viewport now; the rest lazy-load via
+      // their observers as the user scrolls the feed.
+      var near = true;
+      try {
+        var r = rowEl.getBoundingClientRect();
+        near = r.top < window.innerHeight * 2 && r.bottom > -window.innerHeight;
+      } catch (e) { /* jsdom / detached: observer path still applies */ }
+      if (near) enqueueFeedRow(rowEl);
+      else observeFeedRow(rowEl);
+    });
+  }
+  /* Idempotent sync: appends a shelf ONLY for planned studios that have
+     none yet (boot, logo-retry watcher and custom-studio subscription can
+     all call this — a second "View all →" for the same studio is
+     impossible because existing data-mxfeed slugs are checked first). */
   function renderHomeFeed() {
     var wrap = $('mxHomeStudiosRows');
-    if (!wrap || wrap.childElementCount) return;
-    var skel = '<div class="mx-feed-skel"></div><div class="mx-feed-skel"></div><div class="mx-feed-skel"></div><div class="mx-feed-skel"></div><div class="mx-feed-skel"></div><div class="mx-feed-skel"></div>';
-    wrap.innerHTML = HOME_FEED.map(function (slug) {
-      var e = getBySlug(state.entries, slug);
-      if (!e) return '';
-      return '<div class="mx-feed-row" data-mxfeed="' + escHtml(e.slug) + '">' +
-        '<div class="mx-feed-row-head">' +
-        '<button type="button" class="mx-feed-row-title" data-mxstudio="' + escHtml(e.slug) + '" aria-label="Open ' + escHtml(e.name) + ' catalog">' +
-        '<img class="mx-feed-logo" data-mxlogo="' + escHtml(e.slug) + '" alt="' + escHtml(e.name) + ' logo" loading="lazy" referrerpolicy="no-referrer">' +
-        '<span class="mx-feed-emoji">' + escHtml(e.emoji || '🎬') + '</span><span>' + escHtml(e.name) + '</span></button>' +
-        '<button type="button" class="see-all" data-mxstudio="' + escHtml(e.slug) + '">View all →</button>' +
-        '</div><div class="h-scroll mx-feed-posters">' + skel + '</div></div>';
-    }).join('');
+    if (!wrap) return;
+    var existing = {};
+    wrap.querySelectorAll('.mx-feed-row[data-mxfeed]').forEach(function (r) {
+      existing[String(r.getAttribute('data-mxfeed')).toLowerCase()] = 1;
+    });
+    var missing = homeFeedEntries(state.entries).filter(function (e) {
+      return !existing[String(e.slug).toLowerCase()];
+    });
+    if (!missing.length) return;
+    wrap.insertAdjacentHTML('beforeend', missing.map(feedRowHtml).join(''));
+    state.homeFeedLoaded = true;
+    missing.forEach(function (e) {
+      var rowEl = wrap.querySelector('.mx-feed-row[data-mxfeed="' + e.slug + '"]');
+      observeFeedRow(rowEl);
+    });
     hydrateLogos(wrap);
-    if (typeof IntersectionObserver === 'function') {
-      var io = new IntersectionObserver(function (entries) {
-        if (entries.some(function (en) { return en.isIntersecting; })) { io.disconnect(); loadHomeFeedRows(); }
-      }, { rootMargin: '320px 0px' });
-      io.observe(wrap);
-      setTimeout(function () { if (!state.homeFeedLoaded) loadHomeFeedRows(); }, 4000);
-    } else loadHomeFeedRows();
+    // Safety net for rows the observer somehow never fires on (deep
+    // links / restored scroll): enqueue whatever is actually in view.
+    setTimeout(loadHomeFeedRows, 4000);
   }
 
   /* ---------------- hub rendering ---------------- */
@@ -447,12 +604,16 @@
     if (empty) empty.style.display = q && !document.querySelector('#mxStudioShelves .mx-brand-card:not(.mx-hidden)') ? 'block' : 'none';
   }
   function renderHomeShelf() {
+    /* The logo brand strip used to sit directly above the feed rows, so
+       every featured studio (Marvel, Pixar, …) rendered TWICE with two
+       "View all →" entry points. The feed rows below are now the single
+       canonical home shelf — one per studio, with its logo in the row
+       header — so this legacy strip stays empty and hidden. The element
+       itself remains in the markup for backwards compatibility. */
     var row = $('mxHomeStudiosRow');
     if (!row) return;
-    var picks = HOME_FEATURED.map(function (s) { return getBySlug(state.entries, s); }).filter(Boolean);
-    if (state.entries && state.entries.length && !picks.length) picks = state.entries.slice(0, 10);
-    row.innerHTML = picks.map(function (e) { return brandCard(e, false); }).join('');
-    hydrateLogos(row);
+    row.innerHTML = '';
+    row.hidden = true;
   }
 
   /* ---------------- catalog header / counts ---------------- */
@@ -698,6 +859,7 @@
         state.entries = mergeCustomStudios(CATALOG, state.custom);
         renderHub();
         renderHomeShelf();
+        renderHomeFeed(); // appends shelves for new custom studios only
         if (state.entry) {
           var fresh = getBySlug(state.entries, state.entry.slug);
           if (fresh) { state.entry = fresh; updateHeader(); }
@@ -711,6 +873,29 @@
     if (state.eventsBound) return;
     state.eventsBound = true;
     document.addEventListener('click', function (e) {
+      var feedNav = e.target.closest && e.target.closest('[data-mxfeed-nav]');
+      if (feedNav) {
+        var navRow = feedNav.closest && feedNav.closest('.mx-feed-row');
+        var rail = navRow && navRow.querySelector('.mx-feed-posters');
+        if (rail) {
+          var dir = Number(feedNav.getAttribute('data-mxfeed-nav')) || 1;
+          var step = Math.max(220, Math.round(rail.clientWidth * 0.82));
+          var smooth = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+          rail.scrollBy({ left: dir * step, behavior: smooth ? 'smooth' : 'auto' });
+        }
+        return;
+      }
+      var feedRetry = e.target.closest && e.target.closest('[data-mxfeed-retry]');
+      if (feedRetry) {
+        var retryRow = feedRetry.closest && feedRetry.closest('.mx-feed-row');
+        if (retryRow) {
+          retryRow.setAttribute('data-mxfeed-state', 'pending');
+          var retryTarget = retryRow.querySelector('.mx-feed-posters');
+          if (retryTarget) retryTarget.innerHTML = '<div class="mx-feed-skel"></div><div class="mx-feed-skel"></div><div class="mx-feed-skel"></div>';
+          enqueueFeedRow(retryRow);
+        }
+        return;
+      }
       var brand = e.target.closest && e.target.closest('[data-mxstudio]');
       if (brand) {
         var slug = brand.getAttribute('data-mxstudio');
@@ -754,6 +939,14 @@
         else renderAll();
       }
     });
+    // Keep each feed row's [<] [>] disabled state honest while scrolling
+    // (capture phase: rail scroll events do not bubble).
+    document.addEventListener('scroll', function (e) {
+      var t = e.target;
+      if (t && t.classList && t.classList.contains('mx-feed-posters')) {
+        syncFeedNav(t.closest && t.closest('.mx-feed-row'));
+      }
+    }, true);
     var hubSearch = $('mxStudioSearch');
     if (hubSearch) hubSearch.addEventListener('input', applyHubSearch);
     var ignoreCb = $('mxStudioIgnoreArticles');
@@ -812,7 +1005,9 @@
       dedupeById: dedupeById,
       mergeCustomStudios: mergeCustomStudios,
       compareTitles: compareTitles,
-      normalizeTitleForSort: normalizeTitleForSort
+      normalizeTitleForSort: normalizeTitleForSort,
+      dedupeStudioEntries: dedupeStudioEntries,
+      homeFeedEntries: homeFeedEntries
     }
   };
 })();
