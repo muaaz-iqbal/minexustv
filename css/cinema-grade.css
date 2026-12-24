@@ -2488,3 +2488,18 @@ body.pwa-visible #viewHome .footer,body.pwa-nudge-visible #viewHome .footer{padd
 .mx-studio-cat-logo.mx-logo-ok{display:block}
 .mx-studio-cat-head.mx-logo-ok .mx-studio-cat-emoji{display:none}
 @media (prefers-reduced-motion: reduce){.mx-feed-skel{animation:none}}
+
+/* --- Skip-to-content link: hidden until keyboard focus ------------------ */
+.skip-link{
+  position:fixed;top:-64px;left:12px;z-index:1000;
+  background:var(--accent);color:#fff;font-weight:800;font-size:13px;
+  padding:10px 16px;border-radius:0 0 10px 10px;text-decoration:none;
+  transition:top .18s ease;
+}
+.skip-link:focus-visible{top:0;outline:2px solid #fff;outline-offset:2px}
+/* --- Player views: safe-area clearance so the floating Install pill can
+   never cover episode controls / synopsis tail / footer credit ---------- */
+#viewPlayer,#viewLivePlayer{padding-bottom:calc(var(--bottom-h,64px) + env(safe-area-inset-bottom,0px))}
+/* Leaderboard podium: synced profile photo covers the letter fallback */
+.podium-avatar{position:relative}
+.podium-avatar-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}

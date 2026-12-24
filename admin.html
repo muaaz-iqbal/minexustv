@@ -507,6 +507,7 @@ tr:hover td{background:var(--bg-card-hover)}
         </div>
         <button type="button" class="btn" id="refreshAnalyticsBtn" style="background:var(--bg-card);border:1px solid var(--border);color:var(--text);padding:7px 12px;font-size:11.5px"><i class="fas fa-rotate"></i> Refresh</button>
         <button type="button" class="btn" id="exportAnalyticsCsvBtn" style="background:var(--bg-card);border:1px solid var(--border);color:var(--cyan);padding:7px 12px;font-size:11.5px"><i class="fas fa-file-csv"></i> Export CSV</button>
+        <button type="button" class="btn" id="exportAnalyticsJsonBtn" style="background:var(--bg-card);border:1px solid var(--border);color:var(--green);padding:7px 12px;font-size:11.5px"><i class="fas fa-file-code"></i> Export JSON</button>
         <span id="analyticsLiveNote" style="font-size:11px;color:var(--text-muted)"><i class="fas fa-circle" style="color:var(--green);font-size:7px"></i> Live from Firebase — visits, watches, music, live TV, casts &amp; YouTube clips</span>
       </div>
 
@@ -561,7 +562,7 @@ tr:hover td{background:var(--bg-card-hover)}
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px" class="analytics-grid-2">
         <div class="card">
           <div class="card-header"><h2 class="card-title"><i class="fas fa-tags" style="color:var(--gold)"></i> Traffic Sources</h2></div>
-          <div style="padding:16px;height:240px"><canvas id="chartTrafficSource"></canvas></div>
+          <div class="an-chart-wrap" style="padding:16px;height:240px"><div class="an-chart-skel" id="skelSource">Loading chart…</div><div class="an-chart-empty" id="emptySource" style="display:none"></div><canvas id="chartTrafficSource"></canvas></div>
         </div>
         <div class="card">
           <div class="card-header"><h2 class="card-title"><i class="fas fa-mobile-screen" style="color:var(--cyan)"></i> Device Breakdown</h2></div>
@@ -571,7 +572,50 @@ tr:hover td{background:var(--bg-card-hover)}
 
       <div class="card" style="margin-top:16px">
         <div class="card-header"><h2 class="card-title"><i class="fas fa-list-ol"></i> What People Click / Visit (by section)</h2></div>
-        <div style="padding:16px;height:260px"><canvas id="chartTabClicks"></canvas></div>
+        <div class="an-chart-wrap" style="padding:16px;height:260px"><div class="an-chart-skel" id="skelTabs">Loading chart…</div><div class="an-chart-empty" id="emptyTabs" style="display:none"></div><canvas id="chartTabClicks"></canvas></div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-header"><h2 class="card-title"><i class="fas fa-filter" style="color:var(--cyan)"></i> Watch Funnel — Start to Completion</h2></div>
+        <p style="padding:0 16px;font-size:11.5px;color:var(--text-muted)">start = opened the player · play_ok = server confirmed playback · p25/p50/p90 = watched 25/50/90% (native player) · complete = finished. <span id="analyticsFilteredNote"></span></p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Stage</th><th>Viewers</th><th>% of Starts</th><th>Drop-off</th></tr></thead>
+            <tbody id="analyticsFunnelTable"><tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-header"><h2 class="card-title"><i class="fab fa-youtube" style="color:#ff6b6b"></i> YouTube Server Telemetry (MINEXUS YT)</h2></div>
+        <p style="padding:0 16px;font-size:11.5px;color:var(--text-muted)">Embed blocks reported by real viewers: 153 = embed refused/region restrictions, 101/150 = owner-disabled embedding, 100 = video not found/private.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Metric</th><th>Count</th></tr></thead>
+            <tbody id="analyticsYtTelemetryTable"><tr><td colspan="2" style="text-align:center;color:var(--text-muted)">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px" class="analytics-grid-2">
+        <div class="card">
+          <div class="card-header"><h2 class="card-title"><i class="fas fa-fire-flame-curved" style="color:var(--gold)"></i> Series Episode Heat (starts)</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Series — Episode</th><th>Starts</th><th>Heat</th></tr></thead>
+              <tbody id="analyticsEpisodeHeatTable"><tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h2 class="card-title"><i class="fas fa-object-group" style="color:#a78bfa"></i> Clustered Searches (typos merged)</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Cluster</th><th>Total</th><th>Variants merged</th></tr></thead>
+              <tbody id="analyticsSearchClusterTable"><tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       <div class="card" style="margin-top:16px">
@@ -579,8 +623,8 @@ tr:hover td{background:var(--bg-card-hover)}
         <p style="padding:0 16px;font-size:11.5px;color:var(--text-muted)">Ranked by real viewer success rate — every time a server actually loads a title for a real visitor it counts as a success; every automatic fail-over away from a server counts as a failure. This is what powers the app's own smart auto-failover, so it always starts new viewers on whichever server is working best right now.</p>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>#</th><th>Server</th><th>Successful Plays</th><th>Failures</th><th>Success Rate</th></tr></thead>
-            <tbody id="analyticsServerReliabilityTable"><tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Loading...</td></tr></tbody>
+            <thead><tr><th>#</th><th>Server</th><th>Successful Plays</th><th>Failures</th><th>Success Rate</th><th>Time to First Frame</th></tr></thead>
+            <tbody id="analyticsServerReliabilityTable"><tr><td colspan="6" style="text-align:center;color:var(--text-muted)">Loading...</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -613,6 +657,10 @@ tr:hover td{background:var(--bg-card-hover)}
           <div class="stat-card">
             <div class="stat-icon" style="color:var(--gold)"><i class="fas fa-dollar-sign"></i></div>
             <div><div class="stat-val" id="adStatEstEarnings">$0.00</div><div class="stat-label">Est. Earnings (7d)</div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon" style="color:var(--cyan)"><i class="fas fa-chart-column"></i></div>
+            <div><div class="stat-val" id="adStatRpm">—</div><div class="stat-label">Viewable RPM (per 1k visits)</div></div>
           </div>
         </div>
         <div id="adSlotBreakdown" style="padding:0 16px 12px;display:flex;flex-wrap:wrap;gap:8px"></div>
@@ -669,8 +717,8 @@ tr:hover td{background:var(--bg-card-hover)}
         <div class="card-header"><h2 class="card-title"><i class="fas fa-globe" style="color:var(--green)"></i> Domain &amp; Host Traffic (minexustvs.web.app vs Vercel)</h2></div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>#</th><th>Domain / Hostname</th><th>Sessions</th><th>Share</th></tr></thead>
-            <tbody id="analyticsTopHostsTable"><tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Loading...</td></tr></tbody>
+            <thead><tr><th>#</th><th>Domain / Hostname</th><th>Sessions</th><th>Watches</th><th>Share</th></tr></thead>
+            <tbody id="analyticsTopHostsTable"><tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Loading...</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -1098,6 +1146,15 @@ tr:hover td{background:var(--bg-card-hover)}
           </div>
           <div class="form-group">
             <label>Target IMDb ID (Optional)</label>
+            <input type="text" class="form-control" id="notifTargetId" placeholder="e.g. tt15354916">
+          </div>
+          <div class="form-group" style="grid-column:1/-1">
+            <label>Message Content</label>
+            <textarea class="form-control" id="notifMsg" rows="2" placeholder="Watch now in 4K on MINEXUS TV!" required></textarea>
+          </div>
+          <div style="grid-column:1/-1">
+            <button type="submit" class="btn btn-primary" id="notifSubmitBtn"><i class="fas fa-broadcast-tower"></i> Send Notification</button>
+            <button type="button" class="btn" id="notifCancelEditBtn" style="display:none;background:var(-    <label>Target IMDb ID (Optional)</label>
             <input type="text" class="form-control" id="notifTargetId" placeholder="e.g. tt15354916">
           </div>
           <div class="form-group" style="grid-column:1/-1">
@@ -3217,15 +3274,22 @@ let _analyticsRangeDays = 7;
 let _analyticsCharts = {}; // Chart.js instances, destroyed/recreated on refresh
 let _analyticsLoaded = false;
 
-function _fmtDay(d) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/* Asia/Karachi day lock — identical to index.html _dayKey() so the
+   dashboard reads the exact daily buckets visitors wrote (a browser-local
+   key on either side silently produced "blank" charts near midnight). */
+function _karachiDayKey(d) {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d || new Date());
+  } catch (_) {
+    const x = d || new Date();
+    return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+  }
 }
+function _fmtDay(d) { return _karachiDayKey(d); }
 function _lastNDays(n) {
   const days = [];
   for (let i = n - 1; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    days.push(_fmtDay(d));
+    days.push(_karachiDayKey(new Date(Date.now() - i * 86400000)));
   }
   return days;
 }
@@ -3279,10 +3343,85 @@ async function runAnalyticsDiagnostic() {
   }
 }
 
+/* ---- Analytics hardening helpers (mirrors of lib/data-hygiene.js) ---- */
+function _anSetChartState(skelId, emptyId, emptyMsg) {
+  const s = document.getElementById(skelId); if (s) s.style.display = 'none';
+  const e = document.getElementById(emptyId);
+  if (e) { if (emptyMsg) { e.textContent = emptyMsg; e.style.display = 'flex'; } else e.style.display = 'none'; }
+}
+function _anShowChartSkeletons() {
+  ['Visits', 'Source', 'Device', 'Tabs'].forEach(k => {
+    const s = document.getElementById('skel' + k); if (s) s.style.display = 'flex';
+    const e = document.getElementById('empty' + k); if (e) e.style.display = 'none';
+  });
+}
+function _anBurstUids(events, windowMs, threshold) {
+  windowMs = windowMs || 60000; threshold = threshold || 60;
+  const byUid = {};
+  (events || []).forEach(ev => {
+    if (!ev || !ev.uid || typeof ev.ts !== 'number') return;
+    (byUid[ev.uid] = byUid[ev.uid] || []).push(ev.ts);
+  });
+  const bad = new Set();
+  Object.entries(byUid).forEach(([uid, stamps]) => {
+    stamps.sort((a, b) => a - b);
+    let j = 0;
+    for (let i = 0; i < stamps.length; i++) {
+      while (stamps[i] - stamps[j] > windowMs) j++;
+      if (i - j + 1 > threshold) { bad.add(uid); break; }
+    }
+  });
+  return bad;
+}
+function _anLev(a, b) {
+  const m = a.length, n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  let prev = []; for (let j = 0; j <= n; j++) prev[j] = j;
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+}
+function _anSearchTermsNear(a, b) {
+  a = String(a || ''); b = String(b || '');
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const shorter = a.length <= b.length ? a : b;
+  const longer = a.length <= b.length ? b : a;
+  if (shorter.length >= 3 && longer.startsWith(shorter) && longer.length - shorter.length <= 3) return true;
+  if (Math.min(a.length, b.length) >= 4 && _anLev(a, b) <= (Math.max(a.length, b.length) >= 8 ? 2 : 1)) return true;
+  return false;
+}
+function _anClusterSearchTerms(counts) {
+  const byNorm = {};
+  Object.entries(counts || {}).forEach(([rawTerm, rawCount]) => {
+    const term = String(rawTerm || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const count = Number(rawCount) || 0;
+    if (!term || !count) return;
+    byNorm[term] = (byNorm[term] || 0) + count;
+  });
+  const list = Object.entries(byNorm).map(([term, count]) => ({ term, count })).sort((x, y) => y.count - x.count);
+  const clusters = [];
+  list.forEach(e => {
+    let placed = null;
+    for (const c of clusters) { if (_anSearchTermsNear(c.term, e.term)) { placed = c; break; } }
+    if (placed) { placed.total += e.count; placed.variants.push(e); }
+    else clusters.push({ term: e.term, total: e.count, variants: [e] });
+  });
+  return clusters.sort((x, y) => y.total - x.total);
+}
+function _anDupTitleKey(t) {
+  return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 let _analyticsDiagnosticDone = false;
 async function loadAnalyticsRange(days, forceDiag = false) {
   _analyticsRangeDays = days;
   document.querySelectorAll('.analytics-range-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.range) === days));
+  _anShowChartSkeletons(); // loading skeletons while the range fetches
   if (!_analyticsDiagnosticDone || forceDiag) {
     _analyticsDiagnosticDone = true;
     runAnalyticsDiagnostic();
@@ -3303,6 +3442,18 @@ async function loadAnalyticsRange(days, forceDiag = false) {
   const searchTermCounts = {};
   const visitsPerDay = [];
   const recentEvents = [];
+  const funnelCounts = { start: 0, play_ok: 0, p25: 0, p50: 0, p90: 0, complete: 0 };
+  const ytErrorCounts = {};
+  let ytPlayOk = 0;
+  const episodeHeat = {};
+  const hostWatchCounts = {};
+
+  // Bot/burst pre-pass: uids firing >60 events inside any 60s window are
+  // excluded from every headline total below (counted as filtered instead).
+  const _allEvForBurst = [];
+  perDaySnaps.forEach(dd => { Object.values((dd && dd.events) || {}).forEach(ev => { if (ev && typeof ev === 'object') _allEvForBurst.push(ev); }); });
+  const _burstUids = _anBurstUids(_allEvForBurst);
+  let filteredBurstEvents = 0;
 
   dayKeys.forEach((key, idx) => {
     const dayData = perDaySnaps[idx];
@@ -3321,6 +3472,7 @@ async function loadAnalyticsRange(days, forceDiag = false) {
 
     Object.entries(events).forEach(([eid, ev]) => {
       if (!ev || typeof ev !== 'object') return;
+      if (_burstUids.has(ev.uid)) { filteredBurstEvents++; return; }
       totalClicks++;
       if (ev.uid) uniqueUids.add(ev.uid);
       if (ev.type === 'session_start') {
@@ -3328,7 +3480,23 @@ async function loadAnalyticsRange(days, forceDiag = false) {
         hostCounts[host] = (hostCounts[host] || 0) + 1;
       }
       if (ev.type === 'tab_click' && ev.tab) tabCounts[ev.tab] = (tabCounts[ev.tab] || 0) + 1;
-      if (ev.type === 'watch_start') totalWatches++;
+      if (ev.type === 'watch_start') {
+        totalWatches++;
+        funnelCounts.start++;
+        if (ev.host) hostWatchCounts[ev.host] = (hostWatchCounts[ev.host] || 0) + 1;
+        if ((ev.mediaType === 'series' || ev.type === 'series') && ev.episode) {
+          const ek = `${String(ev.title || ev.itemId || 'Series').trim()} — S${String(ev.season || 1).padStart(2, '0')}E${String(ev.episode).padStart(2, '0')}`;
+          episodeHeat[ek] = (episodeHeat[ek] || 0) + 1;
+        }
+      }
+      if (ev.type === 'watch_funnel' && ev.stage) {
+        if (Object.prototype.hasOwnProperty.call(funnelCounts, ev.stage)) funnelCounts[ev.stage]++;
+        if (ev.stage === 'play_ok' && ev.serverKey === 'minexus_yt') ytPlayOk++;
+      }
+      if (ev.type === 'yt_embed_error') {
+        const code = String(ev.code || 'unknown');
+        ytErrorCounts[code] = (ytErrorCounts[code] || 0) + 1;
+      }
       if (ev.type === 'live_watch') {
         totalLive++;
         const chName = String(ev.channel || '').trim();
@@ -3375,7 +3543,11 @@ async function loadAnalyticsRange(days, forceDiag = false) {
     days, totalVisits, uniqueVisitors: uniqueUids.size, totalClicks, totalWatches,
     totalLive, totalMusic, totalSearches, totalShares, totalYtCast,
     dayKeys, visitsPerDay, topWatched: Object.values(topWatchedMap),
-    topLive: Object.values(topLiveMap), topMusic: Object.values(topMusicMap)
+    topLive: Object.values(topLiveMap), topMusic: Object.values(topMusicMap),
+    funnelCounts, ytErrorCounts, ytPlayOk, filteredBurstEvents,
+    hostWatches: hostWatchCounts,
+    episodeHeat: Object.entries(episodeHeat).map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count),
+    searchClusters: _anClusterSearchTerms(searchTermCounts)
   };
 
   if (typeof Chart !== 'undefined') {
@@ -3387,7 +3559,8 @@ async function loadAnalyticsRange(days, forceDiag = false) {
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { color: '#8a8f9e' }, grid: { color: 'rgba(255,255,255,.05)' } }, x: { ticks: { color: '#8a8f9e' }, grid: { display: false } } } }
     });
 
-    const srcLabels = Object.keys(sourceCounts);
+        _anSetChartState('skelVisits', 'emptyVisits', visitsPerDay.some(v => v > 0) ? null : 'No visits recorded for this range — try a wider range, or check that analytics events exist for these dates (Asia/Karachi day keys).');
+const srcLabels = Object.keys(sourceCounts);
     if (_analyticsCharts.source) _analyticsCharts.source.destroy();
     _analyticsCharts.source = new Chart(document.getElementById('chartTrafficSource'), {
       type: 'doughnut',
@@ -3395,7 +3568,8 @@ async function loadAnalyticsRange(days, forceDiag = false) {
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#c8ccd6', boxWidth: 12, font: { size: 10.5 } } } } }
     });
 
-    const devLabels = Object.keys(deviceCounts);
+        _anSetChartState('skelSource', 'emptySource', srcLabels.length ? null : 'No traffic-source data for this range yet — visits are labelled automatically once tracking starts recording them.');
+const devLabels = Object.keys(deviceCounts);
     if (_analyticsCharts.device) _analyticsCharts.device.destroy();
     _analyticsCharts.device = new Chart(document.getElementById('chartDevice'), {
       type: 'pie',
@@ -3403,19 +3577,21 @@ async function loadAnalyticsRange(days, forceDiag = false) {
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#c8ccd6', boxWidth: 12, font: { size: 10.5 } } } } }
     });
 
-    const tabLabels = Object.keys(tabCounts).sort((a, b) => tabCounts[b] - tabCounts[a]);
+        _anSetChartState('skelDevice', 'emptyDevice', devLabels.length ? null : 'No device data for this range yet — device labels are recorded with each visit.');
+const tabLabels = Object.keys(tabCounts).sort((a, b) => tabCounts[b] - tabCounts[a]);
     if (_analyticsCharts.tabs) _analyticsCharts.tabs.destroy();
     _analyticsCharts.tabs = new Chart(document.getElementById('chartTabClicks'), {
       type: 'bar',
       data: { labels: tabLabels.length ? tabLabels : ['No data yet'], datasets: [{ label: 'Clicks', data: tabLabels.length ? tabLabels.map(t => tabCounts[t]) : [0], backgroundColor: '#e50914', borderRadius: 6 }] },
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { color: '#8a8f9e' }, grid: { color: 'rgba(255,255,255,.05)' } }, x: { ticks: { color: '#8a8f9e' }, grid: { display: false } } } }
     });
+    _anSetChartState('skelTabs', 'emptyTabs', tabLabels.length ? null : 'No section clicks recorded for this range yet.');
   }
 
   // ---- Table: Most Watched ----
   const topWatched = Object.values(topWatchedMap).sort((a, b) => b.count - a.count).slice(0, 15);
   document.getElementById('analyticsTopWatchedTable').innerHTML = topWatched.length
-    ? topWatched.map((w, i) => `<tr><td>${i + 1}</td><td><strong>${escapeHtml(w.title)}</strong></td><td><span class="admin-badge">${w.type}</span></td><td>${w.count.toLocaleString()}</td></tr>`).join('')
+    ? topWatched.map((w, i) => `<tr><td>${i + 1}</td><td><strong>${escapeHtml(w.title)}</strong>${topWatched.some((o, j) => j !== i && _anDupTitleKey(o.title) === _anDupTitleKey(w.title) && _anDupTitleKey(w.title)) ? ' <span class="admin-badge" style="background:#7f1d1d;color:#fecaca" title="Possible duplicate row — same normalized title appears more than once">⚠ duplicate?</span>' : ''}</td><td><span class="admin-badge">${w.type}</span></td><td>${w.count.toLocaleString()}</td></tr>`).join('')
     : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">No watch data in this range yet</td></tr>';
 
   // ---- Table: Top Search Terms ----
@@ -3448,8 +3624,58 @@ async function loadAnalyticsRange(days, forceDiag = false) {
     const hostList = Object.entries(hostCounts).sort((a, b) => b[1] - a[1]);
     const totalHostSess = hostList.reduce((acc, [, c]) => acc + c, 0) || 1;
     topHostsEl.innerHTML = hostList.length
-      ? hostList.map(([h, c], i) => `<tr><td>${i + 1}</td><td><strong>${escapeHtml(h)}</strong></td><td>${c.toLocaleString()}</td><td><span style="color:var(--green);font-weight:800">${Math.round((c / totalHostSess) * 100)}%</span></td></tr>`).join('')
-      : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Domain host stats populate as visitors load minexustvs.web.app or Vercel</td></tr>';
+      ? hostList.map(([h, c], i) => `<tr><td>${i + 1}</td><td><strong>${escapeHtml(h)}</strong></td><td>${c.toLocaleString()}</td><td>${(hostWatchCounts[h] || 0).toLocaleString()}</td><td><span style="color:var(--green);font-weight:800">${Math.round((c / totalHostSess) * 100)}%</span></td></tr>`).join('')
+      : '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Domain host stats populate as visitors load minexustvs.web.app or Vercel</td></tr>';
+  }
+
+  // ---- Table: Watch Funnel ----
+  const funnelEl = document.getElementById('analyticsFunnelTable');
+  if (funnelEl) {
+    const stages = [['start', 'Start (opened player)'], ['play_ok', 'Play OK (server confirmed)'], ['p25', 'Watched 25%'], ['p50', 'Watched 50%'], ['p90', 'Watched 90%'], ['complete', 'Complete (finished)']];
+    const base = funnelCounts.start || 0;
+    let prev = null;
+    funnelEl.innerHTML = stages.map(([key, label], i) => {
+      const v = funnelCounts[key] || 0;
+      const pct = base ? Math.round((v / base) * 100) : 0;
+      const drop = (prev === null || !prev) ? '—' : Math.round(((prev - v) / prev) * 100) + '%';
+      prev = v;
+      return `<tr><td>${i + 1}</td><td><strong>${label}</strong></td><td>${v.toLocaleString()}</td><td>${pct}%</td><td>${drop}</td></tr>`;
+    }).join('');
+    const noteEl = document.getElementById('analyticsFilteredNote');
+    if (noteEl) noteEl.textContent = filteredBurstEvents ? `(${filteredBurstEvents.toLocaleString()} burst/bot events filtered)` : '';
+  }
+
+  // ---- Table: YouTube Server Telemetry ----
+  const ytTelEl = document.getElementById('analyticsYtTelemetryTable');
+  if (ytTelEl) {
+    const totalYtErr = Object.values(ytErrorCounts).reduce((a, b) => a + b, 0);
+    const errRate = (ytPlayOk + totalYtErr) ? Math.round((totalYtErr / (ytPlayOk + totalYtErr)) * 100) : 0;
+    const codeLabel = (c) => c === '153' ? '153 — embed refused / region-blocked' : c === '101' || c === '150' ? `${c} — owner disabled embedding` : c === '100' ? '100 — not found / private' : `${c} — other embed error`;
+    ytTelEl.innerHTML =
+      `<tr><td>Confirmed plays (play_ok on minexus_yt)</td><td>${ytPlayOk.toLocaleString()}</td></tr>` +
+      `<tr><td>Total embed errors reported</td><td>${totalYtErr.toLocaleString()}</td></tr>` +
+      `<tr><td>Error rate</td><td>${errRate}%</td></tr>` +
+      Object.entries(ytErrorCounts).sort((a, b) => b[1] - a[1]).map(([c, n]) => `<tr><td>${escapeHtml(codeLabel(c))}</td><td>${n.toLocaleString()}</td></tr>`).join('') +
+      (!totalYtErr && !ytPlayOk ? '<tr><td colspan="2" style="text-align:center;color:var(--text-muted)">No YouTube-server telemetry in this range yet</td></tr>' : '');
+  }
+
+  // ---- Table: Series Episode Heat ----
+  const heatEl = document.getElementById('analyticsEpisodeHeatTable');
+  if (heatEl) {
+    const heatList = Object.entries(episodeHeat).map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count).slice(0, 15);
+    const maxHeat = heatList.length ? heatList[0].count : 1;
+    heatEl.innerHTML = heatList.length
+      ? heatList.map((h, i) => `<tr><td>${i + 1}</td><td><strong>${escapeHtml(h.label)}</strong></td><td>${h.count.toLocaleString()}</td><td><span style="display:inline-block;height:8px;border-radius:4px;background:var(--gold);width:${Math.max(6, Math.round((h.count / maxHeat) * 100))}%;min-width:6px"></span></td></tr>`).join('')
+      : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">No series episode starts in this range yet</td></tr>';
+  }
+
+  // ---- Table: Clustered Searches ----
+  const clusterEl = document.getElementById('analyticsSearchClusterTable');
+  if (clusterEl) {
+    const clusters = _anClusterSearchTerms(searchTermCounts).slice(0, 15);
+    clusterEl.innerHTML = clusters.length
+      ? clusters.map((c, i) => `<tr><td>${i + 1}</td><td><strong>${escapeHtml(c.term)}</strong></td><td>${c.total.toLocaleString()}</td><td style="color:var(--text-muted);font-size:11px">${c.variants.length > 1 ? escapeHtml(c.variants.map(v => `${v.term} (${v.count})`).join(', ')) : '—'}</td></tr>`).join('')
+      : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">No searches in this range yet</td></tr>';
   }
 
   // ---- Table: Recent Activity Feed (most recent 30) ----
@@ -3491,7 +3717,9 @@ async function loadServerReliability() {
       const total = success + fail;
       const rate = total ? Math.round((success / total) * 100) : 0;
       const label = (_customServersCache[server] && _customServersCache[server].name) || server;
-      return { server: label, success, fail, rate, total };
+      const _tt = (s.ttffFast || 0) + (s.ttffMid || 0) + (s.ttffSlow || 0);
+      const ttff = _tt ? `${Math.round(((s.ttffFast || 0) / _tt) * 100)}% fast · ${Math.round(((s.ttffMid || 0) / _tt) * 100)}% mid · ${Math.round(((s.ttffSlow || 0) / _tt) * 100)}% slow` : '—';
+      return { server: label, success, fail, rate, total, ttff };
     }).filter(r => r.total > 0).sort((a, b) => b.rate - a.rate || b.total - a.total);
 
     tbody.innerHTML = rows.length ? rows.map((r, i) => `
@@ -3501,8 +3729,9 @@ async function loadServerReliability() {
         <td>${r.success.toLocaleString()}</td>
         <td>${r.fail.toLocaleString()}</td>
         <td><span style="color:${r.rate >= 80 ? 'var(--green)' : r.rate >= 50 ? 'var(--gold)' : '#ff6b6b'};font-weight:800">${r.rate}%</span></td>
+        <td style="font-size:11px;color:var(--text-muted)">${escapeHtml(r.ttff)}</td>
       </tr>
-    `).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">No server data recorded yet — this fills in as real viewers watch movies/series</td></tr>';
+    `).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--text-muted)">No server data recorded yet — this fills in as real viewers watch movies/series</td></tr>';
   } catch (e) {
     tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Couldn\'t load server data</td></tr>';
   }
@@ -3522,6 +3751,11 @@ function _updateAdEarningsDisplay() {
   const ecpm = Math.max(0, parseFloat(ecpmInput ? ecpmInput.value : '1.50') || 1.50);
   const est = (_lastAdConfirmedLoads / 1000) * ecpm;
   earnEl.textContent = '$' + est.toFixed(2);
+  const rpmEl = document.getElementById('adStatRpm');
+  if (rpmEl) {
+    const visits = (window._lastAnalyticsSnapshot && window._lastAnalyticsSnapshot.totalVisits) || 0;
+    rpmEl.textContent = visits > 0 ? '$' + (est / visits * 1000).toFixed(2) : '—';
+  }
 }
 
 const _ecpmInputEl = document.getElementById('adEcpmInput');
@@ -3674,7 +3908,17 @@ if (_exportCsvBtn) {
       ['Music Plays', snap.totalMusic],
       ['Searches', snap.totalSearches],
       ['Shares', snap.totalShares],
-      ['Cast Profiles & YT Clips', snap.totalYtCast]
+      ['Cast Profiles & YT Clips', snap.totalYtCast],
+      [],
+      ['Watch Funnel', 'Viewers'],
+      ['Start', snap.funnelCounts.start],
+      ['Play OK', snap.funnelCounts.play_ok],
+      ['Watched 25%', snap.funnelCounts.p25],
+      ['Watched 50%', snap.funnelCounts.p50],
+      ['Watched 90%', snap.funnelCounts.p90],
+      ['Complete', snap.funnelCounts.complete],
+      ['YT Play OK', snap.ytPlayOk],
+      ['Filtered Burst Events', snap.filteredBurstEvents]
     ];
     const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
@@ -3687,6 +3931,24 @@ if (_exportCsvBtn) {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
     toast('Analytics CSV exported!');
+  });
+}
+
+const _exportJsonBtn = document.getElementById('exportAnalyticsJsonBtn');
+if (_exportJsonBtn) {
+  _exportJsonBtn.addEventListener('click', () => {
+    const snap = window._lastAnalyticsSnapshot;
+    if (!snap) { toast('Load analytics data first'); return; }
+    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), rangeDays: snap.days, timezone: 'Asia/Karachi', totals: { visits: snap.totalVisits, uniqueVisitors: snap.uniqueVisitors, events: snap.totalClicks, watches: snap.totalWatches, live: snap.totalLive, music: snap.totalMusic, searches: snap.totalSearches, shares: snap.totalShares, filteredBurstEvents: snap.filteredBurstEvents }, visitsPerDay: snap.dayKeys.map((d, i) => ({ date: d, visits: snap.visitsPerDay[i] || 0 })), funnel: snap.funnelCounts, ytTelemetry: { playOk: snap.ytPlayOk, errorsByCode: snap.ytErrorCounts }, hosts: snap.hostWatches, episodeHeat: snap.episodeHeat, searchClusters: snap.searchClusters, topWatched: snap.topWatched, topLive: snap.topLive, topMusic: snap.topMusic }, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `minexustv-analytics-${snap.days}d-${_fmtDay(new Date())}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast('Analytics JSON exported!');
   });
 }
 

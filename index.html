@@ -2765,6 +2765,7 @@ html[data-mx-theme="oled"] body{background:#000000}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#viewHome" onclick="mxSkipToContent(event)">Skip to content</a>
 <!-- ===== MINEXUS CINEMA RED & WHITE SCI-FI TECHNOLOGY TRAILER SPLASH SCREEN ===== -->
 <div class="mx-splash active" id="mxCinemaSplash" role="dialog" aria-modal="true" aria-label="MINEXUS CINEMA Tech Intro">
   <canvas id="mxSplashCanvas" aria-hidden="true"></canvas>
@@ -4641,7 +4642,7 @@ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(err => {
   console.warn('[MINEXUS] Could not set LOCAL auth persistence, using default:', err);
 });
 </script>
-<script src="/ads-engine.js?v=20261219f"></script>
+<script src="/ads-engine.js?v=20261224a"></script>
 <script>
 // Wire up the shared ads engine (see ads-engine.js) now that Firebase is
 // ready — this replaces the old inline Monetag/Adsterra loading logic
@@ -4690,7 +4691,14 @@ const ANALYTICS_SESSION_ID = (() => {
 
 function _dayKey(d) {
   d = d || new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  // Asia/Karachi lock — analytics day buckets must match the Admin
+  // dashboard's day keys exactly, whatever timezone the visitor is in
+  // (a visitor-local key was a silent cause of "blank" Admin charts).
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  } catch (_) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
 }
 
 function _detectDeviceType() {
@@ -4731,11 +4739,54 @@ function logAnalyticsEvent(type, data) {
       signedIn: !!S.user,
       sid: ANALYTICS_SESSION_ID,
       device: _detectDeviceType(),
+      host: location.hostname || '',
       ts: firebase.database.ServerValue.TIMESTAMP,
       ...((data && typeof data === 'object') ? data : {})
     }).catch(() => {});
   } catch (e) { /* analytics must never break the app */ }
 }
+
+/* ---- Watch funnel (Admin → Analytics → Watch Funnel) ----
+   start (watch_start) -> play_ok (server confirmed) -> p25/p50/p90/complete
+   (native Custom Player quartiles from cinema-upgrade.js). Deduped once
+   per item+server+episode per page session so server switches and player
+   refreshes can never inflate a stage. */
+const _mxFunnelSeen = new Set();
+function mxWatchFunnel(stage, extra) {
+  try {
+    const item = (typeof S !== 'undefined' && S.activeItem) || {};
+    const sKey = (typeof S !== 'undefined' && S.activeServer) || '';
+    const season = (typeof S !== 'undefined' && S.activeSeason) || 0;
+    const episode = (typeof S !== 'undefined' && S.activeEpisode) || 0;
+    const key = [stage, item.id || '', sKey, season, episode].join('|');
+    if (_mxFunnelSeen.has(key)) return;
+    _mxFunnelSeen.add(key);
+    logAnalyticsEvent('watch_funnel', {
+      stage,
+      itemId: item.id || '',
+      title: String(item.title || '').slice(0, 80),
+      mediaType: item.type || '',
+      serverKey: sKey,
+      season,
+      episode,
+      ...((extra && typeof extra === 'object') ? extra : {})
+    });
+  } catch (_) {}
+}
+window.mxWatchFunnel = mxWatchFunnel;
+
+/* Skip-to-content: moves keyboard focus to the Home view (#viewHome has
+   tabindex="-1" so it can receive programmatic focus). */
+function mxSkipToContent(e) {
+  if (e) e.preventDefault();
+  try { if (typeof switchView === 'function') switchView('home'); } catch (_) {}
+  const t = document.getElementById('viewHome');
+  if (t) {
+    try { t.focus({ preventScroll: true }); } catch (_) { t.focus(); }
+    t.scrollIntoView({ block: 'start' });
+  }
+}
+window.mxSkipToContent = mxSkipToContent;
 
 /* Counts a session exactly once per tab-session, and records the traffic
    source + device for that visit — this is what powers "how many people
@@ -7462,11 +7513,41 @@ function mxCatOf(v) {
   if (!v) return 'vod';
   if (v.isShort) return 'shorts';
   const t = String(v.title || '').toLowerCase();
+  if (/\b(reaction|reacts to|breakdown|ending explained|easter eggs? explained|honest review|hindi dubbed|urdu dubbed|full movie download)\b/.test(t)) return 'vod';
   if (/\b(trailer|teaser|first look|promo)\b/.test(t)) return 'trailers';
   if (/\b(interview|press conference|behind the scenes|q&a|red carpet|chat with)\b/.test(t)) return 'interviews';
   if (/\b(live|livestream)\b/.test(t) && !/\b(trailer|teaser|interview)\b/.test(t)) return 'live';
   return 'vod';
 }
+/* Near-identical upload dedupe (mirror lib/data-hygiene.js mediaNearKey /
+   dedupeMediaItems): same coarse kind + normalized title renders once. */
+function mxMediaNearKey(title) {
+  let t = String(title || '').toLowerCase().split('|')[0];
+  t = t.replace(/\b(official|unofficial|trailer|teaser|video|hd|uhd|2160p|1080p|720p|480p|lyrics?|lyrical|full\s*audio|audio|song)\b/g, ' ');
+  return t.replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function mxMediaCoarseKind(v) {
+  if (!v) return 'other';
+  if (v.isShort) return 'short';
+  const t = String(v.title || '').toLowerCase();
+  if (/\b(trailer|teaser)\b/.test(t)) return 'trailer';
+  if (/\b(interview|press conference|behind the scenes|making of|chat with|podcast)\b/.test(t)) return 'interview';
+  return 'other';
+}
+function mxDedupeMediaItems(items) {
+  const seenId = new Set(); const seenKey = new Set(); const out = [];
+  for (const v of items || []) {
+    if (!v || !v.videoId || seenId.has(v.videoId)) continue;
+    const nk = mxMediaNearKey(v.title);
+    const key = nk.length > 2 ? mxMediaCoarseKind(v) + '::' + nk : '';
+    if (key && seenKey.has(key)) continue;
+    seenId.add(v.videoId);
+    if (key) seenKey.add(key);
+    out.push(v);
+  }
+  return out;
+}
+
 const MX_MEDIA_CAT_LABELS = { all: 'All', vod: 'VOD', trailers: 'Trailers', shorts: 'Shorts', interviews: 'Interviews', live: 'Live' };
 
 function mxSyncMediaChips() {
@@ -7596,9 +7677,15 @@ async function renderMediaView() {
   try {
     const results = await Promise.allSettled(MX_MEDIA_ROWS.map(r => mxFetchMedia(r.q, r.tab, 14)));
     _mdvList = [];
-    _mdvItems = results.flatMap(r => (r.status === 'fulfilled' && Array.isArray(r.value)) ? r.value : []);
+    _mdvItems = mxDedupeMediaItems(results.flatMap(r => (r.status === 'fulfilled' && Array.isArray(r.value)) ? r.value : []));
+    const _seenMediaAcrossRows = new Set(); // near-dup uploads show in ONE row only
     const sections = MX_MEDIA_ROWS.map((r, i) => {
-      const items = results[i].status === 'fulfilled' ? results[i].value : [];
+      const items = mxDedupeMediaItems(results[i].status === 'fulfilled' ? results[i].value : []).filter(v => {
+        const k = mxMediaCoarseKind(v) + '::' + mxMediaNearKey(v.title);
+        if (_seenMediaAcrossRows.has(k)) return false;
+        _seenMediaAcrossRows.add(k);
+        return true;
+      });
       if (!items.length) return '';
       return `<section class="mdv-row" aria-label="${esc(r.title)}">
         <div class="mdv-row-head">
@@ -7637,7 +7724,7 @@ async function runMediaSearch(q) {
       (shorts.length ? `<section class="mdv-row"><div class="mdv-row-head"><h3 class="mdv-row-title"><i class="fas fa-bolt"></i> Shorts</h3></div><div class="mdv-grid">${shorts.map(v => mdvCard(v)).join('')}</div></section>` : '');
   };
   try {
-    const items = await mxFetchMedia(q, 'all', 20);
+    const items = mxDedupeMediaItems(await mxFetchMedia(q, 'all', 20));
     _mdvList = [];
     _mdvQuery = q;
     if (!items.length) {
@@ -7952,7 +8039,8 @@ async function openPlayer(item, forceRestart) {
   // Track what's actually being watched — powers "most watched movies/
   // series" and the daily watch-count charts in Admin → Analytics.
   logAnalyticsEvent('watch_start', {
-    itemId: item.id, title: item.title || '', mediaType: item.type || 'movie'
+    itemId: item.id, title: item.title || '', mediaType: item.type || 'movie',
+    season: S.activeSeason || 0, episode: S.activeEpisode || 0, serverKey: S.activeServer || ''
   });
   const day = _dayKey();
   db.ref(`analytics/daily/${day}/summary/topWatched/${(item.id || 'unknown').replace(/[.#$/\[\]]/g, '_')}`)
@@ -8621,6 +8709,21 @@ function recordServerSuccess(item, serverKey) {
   // Muaaz can see at a glance which embed providers are actually working
   // for real viewers most often overall, not just per-title.
   db.ref(`serverHealth/_globalStats/${serverKey}/successCount`).set(firebase.database.ServerValue.increment(1)).catch(() => {});
+
+  // Watch funnel: first confirmed play for this item+server (deduped).
+  try { mxWatchFunnel('play_ok'); } catch (_) {}
+
+  // Time-to-first-frame buckets: measured from playStream start
+  // (S._mxPlayStartedAt) to this confirmation.
+  try {
+    const startedAt = S._mxPlayStartedAt || 0;
+    if (startedAt) {
+      const ms = Date.now() - startedAt;
+      const bucket = ms < 2000 ? 'ttffFast' : ms < 5000 ? 'ttffMid' : 'ttffSlow';
+      db.ref(`serverHealth/_globalStats/${serverKey}/${bucket}`).set(firebase.database.ServerValue.increment(1)).catch(() => {});
+      S._mxPlayStartedAt = 0;
+    }
+  } catch (_) {}
 }
 
 function buildPlayerUI() {
@@ -8772,6 +8875,7 @@ async function playStream(isAutoFallback, noResolver) {
   // Bump playToken IMMEDIATELY BEFORE any await so a slow ID lookup from an
   // earlier click can NEVER overwrite a newer manual server switch!
   const token = (S.playToken = (S.playToken || 0) + 1);
+  S._mxPlayStartedAt = Date.now(); // TTFF telemetry start (recordServerSuccess)
   if (S._failoverTimer) { clearTimeout(S._failoverTimer); S._failoverTimer = null; }
   // A native Custom-Player session belongs to the previous token — tear it down
   // (destroys hls.js, removes <video>, restores the iframe slot) before probing.
@@ -9208,6 +9312,7 @@ async function playYouTubeAutoServer(item, token) {
     setPlayerStatus(false, `MINEXUS YT ${idx + 1}/${candidates.length}: ${esc(c.channel || 'YouTube')}`);
     mxMountYtIframe(c.videoId, token, item, (why) => {
       if (/yt-error-(101|150|153|100)/.test(String(why || '')) && chanKeyOf(c)) S._ytBlockedChannels.add(chanKeyOf(c));
+      { const _m = String(why || '').match(/yt-error-(\d+)/); if (_m) logAnalyticsEvent('yt_embed_error', { code: _m[1], title: String(item.title || '').slice(0, 80) }); }
       tryNext(why);
     });
   };
@@ -9251,6 +9356,7 @@ function mxYtPlayCandidate(i) {
       S._ytBlockedChannels = S._ytBlockedChannels || new Set();
       S._ytBlockedChannels.add(chKey);
     }
+    { const _m = String(why || '').match(/yt-error-(\d+)/); if (_m) logAnalyticsEvent('yt_embed_error', { code: _m[1], title: String(item.title || '').slice(0, 80) }); }
     showLoader(`<span style="color:#ffb648">That pick was blocked too — try another top match:</span>${(typeof S !== 'undefined' && S._ytPicksHtml) || ''}`);
     toast('YouTube blocked that embed — pick another match', 'error');
   });
@@ -11419,9 +11525,9 @@ function mxActorNewsKind(v) {
   if (!v || !v.videoId || v.isShort) return null;
   const t = String(v.title || '');
   if (/\b(concept trailer|fan made|fanmade|unofficial trailer|imagined trailer)\b/i.test(t)) return null;
-  if (/\b(interview|press conference|behind the scenes|making of|red carpet|chat with|conversation|podcast)\b/i.test(t)) return 'interviews';
   if (/\b(official trailer|trailer|teaser|first look|promo)\b/i.test(t)) return 'trailers';
   if (mxIsSpammyTitleClient(t)) return null;
+  if (/\b(interview|press conference|behind the scenes|making of|red carpet|chat with|conversation|podcast)\b/i.test(t)) return 'interviews';
   return 'cast';
 }
 function mxActorFollows() { try { return JSON.parse(localStorage.getItem('mx_actor_follows_v1') || '{}'); } catch (_) { return {}; } }
@@ -11988,6 +12094,7 @@ function renderLeaderboard() {
         name: mxNormalizeLeaderName((u && u.name) || 'Member'),
         watchCount: Number((u && u.watchCount) || 0),
         points: Number((u && u.points) || 0),
+        avatar: ((u && u.avatar) || ''),
         daily: (u && u.daily) || null,
         updatedAt: Number((u && u.updatedAt) || 0)
       };
@@ -12011,7 +12118,7 @@ function renderLeaderboard() {
       breakdown.textContent = period === 'all'
         ? 'All-Time score = total lifetime points earned across every stream.'
         : period === 'today'
-          ? "Today's score = points earned since yesterday, from daily snapshots (resets at midnight UTC)."
+          ? "Today's score = points earned since yesterday, from daily snapshots (resets at midnight Asia/Karachi)."
           : "This week's score = points earned over the last 7 days, from daily snapshots.";
     }
 
@@ -12031,11 +12138,15 @@ function renderLeaderboard() {
     const top2 = rankList[1];
     const top3 = rankList[2];
     const scoreOf = (u) => (period === 'all' ? `${u.points.toLocaleString()} pts` : `+${u.gain.toLocaleString()} pts`);
+    // Synced profile photo (Google) covers the letter fallback, so the
+    // podium avatar always matches the signed-in account's picture.
+    const avatarHtml = (u) => esc(u.name.charAt(0).toUpperCase()) +
+      ((u.avatar && /^https?:\/\//i.test(u.avatar)) ? `<img class="podium-avatar-img" src="${esc(u.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : '');
 
     podiumEl.innerHTML = `
       ${top2 ? `
         <div class="podium-item second">
-          <div class="podium-avatar">${esc(top2.name.charAt(0).toUpperCase())}</div>
+          <div class="podium-avatar">${avatarHtml(top2)}</div>
           <div class="podium-name">#2 ${esc(top2.name)}${S.user && S.user.uid === top2.uid ? '<span class="podium-you">YOU</span>' : ''}</div>
           <div class="podium-hours">${scoreOf(top2)}</div>
         </div>
@@ -12043,14 +12154,14 @@ function renderLeaderboard() {
       ${top1 ? `
         <div class="podium-item first">
           <i class="fas fa-crown crown-icon"></i>
-          <div class="podium-avatar">${esc(top1.name.charAt(0).toUpperCase())}</div>
+          <div class="podium-avatar">${avatarHtml(top1)}</div>
           <div class="podium-name">#1 ${esc(top1.name)}${S.user && S.user.uid === top1.uid ? '<span class="podium-you">YOU</span>' : ''}</div>
           <div class="podium-hours">${scoreOf(top1)}</div>
         </div>
       ` : ''}
       ${top3 ? `
         <div class="podium-item third">
-          <div class="podium-avatar">${esc(top3.name.charAt(0).toUpperCase())}</div>
+          <div class="podium-avatar">${avatarHtml(top3)}</div>
           <div class="podium-name">#3 ${esc(top3.name)}${S.user && S.user.uid === top3.uid ? '<span class="podium-you">YOU</span>' : ''}</div>
           <div class="podium-hours">${scoreOf(top3)}</div>
         </div>
@@ -13142,9 +13253,10 @@ auth.onAuthStateChanged(user => {
     }, 20);
     _watchUserDb(`users/${user.uid}/stats`, s => {
       S.userStats = s.val() || {};
-      const _lbDay = new Date().toISOString().slice(0, 10);
+      const _lbDay = _dayKey(); // Asia/Karachi — matches gainFor() cutoffs
       db.ref(`leaderboard/${user.uid}`).update({
         name: uname,
+        avatar: user.photoURL || '',
         points: S.userStats.points || 0,
         watchCount: S.userStats.watchCount || 0,
         updatedAt: Date.now(),
@@ -13585,7 +13697,21 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     auth.signInWithRedirect(googleProvider).catch(e => toast('❌ ' + e.message, 'error'));
   });
-  document.getElementById('accountLogoutBtn').addEventListener('click', () => {
+  document.getElementById('accountLogoutBtn').addEventListener('click', async () => {
+    // Final leaderboard sync BEFORE sign-out — guarantees podium rank,
+    // avatar and YOU badge stay accurate even if the stats listener lagged.
+    try {
+      if (S.user && S.userStats) {
+        await db.ref(`leaderboard/${S.user.uid}`).update({
+          name: (typeof mxNormalizeLeaderName === 'function' ? mxNormalizeLeaderName(S.user.displayName || S.userStats.name || 'Member') : (S.user.displayName || 'Member')),
+          avatar: S.user.photoURL || '',
+          points: S.userStats.points || 0,
+          watchCount: S.userStats.watchCount || 0,
+          updatedAt: Date.now(),
+          [`daily/${_dayKey()}`]: S.userStats.points || 0
+        });
+      }
+    } catch (_) {}
     auth.signOut();
     toast('Logged out. Bye! 👋', 'info');
   });
@@ -13922,7 +14048,16 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
        arrows, shorts rail, music pills, Live TV fallback, Continue Watching,
        local Watchlist + Firebase sync hooks, countdown/remind wiring. -->
 <link rel="stylesheet" href="/css/cinema-grade.css?v=20261224b">
-<script src="/js/cinema-upgrade.js?v=20261224c"></script>
+<script src="/js/cinema-upgrade.js?v=20261224d"></script>
+<script src="/js/studios-ui.js?v=20261224b"></script>
+</body>
+</html>
+(Ctrl+K), Universal YouTube
+       Theater + floating mini dock, ambient dominant-color glow, carousel
+       arrows, shorts rail, music pills, Live TV fallback, Continue Watching,
+       local Watchlist + Firebase sync hooks, countdown/remind wiring. -->
+<link rel="stylesheet" href="/css/cinema-grade.css?v=20261224b">
+<script src="/js/cinema-upgrade.js?v=20261224d"></script>
 <script src="/js/studios-ui.js?v=20261224b"></script>
 </body>
 </html>

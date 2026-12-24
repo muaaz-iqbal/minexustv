@@ -85,8 +85,8 @@ test('index: in-row density bumped tastefully (every 6, max 3 per row)', () => {
   assert.ok(!index.includes('rowAds < 2'), 'old cap gone');
 });
 
-test('cinema-upgrade: visible cap raised to 10 incl. new formats; theater slot present', () => {
-  assert.ok(cinema.includes('const MAX = 10;'));
+test('cinema-upgrade: visible cap cut to policy-safe 6 incl. new formats; theater slot present', () => {
+  assert.ok(cinema.includes('const MAX = 6;'));
   assert.ok(cinema.includes('.ad-banner-slot-300x250.ad-banner-visible'));
   assert.ok(cinema.includes('.ad-banner-slot-728x90.ad-banner-visible'));
   assert.ok(cinema.includes('class="ad-banner-slot mx-theater-ad"'), 'theater banner under video');

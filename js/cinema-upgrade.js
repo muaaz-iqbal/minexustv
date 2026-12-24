@@ -2795,9 +2795,10 @@
     try { MXFX.applySpotlightSchedule(cfg.spotlight_schedule); } catch (_) {}
   };
 
-  /* ---- Ad density cap: at most 10 visible sponsored slots per page ------ */
+  /* ---- Ad density cap: policy-safe set of at most 6 VISIBLE sponsored
+     slots per page (mirrors ads-engine.js MAX_ACTIVE_INLINE_ADS) --------- */
   function initAdCaps() {
-    const MAX = 10;
+    const MAX = 6;
     let t = null;
     const apply = () => {
       try {
@@ -2986,11 +2987,33 @@
     const ready = () => {
       if (failed) return;
       markNativeReady(src);
+      // Watch funnel: native playback confirmed (index dedupes per item).
+      try { if (window.mxWatchFunnel) window.mxWatchFunnel('play_ok'); } catch (_) {}
     };
     st._onErr = fail;
     st._onReady = ready;
     video.addEventListener('error', fail);
     video.addEventListener('canplay', ready);
+    // Watch funnel quartiles for the native Custom Player (25/50/90% +
+    // complete). Bound once per native session; index-side mxWatchFunnel
+    // dedupes every stage per item+server+episode.
+    if (!st._funnelBound) {
+      st._funnelBound = true;
+      video.addEventListener('timeupdate', () => {
+        try {
+          if (MXFX._state.native !== st || !window.mxWatchFunnel) return;
+          const d = video.duration;
+          if (!d || !isFinite(d) || d <= 0) return;
+          const r = video.currentTime / d;
+          if (r >= 0.25) window.mxWatchFunnel('p25');
+          if (r >= 0.5) window.mxWatchFunnel('p50');
+          if (r >= 0.9) window.mxWatchFunnel('p90');
+        } catch (_) {}
+      });
+      video.addEventListener('ended', () => {
+        try { if (window.mxWatchFunnel) window.mxWatchFunnel('complete'); } catch (_) {}
+      });
+    }
 
     if (st.watchdog) clearTimeout(st.watchdog);
     st.watchdog = setTimeout(() => {
