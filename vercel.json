@@ -216,6 +216,18 @@
       "destination": "/terms-of-service.html"
     },
     {
+      "source": "/contact",
+      "destination": "/contact.html"
+    },
+    {
+      "source": "/disclaimer",
+      "destination": "/disclaimer.html"
+    },
+    {
+      "source": "/dmca",
+      "destination": "/dmca.html"
+    },
+    {
       "source": "/blog",
       "destination": "/blog/index.html"
     },
