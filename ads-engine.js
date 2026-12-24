@@ -20,7 +20,10 @@
 (function () {
   'use strict';
 
-  const MAX_ACTIVE_INLINE_ADS = 10;
+  // Policy-safe high-viewability set: at most 6 inline ad slots hydrate at
+  // once (mirrors the visible cap in cinema-upgrade.js) — revenue from
+  // viewable slots, never a slot-count arms race.
+  const MAX_ACTIVE_INLINE_ADS = 6;
   const MAX_PROOF_LOGS_PER_SESSION = 15;
   const MAX_ERROR_LOGS_PER_SESSION = 15;
 
@@ -156,6 +159,14 @@
         }
         return;
       }
+
+      // Same-second burst guard: config + toggle listeners often fire in
+      // the same tick — a slot hydrated with the same key <1s ago is never
+      // re-rendered (no duplicate iframes/scripts per burst).
+      const _hk = el.dataset.bannerKey || el.dataset.nativeLoaded || '';
+      const _nowMs = Date.now();
+      if (_hk && el._adHydratedKey === _hk && (_nowMs - (el._adHydratedAt || 0)) < 1000) return;
+      if (_hk) { el._adHydratedKey = _hk; el._adHydratedAt = _nowMs; }
 
       if (el.classList.contains('ad-banner-slot-160x300')) {
         if (!this._last160x300Key || !this._isOn('adsterraBanners')) return;
@@ -384,6 +395,12 @@
         if (attempt < maxAttempts && typeof retryFn === 'function') {
           retryFn();
           this._confirmOrRetry(container, slotName, null, attempt + 1);
+        } else {
+          // Final failure: purge any blank/empty iframe so no about:blank
+          // husk lingers — the CLS-safe Sponsored fallback shell remains.
+          container.querySelectorAll('iframe').forEach(f => f.remove());
+          container.classList.add('ad-fill-failed');
+          container.classList.remove('ad-banner-visible');
         }
       }, graceMs);
     },
@@ -391,6 +408,16 @@
     _forceHttps(url) {
       if (!url || typeof url !== 'string') return '';
       return url.trim().replace(/^http:\/\//i, 'https://').replace(/^\/\//, 'https://');
+    },
+
+    /* Admins often paste a whole <script> tag into a URL field — extract
+       the real src instead of assigning markup to script.src (which can
+       never load and wedges the slot at "0 ok / 1 err" forever). */
+    _extractScriptSrc(value) {
+      const v = String(value || '').trim();
+      if (!v) return '';
+      const m = v.match(/<script[^>]*\ssrc\s*=\s*["']([^"']+)["']/i) || v.match(/src\s*=\s*["']([^"']+)["']/i);
+      return m ? m[1].trim() : v;
     },
 
     /* ---- MONETAG ---- */
@@ -482,7 +509,7 @@
 
     renderDirectScript(container, scriptSrc, slotName, isRetry) {
       if (!container || !container.isConnected) return;
-      scriptSrc = this._forceHttps(scriptSrc);
+      scriptSrc = this._forceHttps(this._extractScriptSrc(scriptSrc));
       if (!scriptSrc) {
         this._clearRetryTimer(container);
         container.style.display = 'none';
@@ -490,6 +517,7 @@
       }
       if (!isRetry && container.dataset.adsterraLoaded === scriptSrc) return;
       try {
+        container.classList.remove('ad-fill-failed');
         container.innerHTML = '';
         const script = document.createElement('script');
         script.async = true;
@@ -511,18 +539,27 @@
     },
 
     loadSocialBar(scriptSrc) {
-      scriptSrc = this._forceHttps(scriptSrc);
+      scriptSrc = this._forceHttps(this._extractScriptSrc(scriptSrc));
       if (!scriptSrc || this._socialBarLoaded) return;
       try {
+        // Dedupe: drop any older social-bar script so a config refresh can
+        // never stack duplicates.
+        document.querySelectorAll('script[data-adsterra-social-bar]').forEach(el => el.remove());
         this._socialBarLoaded = true;
         const script = document.createElement('script');
         script.async = true;
         script.src = scriptSrc;
         script.setAttribute('data-cfasync', 'false');
         script.setAttribute('data-adsterra-social-bar', 'true');
-        script.onerror = () => this._logError('adsterra-social-bar', 'script failed to load');
+        script.onload = () => this._logLoadConfirmed('adsterra-social-bar');
+        script.onerror = () => {
+          // Reset so a later config refresh can retry — previously the flag
+          // stayed true forever after one failure ("0 ok / 1 err" wedged).
+          this._socialBarLoaded = false;
+          this._logError('adsterra-social-bar', 'script failed to load');
+        };
         document.body.appendChild(script);
-      } catch (e) { this._logError('adsterra-social-bar', e); }
+      } catch (e) { this._socialBarLoaded = false; this._logError('adsterra-social-bar', e); }
     },
 
     _watchAdsterra() {
