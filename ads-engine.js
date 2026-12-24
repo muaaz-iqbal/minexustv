@@ -24,6 +24,10 @@
   // once (mirrors the visible cap in cinema-upgrade.js) — revenue from
   // viewable slots, never a slot-count arms race.
   const MAX_ACTIVE_INLINE_ADS = 6;
+  // Per-slot fill timeout: a slot that shows no real ad content within 4s
+  // is handed to AdSlotManager.failSlot() (single house promo / clean
+  // collapse) instead of keeping a broken/empty iframe alive.
+  const SLOT_TIMEOUT_MS = 4000;
   const MAX_PROOF_LOGS_PER_SESSION = 15;
   const MAX_ERROR_LOGS_PER_SESSION = 15;
 
@@ -34,6 +38,8 @@
     _socialBarLoaded: false,
     _toggles: {},
     _lastBannerKey: null,
+    _last468x60Key: null,
+    _lastCustomSlots: null,
     _lastNativeScriptSrc: null,
     _last160x300Key: null,
     _last300x250Key: null,
@@ -54,9 +60,53 @@
       this._watchAdsterra();
       this._watchCustomSlots();
       this._observeNewBannerSlots();
+      // Fullscreen exit → refill by-id slots that AdSlotManager unmounted
+      // while fullscreen playback was running (class slots are remounted
+      // by the manager's own observer lane).
+      const _onFsExit = () => this._resumeAfterFullscreen();
+      document.addEventListener('fullscreenchange', _onFsExit);
+      document.addEventListener('webkitfullscreenchange', _onFsExit);
+    },
+
+    /* ---- AdSlotManager single-registry delegation -------------------------
+       When ad-slot-manager.js is present it owns registration, the ONE
+       IntersectionObserver and all mount caps; this engine only renders
+       into slots the manager approved (canMount) and reports outcomes
+       (markMounted / failSlot). Without the manager (policy pages) the
+       engine's own observer works exactly as before. */
+    _manager() {
+      try { return (typeof window !== 'undefined' && window.AdSlotManager) || null; } catch (_) { return null; }
+    },
+    _managerAllows(el) {
+      const m = this._manager();
+      if (!m || typeof m.canMount !== 'function') return true;
+      try { return m.canMount(el); } catch (_) { return true; }
+    },
+    _managerMark(el) {
+      const m = this._manager();
+      if (m && typeof m.markMounted === 'function') { try { m.markMounted(el); } catch (_) {} }
+    },
+    _managerRelease(el) {
+      const m = this._manager();
+      if (m && typeof m.release === 'function') { try { m.release(el); } catch (_) {} }
+    },
+    _managerFail(el, reason) {
+      const m = this._manager();
+      if (m && typeof m.failSlot === 'function') { try { return m.failSlot(el, reason); } catch (_) { return false; } }
+      return false;
+    },
+    _inFullscreenOutside(el) {
+      try {
+        const fs = document.fullscreenElement || document.webkitFullscreenElement;
+        return !!(fs && el && !fs.contains(el));
+      } catch (_) { return false; }
     },
 
     _setupVisibilityObserver() {
+      // Single observer guarantee: if AdSlotManager is loaded it already
+      // observes every slot — a second engine observer would re-mount the
+      // same slots (the duplicate-iframe bug this refactor removes).
+      if (this._manager()) return;
       if (typeof IntersectionObserver !== 'function') return;
       this._io = new IntersectionObserver(
         entries => {
@@ -82,6 +132,8 @@
 
     _canHydrateInlineSlot(el) {
       if (!el || !el.isConnected) return false;
+      if (this._inFullscreenOutside(el)) return false;
+      if (!this._managerAllows(el)) return false;
       this._pruneDetachedInlineSlots();
       if (this._activeInlineSlots.has(el)) return true;
       const _densityCap = (typeof window !== 'undefined' && window.__MX_AD_DENSITY_CAP__) || MAX_ACTIVE_INLINE_ADS;
@@ -109,6 +161,7 @@
 
     _clearSlot(el) {
       if (!el) return;
+      this._managerRelease(el);
       this._clearRetryTimer(el);
       el.innerHTML = '';
       // CLS-safe: do NOT collapse the shell. The fixed-height slot stays
@@ -127,6 +180,7 @@
     _hideSlot(el) {
       // Admin toggle OFF: fully remove the shell (deliberate layout change).
       if (!el) return;
+      this._managerRelease(el);
       this._clearRetryTimer(el);
       el.innerHTML = '';
       el.style.display = 'none';
@@ -139,6 +193,10 @@
 
     _queueSlot(el) {
       if (!el || !el.isConnected) return;
+      // Manager present → it registers + lazy-loads via its own observer;
+      // never start a parallel engine mount for the same slot.
+      const m = this._manager();
+      if (m && typeof m.register === 'function') { try { m.register(el); } catch (_) {} return; }
       if (el.dataset.adQueued === '1') return;
       el.dataset.adQueued = '1';
       if (this._io) {
@@ -364,10 +422,15 @@
        isRetry=true so at most 1 retry ever runs per slot). Also bails out
        immediately if the container was detached, hidden, or adblock is active. */
     _confirmOrRetry(container, slotName, retryFn, attempt) {
-      if (!container || !container.isConnected || this._adBlockDetected) return;
+      if (!container || !container.isConnected) return;
+      if (this._adBlockDetected) {
+        // Blocked: swap to the single house promo instead of an empty box.
+        if (!this._managerFail(container, 'adblock')) { /* manager absent: shell stays reserved */ }
+        return;
+      }
       attempt = attempt || 0;
       const maxAttempts = 1;
-      const graceMs = 4000;
+      const graceMs = SLOT_TIMEOUT_MS;
 
       this._clearRetryTimer(container);
       container._adRetryTimer = setTimeout(() => {
@@ -397,11 +460,23 @@
           retryFn();
           this._confirmOrRetry(container, slotName, null, attempt + 1);
         } else {
-          // Final failure: purge any blank/empty iframe so no about:blank
-          // husk lingers — the CLS-safe Sponsored fallback shell remains.
+          // Final failure (per-slot timeout): purge any blank/empty iframe
+          // so no about:blank husk lingers, then hand the SAME reserved box
+          // to AdSlotManager for the single house-promo fallback.
           container.querySelectorAll('iframe').forEach(f => f.remove());
           container.classList.add('ad-fill-failed');
           container.classList.remove('ad-banner-visible');
+          try {
+            document.dispatchEvent(new CustomEvent('minexus:ad-slot-failed', {
+              detail: { slot: slotName, reason: 'timeout', timeoutMs: SLOT_TIMEOUT_MS, el: container }
+            }));
+          } catch (_) {}
+          this._managerFail(container, 'timeout');
+          // Manager absent (policy pages): collapse the failed slot cleanly
+          // rather than leaving an empty reserved box on screen.
+          if (!this._manager() && (container.classList.contains('ad-slot-adsterra') || container.classList.contains('ad-slot'))) {
+            container.style.display = 'none';
+          }
         }
       }, graceMs);
     },
@@ -479,8 +554,14 @@
     /* ---- ADSTERRA ---- */
     renderBanner(container, key, width, height, isRetry) {
       if (!container || !container.isConnected) return;
+      // Never stack nested iframes: a slot with an iframe already mounted
+      // is left alone (the _confirmOrRetry path passes isRetry to replace).
+      if (!isRetry && container.querySelector('iframe')) return;
+      if (this._inFullscreenOutside(container)) return;
+      if (!this._managerAllows(container)) return;
       if (!key) {
         this._clearRetryTimer(container);
+        this._managerRelease(container);
         container.style.display = 'none';
         return;
       }
@@ -495,6 +576,7 @@
         iframe.onerror = () => this._logError(`adsterra-${width}x${height}`, 'iframe failed to load');
         container.innerHTML = '';
         container.appendChild(iframe);
+        this._managerMark(container);
         container.style.display = 'flex';
         container.style.justifyContent = 'center';
         if (!isRetry) {
@@ -510,9 +592,12 @@
 
     renderDirectScript(container, scriptSrc, slotName, isRetry) {
       if (!container || !container.isConnected) return;
+      if (this._inFullscreenOutside(container)) return;
+      if (!this._managerAllows(container)) return;
       scriptSrc = this._forceHttps(this._extractScriptSrc(scriptSrc));
       if (!scriptSrc) {
         this._clearRetryTimer(container);
+        this._managerRelease(container);
         container.style.display = 'none';
         return;
       }
@@ -526,6 +611,7 @@
         script.src = scriptSrc;
         script.onerror = () => this._logError(slotName, 'script failed to load');
         container.appendChild(script);
+        this._managerMark(container);
         container.dataset.adsterraLoaded = scriptSrc;
         container.style.display = 'block';
         if (!isRetry) {
@@ -569,6 +655,7 @@
         try {
           const cfg = snap.val() || {};
           this._lastBannerKey = cfg.key320x50 || null;
+          this._last468x60Key = cfg.key468x60 || null;
           this._lastNativeScriptSrc = cfg.nativeScriptSrc || null;
           this._last160x300Key = cfg.key160x300 || null;
           this._last300x250Key = cfg.key300x250 || null;
@@ -600,6 +687,12 @@
 
     _renderBannerIfChanged(container, key, width, height) {
       if (!container) return;
+      if (!this._managerAllows(container)) {
+        // Watch-view cap / duplicate: collapse cleanly, show nothing broken.
+        container.classList.add('mx-ad-watch-capped');
+        container.style.display = 'none';
+        return;
+      }
       const cacheAttr = `bannerKey${width}x${height}`;
       if (container.dataset[cacheAttr] === (key || '')) return;
       container.dataset[cacheAttr] = key || '';
@@ -649,6 +742,9 @@
     },
 
     _observeNewBannerSlots() {
+      // Manager present → its MutationObserver owns slot discovery too;
+      // a second engine observer would double-register/scans per burst.
+      if (this._manager()) return;
       let debounceTimer = null;
       const pendingNodes = new Set();
       const selector = '.ad-banner-slot, .ad-banner-slot-native, .ad-banner-slot-160x300, .ad-banner-slot-300x250, .ad-banner-slot-728x90';
@@ -671,7 +767,10 @@
           const batch = Array.from(pendingNodes);
           pendingNodes.clear();
           for (const el of batch) {
-            if (el.isConnected) this._queueSlot(el);
+            if (!el.isConnected) continue;
+            // Manager present → registration only (its observer mounts);
+            // _queueSlot already encodes that delegation.
+            this._queueSlot(el);
           }
         }, 180);
       });
@@ -680,34 +779,88 @@
     },
 
     /* ---- CUSTOM AD SLOTS ---- */
+    _applyCustomSlot(el, slotId, html) {
+      if (!el || !this._isOn('customSlots')) return;
+      html = html || '';
+      if (el.dataset.customSlotHtml === html) return;
+      el.dataset.customSlotHtml = html;
+      if (html.trim() && !this._managerAllows(el)) {
+        // Another below-player/top slot already owns this zone.
+        el.classList.add('mx-ad-watch-capped');
+        el.style.display = 'none';
+        return;
+      }
+      if (html.trim()) {
+        this._managerMark(el);
+        el.innerHTML = html;
+        el.style.display = 'flex';
+        el.querySelectorAll('script').forEach(oldScript => {
+          const newScript = document.createElement('script');
+          [...oldScript.attributes].forEach(attr => newScript.setAttribute(attr.name, attr.value));
+          newScript.textContent = oldScript.textContent;
+          newScript.onerror = () => this._logError(slotId, 'custom slot script failed to load');
+          oldScript.replaceWith(newScript);
+        });
+        this._confirmOrRetry(el, slotId, null, 0);
+      } else {
+        this._clearRetryTimer(el);
+        this._managerRelease(el); // free the zone for the other below-player slot
+        el.innerHTML = '';
+        el.style.display = 'none';
+      }
+    },
+
+    /* Fullscreen exit refill for by-id slots (AdSlotManager unmounted
+       their iframes during fullscreen; class slots remount via its
+       observer lane). Cache markers are cleared first so the normal
+       "already filled" guards let the fresh mount through. */
+    _resumeAfterFullscreen() {
+      try {
+        if (document.fullscreenElement || document.webkitFullscreenElement) return;
+        if (this._isOn('adsterraBanners')) {
+          const banners = [
+            ['adsterraSlot320x50', this._lastBannerKey, 320, 50],
+            ['adsterraSlot468x60', this._last468x60Key, 468, 60],
+            ['adsterraSlot160x300', this._last160x300Key, 160, 300]
+          ];
+          banners.forEach(([id, key, w, h]) => {
+            const el = document.getElementById(id);
+            if (!el || !key) return;
+            delete el.dataset[`bannerKey${w}x${h}`];
+            el.classList.remove('mx-ad-watch-capped');
+            this._renderBannerIfChanged(el, key, w, h);
+          });
+        }
+        if (this._isOn('adsterraNative') && this._lastNativeScriptSrc) {
+          const el = document.getElementById('adsterraSlotNative');
+          if (el) {
+            delete el.dataset.adsterraLoaded;
+            this.renderDirectScript(el, this._lastNativeScriptSrc, 'adsterra-native');
+          }
+        }
+        if (this._isOn('customSlots') && this._lastCustomSlots) {
+          ['adSlotHomeTop', 'adSlotHomeMid', 'adSlotPlayer', 'adSlotPolicyPage'].forEach(slotId => {
+            const el = document.getElementById(slotId);
+            if (!el) return;
+            delete el.dataset.customSlotHtml;
+            el.classList.remove('mx-ad-watch-capped');
+            this._applyCustomSlot(el, slotId, this._lastCustomSlots[slotId] || '');
+          });
+        }
+      } catch (_) {}
+    },
+
     _watchCustomSlots() {
       if (!this._db) return;
       this._db.ref('app_config/ad_slots').on('value', snap => {
         try {
           if (!this._isOn('customSlots')) return;
           const slots = snap.val() || {};
+          this._lastCustomSlots = slots;
           ['adSlotHomeTop', 'adSlotHomeMid', 'adSlotPlayer', 'adSlotPolicyPage'].forEach(slotId => {
             const el = document.getElementById(slotId);
             if (!el) return;
-            const html = slots[slotId] || '';
-            if (el.dataset.customSlotHtml === html) return;
-            el.dataset.customSlotHtml = html;
-            if (html.trim()) {
-              el.innerHTML = html;
-              el.style.display = 'flex';
-              el.querySelectorAll('script').forEach(oldScript => {
-                const newScript = document.createElement('script');
-                [...oldScript.attributes].forEach(attr => newScript.setAttribute(attr.name, attr.value));
-                newScript.textContent = oldScript.textContent;
-                newScript.onerror = () => this._logError(slotId, 'custom slot script failed to load');
-                oldScript.replaceWith(newScript);
-              });
-              this._confirmOrRetry(el, slotId, null, 0);
-            } else {
-              this._clearRetryTimer(el);
-              el.innerHTML = '';
-              el.style.display = 'none';
-            }
+            this._applyCustomSlot(el, slotId, slots[slotId] || '');
           });
         } catch (e) { this._logError('custom-slots-listener', e); }
       }, err => this._logError('custom-slots-firebase-read', err));

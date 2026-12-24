@@ -2559,3 +2559,84 @@ body.mx-pwa-bar-visible .footer{padding-bottom:96px}
   font-size:18px;line-height:1;padding:4px 6px;font-family:inherit;
 }
 @media (max-width:719px){.mx-cinema-dock-slot{min-height:56px}}
+
+/* --- Server health badges + stream error card + connect diagnostics -----
+   States mirror SERVER_STATES in index.html: idle | connecting | playing |
+   timeout | error | blocked. Badge is passive (last real attempt). ------ */
+.mx-srv-health{width:8px;height:8px;border-radius:50%;background:#6b7280;flex:0 0 auto;display:inline-block}
+.mx-srv-health-idle{background:#6b7280}
+.mx-srv-health-connecting{background:#ffb648;animation:mxHealthPulse 1s ease-in-out infinite}
+.mx-srv-health-playing{background:#2ecc71;box-shadow:0 0 6px rgba(46,204,113,.8)}
+.mx-srv-health-timeout{background:#ffb648}
+.mx-srv-health-error{background:#ff6b6b}
+.mx-srv-health-blocked{background:#ff6b6b;outline:1px solid rgba(255,107,107,.55);outline-offset:1px}
+.srv-btn[data-health-state="blocked"]{border-color:rgba(255,107,107,.45)}
+.srv-btn[data-health-state="error"]{border-color:rgba(255,107,107,.35)}
+@keyframes mxHealthPulse{0%,100%{opacity:1}50%{opacity:.35}}
+@media (prefers-reduced-motion: reduce){
+  .mx-srv-health-connecting{animation:none}
+}
+.mx-connect-elapsed{font-size:11px;color:var(--text3);font-variant-numeric:tabular-nums}
+.mx-connect-hint{font-size:11px;color:var(--text3);max-width:420px;text-align:center;line-height:1.45}
+.mx-fallback-reason{font-size:13px;color:#ffb648;line-height:1.5;margin-bottom:8px}
+.mx-stream-error-card .mx-fallback-btns .filter-pill{cursor:pointer}
+
+/* --- Cinema Dock "Enjoy the film" alignment ------------------------------
+   Fixed-width, vertically-centred skip/dismiss controls: the label change
+   Skip → Enjoy the film never shifts the close button or wraps the bar. -- */
+.mx-cinema-dock{align-items:center}
+.mx-cinema-dock-badge,.mx-cinema-dock-skip,.mx-cinema-dock-close{align-self:center}
+.mx-cinema-dock-slot{align-self:center}
+.mx-cinema-dock-skip{min-width:118px;text-align:center;white-space:nowrap;line-height:1.2;padding:8px 14px}
+.mx-cinema-dock-close{line-height:1;padding:6px 8px;min-width:32px}
+
+/* --- AdSlotManager: single-registry dedupe + watch caps + debug ---------
+   Duplicate/capped slots collapse completely (no broken empty boxes);
+   real slots reserve their creative aspect-ratio box (zero CLS). -------- */
+.mx-ad-duplicate,.mx-ad-watch-capped{display:none!important}
+.ad-banner-slot{aspect-ratio:320/66}
+.ad-banner-slot-native{aspect-ratio:320/106}
+.ad-banner-slot-160x300{aspect-ratio:160/300}
+.ad-banner-slot-300x250{aspect-ratio:300/250}
+.ad-banner-slot-728x90{aspect-ratio:728/90}
+.mx-ad-fixed{aspect-ratio:728/90;contain:layout paint}
+.mx-ad-slot-watch{flex-shrink:0}
+.mx-ad-debug-panel{
+  position:fixed;left:10px;bottom:calc(var(--bottom-h,64px) + 10px);z-index:9999;
+  width:min(360px,calc(100vw - 20px));max-height:46vh;overflow:auto;
+  background:rgba(8,8,12,.94);border:1px solid rgba(0,210,255,.4);border-radius:12px;
+  padding:10px 12px;color:#cfe8ff;font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;
+  box-shadow:0 12px 34px rgba(0,0,0,.55);
+}
+.mx-ad-debug-panel h4{margin:0 0 6px;font-size:11px;color:#7ddcff;letter-spacing:.06em}
+.mx-ad-debug-panel .mx-ad-debug-row{display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+.mx-ad-debug-panel .mx-ad-debug-state{font-weight:700}
+
+/* --- Corner polish (player + cards) ---------------------------------------
+   Desktop: the 16:9 frame becomes a floating cinema card with soft
+   corners + a hairline ring; fullscreen always resets to true edge-to-edge.
+   Mobile stays full-bleed square (immersive, no fake letterbox corners). */
+@media (min-width: 769px) {
+  .player-frame-wrap {
+    border-radius: 20px;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 18px 50px rgba(0,0,0,.5);
+  }
+}
+.player-frame-wrap:fullscreen,
+.player-frame-wrap:-webkit-full-screen {
+  border-radius: 0 !important;
+  box-shadow: none;
+}
+.mx-fallback-card {
+  border-radius: 20px;
+  background: linear-gradient(160deg, rgba(229,9,20,.10), rgba(10,10,14,.94) 45%);
+  box-shadow: inset 0 0 0 1px rgba(255,107,107,.12), 0 22px 60px rgba(0,0,0,.6);
+}
+.srv-btn { border-radius: 10px; }
+.srv-btn.active { box-shadow: 0 4px 16px rgba(229,9,20,.25); }
+.mx-cinema-dock {
+  border-radius: 16px;
+  background: linear-gradient(120deg, rgba(229,9,20,.12), rgba(10,10,14,.92) 55%);
+  border: 1px solid rgba(255,107,107,.35);
+}
+.mx-ad-debug-panel { border-radius: 14px; backdrop-filter: blur(10px); }

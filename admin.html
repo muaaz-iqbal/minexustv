@@ -630,6 +630,17 @@ tr:hover td{background:var(--bg-card-hover)}
       </div>
 
       <div class="card" style="margin-top:16px">
+        <div class="card-header"><h2 class="card-title"><i class="fas fa-triangle-exclamation" style="color:#ff6b6b"></i> Stream Error Logs</h2></div>
+        <p style="padding:0 16px;font-size:11.5px;color:var(--text-muted)">Structured failures from the player state machine (timeout / blocked / error per server, written by index.html to <code>stream_error_logs</code>). No raw stack traces are ever stored or shown to viewers.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>Server</th><th>State · Reason</th><th>Title</th></tr></thead>
+            <tbody id="streamErrorLogTable"><tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
         <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
           <h2 class="card-title"><i class="fas fa-sack-dollar" style="color:var(--gold)"></i> Ad Earnings &amp; Reliability — Proof of Delivery</h2>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -682,6 +693,10 @@ tr:hover td{background:var(--bg-card-hover)}
                 <option value="cinemasafe">Cinema-Safe — 3 slots</option>
               </select>
               <button type="button" class="btn" id="adRotationTestBtn" style="margin-top:8px;background:var(--bg-card);border:1px solid var(--border);color:var(--cyan);padding:6px 12px;font-size:11.5px"><i class="fas fa-rotate"></i> Test Slot Rotation</button>
+              <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11.5px;color:var(--text-muted);cursor:pointer" title="Shows the AdSlotManager debug panel (slot status, load time, fallback reason) on MINEXUS CINEMA watch pages. Stored as localStorage minexus.admin">
+                <input type="checkbox" id="adDebugToggle" style="width:15px;height:15px;accent-color:var(--cyan)">
+                <span><strong style="color:var(--text)">Ad Slot Debug</strong> (minexus.admin) — slot status, load time &amp; fallback reason on watch pages</span>
+              </label>
               <div id="adRotationPreview" style="margin-top:10px"></div>
             </div>
           </div>
@@ -3719,6 +3734,7 @@ const tabLabels = Object.keys(tabCounts).sort((a, b) => tabCounts[b] - tabCounts
 
   _analyticsLoaded = true;
   loadServerReliability();
+  loadStreamErrorLogs();
   loadAdReliability();
 }
 
@@ -3757,6 +3773,28 @@ async function loadServerReliability() {
     `).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--text-muted)">No server data recorded yet — this fills in as real viewers watch movies/series</td></tr>';
   } catch (e) {
     tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Couldn\'t load server data</td></tr>';
+  }
+}
+
+/* Structured player failures (stream_error_logs, written by the server
+   state machine in index.html: {server, serverName, state, reason,
+   reasonLabel, itemId, title, page, ms, ts} — never a raw stack trace). */
+async function loadStreamErrorLogs() {
+  const tbody = document.getElementById('streamErrorLogTable');
+  if (!tbody) return;
+  try {
+    const snap = await db.ref('stream_error_logs').limitToLast(50).once('value');
+    const rows = Object.values(snap.val() || {}).filter(e => e && e.ts).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    tbody.innerHTML = rows.length ? rows.map(e => `
+      <tr>
+        <td style="font-size:11px;color:var(--text-muted)">${new Date(e.ts).toLocaleString()}</td>
+        <td><strong>${escapeHtml(e.serverName || e.server || '—')}</strong></td>
+        <td>${escapeHtml(e.state || '—')}${e.reasonLabel || e.reason ? ' · ' + escapeHtml(e.reasonLabel || e.reason) : ''}</td>
+        <td style="font-size:11px;color:var(--text-muted)">${escapeHtml(e.title || e.itemId || '—')}</td>
+      </tr>
+    `).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">No stream errors recorded yet — failures will appear here as viewers hit them</td></tr>';
+  } catch (e) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Stream error logs unavailable (deploy database.rules.json)</td></tr>';
   }
 }
 
@@ -4005,6 +4043,24 @@ if (_adRotationBtn) {
     _promoIdx++;
     box.innerHTML = `<div class="mx-house-ad" style="min-height:64px"><span class="mx-house-badge">SPONSORED</span><span class="mx-house-icon"><i class="${p.icon}"></i></span><span class="mx-house-text"><strong>${p.title}</strong><small>${p.sub} · rotation #${_promoIdx}</small></span><span class="mx-house-cta">Preview</span></div>`;
     if (window.AdSlotManager) { try { window.AdSlotManager.testRotation(); } catch (_) {} }
+  });
+}
+
+/* ---- Ad slot debug toggle (minexus.admin) ----
+   Stored in localStorage as `minexus.admin` = '1'/'0' (same origin as the
+   watch pages). AdSlotManager reads it and shows per-slot state, load
+   time and fallback reason in a small debug panel; normal viewers never
+   see it unless an admin turned this on in this browser. */
+const _adDebugToggle = document.getElementById('adDebugToggle');
+if (_adDebugToggle) {
+  _adDebugToggle.checked = localStorage.getItem('minexus.admin') === '1';
+  _adDebugToggle.addEventListener('change', () => {
+    localStorage.setItem('minexus.admin', _adDebugToggle.checked ? '1' : '0');
+    try { window.__MX_AD_DEBUG__ = _adDebugToggle.checked; } catch (_) {}
+    if (window.AdSlotManager && typeof window.AdSlotManager.renderDebug === 'function') {
+      try { window.AdSlotManager.renderDebug(); } catch (_) {}
+    }
+    toast(_adDebugToggle.checked ? 'Ad slot debug ON — open a watch page to see slot status' : 'Ad slot debug OFF');
   });
 }
 

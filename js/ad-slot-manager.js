@@ -15,6 +15,25 @@
    timeout, empty fill), a clean house promo card fills the SAME reserved
    box — never a white/broken iframe.
 
+   SINGLE REGISTRY (dedup): this manager is the only owner of slot mounts
+   on pages that load it. ads-engine.js delegates to canMount() /
+   markMounted() / failSlot() instead of running a second observer/mount
+   path, and any second element claiming the same explicit slot key
+   (data-adslot / fixed id) is marked duplicate and never mounts — so the
+   same iframe/slot can never be mounted twice on one watch page.
+
+   WATCH-VIEW CAPS: inside #viewPlayer at most 1 top slot (the Cinema
+   Dock) and 1 below-player slot (custom OR adsterra468) may be mounted;
+   the loser collapses cleanly instead of stacking a broken box.
+
+   FULLSCREEN: off-screen ad iframes are unmounted while any element is
+   fullscreen (they are invisible but would keep timers/audio running)
+   and re-mounted near the viewport on exit.
+
+   DEBUG: the admin toggle (localStorage `minexus.admin` = '1', set from
+   minexus.admin → Analytics) shows a small panel with per-slot state,
+   load time and fallback reason. Off by default for normal viewers.
+
    Cinema Dock: a slim non-blocking sponsored bar inside the player view
    (normal flow, under the topbar) with a 5s skip countdown. It never
    overlays the video, controls, fullscreen, or subtitles.
@@ -25,7 +44,16 @@
   var HARD_MAX_MOUNTED = 6;
   var DENSITY_CAPS = { low: 2, balanced: 4, high: 6, cinemasafe: 3 };
   var FALLBACK_MS = 3000;
+  var AD_SLOT_TIMEOUT_MS = 4000; // engine-side fill confirmation grace (ads-engine SLOT_TIMEOUT_MS)
   var NEAR_MARGIN = '300px';
+  // Watch-view caps: 1 top banner (Cinema Dock) + 1 below-player slot.
+  var WATCH_SLOT_CAPS = { top: 1, belowPlayer: 1 };
+  var WATCH_TOP_MAX = 1;
+  var WATCH_BELOW_PLAYER_MAX = 1;
+  var MAX_WATCH_AD_SLOTS = 2;
+  // Fixed-id slots are filled by ads-engine (by id); the manager only
+  // CLAIMS/registers them here so dedupe + watch caps still apply to them.
+  var ID_SLOTS = ['adSlotPlayer', 'adsterraSlot468x60', 'adsterraSlot320x50', 'adsterraSlotNative', 'adsterraSlot160x300', 'adSlotHomeTop', 'adSlotHomeMid', 'adSlotPolicyPage'];
 
   var HOUSE_PROMOS = [
     { icon: 'fa-solid fa-download', title: 'Install MINEXUS App', sub: 'Faster cinema, offline-ready', cta: 'Install', action: 'install' },
@@ -34,9 +62,10 @@
   ];
 
   var seq = 0;
-  var registry = new Map(); // slotId -> { el, state, timer, promoIdx }
+  var registry = new Map(); // generated slotId -> { el, state, timer, promoIdx, zone, key, ... }
+  var keyRegistry = new Map(); // explicit slot key (data-adslot / fixed id) -> element (single mount guarantee)
   var density = 'high';
-  var stats = { registered: 0, impressions: 0, fallbacks: 0, recycled: 0, peakMounted: 0 };
+  var stats = { registered: 0, impressions: 0, fallbacks: 0, recycled: 0, peakMounted: 0, duplicates: 0, capped: 0 };
 
   function cap() {
     var c = DENSITY_CAPS[density];
@@ -60,6 +89,49 @@
     try { return window.MinexusAdsEngine || null; } catch (_) { return null; }
   }
 
+  function slotKey(el) {
+    if (!el) return '';
+    var k = (el.dataset && el.dataset.adslot) || '';
+    if (!k && el.id && ID_SLOTS.indexOf(el.id) >= 0) k = el.id;
+    return String(k).slice(0, 80);
+  }
+
+  function isIdSlot(el) {
+    return !!(el && el.id && ID_SLOTS.indexOf(el.id) >= 0);
+  }
+
+  /* Which watch-view zone (if any) a slot competes for. */
+  function watchZone(el) {
+    if (!el || typeof el.closest !== 'function') return null;
+    try {
+      if (!el.closest('#viewPlayer')) return null;
+      if (el.id === 'adSlotPlayer' || el.id === 'adsterraSlot468x60') return 'belowPlayer';
+      if (el.dataset.adslot === 'cinema-dock' || el.closest('.mx-cinema-dock')) return 'top';
+      return 'belowPlayer';
+    } catch (_) { return null; }
+  }
+
+  function zoneCapFor(zone) {
+    if (!zone) return null;
+    var zc = WATCH_SLOT_CAPS[zone];
+    return (typeof zc === 'number') ? zc : null;
+  }
+
+  function mountedInZone(zone, exceptEl) {
+    var n = 0;
+    registry.forEach(function (r) {
+      if (r.zone === zone && r.state === 'mounted' && r.el !== exceptEl && r.el.isConnected) n++;
+    });
+    return n;
+  }
+
+  function inFullscreenOutside(el) {
+    try {
+      var fs = document.fullscreenElement || document.webkitFullscreenElement;
+      return !!(fs && el && !fs.contains(el));
+    } catch (_) { return false; }
+  }
+
   function slotHasAd(el) {
     if (!el) return false;
     if (el.classList.contains('mx-house-filled')) return false;
@@ -67,10 +139,10 @@
   }
 
   function mountedCount() {
-    var eng = engine();
-    if (eng && eng._activeInlineSlots) return eng._activeInlineSlots.size;
     var n = 0;
-    registry.forEach(function (r) { if (r.state === 'mounted') n++; });
+    registry.forEach(function (r) { if (r.state === 'mounted' && r.el.isConnected) n++; });
+    var eng = engine();
+    if (eng && eng._activeInlineSlots) n = Math.max(n, eng._activeInlineSlots.size);
     return n;
   }
 
@@ -80,10 +152,14 @@
     return HOUSE_PROMOS[idx];
   }
 
-  function showHousePromo(el, rec) {
+  function showHousePromo(el, rec, reason) {
     if (!el || !el.isConnected || slotHasAd(el)) return;
     var promo = nextPromo();
-    rec.promoIdx = HOUSE_PROMOS.indexOf(promo);
+    if (rec) {
+      rec.promoIdx = HOUSE_PROMOS.indexOf(promo);
+      rec.fallbackReason = reason || 'empty-fill';
+      if (rec.mountedAt) rec.loadMs = Date.now() - rec.mountedAt;
+    }
     el.classList.add('mx-house-filled');
     el.innerHTML =
       '<div class="mx-house-ad" role="complementary" aria-label="Sponsored">' +
@@ -92,6 +168,7 @@
         '<span class="mx-house-text"><strong>' + promo.title + '</strong><small>' + promo.sub + '</small></span>' +
         '<button type="button" class="mx-house-cta" data-mx-house-action="' + promo.action + '">' + promo.cta + '</button>' +
       '</div>';
+    renderDebugSoon();
   }
 
   function clearHousePromo(el) {
@@ -102,24 +179,118 @@
     }
   }
 
+  /* ---- Single-registry gates used by ads-engine.js ----------------------- */
+  function canMount(el) {
+    if (!el || !el.isConnected) return false;
+    if (el.dataset && el.dataset.adDuplicate === '1') return false;
+    var rec = registry.get(el.__mxSlotId);
+    if (!rec || rec.el !== el) {
+      register(el);
+      rec = registry.get(el.__mxSlotId);
+      if (!rec || rec.el !== el) return false;
+      if (el.dataset && el.dataset.adDuplicate === '1') return false;
+    }
+    if (rec.state === 'duplicate') return false;
+    if (rec.state === 'mounted') return true;
+    if (inFullscreenOutside(el)) return false;
+    var zc = zoneCapFor(rec.zone);
+    if (zc !== null && mountedInZone(rec.zone, el) >= zc) {
+      rec.state = 'capped';
+      el.classList.add('mx-ad-watch-capped');
+      stats.capped++;
+      renderDebugSoon();
+      return false;
+    }
+    if (mountedCount() >= cap()) { rec.state = 'queued'; return false; }
+    return true;
+  }
+
+  function markMounted(el) {
+    if (!el || !el.isConnected) return false;
+    if (el.dataset && el.dataset.adDuplicate === '1') return false;
+    if (!canMount(el)) return false;
+    var rec = registry.get(el.__mxSlotId);
+    if (!rec) return false;
+    el.classList.remove('mx-ad-watch-capped');
+    if (rec.state !== 'mounted') {
+      rec.state = 'mounted';
+      rec.mountedAt = Date.now();
+      try {
+        var eng = engine();
+        if (eng && eng._activeInlineSlots) eng._activeInlineSlots.add(el);
+      } catch (_) {}
+    }
+    if (mountedCount() > stats.peakMounted) stats.peakMounted = mountedCount();
+    renderDebugSoon();
+    return true;
+  }
+
+  function releaseSlot(el) {
+    if (!el) return;
+    var rec = registry.get(el.__mxSlotId);
+    if (!rec || rec.el !== el) return;
+    if (rec.timer) { clearTimeout(rec.timer); rec.timer = null; }
+    if (rec.state === 'mounted' || rec.state === 'capped' || rec.state === 'queued') {
+      rec.state = 'idle';
+      el.classList.remove('mx-ad-watch-capped');
+      try {
+        var eng = engine();
+        if (eng && eng._activeInlineSlots) eng._activeInlineSlots.delete(el);
+      } catch (_) {}
+    }
+    renderDebugSoon();
+  }
+
+  /* Fill a failed/blocked slot with the single house promo (same reserved
+     box — zero CLS). `reason` is a short code kept for the admin debug
+     view ('timeout' | 'adblock' | 'empty-fill' | ...), never shown raw. */
+  function failSlot(el, reason) {
+    if (!el || !el.isConnected) return false;
+    if (el.dataset && el.dataset.adDuplicate === '1') return false;
+    var rec = registry.get(el.__mxSlotId);
+    if (!rec || rec.el !== el) {
+      if (!canMount(el)) return false;
+      rec = registry.get(el.__mxSlotId);
+      if (!rec) return false;
+    }
+    if (rec.state === 'duplicate' || rec.state === 'capped') return false;
+    if (slotHasAd(el)) return false;
+    if (rec.state !== 'mounted') {
+      rec.state = 'mounted';
+      rec.mountedAt = rec.mountedAt || Date.now();
+    }
+    showHousePromo(el, rec, reason || 'empty-fill');
+    return true;
+  }
+
   function mountSlot(el, rec) {
-    if (!el || !el.isConnected) return;
-    if (mountedCount() >= cap()) { rec.state = 'queued'; return; }
+    if (!el || !el.isConnected || !rec) return;
+    if (rec.state === 'mounted') return; // never mount the same slot twice
+    if (rec.state === 'duplicate' || rec.state === 'capped') return;
+    if (inFullscreenOutside(el)) { rec.pausedFullscreen = true; rec.state = 'idle'; return; }
+    if (!canMount(el)) { if (rec.state !== 'capped') rec.state = 'queued'; return; }
+    rec.state = 'mounted';
+    rec.mountedAt = Date.now();
     var eng = engine();
     if (eng && typeof eng._hydrateSlot === 'function') {
       try { eng._hydrateSlot(el); } catch (_) {}
     }
-    rec.state = 'mounted';
     stats.impressions++;
     if (mountedCount() > stats.peakMounted) stats.peakMounted = mountedCount();
     // 3s fill watchdog → house promo (blocker / timeout / empty fill).
     if (rec.timer) clearTimeout(rec.timer);
     rec.timer = setTimeout(function () {
-      if (rec.state === 'mounted' && el.isConnected && !slotHasAd(el)) showHousePromo(el, rec);
+      if (rec.state !== 'mounted' || !el.isConnected) return;
+      rec.loadMs = Date.now() - (rec.mountedAt || Date.now());
+      if (!slotHasAd(el)) showHousePromo(el, rec, 'timeout');
+      renderDebugSoon();
     }, FALLBACK_MS);
+    renderDebugSoon();
   }
 
   function unmountSlot(el, rec) {
+    if (!rec) rec = registry.get(el && el.__mxSlotId);
+    if (!rec) return;
     if (rec.timer) { clearTimeout(rec.timer); rec.timer = null; }
     if (rec.state !== 'mounted' && rec.state !== 'queued') return;
     // Recycle: drop the heavy iframe/script, KEEP the reserved box (0 CLS).
@@ -128,12 +299,21 @@
     clearHousePromo(el);
     el.innerHTML = '';
     el.classList.remove('ad-banner-visible');
-    // Clear fill markers so scrolling back near re-renders a fresh ad.
+    // Clear fill markers so scrolling back near (or fullscreen exit via
+    // the engine refill) re-renders a fresh ad instead of hitting the
+    // engine's "already filled" guards with an empty box.
     delete el.dataset.bannerKey;
     delete el.dataset.adsterraLoaded;
     delete el.dataset.nativeLoaded;
+    delete el.dataset.customSlotHtml;
+    try {
+      Object.keys(el.dataset).forEach(function (k) {
+        if (k.indexOf('bannerKey') === 0) delete el.dataset[k];
+      });
+    } catch (_) {}
     rec.state = 'idle';
     stats.recycled++;
+    renderDebugSoon();
   }
 
   var io = null;
@@ -162,25 +342,142 @@
 
   function register(el) {
     if (!el || el.__mxSlotId) return el && el.__mxSlotId;
+    // Single-mount guarantee: a second element with the same explicit key
+    // (data-adslot / fixed id) is a duplicate — collapse it, never mount it.
+    var key = slotKey(el);
+    if (key) {
+      var existingEl = keyRegistry.get(key);
+      if (existingEl && existingEl !== el && existingEl.isConnected) {
+        el.__mxSlotId = existingEl.__mxSlotId;
+        try { el.dataset.adDuplicate = '1'; } catch (_) {}
+        el.classList.add('mx-ad-duplicate');
+        stats.duplicates++;
+        renderDebugSoon();
+        return el.__mxSlotId;
+      }
+      keyRegistry.set(key, el);
+    }
     seq++;
     var id = slotIdFor(seq);
     el.__mxSlotId = id;
     el.dataset.adSlotId = id;
-    var rec = { el: el, state: 'idle', near: false, timer: null, promoIdx: 0 };
+    var rec = {
+      el: el, state: 'idle', near: false, timer: null, promoIdx: 0,
+      zone: watchZone(el), key: key || null,
+      mountedAt: 0, loadMs: 0, fallbackReason: null, pausedFullscreen: false
+    };
     registry.set(id, rec);
     stats.registered++;
+    renderDebugSoon();
+    // Fixed-id slots (adSlotPlayer, adsterraSlot*) are filled by ads-engine
+    // by id — registering them here claims the key/zone for dedupe + caps
+    // without starting a second (IntersectionObserver) mount path for them.
+    if (isIdSlot(el)) return id;
     var obs = ensureObserver();
     if (obs) obs.observe(el);
     else mountSlot(el, rec);
     return id;
   }
 
-  var SLOT_SELECTOR = '.ad-banner-slot, .ad-banner-slot-native, .ad-banner-slot-160x300, .ad-banner-slot-300x250, .ad-banner-slot-728x90, [data-adslot]';
+  var SLOT_SELECTOR = '.ad-banner-slot, .ad-banner-slot-native, .ad-banner-slot-160x300, .ad-banner-slot-300x250, .ad-banner-slot-728x90, [data-adslot], #adSlotPlayer, #adsterraSlot468x60, #adsterraSlot320x50, #adsterraSlotNative, #adsterraSlot160x300, #adSlotHomeTop, #adSlotHomeMid';
 
   function scan(root) {
     try {
       (root || document).querySelectorAll(SLOT_SELECTOR).forEach(register);
     } catch (_) {}
+  }
+
+  /* ---- Fullscreen: pause/unmount off-screen ad iframes -------------------- */
+  function onFullscreenChange() {
+    var fs = null;
+    try { fs = document.fullscreenElement || document.webkitFullscreenElement; } catch (_) {}
+    if (fs) {
+      registry.forEach(function (rec) {
+        if (rec.state === 'mounted' && rec.el.isConnected && !fs.contains(rec.el)) {
+          rec.pausedFullscreen = true;
+          unmountSlot(rec.el, rec);
+        }
+      });
+    } else {
+      registry.forEach(function (rec) {
+        if (rec.pausedFullscreen) {
+          rec.pausedFullscreen = false;
+          if (rec.el.isConnected && rec.near) mountSlot(rec.el, rec);
+          else if (rec.el.isConnected && !isIdSlot(rec.el)) {
+            var obs = ensureObserver();
+            if (obs) obs.observe(rec.el);
+          }
+        }
+      });
+    }
+    renderDebugSoon();
+  }
+
+  /* ---- Admin debug (minexus.admin toggle) --------------------------------- */
+  var debugPanel = null;
+  var debugTimer = null;
+
+  function debugEnabled() {
+    try {
+      if (window.__MX_AD_DEBUG__ === true) return true;
+      return localStorage.getItem('minexus.admin') === '1';
+    } catch (_) {
+      return typeof window !== 'undefined' && window.__MX_AD_DEBUG__ === true;
+    }
+  }
+
+  function escDebug(s) {
+    return String(s == null ? '' : s).replace(/[<>&"]/g, '');
+  }
+
+  function renderDebug() {
+    if (!debugEnabled()) {
+      if (debugPanel) { debugPanel.remove(); debugPanel = null; }
+      try { document.body.classList.remove('mx-ad-debug-on'); } catch (_) {}
+      return;
+    }
+    try { document.body.classList.add('mx-ad-debug-on'); } catch (_) {}
+    if (!debugPanel || !debugPanel.isConnected) {
+      debugPanel = document.createElement('div');
+      debugPanel.id = 'mxAdDebugPanel';
+      debugPanel.className = 'mx-ad-debug-panel';
+      debugPanel.setAttribute('aria-label', 'Ad slot debug (minexus.admin)');
+      document.body.appendChild(debugPanel);
+    }
+    var rows = [], shown = 0;
+    registry.forEach(function (rec) {
+      if (shown >= 14) return;
+      if (rec.state === 'idle' && !rec.fallbackReason) return;
+      shown++;
+      rows.push(
+        '<div class="mx-ad-debug-row"><span>' + escDebug(rec.el.__mxSlotId) + ' · ' + escDebug(rec.key || rec.zone || 'slot') + '</span>' +
+        '<span class="mx-ad-debug-state">' + escDebug(rec.state) + '</span>' +
+        '<span>' + (rec.loadMs ? Math.round(rec.loadMs) + 'ms' : '—') + '</span>' +
+        '<span>' + escDebug(rec.zone || '') + '</span>' +
+        '<span>' + escDebug(rec.fallbackReason || '—') + '</span></div>'
+      );
+    });
+    debugPanel.innerHTML =
+      '<h4>minexus.admin · AdSlotManager</h4>' +
+      '<div class="mx-ad-debug-row"><span>mounted ' + mountedCount() + '/' + cap() + '</span><span>dup ' + stats.duplicates + '</span><span>capped ' + stats.capped + '</span><span>fallback ' + stats.fallbacks + '</span></div>' +
+      (rows.length ? rows.join('') : '<div class="mx-ad-debug-row"><span>no active slots</span></div>');
+  }
+
+  function renderDebugSoon() {
+    if (!debugEnabled()) return;
+    if (debugTimer) clearTimeout(debugTimer);
+    debugTimer = setTimeout(renderDebug, 60);
+  }
+
+  function debug() {
+    var slots = [];
+    registry.forEach(function (rec) {
+      slots.push({
+        id: rec.el.__mxSlotId, key: rec.key, zone: rec.zone,
+        state: rec.state, loadMs: rec.loadMs || null, fallbackReason: rec.fallbackReason
+      });
+    });
+    return { enabled: debugEnabled(), slots: slots, stats: { registered: stats.registered, mountedNow: mountedCount(), fallbacks: stats.fallbacks, duplicates: stats.duplicates, capped: stats.capped, recycled: stats.recycled } };
   }
 
   /* ---- House promo actions (one delegated listener) ---- */
@@ -200,6 +497,31 @@
       }
     } catch (_) {}
   });
+
+  /* Engine failure signals → single house-promo fallback in the same box. */
+  document.addEventListener('minexus:ad-slot-failed', function (e) {
+    try {
+      var d = (e && e.detail) || {};
+      if (d.el && d.el.isConnected) { failSlot(d.el, d.reason || 'timeout'); return; }
+      if (d.slot) {
+        registry.forEach(function (rec) {
+          if (rec.key === d.slot || (rec.el && rec.el.id === d.slot)) failSlot(rec.el, d.reason || 'timeout');
+        });
+      }
+    } catch (_) {}
+  });
+  document.addEventListener('minexus:adblock-detected', function () {
+    registry.forEach(function (rec) {
+      if (rec.state === 'mounted' && rec.el.isConnected && !slotHasAd(rec.el)) failSlot(rec.el, 'adblock');
+    });
+  });
+  document.addEventListener('fullscreenchange', onFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+  try {
+    window.addEventListener('storage', function (e) {
+      if (e && e.key === 'minexus.admin') renderDebug();
+    });
+  } catch (_) {}
 
   /* ---- Cinema Dock (non-blocking pre-roll companion) ---- */
   var dockEl = null, dockTimer = null, dockDismissed = false;
@@ -224,16 +546,27 @@
     var skipBtn = dockEl.querySelector('#mxCinemaDockSkip');
     var closeBtn = dockEl.querySelector('#mxCinemaDockClose');
     var remaining = 5;
+    var finished = false;
+    function dismissDock() {
+      dockDismissed = true;
+      if (dockTimer) { clearInterval(dockTimer); dockTimer = null; }
+      if (dockEl) dockEl.style.display = 'none';
+      var slot = dockEl && dockEl.querySelector('[data-adslot]');
+      if (slot) unmountSlot(slot, registry.get(slot.__mxSlotId));
+    }
     function stopCountdown(done) {
       if (dockTimer) { clearInterval(dockTimer); dockTimer = null; }
-      if (skipBtn) { skipBtn.textContent = done ? 'Enjoy the film' : 'Skip'; skipBtn.disabled = !!done; }
+      finished = !!done;
+      // After the countdown the control becomes the "Enjoy the film"
+      // dismiss action; its fixed min-width (CSS) keeps it perfectly
+      // aligned instead of jumping when the label changes length.
+      if (skipBtn) { skipBtn.textContent = done ? 'Enjoy the film' : 'Skip'; skipBtn.disabled = false; }
     }
-    if (skipBtn) skipBtn.addEventListener('click', function () { stopCountdown(false); });
-    if (closeBtn) closeBtn.addEventListener('click', function () {
-      dockDismissed = true;
-      if (dockEl) dockEl.style.display = 'none';
-      if (dockTimer) { clearInterval(dockTimer); dockTimer = null; }
+    if (skipBtn) skipBtn.addEventListener('click', function () {
+      if (finished) dismissDock(); // "Enjoy the film" → dismiss cleanly
+      else stopCountdown(true);
     });
+    if (closeBtn) closeBtn.addEventListener('click', dismissDock);
     dockTimer = setInterval(function () {
       remaining--;
       if (remaining <= 0) { stopCountdown(true); return; }
@@ -282,7 +615,7 @@
     registry.forEach(function (rec) {
       if (rec.el.isConnected && !slotHasAd(rec.el)) {
         clearHousePromo(rec.el);
-        showHousePromo(rec.el, rec);
+        showHousePromo(rec.el, rec, 'rotation-test');
       }
     });
   }
@@ -292,6 +625,7 @@
     initDensity();
     scan(document);
     watchPlayer();
+    renderDebug();
     // Infinite feeds / view switches add slots dynamically — keep the
     // registry current (throttled single scan per burst).
     var t = null;
@@ -309,6 +643,14 @@
     setDensity: setDensity,
     density: function () { return density; },
     cap: cap,
+    canMount: canMount,
+    markMounted: markMounted,
+    release: releaseSlot,
+    failSlot: failSlot,
+    watchZone: watchZone,
+    debugEnabled: debugEnabled,
+    debug: debug,
+    renderDebug: renderDebug,
     showCinemaDock: showCinemaDock,
     testRotation: testRotation,
     stats: function () {
@@ -318,12 +660,17 @@
         impressions: stats.impressions,
         fallbacks: stats.fallbacks,
         recycled: stats.recycled,
+        duplicates: stats.duplicates,
+        capped: stats.capped,
         capacity: cap(),
         density: density,
-        virtualCapacity: '10000+ slot IDs (slot_0001…); mounted ceiling ' + HARD_MAX_MOUNTED
+        virtualCapacity: '10000+ slot IDs (slot_0001…); mounted ceiling ' + HARD_MAX_MOUNTED,
+        watchCaps: { top: WATCH_TOP_MAX, belowPlayer: WATCH_BELOW_PLAYER_MAX },
+        slotTimeoutMs: AD_SLOT_TIMEOUT_MS
       };
     },
     _registry: registry,
+    _keyRegistry: keyRegistry,
     _housePromos: HOUSE_PROMOS
   };
 
