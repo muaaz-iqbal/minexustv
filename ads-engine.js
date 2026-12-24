@@ -84,7 +84,8 @@
       if (!el || !el.isConnected) return false;
       this._pruneDetachedInlineSlots();
       if (this._activeInlineSlots.has(el)) return true;
-      if (this._activeInlineSlots.size < MAX_ACTIVE_INLINE_ADS) return true;
+      const _densityCap = (typeof window !== 'undefined' && window.__MX_AD_DENSITY_CAP__) || MAX_ACTIVE_INLINE_ADS;
+      if (this._activeInlineSlots.size < Math.min(MAX_ACTIVE_INLINE_ADS, _densityCap)) return true;
       // Recycle the oldest off-screen slot when cap is hit so newly scrolled
       // slots still show ads without growing memory unbounded.
       for (const old of this._activeInlineSlots) {

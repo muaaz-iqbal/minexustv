@@ -2704,6 +2704,21 @@
     try {
       window.addEventListener('appinstalled', () => lsSet(LS.pwaDismissed, { v: 2, installed: true, ts: Date.now() }), { once: true });
     } catch (_) {}
+
+    // Dynamic footer clearance: body.mx-pwa-bar-visible tracks the REAL
+    // banner state (shown/hidden/removed by any code path) and reserves
+    // 96px under the footer only while the Install pill is on screen —
+    // padding disappears automatically the moment it is dismissed.
+    const syncPwaBarClass = () => {
+      try {
+        const b = $('pwaBanner');
+        const visible = !!(b && b.classList.contains('show') && b.style.display !== 'none');
+        document.body.classList.toggle('mx-pwa-bar-visible', visible);
+      } catch (_) {}
+    };
+    syncPwaBarClass();
+    try { new MutationObserver(syncPwaBarClass).observe(document.body, { childList: true }); } catch (_) {}
+    try { new MutationObserver(syncPwaBarClass).observe(banner, { attributes: true, attributeFilter: ['class', 'style'] }); } catch (_) {}
   }
   MXFX.isPwaDismissed = function () { return mxPwaCoolingDown(); };
 

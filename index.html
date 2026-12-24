@@ -4643,6 +4643,7 @@ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(err => {
 });
 </script>
 <script src="/ads-engine.js?v=20261224a"></script>
+<script src="/js/ad-slot-manager.js?v=20261224a"></script>
 <script>
 // Wire up the shared ads engine (see ads-engine.js) now that Firebase is
 // ready — this replaces the old inline Monetag/Adsterra loading logic
@@ -6486,9 +6487,22 @@ function renderHero() {
   document.getElementById('heroBg').style.backgroundImage = `url('${bg}')`;
   document.getElementById('heroTitle').textContent = item.title;
   document.getElementById('heroSynopsis').textContent = item.synopsis || 'Stream on MINEXUS TV.';
-  document.getElementById('heroYear').textContent = item.year;
-  document.getElementById('heroRuntime').textContent = item.runtime;
-  document.getElementById('heroGenre').textContent = (item.genres || []).slice(0, 2).join(' • ');
+  // Metadata line: a • separator renders ONLY between two non-empty
+  // fields (fixes "2026 • • Sci-Fi" when runtime/rating is missing).
+  (() => {
+    const metaEl = document.getElementById('heroMeta');
+    if (!metaEl) return;
+    const parts = [];
+    const year = String(item.year || '').trim();
+    const runtime = String(item.runtime || '').trim();
+    const genre = (item.genres || []).slice(0, 2).join(' • ').trim();
+    if (year) parts.push({ id: 'heroYear', v: year });
+    if (runtime) parts.push({ id: 'heroRuntime', v: runtime });
+    if (genre) parts.push({ id: 'heroGenre', v: genre });
+    metaEl.innerHTML = parts.length
+      ? parts.map(pt => `<span id="${pt.id}">${esc(pt.v)}</span>`).join('<span class="dot">•</span>')
+      : '<span>MINEXUS CINEMA</span>';
+  })();
   { const _hr = document.getElementById('heroRating'); const _hb = document.getElementById('heroRatingBadge'); const _rv = mxCleanRatingVal(item.rating); if (_hr) _hr.textContent = _rv || '—'; if (_hb) _hb.style.display = _rv ? '' : 'none'; }
   document.getElementById('heroTypeBadge').textContent = item.type === 'series' ? 'SERIES' : 'MOVIE';
   document.querySelectorAll('.hero-dot').forEach((d, i) => d.classList.toggle('active', i === S.heroIdx));
@@ -9426,18 +9440,41 @@ function autoAdvanceServer(item, reason) {
   const untried = keys.find(k => !S._triedServers.has(k));
 
   if (!untried) {
-    // Every Firebase server has been tried automatically and none worked
+    // Every server has been tried automatically and none worked — show a
+    // sleek dark-cinema fallback card (never a blank/browser-error screen)
+    // with the tried-server steps and a MINEXUS YT trailer escape hatch.
     const loader = document.getElementById('playerLoader');
+    const triedNames = [...S._triedServers].map(k => esc((SERVERS[k] && SERVERS[k].name) || k)).join(' → ');
     S._triedServers = new Set();
     S._autoCascadeActive = false;
-    loader.innerHTML = `<span style="color:#ffb648">All Firebase servers and MINEXUS YT are currently slow or unavailable for this title.</span>
-      <button class="filter-pill" style="margin-top:10px" onclick="tryNextServer()"><i class="fas fa-forward"></i> Retry</button>`;
+    loader.style.display = 'flex';
+    loader.innerHTML = `<div class="mx-fallback-card">
+      <div class="mx-fallback-icon"><i class="fas fa-clapperboard"></i></div>
+      <div class="mx-fallback-title">All servers are busy for this title</div>
+      <div class="mx-fallback-path">${triedNames || 'Servers'} <span style="opacity:.6">→ currently unavailable</span></div>
+      <div class="mx-fallback-btns">
+        <button class="filter-pill" onclick="mxYtTrailerFallback()"><i class="fab fa-youtube"></i> Watch Trailer on MINEXUS YT</button>
+        <button class="filter-pill" onclick="tryNextServer()"><i class="fas fa-forward"></i> Retry Servers</button>
+      </div>
+    </div>`;
     return;
   }
+
+  // Visible cascade step so viewers see Server 1 → Server 2 switching.
+  try { setPlayerStatus(false, `${(SERVERS[S.activeServer] && SERVERS[S.activeServer].name) || S.activeServer} was slow — switching to ${esc((SERVERS[untried] && SERVERS[untried].name) || untried)}…`); } catch (_) {}
 
   S.activeServer = untried;
   playStream(true);
 }
+
+function mxYtTrailerFallback() {
+  if (!SERVERS['minexus_yt']) { toast('MINEXUS YT is turned off by Admin right now', 'info'); return; }
+  S._triedServers = new Set();
+  S._autoCascadeActive = false;
+  S.activeServer = 'minexus_yt';
+  playStream(true);
+}
+window.mxYtTrailerFallback = mxYtTrailerFallback;
 
 function tryNextServer() {
   // Manual tap always resets the auto-cascade's tried-set — this is a
@@ -14044,15 +14081,6 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
        card quick-preview drawer, command palette, theater, dock, shorts rail,
        live fallback, continue watching, skeletons, reduced-motion kill switch.
      js/cinema-upgrade.js — Deep Search Palette (Ctrl+K), Universal YouTube
-       Theater + floating mini dock, ambient dominant-color glow, carousel
-       arrows, shorts rail, music pills, Live TV fallback, Continue Watching,
-       local Watchlist + Firebase sync hooks, countdown/remind wiring. -->
-<link rel="stylesheet" href="/css/cinema-grade.css?v=20261224b">
-<script src="/js/cinema-upgrade.js?v=20261224d"></script>
-<script src="/js/studios-ui.js?v=20261224b"></script>
-</body>
-</html>
-(Ctrl+K), Universal YouTube
        Theater + floating mini dock, ambient dominant-color glow, carousel
        arrows, shorts rail, music pills, Live TV fallback, Continue Watching,
        local Watchlist + Firebase sync hooks, countdown/remind wiring. -->

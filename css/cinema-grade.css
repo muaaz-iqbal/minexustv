@@ -2503,3 +2503,59 @@ body.pwa-visible #viewHome .footer,body.pwa-nudge-visible #viewHome .footer{padd
 /* Leaderboard podium: synced profile photo covers the letter fallback */
 .podium-avatar{position:relative}
 .podium-avatar-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+
+/* --- Player fallback card (all-servers-busy overlay) --------------------- */
+.mx-fallback-card{
+  max-width:420px;width:calc(100% - 32px);margin:0 auto;text-align:center;
+  background:rgba(10,10,14,.92);border:1px solid rgba(255,107,107,.35);
+  border-radius:18px;padding:26px 22px;backdrop-filter:blur(14px);
+  box-shadow:0 18px 50px rgba(0,0,0,.55);
+}
+.mx-fallback-icon{font-size:30px;color:#ff6b6b;margin-bottom:10px}
+.mx-fallback-title{font-size:16px;font-weight:800;color:#fff;margin-bottom:6px}
+.mx-fallback-path{font-size:12px;color:var(--text3);line-height:1.5;margin-bottom:16px;word-break:break-word}
+.mx-fallback-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+/* --- Dynamic Install-bar clearance: 96px reserved under footer ONLY
+   while the fixed pill is visible (class synced by cinema-upgrade.js) --- */
+body.mx-pwa-bar-visible{padding-bottom:96px}
+body.mx-pwa-bar-visible .footer{padding-bottom:96px}
+@media (max-width:768px){
+  body.mx-pwa-bar-visible{padding-bottom:calc(var(--bottom-h,56px) + 76px + env(safe-area-inset-bottom,0px))}
+  body.mx-pwa-bar-visible .footer{padding-bottom:calc(var(--bottom-h,56px) + 76px + env(safe-area-inset-bottom,0px))}
+}
+
+/* --- AdSlotManager: house-promo fallback + Cinema Dock ------------------- */
+.mx-house-ad{
+  display:flex;align-items:center;gap:12px;width:100%;height:100%;min-height:64px;
+  padding:10px 14px;box-sizing:border-box;position:relative;
+  background:linear-gradient(120deg,rgba(229,9,20,.14),rgba(10,10,14,.92) 55%);
+  border:1px solid rgba(255,107,107,.35);border-radius:12px;color:#fff;
+}
+.mx-house-badge{position:absolute;top:6px;right:8px;font-size:8px;font-weight:900;letter-spacing:.18em;color:var(--text3)}
+.mx-house-icon{font-size:22px;color:#ff6b6b;flex:0 0 auto}
+.mx-house-text{display:flex;flex-direction:column;min-width:0;flex:1}
+.mx-house-text strong{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mx-house-text small{font-size:11px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mx-house-cta{
+  flex:0 0 auto;background:#e50914;color:#fff;border:none;cursor:pointer;
+  font-weight:800;font-size:12px;padding:8px 14px;border-radius:999px;font-family:inherit;
+}
+.mx-house-cta:hover{background:#ff2233}
+.mx-cinema-dock{
+  position:relative;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  margin:10px 14px 0;padding:10px 12px;border-radius:14px;flex:0 0 auto;
+  background:rgba(10,10,14,.88);border:1px solid rgba(255,107,107,.28);
+  backdrop-filter:blur(12px);box-shadow:0 10px 30px rgba(0,0,0,.4);
+}
+.mx-cinema-dock-badge{font-size:8px;font-weight:900;letter-spacing:.2em;color:var(--text3);flex:0 0 auto}
+.mx-cinema-dock-slot{flex:1 1 260px;min-height:60px;contain:layout paint}
+.mx-cinema-dock-skip{
+  flex:0 0 auto;background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--border);
+  cursor:pointer;font-weight:700;font-size:12px;padding:8px 14px;border-radius:999px;font-family:inherit;
+}
+.mx-cinema-dock-skip:disabled{opacity:.55;cursor:default}
+.mx-cinema-dock-close{
+  flex:0 0 auto;background:none;border:none;color:var(--text3);cursor:pointer;
+  font-size:18px;line-height:1;padding:4px 6px;font-family:inherit;
+}
+@media (max-width:719px){.mx-cinema-dock-slot{min-height:56px}}
