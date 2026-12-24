@@ -2340,3 +2340,33 @@ body:has(#miniPlayer[style*="block"]) .pwa-nudge {
 /* MINEXUS YT picks: embed-blocked channel badge */
 .mx-yt-pick{position:relative}
 .mx-yt-pick-badge{position:absolute;top:6px;left:6px;background:#e63946;color:#fff;font-size:9px;font-weight:800;letter-spacing:.02em;padding:2px 7px;border-radius:999px;box-shadow:0 1px 6px rgba(0,0,0,.5)}
+
+/* ===== AD SLOTS POLISH (v10) — more placements, softer presence =====
+   Every sponsored shell gets the same premium treatment: gentle fade-up
+   entrance when filled, deeper soft shadow, rounder corners. Placement
+   density is capped elsewhere (engine lazy-load + 10-visible cap), so
+   extra slots never gang up on screen. */
+@keyframes mxAdReveal{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.ad-banner-slot.ad-banner-visible,
+.ad-banner-slot-native.ad-banner-visible,
+.ad-banner-slot-160x300.ad-banner-visible,
+.ad-banner-slot-300x250.ad-banner-visible,
+.ad-banner-slot-728x90.ad-banner-visible{
+  animation:mxAdReveal .45s ease both;
+}
+.ad-banner-slot,.ad-banner-slot-native,.ad-banner-slot-160x300,
+.ad-banner-slot-300x250,.ad-banner-slot-728x90{
+  border-radius:16px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 8px 24px rgba(0,0,0,.28);
+}
+.ad-banner-slot-300x250{margin-left:auto!important;margin-right:auto!important}
+.ad-pair{align-items:stretch}
+/* Theater-player banner: sits under the video, above the foot bar.
+   Hidden on small/short screens so the 16:9 stage is never squeezed. */
+.mx-theater-ad{margin:10px 14px 0!important;flex:none}
+@media(max-width:719px),(max-height:619px){ .mx-theater-ad{ display:none!important; } }
+@media (prefers-reduced-motion: reduce){
+  .ad-banner-slot.ad-banner-visible,.ad-banner-slot-native.ad-banner-visible,
+  .ad-banner-slot-160x300.ad-banner-visible,.ad-banner-slot-300x250.ad-banner-visible,
+  .ad-banner-slot-728x90.ad-banner-visible{ animation:none; }
+}

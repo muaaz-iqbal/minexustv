@@ -208,9 +208,13 @@ test('sitemap + actors rewrites exist on both hosts and robots lists the family'
     assert.ok(xmlHeaderPaths.includes(p), `firebase headers missing XML rule for ${p}`);
   }
   const robots = fs.readFileSync('robots.txt', 'utf8');
+  // Dual-domain sitemap listing (Dec 2026 policy change): BOTH production
+  // hosts declare the full family so Search Console can fetch sitemaps
+  // perfectly from either domain — web.app via locally generated static
+  // files (buildCoreSitemapXmls), vercel.app via the live API.
   for (const f of ['sitemap.xml', 'sitemap-index.xml', 'sitemap-movies.xml', 'sitemap-actors.xml', 'sitemap-blog.xml']) {
-    assert.ok(robots.includes(`Sitemap: ${CANONICAL}/${f}`), `robots missing ${f}`);
-    assert.ok(!robots.includes('minexustv.vercel.app'), 'robots must be canonical-only');
+    assert.ok(robots.includes(`Sitemap: ${CANONICAL}/${f}`), `robots missing canonical ${f}`);
+    assert.ok(robots.includes(`Sitemap: https://minexustv.vercel.app/${f}`), `robots missing vercel ${f}`);
   }
 });
 

@@ -11,3 +11,8 @@ Sitemap: https://minexustvs.web.app/sitemap-index.xml
 Sitemap: https://minexustvs.web.app/sitemap-movies.xml
 Sitemap: https://minexustvs.web.app/sitemap-actors.xml
 Sitemap: https://minexustvs.web.app/sitemap-blog.xml
+Sitemap: https://minexustv.vercel.app/sitemap.xml
+Sitemap: https://minexustv.vercel.app/sitemap-index.xml
+Sitemap: https://minexustv.vercel.app/sitemap-movies.xml
+Sitemap: https://minexustv.vercel.app/sitemap-actors.xml
+Sitemap: https://minexustv.vercel.app/sitemap-blog.xml

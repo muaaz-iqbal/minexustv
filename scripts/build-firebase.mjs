@@ -9,6 +9,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { buildCoreSitemapXmls } from '../api/sitemap.js';
 
 const ROOT = process.cwd();
 const OUT = path.join(ROOT, 'firebase-dist');
@@ -23,6 +24,9 @@ const STATIC_FILES = [
   'about.html',
   'privacy-policy.html',
   'terms-of-service.html',
+  'contact.html',
+  'disclaimer.html',
+  'dmca.html',
   'ads-engine.js',
   'mx-domain.js',
   'ads.txt',
@@ -91,6 +95,27 @@ async function main() {
 
   const sitemapGate = (xml) =>
     !!xml && (xml.includes('<urlset') || xml.includes('<sitemapindex')) && xml.includes('<loc');
+
+  // 1) ALWAYS generate valid core sitemaps locally first (zero network):
+  //    minexustvs.web.app must never deploy without fetchable sitemap
+  //    files. The old flow only wrote them when the live backend happened
+  //    to be reachable at build time, so any offline/CI build silently
+  //    shipped a domain whose sitemaps 404'd ("Couldn't fetch" in GSC).
+  const localSitemaps = buildCoreSitemapXmls(PRIMARY);
+  const localByFile = {
+    'sitemap.xml': localSitemaps.full,
+    'sitemap-index.xml': localSitemaps.index,
+    'sitemap-movies.xml': localSitemaps.movies,
+    'sitemap-actors.xml': localSitemaps.actors,
+    'sitemap-blog.xml': localSitemaps.blog
+  };
+  for (const [file, xml] of Object.entries(localByFile)) {
+    fs.writeFileSync(path.join(OUT, file), xml, 'utf8');
+    console.log(`[firebase-build] Generated local ${file} for ${PRIMARY}`);
+  }
+
+  // 2) Overlay richer live versions (TMDB titles + trending actors) when
+  //    the backend is reachable; any failure keeps the local files above.
   const sitemapFiles = [
     ['sitemap.xml', sitemapXml],
     ['sitemap-index.xml', sitemapIndexXml],
@@ -103,16 +128,39 @@ async function main() {
       fs.writeFileSync(path.join(OUT, file), xml, 'utf8');
       console.log(`[firebase-build] Synced live ${file} for ${PRIMARY}`);
     } else {
-      console.warn(`[firebase-build] WARN: ${file} failed the XML gate — it will be MISSING from this deploy (Firebase serves sitemaps statically only)`);
+      console.log(`[firebase-build] Live ${file} unavailable — keeping locally generated version`);
     }
   }
   if (feedXml && feedXml.includes('<rss')) {
     fs.writeFileSync(path.join(OUT, 'feed.xml'), feedXml, 'utf8');
     fs.writeFileSync(path.join(OUT, 'rss.xml'), feedXml, 'utf8');
     console.log(`[firebase-build] Synced live feed.xml for ${PRIMARY}`);
+  } else {
+    // Offline fallback: locally generated RSS from the blog catalog so
+    // feed.xml/rss.xml also always exist on the Firebase host.
+    const escXml = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const feedPosts = [
+      ['Muaaz Iqbal — Complete Profile: Founder of MINEXUS CINEMA & Mizanora Org', 'muaaz-iqbal-full-profile', 'Full profile of Muaaz Iqbal (born 27 November 2009, Kasur): GitHub, YouTube, social links, projects, timeline and contact channels.'],
+      ['Mizanora Org Ecosystem Guide 2026: All Official Websites & Links', 'mizanora-org-ecosystem-guide', 'Every official Mizanora Org property in one place — MINEXUS CINEMA, Mizanora, BarakatWave TV, Asaan Lang, SIRAVEX and all social profiles.'],
+      ['Muaaz Iqbal — Developer, Entrepreneur and Educator', 'muaaz-iqbal', 'The story behind MINEXUS TV and the MiTV Network.'],
+      ['Best Pakistani Movies to Watch in 2026', 'best-pakistani-movies-2026', 'Our picks for the top Pakistani films of the year.'],
+      ['Best Web Series to Binge in 2026', 'best-web-series-2026', 'The most talked-about Hindi, Urdu, and international web series this year.'],
+      ['Daily Quran Ayat with Urdu and English Translation', 'daily-quran-ayat', 'A new ayah every day with Arabic, Urdu and English.'],
+      ['Dune: Part Two Review — Still the Best Blockbuster of the Decade?', 'dune-part-two-review', 'A spoiler-free review of the performances, scale, and sound design.'],
+      ['Fawad Khan Actor Spotlight — From Humsafar to Maula Jatt', 'fawad-khan-actor-spotlight', "The roles that made Pakistan's biggest cross-border star."],
+      ['Upcoming Movies 2026 — Release Dates, Reminders & Countdowns', 'upcoming-movies-2026-guide', 'How to use the Release Calendar filters, Remind Me alerts and countdown badges.'],
+      ['How to Watch Live TV Online for Free', 'how-to-watch-live-tv-free', 'A simple guide to streaming live news, sports, and entertainment channels.']
+    ];
+    const pubDate = new Date().toUTCString();
+    const rss = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>\n<title>MINEXUS CINEMA Blog</title>\n<link>${PRIMARY}/blog</link>\n<description>Movies, series, live TV guides and Mizanora Org updates from MINEXUS CINEMA.</description>\n${feedPosts.map(([t, slug, d]) => `<item><title>${escXml(t)}</title><link>${PRIMARY}/blog/${slug}</link><guid>${PRIMARY}/blog/${slug}</guid><pubDate>${pubDate}</pubDate><description>${escXml(d)}</description></item>`).join('\n')}\n</channel></rss>`;
+    fs.writeFileSync(path.join(OUT, 'feed.xml'), rss, 'utf8');
+    fs.writeFileSync(path.join(OUT, 'rss.xml'), rss, 'utf8');
+    console.log(`[firebase-build] Generated local feed.xml for ${PRIMARY}`);
   }
 
-  // Write robots.txt pointing to PRIMARY domain sitemap (same-host only for GSC compliance)
+  // Write robots.txt listing BOTH production domains' sitemaps so Search
+  // Console can fetch the full family from either host (web.app serves the
+  // locally generated static files; vercel.app serves the live API ones).
   const robotsTxt = [
     'User-agent: *',
     'Allow: /',
@@ -126,7 +174,12 @@ async function main() {
     `Sitemap: ${PRIMARY}/sitemap-index.xml`,
     `Sitemap: ${PRIMARY}/sitemap-movies.xml`,
     `Sitemap: ${PRIMARY}/sitemap-actors.xml`,
-    `Sitemap: ${PRIMARY}/sitemap-blog.xml`
+    `Sitemap: ${PRIMARY}/sitemap-blog.xml`,
+    `Sitemap: ${BACKEND}/sitemap.xml`,
+    `Sitemap: ${BACKEND}/sitemap-index.xml`,
+    `Sitemap: ${BACKEND}/sitemap-movies.xml`,
+    `Sitemap: ${BACKEND}/sitemap-actors.xml`,
+    `Sitemap: ${BACKEND}/sitemap-blog.xml`
   ].join('\n') + '\n';
   fs.writeFileSync(path.join(OUT, 'robots.txt'), robotsTxt, 'utf8');
 

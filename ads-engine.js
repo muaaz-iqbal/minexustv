@@ -33,6 +33,8 @@
     _lastBannerKey: null,
     _lastNativeScriptSrc: null,
     _last160x300Key: null,
+    _last300x250Key: null,
+    _last728x90Key: null,
     _io: null,
     _activeInlineSlots: new Set(),
     _proofLogsSent: 0,
@@ -186,6 +188,28 @@
         return;
       }
 
+      if (el.classList.contains('ad-banner-slot-300x250')) {
+        if (!this._last300x250Key || !this._isOn('adsterraBanners')) return;
+        if (el.dataset.bannerKey === this._last300x250Key) return;
+        if (!this._canHydrateInlineSlot(el)) return;
+        el.dataset.bannerKey = this._last300x250Key;
+        this._activeInlineSlots.add(el);
+        this.renderBanner(el, this._last300x250Key, 300, 250);
+        el.classList.remove('ad-empty'); el.classList.add('ad-banner-visible');
+        return;
+      }
+
+      if (el.classList.contains('ad-banner-slot-728x90')) {
+        if (!this._last728x90Key || !this._isOn('adsterraBanners')) return;
+        if (el.dataset.bannerKey === this._last728x90Key) return;
+        if (!this._canHydrateInlineSlot(el)) return;
+        el.dataset.bannerKey = this._last728x90Key;
+        this._activeInlineSlots.add(el);
+        this.renderBanner(el, this._last728x90Key, 728, 90);
+        el.classList.remove('ad-empty'); el.classList.add('ad-banner-visible');
+        return;
+      }
+
       if (el.classList.contains('ad-banner-slot')) {
         if (!this._lastBannerKey || !this._isOn('adsterraBanners')) return;
         if (el.dataset.bannerKey === this._lastBannerKey) return;
@@ -223,13 +247,15 @@
             delete el.dataset.bannerKey160x300;
           }
         });
-        document.querySelectorAll('.ad-banner-slot, .ad-banner-slot-160x300').forEach(el => {
+        document.querySelectorAll('.ad-banner-slot, .ad-banner-slot-160x300, .ad-banner-slot-300x250, .ad-banner-slot-728x90').forEach(el => {
           this._hideSlot(el);
           this._activeInlineSlots.delete(el);
         });
       } else {
         if (this._lastBannerKey) this._fillAllBannerSlots(this._lastBannerKey);
         if (this._last160x300Key) this._fillAll160x300Slots(this._last160x300Key);
+        if (this._last300x250Key) this._fillAll300x250Slots(this._last300x250Key);
+        if (this._last728x90Key) this._fillAll728x90Slots(this._last728x90Key);
       }
       if (!this._isOn('adsterraNative')) {
         const el = document.getElementById('adsterraSlotNative');
@@ -507,6 +533,8 @@
           this._lastBannerKey = cfg.key320x50 || null;
           this._lastNativeScriptSrc = cfg.nativeScriptSrc || null;
           this._last160x300Key = cfg.key160x300 || null;
+          this._last300x250Key = cfg.key300x250 || null;
+          this._last728x90Key = cfg.key728x90 || null;
 
           if (this._isOn('adsterraBanners')) {
             this._renderBannerIfChanged(document.getElementById('adsterraSlot320x50'), cfg.key320x50, 320, 50);
@@ -514,6 +542,8 @@
             this._renderBannerIfChanged(document.getElementById('adsterraSlot160x300'), cfg.key160x300, 160, 300);
             this._fillAllBannerSlots(this._lastBannerKey);
             this._fillAll160x300Slots(this._last160x300Key);
+            this._fillAll300x250Slots(this._last300x250Key);
+            this._fillAll728x90Slots(this._last728x90Key);
           }
           if (this._isOn('adsterraNative')) {
             this.renderDirectScript(document.getElementById('adsterraSlotNative'), cfg.nativeScriptSrc, 'adsterra-native');
@@ -564,10 +594,26 @@
       });
     },
 
+    _fillAll300x250Slots(key) {
+      if (!key || !this._isOn('adsterraBanners')) return;
+      document.querySelectorAll('.ad-banner-slot-300x250').forEach(el => {
+        if (el.dataset.bannerKey === key) return;
+        this._queueSlot(el);
+      });
+    },
+
+    _fillAll728x90Slots(key) {
+      if (!key || !this._isOn('adsterraBanners')) return;
+      document.querySelectorAll('.ad-banner-slot-728x90').forEach(el => {
+        if (el.dataset.bannerKey === key) return;
+        this._queueSlot(el);
+      });
+    },
+
     _observeNewBannerSlots() {
       let debounceTimer = null;
       const pendingNodes = new Set();
-      const selector = '.ad-banner-slot, .ad-banner-slot-native, .ad-banner-slot-160x300';
+      const selector = '.ad-banner-slot, .ad-banner-slot-native, .ad-banner-slot-160x300, .ad-banner-slot-300x250, .ad-banner-slot-728x90';
 
       const obs = new MutationObserver(mutationList => {
         for (const m of mutationList) {

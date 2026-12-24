@@ -40,7 +40,12 @@ const STATIC_ROUTES = [
   { path: '/blog/fawad-khan-actor-spotlight', changefreq: 'weekly', priority: '0.8' },
   { path: '/blog/upcoming-movies-2026-guide', changefreq: 'weekly', priority: '0.8' },
   { path: '/privacy-policy', changefreq: 'yearly', priority: '0.4' },
-  { path: '/terms-of-service', changefreq: 'yearly', priority: '0.4' }
+  { path: '/terms-of-service', changefreq: 'yearly', priority: '0.4' },
+  { path: '/contact', changefreq: 'yearly', priority: '0.5' },
+  { path: '/disclaimer', changefreq: 'yearly', priority: '0.4' },
+  { path: '/dmca', changefreq: 'yearly', priority: '0.4' },
+  { path: '/blog/muaaz-iqbal-full-profile', changefreq: 'weekly', priority: '0.85' },
+  { path: '/blog/mizanora-org-ecosystem-guide', changefreq: 'weekly', priority: '0.8' }
 ];
 
 function escapeXml(str) {
@@ -178,6 +183,37 @@ function sitemapIndexXml(children) {
     `${items}\n` +
     `</sitemapindex>`
   );
+}
+
+/** Offline core sitemaps for static builds (scripts/build-firebase.mjs).
+ *  Always-valid XML for the full/static/blog/index family + minimal
+ *  movies/actors fallbacks, generated with ZERO network calls so the
+ *  Firebase host (minexustvs.web.app) NEVER ships without fetchable
+ *  sitemap files — even when the live backend is unreachable at build
+ *  time (the previous download-or-nothing flow silently 404'd them). */
+export function buildCoreSitemapXmls(siteUrl, today = new Date().toISOString().slice(0, 10)) {
+  const base = String(siteUrl || '').replace(/\/+$/, '');
+  const toEntries = (routes) => routes.map((r) => ({
+    loc: `${base}${r.path}`,
+    lastmod: today,
+    changefreq: r.changefreq,
+    priority: r.priority
+  }));
+  const staticEntries = toEntries(STATIC_ROUTES.filter((r) => !r.path.startsWith('/blog')));
+  const blogEntries = toEntries(STATIC_ROUTES.filter((r) => r.path.startsWith('/blog')));
+  const pick = (...paths) => toEntries(STATIC_ROUTES.filter((r) => paths.includes(r.path)));
+  return {
+    full: entriesToUrlsetXml([...staticEntries, ...blogEntries]),
+    index: sitemapIndexXml([
+      { loc: `${base}/sitemap.xml`, lastmod: today },
+      { loc: `${base}/sitemap-movies.xml`, lastmod: today },
+      { loc: `${base}/sitemap-actors.xml`, lastmod: today },
+      { loc: `${base}/sitemap-blog.xml`, lastmod: today }
+    ]),
+    blog: entriesToUrlsetXml(blogEntries),
+    movies: entriesToUrlsetXml(pick('/movies', '/series', '/calendar', '/live', '/media', '/search')),
+    actors: entriesToUrlsetXml(pick('/actors'))
+  };
 }
 
 function sendXml(res, xml) {
