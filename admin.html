@@ -1251,6 +1251,14 @@ tr:hover td{background:var(--bg-card-hover)}
             <label>160x300 Banner — Key</label>
             <input type="text" class="form-control" id="adsterra160x300" placeholder="e.g. a1b2c3d4e5f6...">
           </div>
+          <div class="form-group">
+            <label>300x250 Box — Key</label>
+            <input type="text" class="form-control" id="adsterra300x250" placeholder="e.g. a1b2c3d4e5f6...">
+          </div>
+          <div class="form-group">
+            <label>728x90 Leaderboard — Key</label>
+            <input type="text" class="form-control" id="adsterra728x90" placeholder="e.g. a1b2c3d4e5f6...">
+          </div>
           <div class="form-group" style="grid-column:1/-1">
             <label>Native Banner — full script URL (from the <code>src="..."</code> Adsterra gives you)</label>
             <input type="text" class="form-control" id="adsterraNative" placeholder="//pl12345678.revenuecpmgate.com/xx/xx/xx/invoke.js">
@@ -2783,6 +2791,8 @@ const ADSTERRA_FIELDS = {
   adsterra320x50: 'key320x50',
   adsterra468x60: 'key468x60',
   adsterra160x300: 'key160x300',
+  adsterra300x250: 'key300x250',
+  adsterra728x90: 'key728x90',
   adsterraNative: 'nativeScriptSrc',
   adsterraSocialBar: 'socialBarScriptSrc',
   adsterraSmartlink: 'smartlinkUrl'
@@ -2808,7 +2818,7 @@ document.getElementById('adsterraForm').onsubmit = async (e) => {
     payload[cfgKey] = document.getElementById(elId).value.trim();
   });
   // Uses update() instead of set() — set() replaces the ENTIRE
-  // app_config/adsterra node with only these 6 fields, which is normally
+  // app_config/adsterra node with only these fields, which is normally
   // fine since the form is always pre-filled with the current saved
   // values before someone edits it. But if this form were ever submitted
   // before its own db.ref(...).on('value', ...) listener above had

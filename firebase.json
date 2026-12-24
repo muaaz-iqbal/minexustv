@@ -198,6 +198,18 @@
         "destination": "/terms-of-service.html"
       },
       {
+        "source": "/contact",
+        "destination": "/contact.html"
+      },
+      {
+        "source": "/disclaimer",
+        "destination": "/disclaimer.html"
+      },
+      {
+        "source": "/dmca",
+        "destination": "/dmca.html"
+      },
+      {
         "source": "/blog",
         "destination": "/blog/index.html"
       },
@@ -284,6 +296,14 @@
       {
         "source": "/blog/dune-part-two-review",
         "destination": "/blog/dune-part-two-review.html"
+      },
+      {
+        "source": "/blog/muaaz-iqbal-full-profile",
+        "destination": "/blog/muaaz-iqbal-full-profile.html"
+      },
+      {
+        "source": "/blog/mizanora-org-ecosystem-guide",
+        "destination": "/blog/mizanora-org-ecosystem-guide.html"
       },
       {
         "source": "/blog/fawad-khan-actor-spotlight",

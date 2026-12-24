@@ -1419,11 +1419,50 @@ body.cinema-lights-off .player-frame-wrap{
   opacity:.65;pointer-events:none;
 }
 .grid .ad-banner-slot-160x300, .channels-grid .ad-banner-slot-160x300{ grid-column:1/-1; }
+/* ===== PREMIUM BOX + LEADERBOARD FORMATS (v10) =====
+   300x250 medium box (centered, high engagement) and 728x90 leaderboard
+   (desktop only — hidden on phones where it would crop/disturb). Both
+   fill from their own Admin keys (key300x250 / key728x90) and stay fully
+   hidden — zero empty space — until a key is configured. */
+.ad-banner-slot-300x250{
+  margin:14px auto;border-radius:16px;overflow:hidden;
+  background:linear-gradient(180deg, var(--bg3), var(--bg2));
+  border:1px solid var(--border);
+  width:min(300px,92vw);min-height:266px;display:none;align-items:center;justify-content:center;
+  position:relative;padding-top:16px;
+  box-shadow:0 2px 10px rgba(0,0,0,.15);
+}
+.ad-banner-slot-300x250.ad-banner-visible{ display:flex; }
+.ad-banner-slot-300x250::before{
+  content:'Sponsored';
+  position:absolute;top:5px;left:10px;font-size:9px;font-weight:800;
+  color:var(--text3);letter-spacing:.6px;text-transform:uppercase;
+  opacity:.65;pointer-events:none;
+}
+.grid .ad-banner-slot-300x250, .channels-grid .ad-banner-slot-300x250{ grid-column:1/-1; justify-self:center; }
+
+.ad-banner-slot-728x90{
+  margin:14px auto;border-radius:16px;overflow:hidden;
+  background:linear-gradient(180deg, var(--bg3), var(--bg2));
+  border:1px solid var(--border);
+  max-width:728px;min-height:106px;display:none;align-items:center;justify-content:center;
+  position:relative;padding-top:16px;
+  box-shadow:0 2px 10px rgba(0,0,0,.15);
+}
+.ad-banner-slot-728x90.ad-banner-visible{ display:flex; }
+.ad-banner-slot-728x90::before{
+  content:'Sponsored';
+  position:absolute;top:5px;left:10px;font-size:9px;font-weight:800;
+  color:var(--text3);letter-spacing:.6px;text-transform:uppercase;
+  opacity:.65;pointer-events:none;
+}
+@media(max-width:767px){ .ad-banner-slot-728x90{ display:none!important; } }
+
 /* Side-by-side pairing on wider screens (two ad slots placed back to
    back read as a cramped stack on desktop otherwise); on narrow phone
    widths they naturally fall back to stacked via the flex-wrap. */
 .ad-pair{ display:flex; gap:12px; flex-wrap:wrap; margin:0 14px; }
-.ad-pair .ad-banner-slot, .ad-pair .ad-banner-slot-native, .ad-pair .ad-banner-slot-160x300{
+.ad-pair .ad-banner-slot, .ad-pair .ad-banner-slot-native, .ad-pair .ad-banner-slot-160x300, .ad-pair .ad-banner-slot-300x250, .ad-pair .ad-banner-slot-728x90{
   margin:14px 0; flex:1; min-width:280px;
 }
 /* ===== ZERO-CLS AD SHELLS — fixed-height dark-glass containers =====
@@ -1438,6 +1477,8 @@ body.cinema-lights-off .player-frame-wrap{
 .ad-banner-slot{height:66px;min-height:0;overflow:hidden;contain:layout paint}
 .ad-banner-slot-native{height:106px;min-height:0;overflow:hidden;contain:layout paint}
 .ad-banner-slot-160x300{height:316px;min-height:0;overflow:hidden;contain:layout paint}
+.ad-banner-slot-300x250{height:266px;min-height:0;overflow:hidden;contain:layout paint}
+.ad-banner-slot-728x90{height:106px;min-height:0;overflow:hidden;contain:layout paint}
 .mx-ad-capped{display:none!important}
 
 .server-label{
@@ -3473,6 +3514,12 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
   </section>
 
+  <!-- AD: between Top Web Series and Live Channels rows -->
+  <div class="ad-pair">
+    <div class="ad-banner-slot"></div>
+    <div class="ad-banner-slot-native"></div>
+  </div>
+
   <!-- LIVE TV PREVIEW -->
   <section class="section">
     <div class="section-inner">
@@ -3501,6 +3548,9 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
   </section>
 
+  <!-- AD: premium 300x250 box above the footer pair -->
+  <div class="ad-banner-slot-300x250"></div>
+
   <!-- AD: below Music row, just before the footer -->
   <div class="ad-pair">
     <div class="ad-banner-slot"></div>
@@ -3522,6 +3572,9 @@ html[data-mx-theme="oled"] body{background:#000000}
       <a href="/blog" style="color:var(--text2);text-decoration:underline">Blog</a>
       <a href="/privacy-policy.html" style="color:var(--text2);text-decoration:underline">Privacy Policy</a>
       <a href="/terms-of-service.html" style="color:var(--text2);text-decoration:underline">Terms of Service</a>
+      <a href="/contact" style="color:var(--text2);text-decoration:underline">Contact</a>
+      <a href="/disclaimer" style="color:var(--text2);text-decoration:underline">Disclaimer</a>
+      <a href="/dmca" style="color:var(--text2);text-decoration:underline">DMCA</a>
     </nav>
     <div class="footer-bottom">
       <span>© 2026 MINEXUS CINEMA</span>
@@ -3569,6 +3622,8 @@ html[data-mx-theme="oled"] body{background:#000000}
       <button class="filter-pill" data-filter="comedy">Comedy</button>
       <button class="filter-pill" data-filter="sci-fi">Sci-Fi</button>
     </div>
+    <!-- AD: desktop leaderboard above Movies grid (phones never see it) -->
+    <div class="ad-banner-slot-728x90"></div>
     <div class="section-inner" style="margin-top:16px">
       <div id="moviesSearchNote" class="tab-search-note" hidden></div>
       <div class="grid" id="moviesGrid"></div>
@@ -3611,6 +3666,8 @@ html[data-mx-theme="oled"] body{background:#000000}
       <button class="filter-pill" data-filter="crime">Crime</button>
       <button class="filter-pill" data-filter="sci-fi">Sci-Fi</button>
     </div>
+    <!-- AD: desktop leaderboard above Series grid (phones never see it) -->
+    <div class="ad-banner-slot-728x90"></div>
     <div class="section-inner" style="margin-top:16px">
       <div id="seriesSearchNote" class="tab-search-note" hidden></div>
       <div class="grid" id="seriesGrid"></div>
@@ -3631,6 +3688,11 @@ html[data-mx-theme="oled"] body{background:#000000}
   <div class="live-header">
     <div class="live-title"><div class="live-dot"></div> Live TV Streams</div>
     <p class="live-sub">Live Sports, News & World Broadcasts</p>
+  </div>
+  <!-- AD: Live TV header pair -->
+  <div class="ad-pair">
+    <div class="ad-banner-slot"></div>
+    <div class="ad-banner-slot-native"></div>
   </div>
   <div class="country-tabs" id="countryTabs">
     <button class="country-tab active" data-country="PK">🇵🇰 Pakistan</button>
@@ -3663,6 +3725,9 @@ html[data-mx-theme="oled"] body{background:#000000}
       <p style="font-size:12px;color:var(--text2)">Real-time release dates and what's happening in movies &amp; series right now</p>
     </div>
 
+    <!-- AD: Calendar strip -->
+    <div class="ad-banner-slot"></div>
+
     <div class="calendar-tabs" id="calendarTabs">
       <button class="cal-tab active" data-cal="all"><i class="fas fa-calendar-days"></i> All Releases</button>
       <button class="cal-tab" data-cal="new"><i class="fas fa-fire"></i> New Releases</button>
@@ -3688,6 +3753,8 @@ html[data-mx-theme="oled"] body{background:#000000}
       <h2 class="section-title"><span class="accent">⭐</span> Actors Hub</h2>
     </div>
     <p class="actors-sub">Top actors, trending cast updates, regional &amp; global talent, and industry news</p>
+    <!-- AD: Actors Hub strip -->
+    <div class="ad-banner-slot"></div>
     <div class="cmdbar" data-cmdbar="actor" style="max-width:640px">
       <i class="fas fa-magnifying-glass cmdbar-icon"></i>
       <input type="search" id="actorsSearchInput" class="cmdbar-input" placeholder="Search actors by name… (e.g. Fawad Khan)" aria-label="Search actors in the Actors tab" autocomplete="off">
@@ -3740,6 +3807,8 @@ html[data-mx-theme="oled"] body{background:#000000}
         <button type="button" class="mx-leader-period" data-lb-period="today" role="tab" aria-selected="false" onclick="setLeaderboardPeriod('today')"><i class="fas fa-sun"></i> Today</button>
       </div>
       <div class="mx-leader-breakdown" id="leaderBreakdown" aria-live="polite"></div>
+      <!-- AD: Leaderboard strip -->
+      <div class="ad-banner-slot"></div>
 
       <div class="leader-podium" id="leaderPodium"></div>
     </div>
@@ -3781,6 +3850,9 @@ html[data-mx-theme="oled"] body{background:#000000}
       <button class="filter-pill" data-filter="blogs">Blogs</button>
     </div>
 
+    <!-- AD: Search strip (lazy — only fills when results are on screen) -->
+    <div class="ad-banner-slot"></div>
+
     <div class="search-page-results" id="searchPageResults">
       <div style="text-align:center;padding:40px 20px;color:var(--text3)">
         <i class="fas fa-magnifying-glass" style="font-size:32px;opacity:.3;margin-bottom:10px;display:block"></i>
@@ -3794,6 +3866,8 @@ html[data-mx-theme="oled"] body{background:#000000}
 <div class="view" id="viewIslamic">
   <div class="isl-wrap">
     <div class="isl-hero"><small><i class="fas fa-moon"></i> Ayat of the Day</small><div id="islDaily"><div class="spinner" style="margin:20px auto"></div></div></div>
+    <!-- AD: single subtle banner in Islamic section (kept minimal & respectful) -->
+    <div class="ad-banner-slot"></div>
     <div class="mx-isl-controls" aria-label="Ayat display controls">
       <label class="mx-isl-toggle"><input type="checkbox" id="islTglAr" checked onchange="mxIslToggleScript('ar')"> Arabic</label>
       <label class="mx-isl-toggle"><input type="checkbox" id="islTglUr" checked onchange="mxIslToggleScript('ur')"> Urdu</label>
@@ -4112,6 +4186,9 @@ html[data-mx-theme="oled"] body{background:#000000}
     </button>
   </div>
 
+  <!-- AD: below the live video frame, above the controls (never covers video) -->
+  <div class="ad-banner-slot"></div>
+
   <!-- Live TV Pro Controls Bar -->
   <div class="live-pro-bar">
     <div class="player-status-pill" id="liveStatusPill">
@@ -4174,6 +4251,9 @@ html[data-mx-theme="oled"] body{background:#000000}
       <button class="search-box-clear" id="musicSearchClear"><i class="fas fa-times"></i></button>
     </div>
   </div>
+
+  <!-- AD: Music native strip -->
+  <div class="ad-banner-slot-native"></div>
 
   <!-- MUSIC CATEGORY PILLS — wired by js/cinema-upgrade.js -->
   <div class="mx-music-pills" id="mxMusicPills" role="tablist" aria-label="Music categories">
@@ -4347,6 +4427,11 @@ html[data-mx-theme="oled"] body{background:#000000}
       <h2 class="section-title"><span class="accent" style="color:#ff3040"><i class="fab fa-youtube"></i></span> Media</h2>
     </div>
     <p class="actors-sub">YouTube-only feed — trailers, cinema shorts, interviews &amp; entertainment news. Everything plays in the MINEXUS theater (Shorts open in the 9:16 modal).</p>
+    <!-- AD: Media header pair -->
+    <div class="ad-pair">
+      <div class="ad-banner-slot"></div>
+      <div class="ad-banner-slot-native"></div>
+    </div>
     <div class="cmdbar" data-cmdbar="media" style="max-width:640px">
       <i class="fas fa-magnifying-glass cmdbar-icon"></i>
       <input type="search" id="mediaSearchInput" class="cmdbar-input" placeholder="Search YouTube media… trailers, shorts, interviews, news" aria-label="Search YouTube media" autocomplete="off">
@@ -5924,12 +6009,12 @@ function buildGridWithAds(items, size, everyN = 8) {
   return html;
 }
 
-function buildRowWithAds(items, size, everyN = 8) {
+function buildRowWithAds(items, size, everyN = 6) {
   let html = '';
   let rowAds = 0;
   items.forEach((item, i) => {
     html += buildCard(item, size);
-    if ((i + 1) % everyN === 0 && rowAds < 2) {
+    if ((i + 1) % everyN === 0 && rowAds < 3) {
       rowAds++;
       const cls = (_gridAdSeq % 2 === 0) ? 'ad-banner-slot' : 'ad-banner-slot-native';
       html += `<div class="card-ad-inline ${size}"><div class="${cls} ad-banner-slot-grid-${_gridAdSeq++}"></div></div>`;
@@ -5938,12 +6023,12 @@ function buildRowWithAds(items, size, everyN = 8) {
   return html;
 }
 
-function interleaveAdCards(htmlPieces, wrapClass, everyN = 8) {
+function interleaveAdCards(htmlPieces, wrapClass, everyN = 6) {
   let html = '';
   let rowAds = 0;
   htmlPieces.forEach((piece, i) => {
     html += piece;
-    if ((i + 1) % everyN === 0 && rowAds < 2) {
+    if ((i + 1) % everyN === 0 && rowAds < 3) {
       rowAds++;
       const cls = (_gridAdSeq % 2 === 0) ? 'ad-banner-slot' : 'ad-banner-slot-native';
       html += `<div class="${wrapClass}"><div class="${cls} ad-banner-slot-grid-${_gridAdSeq++}"></div></div>`;
@@ -6177,7 +6262,7 @@ function _renderHomeRowList(id, list) {
   if (!el) return;
   const items = withValidIds(list).slice(0, 12);
   if (items.length) {
-    el.innerHTML = buildRowWithAds(items, 'featured', 8);
+    el.innerHTML = buildRowWithAds(items, 'featured', 6);
   } else {
     el.innerHTML = `<div style="padding:16px;color:var(--text3);font-size:12px">Couldn't load — <a href="#" onclick="loadRows();return false;" style="color:var(--accent)">tap to retry</a></div>`;
   }
@@ -6267,7 +6352,7 @@ function renderHomeLivePreview() {
       </div>
     `;
     });
-    liveRow.innerHTML = interleaveAdCards(pieces, 'channel-card-ad', 8);
+    liveRow.innerHTML = interleaveAdCards(pieces, 'channel-card-ad', 6);
     liveRow.querySelectorAll('[data-home-live-key]').forEach(el => {
       el.addEventListener('click', () => {
         const ch = getRegisteredItem(el.dataset.homeLiveKey);
@@ -6306,7 +6391,7 @@ async function loadHomeMusicPreview() {
           <div class="music-card-artist">${esc(s.artist)}</div>
         </div>
       `);
-      musicRow.innerHTML = interleaveAdCards(pieces, 'music-card-ad', 8);
+      musicRow.innerHTML = interleaveAdCards(pieces, 'music-card-ad', 6);
       musicRow.querySelectorAll('[data-home-music-idx]').forEach(el => {
         el.addEventListener('click', () => {
           switchView('music');
@@ -13584,7 +13669,7 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
        Theater + floating mini dock, ambient dominant-color glow, carousel
        arrows, shorts rail, music pills, Live TV fallback, Continue Watching,
        local Watchlist + Firebase sync hooks, countdown/remind wiring. -->
-<link rel="stylesheet" href="/css/cinema-grade.css?v=20261220b">
+<link rel="stylesheet" href="/css/cinema-grade.css?v=20261224a">
 <script src="/js/cinema-upgrade.js?v=20261220c"></script>
 </body>
 </html>
