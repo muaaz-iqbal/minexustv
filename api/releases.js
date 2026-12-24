@@ -300,11 +300,14 @@ export default async function handler(req, res) {
       .slice(0, 12);
 
     const upcomingSeries = applyOverridesToList(
-      (upcomingTvRes?.results || []).slice(0, 14).map((tv) => mapTmdbItem(tv, 'series', timeZone, now, region, 'Season / Episode')),
+      (upcomingTvRes?.results || []).slice(0, 16).map((tv) => mapTmdbItem(tv, 'series', timeZone, now, region, 'Season / Episode')),
       overrides,
       timeZone,
       now
-    ).slice(0, 12);
+    )
+      .filter((i) => i.type === 'series' && (i.status === 'upcoming' || i.status === 'delayed'))
+      .sort((a, b) => (a.releaseDate || '9999').localeCompare(b.releaseDate || '9999'))
+      .slice(0, 12);
 
     const pakistani = (pakistaniRes?.results || []).slice(0, 12).map((m) => mapTmdbItem(m, 'movie', timeZone, now, 'PK', 'Pakistani / Urdu'));
     const indian = (indianRes?.results || []).slice(0, 12).map((m) => mapTmdbItem(m, 'movie', timeZone, now, 'IN', 'Indian / Hindi'));

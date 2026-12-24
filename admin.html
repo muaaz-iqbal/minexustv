@@ -1885,10 +1885,11 @@ tr:hover td{background:var(--bg-card-hover)}
                 <th>Watchlist</th>
                 <th>Watched Titles</th>
                 <th>Points</th>
+                <th>History</th>
               </tr>
             </thead>
             <tbody id="usersTableBody">
-              <tr><td colspan="6" style="text-align:center;color:var(--text-muted)">Loading registered users...</td></tr>
+              <tr><td colspan="7" style="text-align:center;color:var(--text-muted)">Loading registered users...</td></tr>
             </tbody>
           </table>
         </div>
@@ -1908,6 +1909,36 @@ tr:hover td{background:var(--bg-card-hover)}
 </main>
 
 </div>
+<!-- PER-USER HISTORY PANEL (Watched / Watchlist / Liked / Recent Channels) -->
+<style>
+  .hist-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:1200;padding:16px}
+  .hist-panel{background:#14161c;border:1px solid var(--border);border-radius:16px;width:min(680px,100%);max-height:86vh;display:flex;flex-direction:column;overflow:hidden}
+  .hist-tabs{display:flex;gap:6px;flex-wrap:wrap;padding:12px 16px 0}
+  .hist-tab{background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--text-muted);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+  .hist-tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+</style>
+<div class="hist-overlay" id="userHistOverlay" onclick="if(event.target===this)closeUserHistory()">
+  <div class="hist-panel" role="dialog" aria-modal="true" aria-label="User watch history">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 16px 4px">
+      <div style="min-width:0">
+        <div style="font-weight:800;font-size:15px;color:#fff"><i class="fas fa-clock-rotate-left" style="color:var(--accent)"></i> <span id="userHistName">User</span></div>
+        <div id="userHistUid" style="font-size:11px;color:var(--text-muted);font-family:monospace;word-break:break-all"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-shrink:0">
+        <button class="btn btn-primary" style="padding:5px 10px;font-size:11px" onclick="exportUserHistoryJson()"><i class="fas fa-file-export"></i> JSON</button>
+        <button class="btn" style="padding:5px 10px;font-size:11px" onclick="closeUserHistory()"><i class="fas fa-times"></i> Close</button>
+      </div>
+    </div>
+    <div class="hist-tabs">
+      <button type="button" class="hist-tab active" data-hist-tab="watched" onclick="setUserHistTab('watched')"><i class="fas fa-eye"></i> Watched<span data-hist-count></span></button>
+      <button type="button" class="hist-tab" data-hist-tab="watchlist" onclick="setUserHistTab('watchlist')"><i class="fas fa-bookmark"></i> Watchlist<span data-hist-count></span></button>
+      <button type="button" class="hist-tab" data-hist-tab="liked" onclick="setUserHistTab('liked')"><i class="fas fa-heart"></i> Liked<span data-hist-count></span></button>
+      <button type="button" class="hist-tab" data-hist-tab="channels" onclick="setUserHistTab('channels')"><i class="fas fa-satellite-dish"></i> Recent Channels<span data-hist-count></span></button>
+    </div>
+    <div id="userHistList" style="overflow-y:auto;padding:8px 16px 16px"></div>
+  </div>
+</div>
+
 <div class="toast-box" id="toastBox"></div>
 
 <script>
@@ -2196,7 +2227,7 @@ db.ref('users').on('value', snap => {
   document.getElementById('userCountBadge').textContent = entries.length;
 
   if (!entries.length) {
-    document.getElementById('usersTableBody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted)">No registered users yet.</td></tr>';
+    document.getElementById('usersTableBody').innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted)">No registered users yet.</td></tr>';
     document.getElementById('leaderboardAdminTable').innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted)">No streamers ranked yet.</td></tr>';
     return;
   }
@@ -2214,6 +2245,7 @@ db.ref('users').on('value', snap => {
         <td>${wl} Saved</td>
         <td>${hist} Streamed</td>
         <td><span class="admin-badge">${pts.toLocaleString()} PTS</span></td>
+        <td><button class="btn btn-primary" style="padding:4px 8px;font-size:11px" onclick="openUserHistory('${escapeHtml(uid)}')" title="View watched / watchlist / liked / recent channels"><i class="fas fa-clock-rotate-left"></i> View</button></td>
       </tr>
     `;
   }).join('');
@@ -2240,6 +2272,127 @@ db.ref('users').on('value', snap => {
     </tr>
   `).join('');
 });
+
+/* ===== Per-user history: true Watched / Watchlist / Liked buckets from
+   users/{uid}/history|watchlist|likes, LIVE TV separated into Recent
+   Channels, deduped by content identity (latest wins), titles/posters taken
+   from each entry itself (never derived from the id key — that mismatch is
+   what showed wrong titles like "R U Invited?"), + JSON export. ===== */
+let _histUid = null, _histTab = 'watched';
+function _admTitleKey(raw) { return String(raw == null ? '' : raw).toLowerCase().replace(/['’"]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' '); }
+function _admContentKey(it) {
+  if (!it || typeof it !== 'object') return '';
+  const id = String(it.imdbId || it.id || '').trim();
+  const base = /^tt\d{5,12}$/i.test(id) ? id : (id || (it.tmdbId ? `tmdb-${it.tmdbId}` : `t:${_admTitleKey(it.title)}:${it.year || ''}`));
+  if (it.type === 'series' || it._kind === 'series') return `${base}#s${Number(it.season) || 1}e${Number(it.episode) || 1}`;
+  return base;
+}
+function _admTs(it) { return Math.max(Number(it && it.updatedAt) || 0, Number(it && it.watchedAt) || 0, Number(it && it.likedAt) || 0, Number(it && it.savedAt) || 0, Number(it && it.addedAt) || 0); }
+function _admDedupeList(list) {
+  const byKey = new Map();
+  for (const raw of list || []) {
+    if (!raw || typeof raw !== 'object') continue;
+    const key = _admContentKey(raw);
+    if (!key) continue;
+    const ts = _admTs(raw);
+    const prev = byKey.get(key);
+    if (!prev) { byKey.set(key, { item: raw, ts }); continue; }
+    const [newer, older] = ts >= prev.ts ? [raw, prev.item] : [prev.item, raw];
+    const merged = { ...older, ...newer };
+    for (const f of ['id', 'imdbId', 'tmdbId', 'title', 'poster', 'backdrop', 'year', 'type', 'rating', 'season', 'episode', 'progress']) {
+      const v = merged[f];
+      if (v == null || v === '' || (typeof v === 'number' && !v) || (Array.isArray(v) && !v.length)) {
+        if (older[f] != null && older[f] !== '' && older[f] !== 0) merged[f] = older[f];
+        else if (newer[f] != null && newer[f] !== '' && newer[f] !== 0) merged[f] = newer[f];
+      }
+    }
+    byKey.set(key, { item: merged, ts: Math.max(ts, prev.ts) });
+  }
+  return Array.from(byKey.values()).map(v => v.item).sort((a, b) => _admTs(b) - _admTs(a));
+}
+function _admIsLive(it) { return !!it && (it.type === 'live' || it._kind === 'live' || it.isLive === true || it.channelId != null || it.streamUrl != null); }
+function _admUserBuckets(u) {
+  const hist = _admDedupeList(Object.values((u && u.history) || {}));
+  return {
+    watched: hist.filter(it => !_admIsLive(it)),
+    channels: hist.filter(it => _admIsLive(it)),
+    watchlist: _admDedupeList(Object.values((u && u.watchlist) || {})).filter(it => !_admIsLive(it)),
+    liked: _admDedupeList(Object.values((u && u.likes) || {})).filter(it => !_admIsLive(it))
+  };
+}
+async function openUserHistory(uid) {
+  _histUid = uid; _histTab = 'watched';
+  const u0 = (_allUsersCache && _allUsersCache[uid]) || {};
+  document.getElementById('userHistName').textContent = (u0.name || 'Member') + ' — ' + (u0.email || '');
+  document.getElementById('userHistUid').textContent = uid;
+  document.getElementById('userHistOverlay').style.display = 'flex';
+  document.getElementById('userHistList').innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:24px;font-size:12px">Loading user history…</div>';
+  try {
+    const snap = await db.ref('users/' + uid).once('value');
+    const fresh = snap.val();
+    if (fresh) {
+      _allUsersCache[uid] = fresh;
+      document.getElementById('userHistName').textContent = (fresh.name || 'Member') + ' — ' + (fresh.email || '');
+    }
+  } catch (e) { /* fall back to cache */ }
+  if (_histUid === uid) renderUserHistTab();
+}
+function closeUserHistory() {
+  const ov = document.getElementById('userHistOverlay');
+  if (ov) ov.style.display = 'none';
+  _histUid = null;
+}
+function setUserHistTab(tab) { _histTab = tab; renderUserHistTab(); }
+function renderUserHistTab() {
+  const u = (_allUsersCache && _allUsersCache[_histUid]) || {};
+  const b = _admUserBuckets(u);
+  const counts = { watched: b.watched.length, watchlist: b.watchlist.length, liked: b.liked.length, channels: b.channels.length };
+  document.querySelectorAll('[data-hist-tab]').forEach(btn => {
+    const t = btn.dataset.histTab;
+    btn.classList.toggle('active', t === _histTab);
+    const c = btn.querySelector('[data-hist-count]');
+    if (c) c.textContent = ' (' + (counts[t] || 0) + ')';
+  });
+  const items = b[_histTab] || [];
+  const list = document.getElementById('userHistList');
+  if (!list) return;
+  const labels = { watched: 'watched titles', watchlist: 'watchlist entries', liked: 'liked titles', channels: 'recent channels' };
+  if (!items.length) { list.innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:24px;font-size:12px">No ${labels[_histTab]} for this user.</div>`; return; }
+  list.innerHTML = items.map(it => {
+    const title = String(it.title || 'Unknown title').replace(/\s+/g, ' ').trim() || 'Unknown title';
+    const poster = it.poster || it.backdrop || '';
+    const meta = [];
+    if (it.type === 'live' || _admIsLive(it)) meta.push('Live TV');
+    else if (it.type) meta.push(it.type === 'series' ? 'Series' : String(it.type));
+    if (it.year) meta.push(String(it.year));
+    if ((it.type === 'series' || it._kind === 'series') && (it.season || it.episode)) meta.push('S' + (Number(it.season) || 1) + 'E' + (Number(it.episode) || 1));
+    const r = Number(it.rating);
+    if (Number.isFinite(r) && r > 0) meta.push('★ ' + r.toFixed(1));
+    const ts = _admTs(it);
+    if (ts) meta.push(new Date(ts).toLocaleString());
+    const art = poster
+      ? `<img src="${escapeHtml(poster)}" alt="" style="width:38px;height:54px;object-fit:cover;border-radius:6px;background:#23262f;flex-shrink:0" onerror="this.style.display='none'">`
+      : `<div style="width:38px;height:54px;border-radius:6px;background:#23262f;display:flex;align-items:center;justify-content:center;color:var(--text-muted);flex-shrink:0"><i class="fas ${_admIsLive(it) ? 'fa-satellite-dish' : 'fa-film'}"></i></div>`;
+    return `<div style="display:flex;gap:12px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--border)">${art}<div style="min-width:0;flex:1"><div style="font-weight:700;font-size:13px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(title)}</div><div style="font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(meta.join(' • '))}</div></div></div>`;
+  }).join('');
+}
+function exportUserHistoryJson() {
+  if (!_histUid) { toast('Open a user first'); return; }
+  const u = (_allUsersCache && _allUsersCache[_histUid]) || {};
+  const b = _admUserBuckets(u);
+  const payload = { app: 'MINEXUS CINEMA — minexus.admin', exportedAt: new Date().toISOString(), uid: _histUid, name: u.name || '', email: u.email || '', watched: b.watched, watchlist: b.watchlist, liked: b.liked, recentChannels: b.channels };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'user-' + _histUid + '-history.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  toast('User history exported as JSON');
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeUserHistory(); });
 
 async function addBonusPoints(uid) {
   try {

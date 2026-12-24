@@ -1,4 +1,10 @@
 import { setCorsHeaders } from '../lib/domain.js';
+import {
+  buildYouTubeQueries,
+  classifyMediaType,
+  filterYouTubeCandidates,
+  rankYouTubeCandidates
+} from '../lib/data-hygiene.js';
 
 const REQUEST_HEADERS = {
   'User-Agent':
@@ -187,11 +193,55 @@ export default async function handler(req, res) {
   const yearPart = /^\d{4}$/.test(year) ? ` ${year}` : '';
   const mediaWord = type === 'series' ? 'series' : 'movie';
 
+  // MINEXUS YT (YouTube Auto server) parameters:
+  //   kind=episode|movie  - exact-episode mode searches
+  //                         "{series} Season {s} Episode {e}" / "S{ss}E{ee}"
+  //   season= / episode=  - episode coordinates (implies kind=episode)
+  //   filter=0            - opt OUT of shorts/edits/reactions filtering
+  //                         (default ON for full-movie + episode modes)
+  const one = (v) => (Array.isArray(v) ? v[0] : v);
+  const kind = String(one(req.query.kind) || '').toLowerCase();
+  const season = Math.floor(Number(one(req.query.season))) || 0;
+  const episode = Math.floor(Number(one(req.query.episode))) || 0;
+  const language = String(one(req.query.language) || '').trim().slice(0, 40);
+  const strictFilter = String(one(req.query.filter) ?? '1') !== '0';
+  const isEpisodeMode = kind === 'episode' || kind === 'series' || (season > 0 && episode > 0 && kind === '' && type === 'series');
+  const withBadge = (v) => ({ ...v, mediaType: classifyMediaType(v) });
+
   try {
     let videos = [];
     let shorts = [];
 
-    if (tab === 'shorts') {
+    if (isEpisodeMode && season > 0 && episode > 0) {
+      // MINEXUS YT exact-episode search: try the two most-exact query forms
+      // in parallel, merge, drop shorts/edits/reactions, rank best-first.
+      // The client auto-plays `videos[0]` and fails over through the rest,
+      // then to a direct "Watch on YouTube" link (see playYouTubeAutoServer
+      // in index.html).
+      const queries = buildYouTubeQueries({ title: q, type: 'series', season, episode, language });
+      const results = await Promise.all(
+        queries.slice(0, 2).map((cq) =>
+          searchYouTubeRaw(cq, { maxVideos: limit, maxShorts: 2 }).catch(() => ({ videos: [], shorts: [] }))
+        )
+      );
+      const merged = results.flatMap((r) => r.videos || []);
+      videos = rankYouTubeCandidates(merged, { strict: strictFilter, type: 'series', season, episode }).map(withBadge);
+      shorts = [];
+      res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=86400');
+      res.status(200).json({
+        success: true,
+        query: q,
+        tab,
+        kind: 'episode',
+        season,
+        episode,
+        queries,
+        primary: videos[0] || null,
+        videos,
+        shorts
+      });
+      return;
+    } else if (tab === 'shorts') {
       const [r1, r2] = await Promise.all([
         searchYouTubeRaw(`${q}${yearPart} ${mediaWord} #shorts`, { maxVideos: 6, maxShorts: limit }).catch(() => ({ videos: [], shorts: [] })),
         searchYouTubeRaw(`${q} shorts edits scenes`, { sp: 'EgIYAQ%3D%3D', maxVideos: 8, maxShorts: limit }).catch(() => ({ videos: [], shorts: [] }))
@@ -204,9 +254,14 @@ export default async function handler(req, res) {
         if (shorts.length >= limit) break;
       }
     } else if (tab === 'full') {
-      const r = await searchYouTubeRaw(`${q}${yearPart} full ${mediaWord} hindi urdu english`, { maxVideos: limit, maxShorts: 4 });
-      videos = r.videos;
-      shorts = r.shorts;
+      // Full-movie mode (also the MINEXUS YT movie search): exact
+      // "{title} {year} full movie" query first (lib/data-hygiene), then
+      // shorts/edits/reactions filtered out by default and ranked so the
+      // most plausible full upload is videos[0].
+      const queries = buildYouTubeQueries({ title: q, year, type, language });
+      const r = await searchYouTubeRaw(queries[0], { maxVideos: limit, maxShorts: 4 });
+      videos = rankYouTubeCandidates(r.videos, { strict: strictFilter, type }).map(withBadge);
+      shorts = [];
     } else if (tab === 'trailers') {
       const r = await searchYouTubeRaw(`${q}${yearPart} official trailer teaser clips`, { maxVideos: limit, maxShorts: 6 });
       videos = r.videos;
@@ -247,11 +302,15 @@ export default async function handler(req, res) {
       }
     }
 
+    videos = videos.map(withBadge);
+    shorts = shorts.map(withBadge);
     res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=86400');
     res.status(200).json({
       success: true,
       query: q,
       tab,
+      kind: isEpisodeMode ? 'episode' : 'movie',
+      primary: videos[0] || null,
       videos,
       shorts
     });

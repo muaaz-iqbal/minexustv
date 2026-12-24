@@ -184,6 +184,41 @@
     return 'mc-badge-tba';
   }
 
+  function calTitleKey(raw) {
+    return String(raw == null ? '' : raw).toLowerCase().replace(/['’"]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');
+  }
+
+  // Defense-in-depth dedupe (the server already merges cross-source): collapse
+  // same title+date repeats caused by casing/id variants, and drop TBA
+  // split-duplicates (e.g. "Eshref Tek" appearing once with a date and once
+  // as a dateless card) when a dated twin exists. Genuinely different dated
+  // items that merely share a title are all kept.
+  function dedupeCalendarItems(items) {
+    var byKey = new Map();
+    var score = function (x) { return (x.poster ? 2 : 0) + (x.rating ? 1 : 0); };
+    items.forEach(function (item) {
+      var tk = calTitleKey(item.title);
+      if (!tk) return;
+      var key = (item.type || 'movie') + ':' + tk + ':' + (item.releaseDate || '');
+      var prev = byKey.get(key);
+      if (!prev || score(item) > score(prev)) byKey.set(key, item);
+    });
+    var datedByTitle = new Map();
+    byKey.forEach(function (item) {
+      if (item.releaseDate && item.releaseDate !== '9999-99-99') {
+        datedByTitle.set((item.type || 'movie') + ':' + calTitleKey(item.title), item);
+      }
+    });
+    var out = [];
+    byKey.forEach(function (item) {
+      var dated = !!(item.releaseDate && item.releaseDate !== '9999-99-99');
+      if (!dated && datedByTitle.has((item.type || 'movie') + ':' + calTitleKey(item.title))) return; // TBA split duplicate
+      out.push(item);
+    });
+    items.forEach(function (item) { if (!calTitleKey(item.title)) out.push(item); });
+    return out;
+  }
+
   function getFilteredItems() {
     var q = state.search.trim().toLowerCase();
     var source = state.searchHits || state.items;
@@ -194,6 +229,8 @@
       }
       return true;
     });
+
+    list = dedupeCalendarItems(list);
 
     list.sort(function (a, b) {
       if (state.sort === 'latest') return (b.releaseDate || '').localeCompare(a.releaseDate || '');

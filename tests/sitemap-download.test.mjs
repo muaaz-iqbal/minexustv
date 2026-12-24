@@ -171,7 +171,10 @@ test('Actors Hub + full-screen search wiring is present in the SPA', () => {
 test('Player Download wiring + honest fallback are present', () => {
   const html = fs.readFileSync('index.html', 'utf8');
   assert.ok(html.includes('id="playerDlBtn"'), 'pro-bar Download button');
-  assert.ok(html.includes('id="playerDlActBtn"'), 'watch-drawer Download button');
+  // Exactly ONE Download control: the pro-bar button. The duplicate
+  // watch-drawer/action-row button was removed (two competing controls).
+  assert.ok(!html.includes('id="playerDlActBtn"'), 'duplicate watch-drawer Download button removed');
+  assert.equal((html.match(/getElementById\('playerDlBtn'\)\?\.addEventListener/g) || []).length, 1, 'single Download click listener');
   assert.ok(html.includes('function mxStartDownload'), 'download entry point');
   assert.ok(html.includes("type === 'mp4'"), 'mp4-only gate');
   assert.ok(html.includes('Playback is unaffected'), 'honest fallback copy');

@@ -2124,3 +2124,206 @@ html { overflow-x: clip; }
   .ad-pair { margin: 14px 0; }
   .mdv-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 }
+
+/* ==========================================================================
+   MIZANORA ORG UPGRADE (2026-12) — nav / PWA / ads / player / feeds polish
+   Appended last so these rules win over the inline <style> block in
+   index.html at equal specificity. Dark cinema aesthetic preserved.
+   ========================================================================== */
+
+/* --- Top nav: no clipped brand, graceful overflow with edge fades ------- */
+.navbar .nav-left { min-width: 0; flex: 1 1 auto; }
+.navbar .logo { flex: 0 0 auto; }
+.navbar .logo-name { white-space: nowrap; }
+.navbar .nav-tabs {
+  flex: 1 1 auto; min-width: 0;
+  scroll-snap-type: x proximity;
+  padding-right: 2px;
+}
+.navbar .nav-tab { scroll-snap-align: start; }
+.navbar .nav-right { flex: 0 0 auto; }
+.nav-admin-link { display: none !important; }
+body.mx-is-admin .nav-admin-link { display: inline-flex !important; }
+/* Mid widths: icon-first right cluster so Theme / Rank / Account never
+   squeeze the tab row into unreadable clipping. */
+@media (max-width: 1220px) {
+  .navbar .nav-theme-btn span { display: none; }
+  .navbar .nav-theme-btn { padding: 7px 9px; }
+}
+@media (max-width: 1020px) {
+  .navbar .nav-badge-btn #navRankPill { display: none; }
+  .navbar .nav-badge-btn { padding: 7px 9px; }
+  .navbar .logo-cinema-tag { display: none; }
+}
+@media (max-width: 560px) {
+  .navbar .nav-desktop-acc-btn span { display: none; }
+  .navbar .logo-name { font-size: 14px; }
+}
+
+/* --- Skip-to-content: verified focus target (#viewHome) ------------------ */
+.view[tabindex="-1"]:focus { outline: none; }
+.view[tabindex="-1"]:focus-visible {
+  outline: 2px solid var(--cyan, #00d2ff); outline-offset: -2px;
+}
+
+/* --- Install bars: safe-area clearance + Lights Off auto-dim ------------- */
+.pwa-install-banner, .pwa-nudge {
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+}
+@media (max-width: 768px) {
+  .pwa-install-banner, .pwa-nudge {
+    bottom: calc(var(--bottom-h, 56px) + 8px + env(safe-area-inset-bottom, 0px));
+  }
+}
+body.cinema-lights-off .pwa-install-banner,
+body.cinema-lights-off .pwa-nudge,
+body.mx-lights-out .pwa-install-banner,
+body.mx-lights-out .pwa-nudge { opacity: .1; pointer-events: none; }
+body.cinema-lights-off .ad-banner-slot,
+body.cinema-lights-off .ad-banner-slot-native,
+body.cinema-lights-off .ad-banner-slot-160x300,
+body.mx-lights-out .ad-banner-slot,
+body.mx-lights-out .ad-banner-slot-native,
+body.mx-lights-out .ad-banner-slot-160x300 { opacity: .08; pointer-events: none; }
+/* Footer can never hide under the install pill / mini-player / tab bar */
+.footer, .site-footer { padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+body.pwa-visible .footer, body.pwa-nudge-visible .footer { padding-bottom: 84px; }
+
+/* --- Ads: CLS-safe reserved shells with clean fallback states ------------ */
+/* Height is ALWAYS reserved (66/106/316px from the inline shell rules);
+   ads-engine.js toggles .ad-banner-visible when a real ad paints. Before
+   that (or when no fill arrives) the shell shows a quiet Sponsored
+   placeholder instead of collapsing to zero and shifting the page. */
+.ad-banner-slot:not(.ad-banner-visible),
+.ad-banner-slot-native:not(.ad-banner-visible),
+.ad-banner-slot-160x300:not(.ad-banner-visible) { display: flex; }
+.ad-banner-slot:not(.ad-banner-visible)::after,
+.ad-banner-slot-native:not(.ad-banner-visible)::after,
+.ad-banner-slot-160x300:not(.ad-banner-visible)::after {
+  content: 'Sponsored';
+  font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase;
+  color: var(--text3, #8a93a6); opacity: .55;
+}
+.ad-banner-slot.ad-empty, .ad-banner-slot-native.ad-empty, .ad-banner-slot-160x300.ad-empty {
+  border-style: dashed; opacity: .75;
+}
+
+/* --- Persistent music mini-player: clearance so it never covers lists --- */
+body:has(#miniPlayer[style*="block"]) { padding-bottom: calc(var(--bottom-h, 56px) + 64px + env(safe-area-inset-bottom, 0px)); }
+body:has(#miniPlayer[style*="block"]) .pwa-install-banner,
+body:has(#miniPlayer[style*="block"]) .pwa-nudge {
+  bottom: calc(var(--bottom-h, 56px) + 72px + env(safe-area-inset-bottom, 0px));
+}
+@media (min-width: 769px) {
+  body:has(#miniPlayer[style*="block"]) .pwa-install-banner,
+  body:has(#miniPlayer[style*="block"]) .pwa-nudge { bottom: 76px; }
+}
+
+/* --- Player: meta chips, episode ticks, grouped cast, YT override ------- */
+.mx-player-meta-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+.mx-meta-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: var(--text2, #c7cede);
+}
+.mx-meta-chip.mx-meta-rating { color: var(--gold, #f5c518); border-color: rgba(245,197,24,.4); background: rgba(245,197,24,.1); }
+.ep-chip .ep-tick { color: #2ed573; font-size: 9px; margin-left: 4px; }
+.ep-chip.watched-ep { border-color: rgba(46,213,115,.45); }
+.mx-cast-group-title {
+  font-size: 12px; font-weight: 900; letter-spacing: .6px; text-transform: uppercase;
+  color: var(--text2, #c7cede); margin: 14px 0 8px; display: flex; align-items: center; gap: 6px;
+}
+.mx-yt-override-row {
+  display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+  margin: 10px 0 4px; padding: 10px 12px; border-radius: 12px;
+  background: rgba(255,0,51,.06); border: 1px solid rgba(255,0,51,.25);
+}
+.mx-yt-override-row input {
+  flex: 1 1 220px; min-width: 0; padding: 8px 10px; border-radius: 8px;
+  background: var(--bg2, #0b0e17); border: 1px solid rgba(255,255,255,.14); color: #fff; font-size: 12px;
+}
+.mx-yt-server-note { font-size: 11px; color: var(--text3, #8a93a6); margin-top: 6px; }
+
+/* --- Media: type badges + watch-later ------------------------------------ */
+.mdv-badge {
+  position: absolute; top: 6px; left: 6px; z-index: 3;
+  font-size: 8.5px; font-weight: 900; letter-spacing: .4px; text-transform: uppercase;
+  padding: 2px 7px; border-radius: 999px; color: #fff;
+  background: rgba(229,9,20,.88); border: 1px solid rgba(255,255,255,.25);
+}
+.mdv-badge.badge-interview { background: rgba(0,150,200,.88); }
+.mdv-badge.badge-concept { background: rgba(245,197,24,.92); color: #111; }
+.mdv-badge.badge-trailer { background: rgba(229,9,20,.88); }
+.mdv-later-btn {
+  position: absolute; top: 6px; right: 6px; z-index: 3;
+  width: 26px; height: 26px; border-radius: 50%; display: inline-flex;
+  align-items: center; justify-content: center; font-size: 11px;
+  background: rgba(0,0,0,.62); color: #fff; border: 1px solid rgba(255,255,255,.3);
+}
+.mdv-later-btn.active { background: var(--gold, #f5c518); color: #111; border-color: var(--gold, #f5c518); }
+.mdv-card { position: relative; }
+
+/* --- Actors: follow toggle ----------------------------------------------- */
+.ax-follow-btn.active { background: rgba(245,197,24,.16) !important; border-color: rgba(245,197,24,.55) !important; color: var(--gold, #f5c518) !important; }
+
+/* --- Music: artist avatar initials fallback ------------------------------ */
+.mx-artist-initials {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  border-radius: 50%; font-weight: 900; color: #0b0e17;
+  background: linear-gradient(135deg, #f5c518, #00d2ff);
+}
+
+/* --- Islamic controls ----------------------------------------------------- */
+.mx-isl-controls {
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 14px;
+}
+.mx-isl-toggle {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  padding: 6px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: var(--text2, #c7cede);
+}
+.mx-isl-toggle input { accent-color: #2ed573; }
+.mx-isl-scale-btn {
+  width: 30px; height: 30px; border-radius: 50%; font-weight: 900; font-size: 12px;
+  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: #fff;
+}
+.mx-isl-audio-btn.playing { background: rgba(46,213,115,.2); border-color: rgba(46,213,115,.5); color: #7ff5b1; }
+.isl-hidden-forced { display: none !important; }
+
+/* --- Leaderboard YOU badge on podium -------------------------------------- */
+.podium-you {
+  font-size: 8.5px; font-weight: 900; letter-spacing: .5px;
+  background: var(--accent, #e50914); color: #fff; border-radius: 4px; padding: 1px 5px; margin-left: 5px;
+  vertical-align: middle;
+}
+
+/* --- Report Broken Link modal --------------------------------------------- */
+.mx-report-overlay {
+  position: fixed; inset: 0; z-index: 3000; display: none;
+  align-items: center; justify-content: center; padding: 16px;
+  background: rgba(2,3,6,.78); backdrop-filter: blur(6px);
+}
+.mx-report-overlay.open { display: flex; }
+.mx-report-dialog {
+  width: min(520px, 100%); max-height: 88dvh; overflow-y: auto;
+  background: #10131f; border: 1px solid rgba(255,255,255,.14); border-radius: 18px; padding: 20px;
+  box-shadow: 0 24px 60px rgba(0,0,0,.6);
+}
+.mx-report-dialog label { display: block; font-size: 11px; font-weight: 800; color: var(--text2, #c7cede); margin: 12px 0 5px; }
+.mx-report-dialog select, .mx-report-dialog input, .mx-report-dialog textarea {
+  width: 100%; padding: 9px 11px; border-radius: 9px; font-size: 13px;
+  background: #0b0e17; border: 1px solid rgba(255,255,255,.16); color: #fff;
+}
+.mx-report-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+@media (max-width: 520px) { .mx-report-grid { grid-template-columns: 1fr; } }
+
+/* --- Org footer ------------------------------------------------------------ */
+.mx-org-footer { text-align: center; margin-top: 10px; }
+.mx-org-links { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 10px 0; }
+.mx-org-link {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 800; text-decoration: none;
+  background: rgba(245,197,24,.1); border: 1px solid rgba(245,197,24,.35); color: var(--gold, #f5c518);
+}
+.mx-org-disclaimer { font-size: 10.5px; color: var(--text3, #8a93a6); max-width: 640px; margin: 0 auto; line-height: 1.6; }
+.mx-status-line { font-size: 11px; color: var(--text2, #c7cede); margin-top: 6px; }
