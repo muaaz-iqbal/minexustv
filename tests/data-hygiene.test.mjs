@@ -173,6 +173,19 @@ test('scoreYouTubeCandidate breaks ties toward the most-watched upload', () => {
   assert.equal(ranked[0].videoId, 'a'.repeat(11));
 });
 
+test('isUnofficialCandidate also flags recap/review CHANNELS, not just titles', () => {
+  assert.equal(isUnofficialCandidate({ videoId: 'a'.repeat(11), title: 'Parizaad Episode 1 drama watch online', channel: 'Kahani Recap PK', isShort: false }), true);
+  assert.equal(isUnofficialCandidate({ videoId: 'a'.repeat(11), title: 'Parizaad Episode 1 | Eng Sub', channel: 'HUM TV', isShort: false }), false);
+});
+
+test('series ranking prefers the full-length episode over a short recap upload', () => {
+  const full = { videoId: 'a'.repeat(11), title: 'Parizaad Episode 1 | Eng Sub', channel: 'HUM TV', isShort: false, durationSec: 2200, views: '66M views' };
+  const recap = { videoId: 'b'.repeat(11), title: 'Parizaad Episode 1 story watch now', channel: 'Kahani Recap PK', isShort: false, durationSec: 405, views: '365K views' };
+  const ranked = rankYouTubeCandidates([recap, full], { strict: true, type: 'series', season: 1, episode: 1 });
+  assert.equal(ranked[0].videoId, 'a'.repeat(11));
+  assert.equal(ranked.some((v) => v.videoId === 'b'.repeat(11)), false, 'recap channel filtered out in strict mode');
+});
+
 test('extractYouTubeId accepts bare ids and watch/shorts/youtu.be URLs', () => {
   assert.equal(extractYouTubeId('dQw4w9WgXcQ'), 'dQw4w9WgXcQ');
   assert.equal(extractYouTubeId('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=9'), 'dQw4w9WgXcQ');

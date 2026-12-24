@@ -8594,7 +8594,8 @@ function mxYtIsUnofficial(v) {
   if (!v || v.isShort) return true;
   const t = String(v.title || '');
   return /\b(reaction|reacts to|breakdown|easter eggs? explained|ending explained|review|honest review)\b/i.test(t)
-    || /\b(edit|montage|recap|story explained|movie explained|explained in hindi|explained in urdu)\b/i.test(t);
+    || /\b(edit|montage|recap|story explained|movie explained|explained in hindi|explained in urdu)\b/i.test(t)
+    || /\b(recap|review|explained|breakdown|reaction)\b/i.test(String(v.channel || '')); // recap/review CHANNEL (title may look legit)
 }
 function mxYtScore(v, item) {
   let score = 0;
@@ -8606,7 +8607,8 @@ function mxYtScore(v, item) {
     const code = `S${String(sNum).padStart(2, '0')}E${String(eNum).padStart(2, '0')}`;
     if (t.toUpperCase().includes(code)) score += 60;
     if (new RegExp(`season\\s*${sNum}\\b`, 'i').test(t) && new RegExp(`episode\\s*${eNum}\\b`, 'i').test(t)) score += 55;
-    if (secs >= 1200) score += 18; else if (secs > 0 && secs < 300) score -= 30;
+    else if (new RegExp(`episode\\s*${eNum}\\b`, 'i').test(t)) score += 40;
+    if (secs >= 1800) score += 26; else if (secs >= 1200) score += 18; else if (secs > 0 && secs < 600) score -= 30;
   } else {
     if (/\bfull (movie|film)\b/i.test(t)) score += 45;
     if (secs >= 3600) score += 30; else if (secs >= 1800) score += 12; else if (secs > 0 && secs < 600) score -= 25;
@@ -8727,9 +8729,11 @@ function mxMountYtIframe(videoId, token, item, onFail) {
   try { origin = encodeURIComponent(window.location.origin); } catch (_) {}
   frame.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&origin=${origin}`;
   let settled = false;
-  let timer = null;
+  let timer = null, deepTimer = null, pingTimer = null, pings = 0;
   const cleanup = () => {
     if (timer) { clearTimeout(timer); timer = null; }
+    if (deepTimer) { clearTimeout(deepTimer); deepTimer = null; }
+    if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
     window.removeEventListener('message', onMsg);
   };
   const fail = (why) => {
@@ -8738,32 +8742,58 @@ function mxMountYtIframe(videoId, token, item, onFail) {
     cleanup();
     if (typeof onFail === 'function') onFail(why);
   };
+  const succeed = () => {
+    if (settled) return;
+    settled = true;
+    cleanup();
+    if (S.playToken !== token || S.activeItem !== item) return;
+    if (loader) loader.style.display = 'none';
+    setPlayerStatus(true, 'HD Live • MINEXUS YT');
+    recordServerSuccess(item, 'minexus_yt');
+    if (typeof S !== 'undefined') S._autoCascadeActive = false;
+  };
+  // CRITICAL: YouTube only starts reporting events (onReady / onStateChange)
+  // after the parent posts the `listening` handshake (same pattern MXFX
+  // theater uses). Without it the video plays visibly while we hear total
+  // silence — every candidate then "times out" and the server pointlessly
+  // cycles through all of them ("ghumta rehta hai"). Ping until first reply;
+  // `load` re-fires after dock/undock moves reload the iframe.
+  const handshake = () => {
+    try {
+      if (!frame.contentWindow) return;
+      frame.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'minexus-yt' }), '*');
+      frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'getPlayerState', args: [], id: 'minexus-yt' }), '*');
+    } catch (_) {}
+  };
   const onMsg = (e) => {
     try {
+      if (e.source && frame.contentWindow && e.source !== frame.contentWindow) return; // not our frame (theater/dock have their own)
       const host = new URL(e.origin).hostname;
       if (!/(^|\.)youtube(-nocookie)?\.com$/i.test(host)) return;
       const d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
       if (!d || typeof d !== 'object') return;
       if (d.event === 'onError' && d.data !== undefined) { fail('yt-error-' + d.data); return; }
-      const ytReady = d.event === 'onReady' || (d.event === 'onStateChange' && Number(d.info) === 1);
-      if (ytReady && !settled) {
-        settled = true;
-        cleanup();
-        if (S.playToken !== token || S.activeItem !== item) return;
-        if (loader) loader.style.display = 'none';
-        setPlayerStatus(true, 'HD Live • MINEXUS YT');
-        recordServerSuccess(item, 'minexus_yt');
-        if (typeof S !== 'undefined') S._autoCascadeActive = false;
-      }
+      // Any other player event (ready / state change / info delivery) means
+      // the embed is alive — even if still buffering or momentarily paused.
+      if (d.event === 'onReady' || d.event === 'onStateChange' || d.event === 'infoDelivery') succeed();
     } catch (_) {}
   };
   window.addEventListener('message', onMsg);
-  // No ready/playing/error signal within 7s (slow network, region block
-  // page, Error 153 without API handshake) counts as a failed embed:
-  // retry the next candidate automatically instead of leaving a blank
-  // player spinning in "connecting" limbo.
-  timer = setTimeout(() => fail('yt-timeout'), 7000);
   oldFrame.replaceWith(frame);
+  handshake();
+  frame.addEventListener('load', handshake);
+  pingTimer = setInterval(() => {
+    if (settled || pings++ > 5) { clearInterval(pingTimer); pingTimer = null; return; }
+    handshake();
+  }, 1500);
+  // Primary wait, then a DEEP CHECK (mirrors MXFX theater): re-handshake and
+  // give a live-but-quiet player 2s to answer before declaring it dead, so a
+  // video that is actually playing is never interrupted by an auto-switch.
+  timer = setTimeout(() => {
+    if (settled) return;
+    handshake();
+    deepTimer = setTimeout(() => fail('yt-timeout'), 2000);
+  }, 5000);
 }
 async function playYouTubeAutoServer(item, token) {
   const loader = document.getElementById('playerLoader');
@@ -8799,17 +8829,6 @@ async function playYouTubeAutoServer(item, token) {
   const searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(isSeries ? `${item.title} Season ${season} Episode ${episode}` : `${item.title} ${item.year || ''} full movie`)}`;
   S._ytCands = candidates;
   S._ytCandItem = item;
-  const picksHtml = candidates.length ? `
-    <div class="mx-yt-picks-title"><i class="fab fa-youtube" style="color:#ff4e45"></i> Top matches — tap any to play it</div>
-    <div class="mx-yt-picks">
-      ${candidates.slice(0, 6).map((c, i) => `
-        <button type="button" class="mx-yt-pick" onclick="mxYtPlayCandidate(${i})" aria-label="Play ${esc(c.title || 'video')}">
-          <img src="${esc(c.thumb || c.thumbHq || `https://i.ytimg.com/vi/${c.videoId}/mqdefault.jpg`)}" alt="" loading="lazy" onerror="this.style.display='none'">
-          <span class="mx-yt-pick-title">${esc(c.title || 'YouTube video')}</span>
-          <span class="mx-yt-pick-meta">${esc(c.channel || '')}${c.views ? ' • ' + esc(c.views) : ''}${c.durationText ? ' • ' + esc(c.durationText) : ''}</span>
-        </button>`).join('')}
-    </div>` : '';
-  S._ytPicksHtml = picksHtml;
   if (!candidates.length) {
     showLoader(`<span style="color:#ffb648">No playable YouTube upload found for ${isSeries ? 'this episode' : 'this title'} yet. Paste a YouTube link above, try another server, or watch on YouTube directly.</span>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;justify-content:center">
@@ -8822,29 +8841,69 @@ async function playYouTubeAutoServer(item, token) {
   const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
   const top = candidates[0];
   setPlayerStatus(false, `Found ${candidates.length} top matches in ${elapsed}s — playing best`);
+  S._ytBlockedChannels = S._ytBlockedChannels || new Set();
+  const chanKeyOf = (c) => String((c && c.channel) || '').trim().toLowerCase();
+  const makePicksHtml = () => candidates.length ? `
+    <div class="mx-yt-picks-title"><i class="fab fa-youtube" style="color:#ff4e45"></i> Top matches — tap any to play it</div>
+    <div class="mx-yt-picks">
+      ${candidates.slice(0, 8).map((c, i) => {
+        const blocked = chanKeyOf(c) && S._ytBlockedChannels.has(chanKeyOf(c));
+        return `
+        <button type="button" class="mx-yt-pick" onclick="mxYtPlayCandidate(${i})" aria-label="Play ${esc(c.title || 'video')}">
+          <img src="${esc(c.thumb || c.thumbHq || `https://i.ytimg.com/vi/${c.videoId}/mqdefault.jpg`)}" alt="" loading="lazy" onerror="this.style.display='none'">
+          ${blocked ? '<span class="mx-yt-pick-badge">Embed blocked</span>' : ''}
+          <span class="mx-yt-pick-title">${esc(c.title || 'YouTube video')}</span>
+          <span class="mx-yt-pick-meta">${esc(c.channel || '')}${c.views ? ' • ' + esc(c.views) : ''}${c.durationText ? ' • ' + esc(c.durationText) : ''}</span>
+        </button>`;
+      }).join('')}
+    </div>` : '';
+  const whyText = (why) => {
+    const w = String(why || '');
+    if (/yt-error-(101|150)/.test(w)) return 'the upload blocks embedding';
+    if (/yt-error-153/.test(w)) return 'YouTube refused the embed (153)';
+    if (/yt-error/.test(w)) return 'YouTube returned an embed error';
+    if (w === 'channel-blocked') return 'the top uploads are from embed-blocking channels';
+    if (w === 'yt-timeout') return 'the YouTube player did not respond';
+    return '';
+  };
+  const showAllBlocked = (why) => {
+    const picksHtmlNow = makePicksHtml();
+    S._ytPicksHtml = picksHtmlNow;
+    const direct = top.watchUrl || `https://www.youtube.com/watch?v=${top.videoId}`;
+    const wt = whyText(why);
+    showLoader(`<span style="color:#ffb648">YouTube blocked the embed for the top uploads${wt ? ` — ${wt}` : ''}. Pick a top match below, watch directly on YouTube, or try another server.</span>
+      ${picksHtmlNow}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;justify-content:center">
+        <a class="filter-pill" href="${esc(direct)}" target="_blank" rel="noopener"><i class="fab fa-youtube"></i> Watch “${esc(top.title || 'best match')}” on YouTube</a>
+        <button type="button" class="filter-pill" onclick="tryNextServer()"><i class="fas fa-forward"></i> Try Next Server</button>
+      </div>`);
+    setPlayerStatus(false, 'MINEXUS YT embed blocked — pick a match below');
+  };
   let idx = 0;
+  let mounts = 0;
+  const MAX_MOUNTS = 4;
   const playOne = () => {
+    // Instantly skip candidates from channels already proven to block embeds.
+    while (idx < candidates.length && chanKeyOf(candidates[idx]) && S._ytBlockedChannels.has(chanKeyOf(candidates[idx]))) idx += 1;
+    if (idx >= candidates.length || mounts >= MAX_MOUNTS) { showAllBlocked(mounts ? 'channel-blocked' : ''); return; }
     const c = candidates[idx];
+    mounts += 1;
     showLoader(`<div class="spinner"></div><span>Playing best match: “${esc(c.title || 'YouTube video')}”${c.channel ? ` — ${esc(c.channel)}` : ''}${c.views ? ` • ${esc(c.views)}` : ''}</span>`);
     setPlayerStatus(false, `MINEXUS YT ${idx + 1}/${candidates.length}: ${esc(c.channel || 'YouTube')}`);
-    mxMountYtIframe(c.videoId, token, item, tryNext);
+    mxMountYtIframe(c.videoId, token, item, (why) => {
+      if (/yt-error-(101|150|153|100)/.test(String(why || '')) && chanKeyOf(c)) S._ytBlockedChannels.add(chanKeyOf(c));
+      tryNext(why);
+    });
   };
   const tryNext = (why) => {
     if (S.playToken !== token || S.activeItem !== item) return;
     idx += 1;
-    if (idx < candidates.length) {
-      showLoader(`<div class="spinner"></div><span>That upload couldn't play here — trying result ${idx + 1} of ${candidates.length}…</span>`);
-      setTimeout(() => { if (S.playToken === token && S.activeItem === item) playOne(); }, 400);
+    if (idx < candidates.length && mounts < MAX_MOUNTS) {
+      showLoader(`<div class="spinner"></div><span>That upload couldn't play here — trying the next result…</span>`);
+      setTimeout(() => { if (S.playToken === token && S.activeItem === item) playOne(); }, 350);
       return;
     }
-    const direct = top.watchUrl || `https://www.youtube.com/watch?v=${top.videoId}`;
-    showLoader(`<span style="color:#ffb648">YouTube blocked the embed for every matching upload${why ? ` (${esc(String(why))})` : ''}. Pick a top match below, watch directly on YouTube, or try another server.</span>
-      ${picksHtml}
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;justify-content:center">
-        <a class="filter-pill" href="${esc(direct)}" target="_blank" rel="noopener"><i class="fab fa-youtube"></i> Watch on YouTube</a>
-        <button type="button" class="filter-pill" onclick="tryNextServer()"><i class="fas fa-forward"></i> Try Next Server</button>
-      </div>`);
-    setPlayerStatus(false, 'MINEXUS YT embed blocked — pick a match below');
+    showAllBlocked(why);
   };
   playOne();
 }
@@ -8855,15 +8914,31 @@ function mxYtPlayCandidate(i) {
   if (!c || !item || !item.id) return;
   if (typeof S !== 'undefined' && S.activeItem && S.activeItem !== item) return; // navigated away
   const loader = document.getElementById('playerLoader');
-  if (loader) { loader.style.display = 'flex'; loader.innerHTML = `<div class="spinner"></div><span>Playing your pick: “${esc(c.title || 'YouTube video')}”</span>`; }
+  const showLoader = (html) => { if (loader) { loader.style.display = 'flex'; loader.innerHTML = html; } };
+  const chKey = String(c.channel || '').trim().toLowerCase();
+  const blockedChs = (typeof S !== 'undefined' && S._ytBlockedChannels) || new Set();
+  const direct = c.watchUrl || `https://www.youtube.com/watch?v=${c.videoId}`;
+  if (chKey && blockedChs.has(chKey)) {
+    // This channel disables embedding everywhere — don't mount a dead
+    // iframe again; send the viewer straight to YouTube for this pick.
+    showLoader(`<span style="color:#ffb648">“${esc(c.channel)}” blocks embedding on MINEXUS — this upload only plays on YouTube itself.</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;justify-content:center">
+        <a class="filter-pill" href="${esc(direct)}" target="_blank" rel="noopener"><i class="fab fa-youtube"></i> Watch on YouTube</a>
+      </div>${(typeof S !== 'undefined' && S._ytPicksHtml) || ''}`);
+    setPlayerStatus(false, 'MINEXUS YT: channel blocks embeds');
+    return;
+  }
+  showLoader(`<div class="spinner"></div><span>Playing your pick: “${esc(c.title || 'YouTube video')}”</span>`);
   setPlayerStatus(false, 'MINEXUS YT playing your pick…');
-  mxMountYtIframe(c.videoId, (typeof S !== 'undefined' && S.playToken) || 0, item, () => {
-    const ld = document.getElementById('playerLoader');
-    if (ld) { ld.style.display = 'flex'; ld.innerHTML = `<span style="color:#ffb648">That pick was blocked too — try another top match:</span>${(typeof S !== 'undefined' && S._ytPicksHtml) || ''}`; }
+  mxMountYtIframe(c.videoId, (typeof S !== 'undefined' && S.playToken) || 0, item, (why) => {
+    if (/yt-error-(101|150|153|100)/.test(String(why || '')) && chKey && typeof S !== 'undefined') {
+      S._ytBlockedChannels = S._ytBlockedChannels || new Set();
+      S._ytBlockedChannels.add(chKey);
+    }
+    showLoader(`<span style="color:#ffb648">That pick was blocked too — try another top match:</span>${(typeof S !== 'undefined' && S._ytPicksHtml) || ''}`);
     toast('YouTube blocked that embed — pick another match', 'error');
   });
 }
-
 /* ---- Player meta chips (runtime / age / language / year / rating) ---- */
 function mxRenderPlayerMetaChips(item) {
   const box = document.getElementById('playerMetaChips');

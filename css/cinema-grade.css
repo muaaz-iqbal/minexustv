@@ -2336,3 +2336,7 @@ body:has(#miniPlayer[style*="block"]) .pwa-nudge {
 .mx-yt-pick-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11px;font-weight:700;line-height:1.35;padding:6px 8px 0}
 .mx-yt-pick-meta{display:block;font-size:10px;color:var(--text3);padding:2px 8px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mx-yt-pick:hover,.mx-yt-pick:focus-visible{border-color:var(--accent,#e63946)}
+
+/* MINEXUS YT picks: embed-blocked channel badge */
+.mx-yt-pick{position:relative}
+.mx-yt-pick-badge{position:absolute;top:6px;left:6px;background:#e63946;color:#fff;font-size:9px;font-weight:800;letter-spacing:.02em;padding:2px 7px;border-radius:999px;box-shadow:0 1px 6px rgba(0,0,0,.5)}
