@@ -1579,7 +1579,14 @@
       // source) or the embed iframe.
       const frame = (MXFX._state.native && MXFX._state.native.video) || $('cinemaFrame');
       const wrap = $('playerFrameWrap');
-      if (!frame || !wrap || !frame.parentElement || frame.parentElement === dockFrame) return;
+      if (!frame || !wrap || !frame.parentElement) return;
+      if (frame.parentElement === dockFrame) {
+        // Already docked (possibly with a freshly-switched server node):
+        // just re-point the dock at the live node and stay docked.
+        MXFX._state.dockNode = frame;
+        dock.hidden = false;
+        return;
+      }
       const title = ($('playerTopTitle') && $('playerTopTitle').textContent) ||
         ($('playerTitleBig') && $('playerTitleBig').textContent) || 'Now Playing';
       MXFX._state.dockNode = frame;
@@ -1596,7 +1603,15 @@
       toast('Mini player docked bottom-right — tap Restore to come back', 'info');
     };
     MXFX.undockCinema = function () {
-      const frame = MXFX._state.dockNode || $('cinemaFrame');
+      // A server switch replaces the iframe node IN PLACE (even inside the
+      // dock), so _state.dockNode can be a detached stale node. Prefer
+      // whichever live node is actually inside the dock right now.
+      const nativeVid = MXFX._state.native && MXFX._state.native.video;
+      const liveFrame = $('cinemaFrame');
+      let frame = MXFX._state.dockNode;
+      if (nativeVid && nativeVid.parentElement === dockFrame) frame = nativeVid;
+      else if (liveFrame && liveFrame.parentElement === dockFrame) frame = liveFrame;
+      else if (!frame || !frame.isConnected || frame.parentElement !== dockFrame) frame = liveFrame || frame;
       const wrap = $('playerFrameWrap');
       if (frame && wrap && frame.parentElement === dockFrame) {
         wrap.insertBefore(frame, wrap.firstChild);
@@ -2817,6 +2832,16 @@
     let t = null;
     const apply = () => {
       try {
+        // Watch view: AdSlotManager is the single registry (1 top + 1
+        // below-player). Belt-and-braces guard so two below-player units
+        // can never both stay visible even if mounted out of order.
+        const below = ['adSlotPlayer', 'adsterraSlot468x60']
+          .map((id) => document.getElementById(id))
+          .filter((el) => el && el.classList.contains('ad-banner-visible'));
+        if (below.length > 1) {
+          const keep = below.find((el) => el.querySelector('iframe, script, .mx-house-ad')) || below[0];
+          below.forEach((el) => el.classList.toggle('mx-ad-capped', el !== keep));
+        }
         const slots = Array.from(document.querySelectorAll('.ad-banner-slot.ad-banner-visible, .ad-banner-slot-native.ad-banner-visible, .ad-banner-slot-160x300.ad-banner-visible, .ad-banner-slot-300x250.ad-banner-visible, .ad-banner-slot-728x90.ad-banner-visible'));
         slots.forEach((el, i) => el.classList.toggle('mx-ad-capped', i >= MAX));
       } catch (_) {}
@@ -2992,10 +3017,17 @@
     const video = st.video;
     let failed = false;
 
-    const fail = () => {
+    const fail = (why) => {
       if (failed) return;
       failed = true;
       if (MXFX._state.native !== st) return; // session was torn down meanwhile
+      // Structured health update (no stack in UI): a silent source is a
+      // timeout, a refused/unsupported one is source-offline (CORS/DRM).
+      try {
+        if (typeof window.mxServerSetState === 'function') {
+          window.mxServerSetState(src.key || (typeof S !== 'undefined' && S.activeServer), why === 'timeout' ? 'timeout' : 'error', why || 'source-offline');
+        }
+      } catch (_) {}
       if (idx + 1 < st.sources.length) attachNativeSource(idx + 1);
       else MXFX.nativeFailed();
     };
@@ -3032,7 +3064,7 @@
 
     if (st.watchdog) clearTimeout(st.watchdog);
     st.watchdog = setTimeout(() => {
-      if (MXFX._state.native === st && !st.ready) fail();
+      if (MXFX._state.native === st && !st.ready) fail('timeout');
     }, 10000);
 
     try {
@@ -3078,6 +3110,10 @@
       if (S._failoverTimer) { clearTimeout(S._failoverTimer); S._failoverTimer = null; }
       S._autoCascadeActive = false;
     }
+    try {
+      if (typeof window.mxMarkServerPlaying === 'function') window.mxMarkServerPlaying(src.key);
+      else if (typeof window.mxServerSetState === 'function') window.mxServerSetState(src.key, 'playing');
+    } catch (_) {}
     if (typeof setPlayerStatus === 'function') {
       setPlayerStatus(true, `Direct ${String(src.type).toUpperCase()} • ${src.server}`);
     }
@@ -3093,7 +3129,7 @@
   MXFX.nativeFailed = function () {
     const st = MXFX._state.native;
     const token = st ? st.token : null;
-    MXFX.teardownNative();
+    MXFX.teardownNative(); // per-source failures already logged via mxServerSetState in attachNativeSource
     if (token != null && typeof S !== 'undefined' && S.playToken !== token) return; // superseded
     logEv('native_fallback_embed', {});
     if (typeof playStream === 'function' && typeof S !== 'undefined' && S.activeItem) {

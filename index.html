@@ -1477,11 +1477,12 @@ body.cinema-lights-off .player-frame-wrap{
 #adsterraSlot320x50{height:66px;min-height:0;overflow:hidden}
 #adsterraSlot468x60{height:76px;min-height:0;overflow:hidden}
 #adsterraSlotNative{height:300px;min-height:0;overflow:hidden}
-.ad-banner-slot{height:66px;min-height:0;overflow:hidden;contain:layout paint}
-.ad-banner-slot-native{height:106px;min-height:0;overflow:hidden;contain:layout paint}
-.ad-banner-slot-160x300{height:316px;min-height:0;overflow:hidden;contain:layout paint}
-.ad-banner-slot-300x250{height:266px;min-height:0;overflow:hidden;contain:layout paint}
-.ad-banner-slot-728x90{height:106px;min-height:0;overflow:hidden;contain:layout paint}
+.ad-banner-slot{height:66px;min-height:0;overflow:hidden;contain:layout paint;aspect-ratio:320/66}
+.ad-banner-slot-native{height:106px;min-height:0;overflow:hidden;contain:layout paint;aspect-ratio:320/106}
+.ad-banner-slot-160x300{height:316px;min-height:0;overflow:hidden;contain:layout paint;aspect-ratio:160/300}
+.ad-banner-slot-300x250{height:266px;min-height:0;overflow:hidden;contain:layout paint;aspect-ratio:300/250}
+.ad-banner-slot-728x90{height:106px;min-height:0;overflow:hidden;contain:layout paint;aspect-ratio:728/90}
+.mx-ad-duplicate,.mx-ad-watch-capped{display:none!important}
 .mx-ad-capped{display:none!important}
 
 .server-label{
@@ -1507,6 +1508,16 @@ body.cinema-lights-off .player-frame-wrap{
   background:rgba(229,9,20,.18);color:var(--accent);border-color:rgba(229,9,20,.65);
 }
 .srv-btn-limited{opacity:.55}
+.mx-srv-health{width:8px;height:8px;border-radius:50%;background:#6b7280;flex:0 0 auto;display:inline-block}
+.mx-srv-health-connecting{background:#ffb648;animation:mxHealthPulse 1s ease-in-out infinite}
+.mx-srv-health-playing{background:#2ecc71;box-shadow:0 0 6px rgba(46,204,113,.8)}
+.mx-srv-health-timeout{background:#ffb648}
+.mx-srv-health-error{background:#ff6b6b}
+.mx-srv-health-blocked{background:#ff6b6b;outline:1px solid rgba(255,107,107,.55);outline-offset:1px}
+@keyframes mxHealthPulse{0%,100%{opacity:1}50%{opacity:.35}}
+.mx-connect-elapsed{font-size:11px;color:var(--text3);font-variant-numeric:tabular-nums}
+.mx-connect-hint{font-size:11px;color:var(--text3);max-width:420px;text-align:center;line-height:1.45}
+.mx-fallback-reason{font-size:13px;color:#ffb648;line-height:1.5;margin-bottom:8px}
 
 .episodes-section{padding:0 14px 10px;flex-shrink:0}
 .season-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
@@ -4116,6 +4127,8 @@ html[data-mx-theme="oled"] body{background:#000000}
     <div class="player-loader" id="playerLoader">
       <div class="spinner"></div>
       <span>Connecting to Multi-Server Stream...</span>
+      <span class="mx-connect-elapsed" id="mxConnectElapsed">0s</span>
+      <span class="mx-connect-hint" id="mxConnectHint">If this server is slow we will switch automatically (10s).</span>
     </div>
     <iframe id="cinemaFrame" src="" title="MINEXUS Cinema Player" allowfullscreen
       allow="autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write; screen-wake-lock; display-capture"
@@ -4190,9 +4203,12 @@ html[data-mx-theme="oled"] body{background:#000000}
     <p class="mx-yt-server-note" id="ytServerNote" style="display:none">MINEXUS YT auto-searches YouTube for the full movie / exact episode and filters out shorts, edits and reactions. If an embed is blocked it retries the next upload, then offers a direct YouTube link.</p>
   </div>
 
-  <!-- AD SLOT: Player (below server picker, never covers the video — highest natural engagement zone) -->
-  <div class="ad-slot" id="adSlotPlayer" style="display:none"></div>
-  <div class="ad-slot-adsterra" id="adsterraSlot468x60" style="display:none;min-height:60px"></div>
+  <!-- AD SLOT: Player (below server picker, never covers the video — highest natural engagement zone).
+       Watch-view ad caps (AdSlotManager): exactly ONE below-player slot may mount
+       (custom OR adsterra468), plus the single top Cinema Dock slot — the other
+       renders nothing instead of stacking broken/duplicate boxes. -->
+  <div class="ad-slot mx-ad-slot-watch mx-ad-fixed" id="adSlotPlayer" data-adslot="watch-below-custom" style="display:none"></div>
+  <div class="ad-slot-adsterra mx-ad-slot-watch mx-ad-fixed" id="adsterraSlot468x60" data-adslot="watch-below-adsterra" style="display:none;min-height:60px"></div>
 
   <!-- Series Episode Bar -->
   <div class="episodes-section" id="episodesSection" style="display:none">
@@ -4642,8 +4658,8 @@ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(err => {
   console.warn('[MINEXUS] Could not set LOCAL auth persistence, using default:', err);
 });
 </script>
-<script src="/ads-engine.js?v=20261224a"></script>
-<script src="/js/ad-slot-manager.js?v=20261224a"></script>
+<script src="/ads-engine.js?v=20261224b"></script>
+<script src="/js/ad-slot-manager.js?v=20261224b"></script>
 <script>
 // Wire up the shared ads engine (see ads-engine.js) now that Firebase is
 // ready — this replaces the old inline Monetag/Adsterra loading logic
@@ -8659,12 +8675,20 @@ function initServerButtons() {
   }
   row.innerHTML = keys.map(k => {
     const needsTmdbButOff = SERVERS[k].idType === 'tmdb' && !tmdbEnabled();
+    let health = null;
+    try { health = _mxServerHealth[k] || null; } catch (_) { health = null; } // const may be in TDZ on very early calls
+    const healthState = (health && health.state) || 'idle';
+    const healthTitle = needsTmdbButOff
+      ? 'Needs a TMDB API key set in Admin Panel'
+      : `${SERVERS[k].name} — ${healthState}${health && health.reasonLabel ? ' (' + health.reasonLabel + ')' : ''}`;
     return `
-    <button class="srv-btn${k === S.activeServer ? ' active' : ''}${needsTmdbButOff ? ' srv-btn-limited' : ''}" data-server="${k}" ${needsTmdbButOff ? 'title="Needs a TMDB API key set in Admin Panel"' : ''}>
+    <button class="srv-btn${k === S.activeServer ? ' active' : ''}${needsTmdbButOff ? ' srv-btn-limited' : ''}" data-server="${k}" data-health-state="${healthState}" title="${esc(healthTitle)}" aria-label="Server ${esc(SERVERS[k].name)}, status ${healthState}">
+      <span class="mx-srv-health mx-srv-health-${healthState}" data-health-for="${k}" aria-hidden="true"></span>
       <i class="${k === 'minexus_yt' ? 'fab fa-youtube' : (k === S.defaultServer ? 'fas fa-star' : 'fas fa-server')}"></i> ${esc(SERVERS[k].name)}${k === S.defaultServer ? ' (Default)' : ''}${needsTmdbButOff ? ' <i class="fas fa-triangle-exclamation" style="font-size:9px;color:#ffb648"></i>' : ''}
     </button>
   `;
   }).join('');
+  mxPaintServerHealth();
 }
 
 /* ---- SMART AUTO-FAILOVER (v4.2) ----
@@ -8693,7 +8717,203 @@ function initServerButtons() {
      recorded (see recordServerSuccess) so the NEXT viewer of that same
      title starts on a server already known to be working right now,
      rather than everyone re-discovering the same dead server one at a time. */
-const AUTO_FAILOVER_TIMEOUT_MS = 8000; // 6s was killing slow-but-working embeds
+/* ---- SERVER STATE MACHINE + 10s CONNECT TIMEOUT (all servers) ----
+   Every playback server (MINEXUS PRO / MINEXUS 1 / MINEXUS YT / every
+   Firebase custom_servers source) moves through exactly these states:
+     idle | connecting | playing | timeout | error | blocked
+   A single 10-second deadline is armed the moment playStream() starts an
+   attempt (ID lookup + resolver probe + iframe/YT/native load all count)
+   and is cleared the instant playback is confirmed. On expiry — or on an
+   iframe/embed error, a native-player CORS/DRM failure, or a YouTube
+   embed-block — the attempt is classified (Timeout / Embed Blocked /
+   Source Offline), logged as a structured record (never a raw stack
+   trace in the UI), its server-button health badge is repainted, and
+   autoAdvanceServer() automatically tries the next healthy server.
+   Health is PASSIVE (last real attempt per server this session): no
+   background probing of all servers ever runs on page load. */
+const SERVER_CONNECT_TIMEOUT_MS = 10000; // 10-second connection timeout per server
+const AUTO_FAILOVER_TIMEOUT_MS = SERVER_CONNECT_TIMEOUT_MS; // back-compat alias (was 8000)
+const SERVER_STATES = ['idle', 'connecting', 'playing', 'timeout', 'error', 'blocked'];
+const _mxServerHealth = {}; // serverKey -> { state, reason, reasonLabel, updatedAt, ms }
+let _mxStreamErrorLogCount = 0;
+const MX_STREAM_ERROR_LOG_CAP = 15; // per-session cap so RTDB is never flooded
+
+function mxServerName(key) {
+  return (SERVERS[key] && SERVERS[key].name) || key || 'Server';
+}
+/* Map any raw failure reason to the exact user-facing label shown on the
+   error card. Sandbox/CORS/embed refusals all collapse to "Embed Blocked";
+   silence past the deadline is "Timeout"; everything else is offline. */
+function mxReasonLabel(reason, stateHint) {
+  const r = String(reason || '').toLowerCase();
+  if (r === 'timeout' || stateHint === 'timeout' || /yt-timeout|timed out|did not respond/.test(r)) return 'Timeout';
+  if (r === 'blocked' || stateHint === 'blocked' || /block|sandbox|cors|yt-error-(101|150|153|100)|embed/.test(r)) return 'Embed Blocked';
+  return 'Source Offline';
+}
+function mxServerStateForReason(reason, stateHint) {
+  const r = String(reason || '').toLowerCase();
+  if (r === 'timeout' || stateHint === 'timeout' || /yt-timeout|timed out|did not respond/.test(r)) return 'timeout';
+  if (r === 'blocked' || stateHint === 'blocked' || /block|sandbox|cors|yt-error-(101|150|153|100)|embed/.test(r)) return 'blocked';
+  return 'error';
+}
+/* Structured stream-error logging: console + stream_error_logs (admin
+   readable) + an in-page ring buffer for the admin debug view. Deliberately
+   stores only whitelisted fields (server/state/reason codes + sizes) —
+   never a raw stack trace that could reach a normal viewer. */
+function mxLogStreamError(serverKey, state, reason) {
+  const st = SERVER_STATES.includes(state) ? state : 'error';
+  const payload = {
+    server: String(serverKey || '').slice(0, 64),
+    serverName: String(mxServerName(serverKey)).slice(0, 80),
+    state: st,
+    reason: String(reason || st).slice(0, 80),
+    reasonLabel: mxReasonLabel(reason, st),
+    itemId: String((S.activeItem && S.activeItem.id) || '').slice(0, 64),
+    title: String((S.activeItem && S.activeItem.title) || '').slice(0, 120),
+    page: String((window.location && window.location.pathname) || '').slice(0, 120),
+    ms: S._mxPlayStartedAt ? (Date.now() - S._mxPlayStartedAt) : null,
+    ts: Date.now()
+  };
+  try { console.warn('[MINEXUS player]', payload); } catch (_) {}
+  try {
+    window.__MX_STREAM_ERRORS__ = window.__MX_STREAM_ERRORS__ || [];
+    window.__MX_STREAM_ERRORS__.push(payload);
+    if (window.__MX_STREAM_ERRORS__.length > 30) window.__MX_STREAM_ERRORS__.shift();
+  } catch (_) {}
+  try {
+    if (_mxStreamErrorLogCount < MX_STREAM_ERROR_LOG_CAP && typeof db !== 'undefined' && db && db.ref) {
+      _mxStreamErrorLogCount++;
+      db.ref('stream_error_logs').push(payload).catch(() => {});
+    }
+  } catch (_) {}
+  try { document.dispatchEvent(new CustomEvent('minexus:stream-error', { detail: payload })); } catch (_) {}
+  return payload;
+}
+function mxPaintServerHealth() {
+  try {
+    document.querySelectorAll('.srv-btn').forEach((b) => {
+      const k = b.dataset.server;
+      const rec = _mxServerHealth[k];
+      const st = (rec && rec.state) || 'idle';
+      b.dataset.healthState = st;
+      const dot = b.querySelector('.mx-srv-health');
+      if (dot) {
+        dot.className = 'mx-srv-health mx-srv-health-' + st;
+        dot.title = rec ? `${st}${rec.reasonLabel ? ' — ' + rec.reasonLabel : ''}` : 'idle';
+      }
+    });
+  } catch (_) {}
+}
+function mxServerSetState(serverKey, state, reason) {
+  if (!serverKey || !SERVER_STATES.includes(state)) return null;
+  const ms = S._mxPlayStartedAt ? (Date.now() - S._mxPlayStartedAt) : null;
+  const label = (state === 'timeout' || state === 'error' || state === 'blocked') ? mxReasonLabel(reason, state) : null;
+  _mxServerHealth[serverKey] = { state, reason: reason ? String(reason).slice(0, 80) : null, reasonLabel: label, updatedAt: Date.now(), ms };
+  mxPaintServerHealth();
+  if (state === 'timeout' || state === 'error' || state === 'blocked') mxLogStreamError(serverKey, state, reason || label);
+  return _mxServerHealth[serverKey];
+}
+function mxServerHealthState(key) {
+  const rec = _mxServerHealth[key];
+  return (rec && rec.state) || 'idle';
+}
+/* Elapsed diagnostics inside the loader so "Connecting…" is never a dead,
+   unexplained spinner: ticking seconds + an explicit auto-switch warning. */
+function mxStartConnectDiag(token, serverKey) {
+  mxStopConnectDiag();
+  const startedAt = Date.now();
+  S._mxConnectDiagTimer = setInterval(() => {
+    if (S.playToken !== token) { mxStopConnectDiag(); return; }
+    const el = document.getElementById('mxConnectElapsed');
+    const secs = Math.round((Date.now() - startedAt) / 1000);
+    if (el) el.textContent = secs + 's';
+    if (secs >= 6) {
+      const hint = document.getElementById('mxConnectHint');
+      if (hint) hint.textContent = `Still connecting to ${mxServerName(serverKey)} — switching to the next server automatically if it stays silent (10s).`;
+    }
+  }, 500);
+}
+function mxStopConnectDiag() {
+  if (S && S._mxConnectDiagTimer) { clearInterval(S._mxConnectDiagTimer); S._mxConnectDiagTimer = null; }
+}
+function mxClearServerTimeout() {
+  if (S && S._failoverTimer) { clearTimeout(S._failoverTimer); S._failoverTimer = null; }
+  mxStopConnectDiag();
+}
+function mxMarkServerPlaying(serverKey) {
+  mxClearServerTimeout();
+  mxServerSetState(serverKey || S.activeServer, 'playing');
+}
+/* Arm the single 10s deadline for ONE attempt. Fires autoAdvanceServer()
+   unless playback was already confirmed (state === 'playing'). */
+function mxArmServerTimeout(item, serverKey, token) {
+  mxClearServerTimeout();
+  mxServerSetState(serverKey, 'connecting');
+  mxStartConnectDiag(token, serverKey);
+  S._failoverTimer = setTimeout(() => {
+    S._failoverTimer = null;
+    if (S.playToken !== token || S.activeItem !== item) return;
+    if (mxServerHealthState(serverKey) === 'playing') return;
+    mxStopConnectDiag();
+    autoAdvanceServer(item, 'timeout');
+  }, SERVER_CONNECT_TIMEOUT_MS);
+}
+/* Preserve Lights Off / Fullscreen / Mini-player (dock) across a server
+   switch: server switching only replaces the iframe NODE in place, so the
+   fullscreen wrap, the lights-off body class and a docked mini-player all
+   survive — this re-points the dock at the new node and re-asserts lights. */
+function mxPreservePlayerMode(oldFrame, newFrame) {
+  try {
+    const lightsOff = document.body.classList.contains('cinema-lights-off');
+    const wrap = document.getElementById('playerFrameWrap');
+    const wasFullscreen = !!(wrap && (document.fullscreenElement === wrap || document.webkitFullscreenElement === wrap));
+    if (window.MXFX && MXFX._state && MXFX._state.dockNode && MXFX._state.dockNode === oldFrame) {
+      MXFX._state.dockNode = newFrame;
+    }
+    if (lightsOff) document.body.classList.add('cinema-lights-off');
+    if (wasFullscreen && wrap && document.fullscreenElement !== wrap) syncFullscreenIcon();
+    return { lightsOff, wasFullscreen, docked: !!(window.MXFX && MXFX._state && MXFX._state.cinemaDocked) };
+  } catch (_) { return {}; }
+}
+/* Dark-cinema error card shown when every automatic server failed (or the
+   viewer stops the cascade): exact reason + Retry / Switch / Trailer. */
+function mxShowPlayerErrorCard(opts) {
+  opts = opts || {};
+  const label = opts.reasonLabel || mxReasonLabel(opts.reason, opts.state);
+  const loader = document.getElementById('playerLoader');
+  mxStopConnectDiag();
+  if (loader) {
+    loader.style.display = 'flex';
+    loader.innerHTML = `<div class="mx-fallback-card mx-stream-error-card" role="alert" data-mx-stream-state="${esc(opts.state || '')}">
+      <div class="mx-fallback-icon"><i class="fas fa-clapperboard"></i></div>
+      <div class="mx-fallback-title">${esc(label)}</div>
+      <div class="mx-fallback-reason">${esc(opts.message || label)}</div>
+      <div class="mx-fallback-path">${esc(opts.serverName || '')}${opts.triedNames ? `<br>${esc(opts.triedNames)} <span style="opacity:.6">→ currently unavailable</span>` : ''}</div>
+      <div class="mx-fallback-btns">
+        <button type="button" class="filter-pill" onclick="mxRetryServer()"><i class="fas fa-rotate-right"></i> Retry Server</button>
+        <button type="button" class="filter-pill" onclick="mxSwitchServer()"><i class="fas fa-forward"></i> Switch Server</button>
+        <button type="button" class="filter-pill" onclick="openCurrentMovieTrailer()"><i class="fab fa-youtube"></i> Open Trailer</button>
+      </div>
+    </div>`;
+  }
+  try { setPlayerStatus(false, `${label}${opts.serverName ? ' — ' + opts.serverName : ''}`); } catch (_) {}
+}
+function mxRetryServer() {
+  S._triedServers = new Set();
+  S._autoCascadeActive = false;
+  playStream(false);
+}
+function mxSwitchServer() { tryNextServer(); }
+window.mxServerSetState = mxServerSetState;
+window.mxServerHealthState = mxServerHealthState;
+window.mxLogStreamError = mxLogStreamError;
+window.mxClearServerTimeout = mxClearServerTimeout;
+window.mxMarkServerPlaying = mxMarkServerPlaying;
+window.mxShowPlayerErrorCard = mxShowPlayerErrorCard;
+window.mxRetryServer = mxRetryServer;
+window.mxSwitchServer = mxSwitchServer;
+window.SERVER_CONNECT_TIMEOUT_MS = SERVER_CONNECT_TIMEOUT_MS;
+window.SERVER_STATES = SERVER_STATES;
 
 /* Reads which server most recently worked for this exact title (if any
    viewer has successfully loaded it before) so a fresh viewer's very first
@@ -8715,6 +8935,7 @@ async function chooseStartingServer(item) {
    this once, but only writes it when their own load actually confirms. */
 function recordServerSuccess(item, serverKey) {
   if (!item || !item.id) return;
+  try { mxMarkServerPlaying(serverKey); } catch (_) {}
   db.ref(`serverHealth/${item.id}/lastGood`).set(serverKey).catch(() => {});
   db.ref(`serverHealth/${item.id}/lastGoodAt`).set(firebase.database.ServerValue.TIMESTAMP).catch(() => {});
 
@@ -8877,12 +9098,13 @@ async function playStream(isAutoFallback, noResolver) {
   const serverKey = S.activeServer;
   const srv = SERVERS[serverKey];
   if (!srv) {
-    const loader = document.getElementById('playerLoader');
-    if (loader) {
-      loader.style.display = 'flex';
-      loader.innerHTML = `<span style="color:#ffb648">${_customServersLoaded ? 'No Firebase streaming servers are configured yet. Add servers in Admin Panel → App Config &amp; Backups.' : 'Loading Firebase streaming servers...'}</span>`;
-    }
-    setPlayerStatus(false, _customServersLoaded ? 'No Firebase servers' : 'Loading servers...');
+    mxShowPlayerErrorCard({
+      state: 'error', reason: 'source-offline', reasonLabel: 'Source Offline',
+      serverName: 'No streaming server',
+      message: _customServersLoaded
+        ? 'No Firebase streaming servers are configured yet. Add servers in Admin Panel → App Config & Backups.'
+        : 'Still loading Firebase streaming servers — retry in a moment.'
+    });
     return;
   }
 
@@ -8890,7 +9112,11 @@ async function playStream(isAutoFallback, noResolver) {
   // earlier click can NEVER overwrite a newer manual server switch!
   const token = (S.playToken = (S.playToken || 0) + 1);
   S._mxPlayStartedAt = Date.now(); // TTFF telemetry start (recordServerSuccess)
-  if (S._failoverTimer) { clearTimeout(S._failoverTimer); S._failoverTimer = null; }
+  mxClearServerTimeout(); // clear any previous attempt's deadline + diagnostics
+  // Arm the 10-second connection timeout for THIS server now: the deadline
+  // covers the ID lookup, the resolver probe and the iframe/YT/native load,
+  // and auto-failover fires from state (not from loader visibility).
+  mxArmServerTimeout(item, serverKey, token);
   // A native Custom-Player session belongs to the previous token — tear it down
   // (destroys hls.js, removes <video>, restores the iframe slot) before probing.
   if (window.MXFX && typeof MXFX.teardownNative === 'function') MXFX.teardownNative();
@@ -8903,7 +9129,7 @@ async function playStream(isAutoFallback, noResolver) {
   const loader = document.getElementById('playerLoader');
   if (loader) {
     loader.style.display = 'flex';
-    loader.innerHTML = `<div class="spinner"></div><span>${isAutoFallback ? `Trying ${esc(srv.name)}...` : `Connecting to ${esc(srv.name)}...`}</span>`;
+    loader.innerHTML = `<div class="spinner"></div><span>${isAutoFallback ? `Trying ${esc(srv.name)}...` : `Connecting to ${esc(srv.name)}...`}</span><span class="mx-connect-elapsed" id="mxConnectElapsed">0s</span><span class="mx-connect-hint" id="mxConnectHint">If this server is slow we will switch automatically (10s).</span>`;
   }
   setPlayerStatus(false, `${isAutoFallback ? 'Switching to' : 'Connecting:'} ${srv.name}...`);
   if (serverKey === 'minexus_yt' || srv.isYouTube) {
@@ -8921,13 +9147,23 @@ async function playStream(isAutoFallback, noResolver) {
 
   if (!neededId) {
     if (isAutoFallback || S._autoCascadeActive) {
-      autoAdvanceServer(item, `${srv.name} needs a ${srv.idType === 'tmdb' ? 'TMDB' : 'IMDb'} ID`);
+      autoAdvanceServer(item, 'source-offline');
       return;
     }
+    mxServerSetState(serverKey, 'error', 'source-offline');
+    mxClearServerTimeout();
     if (loader) {
       loader.style.display = 'flex';
-      loader.innerHTML = `<span style="color:#ffb648">${esc(srv.name)} needs a ${srv.idType === 'tmdb' ? 'TMDB' : 'IMDb'} ID we don't have for this title${srv.idType === 'tmdb' && !tmdbEnabled() ? ' (set a TMDB API key in Admin Panel to enable this server)' : ''}.</span>
-        <button class="filter-pill" style="margin-top:10px" onclick="tryNextServer()"><i class="fas fa-forward"></i> Try Next Server</button>`;
+      loader.innerHTML = `<div class="mx-fallback-card mx-stream-error-card" role="alert" data-mx-stream-state="error">
+        <div class="mx-fallback-icon"><i class="fas fa-clapperboard"></i></div>
+        <div class="mx-fallback-title">Source Offline</div>
+        <div class="mx-fallback-reason">${esc(srv.name)} needs a ${srv.idType === 'tmdb' ? 'TMDB' : 'IMDb'} ID we don't have for this title${srv.idType === 'tmdb' && !tmdbEnabled() ? ' (set a TMDB API key in Admin Panel to enable this server)' : ''}.</div>
+        <div class="mx-fallback-btns">
+          <button type="button" class="filter-pill" onclick="mxRetryServer()"><i class="fas fa-rotate-right"></i> Retry Server</button>
+          <button type="button" class="filter-pill" onclick="mxSwitchServer()"><i class="fas fa-forward"></i> Switch Server</button>
+          <button type="button" class="filter-pill" onclick="openCurrentMovieTrailer()"><i class="fab fa-youtube"></i> Open Trailer</button>
+        </div>
+      </div>`;
     }
     return;
   }
@@ -8944,6 +9180,11 @@ async function playStream(isAutoFallback, noResolver) {
     if (S.playToken !== token || S.activeItem !== item) return; // superseded while probing
     if (directSources && directSources.length && MXFX.mountNativePlayer(directSources, token)) {
       if (loader) loader.style.display = 'none';
+      // The native player now owns its own per-source watchdog (10s) and
+      // marks the source server 'playing' on canplay; stop the embed timer
+      // so it can never yank a mounting native stream to another server.
+      mxClearServerTimeout();
+      mxServerSetState((directSources[0] && directSources[0].key) || serverKey, 'connecting');
       return; // native <video> owns playback (its error path re-enters playStream)
     }
   }
@@ -8964,23 +9205,36 @@ async function playStream(isAutoFallback, noResolver) {
   newFrame.setAttribute('allowfullscreen', '');
   newFrame.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write; screen-wake-lock; display-capture');
   newFrame.setAttribute('referrerpolicy', 'origin');
+  // NOTE: deliberately NO `sandbox` attribute — the third-party embeds need
+  // scripts/same-origin/popups to play at all; a sandbox failure therefore
+  // surfaces as a missing load / error event, handled below as "blocked".
+  let settled = false;
+  const failEmbed = (reason) => {
+    if (settled) return;
+    settled = true;
+    if (S.playToken !== token || S.activeItem !== item) return;
+    mxClearServerTimeout();
+    mxServerSetState(serverKey, mxServerStateForReason(reason), reason);
+    autoAdvanceServer(item, reason);
+  };
   newFrame.onload = () => {
-    if (S.playToken !== token) return;
-    if (S._failoverTimer) { clearTimeout(S._failoverTimer); S._failoverTimer = null; }
+    if (settled || S.playToken !== token || S.activeItem !== item) return;
+    settled = true;
     if (loader) loader.style.display = 'none';
     S._autoCascadeActive = false;
     setPlayerStatus(true, `HD Live • ${srv.name}`);
-    recordServerSuccess(item, serverKey);
+    recordServerSuccess(item, serverKey); // also clears the 10s deadline + marks 'playing'
   };
+  newFrame.onerror = () => failEmbed('embed-blocked');
+  // Replace the node IN PLACE (inside the fullscreen wrap or the docked
+  // mini-player frame) and re-point every external reference at the new
+  // node, so Lights Off / Fullscreen / Mini-player survive the switch.
   oldFrame.replaceWith(newFrame);
+  mxPreservePlayerMode(oldFrame, newFrame);
   newFrame.src = url;
-
-  S._failoverTimer = setTimeout(() => {
-    S._failoverTimer = null;
-    if (S.playToken !== token) return;
-    if (loader && loader.style.display === 'none') return;
-    autoAdvanceServer(item, `${srv.name} is slow or unavailable`);
-  }, AUTO_FAILOVER_TIMEOUT_MS);
+  // The authoritative timeout is the one armed at attempt start
+  // (mxArmServerTimeout, SERVER_CONNECT_TIMEOUT_MS = 10s); it fires
+  // autoAdvanceServer(item, 'timeout') unless onload/error settled first.
 }
 
 
@@ -9174,6 +9428,10 @@ function mxMountYtIframe(videoId, token, item, onFail) {
     if (settled) return;
     settled = true;
     cleanup();
+    // Classify for the health badge + structured log; the caller decides
+    // whether the next candidate / next server is tried (it always stops
+    // at the error card with Retry / Switch / Trailer once exhausted).
+    try { mxServerSetState('minexus_yt', mxServerStateForReason(why), why); } catch (_) {}
     if (typeof onFail === 'function') onFail(why);
   };
   const succeed = () => {
@@ -9183,7 +9441,7 @@ function mxMountYtIframe(videoId, token, item, onFail) {
     if (S.playToken !== token || S.activeItem !== item) return;
     if (loader) loader.style.display = 'none';
     setPlayerStatus(true, 'HD Live • MINEXUS YT');
-    recordServerSuccess(item, 'minexus_yt');
+    recordServerSuccess(item, 'minexus_yt'); // marks MINEXUS YT 'playing', clears 10s deadline
     if (typeof S !== 'undefined') S._autoCascadeActive = false;
   };
   // CRITICAL: YouTube only starts reporting events (onReady / onStateChange)
@@ -9214,6 +9472,7 @@ function mxMountYtIframe(videoId, token, item, onFail) {
   };
   window.addEventListener('message', onMsg);
   oldFrame.replaceWith(frame);
+  mxPreservePlayerMode(oldFrame, frame); // keep dock/fullscreen/lights pointing at the new node
   handshake();
   frame.addEventListener('load', handshake);
   pingTimer = setInterval(() => {
@@ -9264,10 +9523,14 @@ async function playYouTubeAutoServer(item, token) {
   S._ytCands = candidates;
   S._ytCandItem = item;
   if (!candidates.length) {
-    showLoader(`<span style="color:#ffb648">No playable YouTube upload found for ${isSeries ? 'this episode' : 'this title'} yet. Paste a YouTube link above, try another server, or watch on YouTube directly.</span>
+    mxServerSetState('minexus_yt', 'error', 'source-offline');
+    mxClearServerTimeout(); // terminal card — the 10s deadline must not yank the viewer away
+    showLoader(`<span style="color:#ffb648">Source Offline — no playable YouTube upload found for ${isSeries ? 'this episode' : 'this title'} yet. Paste a YouTube link above, try another server, or watch on YouTube directly.</span>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;justify-content:center">
         <a class="filter-pill" href="${esc(searchUrl)}" target="_blank" rel="noopener"><i class="fab fa-youtube"></i> Search on YouTube</a>
-        <button type="button" class="filter-pill" onclick="tryNextServer()"><i class="fas fa-forward"></i> Try Next Server</button>
+        <button type="button" class="filter-pill" onclick="mxRetryServer()"><i class="fas fa-rotate-right"></i> Retry Server</button>
+        <button type="button" class="filter-pill" onclick="mxSwitchServer()"><i class="fas fa-forward"></i> Switch Server</button>
+        <button type="button" class="filter-pill" onclick="openCurrentMovieTrailer()"><i class="fab fa-youtube"></i> Open Trailer</button>
       </div>`);
     setPlayerStatus(false, 'MINEXUS YT: no match found');
     return;
@@ -9305,11 +9568,16 @@ async function playYouTubeAutoServer(item, token) {
     S._ytPicksHtml = picksHtmlNow;
     const direct = top.watchUrl || `https://www.youtube.com/watch?v=${top.videoId}`;
     const wt = whyText(why);
-    showLoader(`<span style="color:#ffb648">YouTube blocked the embed for the top uploads${wt ? ` — ${wt}` : ''}. Pick a top match below, watch directly on YouTube, or try another server.</span>
+    const blockedState = mxServerStateForReason(why);
+    mxServerSetState('minexus_yt', blockedState === 'timeout' ? 'timeout' : 'blocked', why || 'embed-blocked');
+    mxClearServerTimeout(); // terminal picks card — stop the 10s cascade here
+    showLoader(`<span style="color:#ffb648">Embed Blocked — YouTube blocked the embed for the top uploads${wt ? ` — ${wt}` : ''}. Pick a top match below, watch directly on YouTube, or try another server.</span>
       ${picksHtmlNow}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;justify-content:center">
         <a class="filter-pill" href="${esc(direct)}" target="_blank" rel="noopener"><i class="fab fa-youtube"></i> Watch “${esc(top.title || 'best match')}” on YouTube</a>
-        <button type="button" class="filter-pill" onclick="tryNextServer()"><i class="fas fa-forward"></i> Try Next Server</button>
+        <button type="button" class="filter-pill" onclick="mxRetryServer()"><i class="fas fa-rotate-right"></i> Retry Server</button>
+        <button type="button" class="filter-pill" onclick="mxSwitchServer()"><i class="fas fa-forward"></i> Switch Server</button>
+        <button type="button" class="filter-pill" onclick="openCurrentMovieTrailer()"><i class="fab fa-youtube"></i> Open Trailer</button>
       </div>`);
     setPlayerStatus(false, 'MINEXUS YT embed blocked — pick a match below');
   };
@@ -9356,7 +9624,9 @@ function mxYtPlayCandidate(i) {
   if (chKey && blockedChs.has(chKey)) {
     // This channel disables embedding everywhere — don't mount a dead
     // iframe again; send the viewer straight to YouTube for this pick.
-    showLoader(`<span style="color:#ffb648">“${esc(c.channel)}” blocks embedding on MINEXUS — this upload only plays on YouTube itself.</span>
+    mxServerSetState('minexus_yt', 'blocked', 'embed-blocked');
+    mxClearServerTimeout();
+    showLoader(`<span style="color:#ffb648">Embed Blocked — “${esc(c.channel)}” blocks embedding on MINEXUS — this upload only plays on YouTube itself.</span>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;justify-content:center">
         <a class="filter-pill" href="${esc(direct)}" target="_blank" rel="noopener"><i class="fab fa-youtube"></i> Watch on YouTube</a>
       </div>${(typeof S !== 'undefined' && S._ytPicksHtml) || ''}`);
@@ -9364,6 +9634,7 @@ function mxYtPlayCandidate(i) {
     return;
   }
   showLoader(`<div class="spinner"></div><span>Playing your pick: “${esc(c.title || 'YouTube video')}”</span>`);
+  try { mxArmServerTimeout(item, 'minexus_yt', (typeof S !== 'undefined' && S.playToken) || 0); } catch (_) {}
   setPlayerStatus(false, 'MINEXUS YT playing your pick…');
   mxMountYtIframe(c.videoId, (typeof S !== 'undefined' && S.playToken) || 0, item, (why) => {
     if (/yt-error-(101|150|153|100)/.test(String(why || '')) && chKey && typeof S !== 'undefined') {
@@ -9371,7 +9642,8 @@ function mxYtPlayCandidate(i) {
       S._ytBlockedChannels.add(chKey);
     }
     { const _m = String(why || '').match(/yt-error-(\d+)/); if (_m) logAnalyticsEvent('yt_embed_error', { code: _m[1], title: String(item.title || '').slice(0, 80) }); }
-    showLoader(`<span style="color:#ffb648">That pick was blocked too — try another top match:</span>${(typeof S !== 'undefined' && S._ytPicksHtml) || ''}`);
+    mxClearServerTimeout();
+    showLoader(`<span style="color:#ffb648">Embed Blocked — that pick was blocked too — try another top match:</span>${(typeof S !== 'undefined' && S._ytPicksHtml) || ''}`);
     toast('YouTube blocked that embed — pick another match', 'error');
   });
 }
@@ -9429,39 +9701,56 @@ function autoAdvanceServer(item, reason) {
   if (S.activeItem !== item) return; // navigated away mid-cascade
   S._autoCascadeActive = true;
   S._triedServers = S._triedServers || new Set();
-  S._triedServers.add(S.activeServer);
+  const leavingKey = S.activeServer;
+  S._triedServers.add(leavingKey);
+  // Classify + badge + structured-log the server we are leaving (idempotent:
+  // the timeout/embed-error callers already set this state, and setting the
+  // same terminal state again simply repaints the same health badge).
+  const leavingState = mxServerStateForReason(reason);
+  const leavingLabel = mxReasonLabel(reason, leavingState);
+  if (mxServerHealthState(leavingKey) !== leavingState) mxServerSetState(leavingKey, leavingState, reason);
+  mxClearServerTimeout();
 
   // Count this as a failure for the server we're leaving — combined with
   // the success counter in recordServerSuccess, this gives Admin →
   // Analytics a real success-rate ranking per server, not just raw counts.
-  db.ref(`serverHealth/_globalStats/${S.activeServer}/failCount`).set(firebase.database.ServerValue.increment(1)).catch(() => {});
+  try {
+    if (typeof db !== 'undefined' && db && db.ref && typeof firebase !== 'undefined' && firebase.database) {
+      db.ref(`serverHealth/_globalStats/${leavingKey}/failCount`).set(firebase.database.ServerValue.increment(1)).catch(() => {});
+    }
+  } catch (_) {}
 
-  const keys = Object.keys(SERVERS);
-  const untried = keys.find(k => !S._triedServers.has(k));
+  // Next HEALTHY server: untried first, health-ranked (idle/playing before
+  // timeout/error, blocked-known servers last) so the cascade prefers a
+  // server with a clean recent record over one that just failed elsewhere.
+  const healthRank = { idle: 0, playing: 1, connecting: 2, timeout: 3, error: 4, blocked: 5 };
+  const untried = Object.keys(SERVERS)
+    .filter(k => !S._triedServers.has(k))
+    .sort((a, b) => (healthRank[mxServerHealthState(a)] ?? 9) - (healthRank[mxServerHealthState(b)] ?? 9))[0];
 
   if (!untried) {
-    // Every server has been tried automatically and none worked — show a
-    // sleek dark-cinema fallback card (never a blank/browser-error screen)
-    // with the tried-server steps and a MINEXUS YT trailer escape hatch.
-    const loader = document.getElementById('playerLoader');
-    const triedNames = [...S._triedServers].map(k => esc((SERVERS[k] && SERVERS[k].name) || k)).join(' → ');
+    // Every server has been tried automatically and none worked — show the
+    // dark-cinema error card with the exact reason (never a blank screen).
+    const triedNames = [...S._triedServers].map(k => (SERVERS[k] && SERVERS[k].name) || k).join(' → '); // card escapes the whole string
     S._triedServers = new Set();
     S._autoCascadeActive = false;
-    loader.style.display = 'flex';
-    loader.innerHTML = `<div class="mx-fallback-card">
-      <div class="mx-fallback-icon"><i class="fas fa-clapperboard"></i></div>
-      <div class="mx-fallback-title">All servers are busy for this title</div>
-      <div class="mx-fallback-path">${triedNames || 'Servers'} <span style="opacity:.6">→ currently unavailable</span></div>
-      <div class="mx-fallback-btns">
-        <button class="filter-pill" onclick="mxYtTrailerFallback()"><i class="fab fa-youtube"></i> Watch Trailer on MINEXUS YT</button>
-        <button class="filter-pill" onclick="tryNextServer()"><i class="fas fa-forward"></i> Retry Servers</button>
-      </div>
-    </div>`;
+    mxShowPlayerErrorCard({
+      state: leavingState,
+      reason: reason || leavingState,
+      reasonLabel: leavingLabel,
+      serverName: mxServerName(leavingKey),
+      triedNames: triedNames || 'Servers',
+      message: leavingLabel === 'Timeout'
+        ? `${mxServerName(leavingKey)} didn't respond within 10 seconds.`
+        : leavingLabel === 'Embed Blocked'
+          ? `${mxServerName(leavingKey)} refused to play inside MINEXUS (embed blocked).`
+          : `${mxServerName(leavingKey)} looks offline for this title right now.`
+    });
     return;
   }
 
   // Visible cascade step so viewers see Server 1 → Server 2 switching.
-  try { setPlayerStatus(false, `${(SERVERS[S.activeServer] && SERVERS[S.activeServer].name) || S.activeServer} was slow — switching to ${esc((SERVERS[untried] && SERVERS[untried].name) || untried)}…`); } catch (_) {}
+  try { setPlayerStatus(false, `${mxServerName(leavingKey)} (${leavingLabel}) — switching to ${mxServerName(untried)}…`); } catch (_) {}
 
   S.activeServer = untried;
   playStream(true);
@@ -14084,7 +14373,7 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
        Theater + floating mini dock, ambient dominant-color glow, carousel
        arrows, shorts rail, music pills, Live TV fallback, Continue Watching,
        local Watchlist + Firebase sync hooks, countdown/remind wiring. -->
-<link rel="stylesheet" href="/css/cinema-grade.css?v=20261224b">
+<link rel="stylesheet" href="/css/cinema-grade.css?v=20261224c">
 <script src="/js/cinema-upgrade.js?v=20261224d"></script>
 <script src="/js/studios-ui.js?v=20261224b"></script>
 </body>
