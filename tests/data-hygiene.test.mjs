@@ -35,6 +35,15 @@ test('normalizeTitle re-cases ALL-CAPS provider titles (Mis-Adventures case)', (
   assert.equal(normalizeTitle(null), '');
 });
 
+test('normalizeTitle fixes acronym casing + stray asterisks (Rrr / Thunderbolts**)', () => {
+  assert.equal(normalizeTitle('Rrr'), 'RRR'); // provider title-cased acronym
+  assert.equal(normalizeTitle('RRR'), 'RRR'); // must NOT be mangled to "Rrr"
+  assert.equal(normalizeTitle('Thunderbolts**'), 'Thunderbolts*'); // one legit asterisk
+  assert.equal(normalizeTitle('Thunderbolts*'), 'Thunderbolts*');
+  assert.equal(normalizeTitle('**Dune Part Two**'), 'Dune Part Two'); // markdown bold unwrap
+  assert.equal(normalizeTitle('AVENGERS: SECRET WARS'), 'Avengers: Secret Wars');
+});
+
 test('titleKey collapses case/hyphen/punctuation variants (Eshref Tek split entries)', () => {
   assert.equal(titleKey('Eshref Tek'), 'eshref tek');
   assert.equal(titleKey('ESHREF-TEK'), titleKey('Eshref Tek'));
@@ -207,6 +216,9 @@ test('strictReleasePill NEVER marks future titles Released (Dune Part Three guar
   assert.equal(strictReleasePill({ releaseDate: '2026-01-01' }, today).label, 'Released');
   assert.equal(strictReleasePill({ releaseDate: null, notYetReleased: true }, today).label, 'Coming Soon');
   assert.equal(strictReleasePill({ releaseDate: '2026-01-01', statusCode: 'cancelled' }, today).label, 'Cancelled');
+  // Year-only future dates + a stale "Released" label can never win either.
+  assert.equal(strictReleasePill({ releaseDate: '', year: '2028', statusLabel: 'Released' }, today).label, 'Coming Soon');
+  assert.equal(strictReleasePill({ releaseDate: '', year: '2026', statusLabel: 'Released' }, today), null);
 });
 
 test('computeReleaseStatus: Rumored/Planned provider titles are never Released', () => {

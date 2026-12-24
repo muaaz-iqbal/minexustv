@@ -19,14 +19,19 @@ test('home feed: Studios section sits mid-feed (after Series, before Live TV)', 
   assert.ok(index.indexOf('id="mxHomeStudiosRow"') > shelf, 'brand logo row inside section');
 });
 
-test('home feed rows: featured studios with lazy poster loading', () => {
-  assert.ok(ui.includes("var HOME_FEED = ['marvel', 'pixar', 'netflix', 'indian'];"));
+test('home feed rows: every studio gets a lazy poster shelf, no inline ads', () => {
+  // The old hard-coded 4-studio shortlist (marvel/pixar/netflix/indian) is
+  // gone: the plan derives from the full catalog via homeFeedEntries().
+  assert.ok(!ui.includes("var HOME_FEED = ['marvel', 'pixar', 'netflix', 'indian'];"));
+  assert.ok(ui.includes('function homeFeedEntries(entries)'));
   assert.ok(ui.includes('function renderHomeFeed()'));
   assert.ok(ui.includes('function loadHomeFeedRows()'));
   assert.ok(ui.includes('mx-feed-posters'), 'poster row container');
   assert.ok(ui.includes('mx-feed-skel'), 'skeleton placeholders while fetching');
-  assert.ok(ui.includes("buildRowWithAds(items, 'standard', 6)"), 'reuses standard feed cards + ad interleave');
-  assert.ok(ui.includes('fetchDiscoverItems(entry'), 'discovers real titles per studio');
+  // Sponsored items never interleave into studio poster rails any more.
+  assert.ok(!ui.includes('buildRowWithAds'), 'no ad cards inside studio rails');
+  assert.ok(ui.includes("return buildCard(x, 'standard');"), 'plain standard feed cards');
+  assert.ok(ui.includes('fetchHomeFeedItems(entry)'), 'movie -> TV -> relaxed-votes fallback chain');
   assert.ok(ui.includes('IntersectionObserver'), 'rows load as the section scrolls into view');
 });
 

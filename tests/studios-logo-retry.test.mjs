@@ -18,7 +18,7 @@ test('logo retry watcher exists and is bounded', () => {
 test('watcher hydrates logos + home feed rows once the key is ready', () => {
   assert.ok(ui.includes('if (!tmdbReady()) scheduleLogoHydration();'), 'hydrateLogos arms watcher when key missing');
   assert.ok(ui.includes('hydrateLogos(document);'), 'watcher hydrates the whole document');
-  assert.ok(ui.includes('if (!state.homeFeedLoaded) loadHomeFeedRows();'), 'watcher also releases home feed rows');
+  assert.ok(ui.includes('loadHomeFeedRows(); // idempotent: enqueues only not-yet-loaded rows'), 'watcher also releases home feed rows');
 });
 
 test('boot arms the watcher', () => {

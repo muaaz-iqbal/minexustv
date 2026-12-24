@@ -618,6 +618,9 @@ body.cinema-lights-off .player-frame-wrap{
   border-radius:4px;padding:2px 5px;font-size:10px;font-weight:800;color:var(--gold);
   display:flex;align-items:center;gap:3px;
 }
+/* No rating = NO badge slot at all (never a blank star box). buildCard
+   already omits the element; this guards any other renderer. */
+.card-rating:empty,.mx-drawer-rate:empty{display:none!important}
 .card-type{
   position:absolute;top:6px;left:6px;
   background:rgba(229,9,20,.92);border-radius:3px;padding:2px 5px;
@@ -3531,6 +3534,13 @@ html[data-mx-theme="oled"] body{background:#000000}
       </div>
       <div class="mx-brand-row" id="mxHomeStudiosRow"></div>
       <div id="mxHomeStudiosRows"></div>
+      <!-- Dedicated sponsored slot: the ONLY ad inside the studios section,
+           clearly marked + fixed-height (CLS-safe). Sponsored items never
+           live inside a poster rail or attached to a studio logo/header. -->
+      <div class="mx-studio-sponsored" role="complementary" aria-label="Advertisement">
+        <span class="mx-studio-sponsored-label" aria-hidden="true">Advertisement</span>
+        <div class="ad-banner-slot mx-studio-sponsored-slot"></div>
+      </div>
     </div>
   </section>
 
@@ -5276,9 +5286,21 @@ function mxCleanRatingVal(raw) {
   return (Number.isFinite(n) && n > 0 && n <= 10) ? n.toFixed(1) : '';
 }
 const _MX_SMALL_WORDS = new Set(['a','an','the','of','on','in','at','to','for','and','or','but','with','by','from','as','is','el','la','le','de','da','di','du']);
+const _MX_ACRONYM_TITLES = new Set(['rrr']); // mirror lib/data-hygiene.js
 function mxNormalizeTitle(raw) {
-  const t = String(raw == null ? '' : raw).replace(/\s+/g, ' ').replace(/\s+-\s*/g, ' - ').replace(/\s+([:,.!?;…])/g, '$1').trim();
+  let t = String(raw == null ? '' : raw).replace(/\s+/g, ' ').replace(/\s+-\s*/g, ' - ').replace(/\s+([:,.!?;…])/g, '$1').trim();
+  // Stray provider punctuation: "**Title**" unwraps, "**" runs collapse to
+  // the one legitimate asterisk ("Thunderbolts**" -> "Thunderbolts*").
+  if (/^\*\*[^*]+\*\*$/.test(t)) t = t.replace(/^\*\*/, '').replace(/\*\*$/, '').trim();
+  t = t.replace(/\*{2,}/g, '*').replace(/^\*+\s*/, '').replace(/([!?])\1+$/g, '$1').trim();
   if (!t) return t;
+  const _tokens = t.split(' ').filter(Boolean);
+  if (_tokens.length === 1) {
+    const _bare = _tokens[0].replace(/[^A-Za-z0-9]/g, '');
+    if (_bare && _MX_ACRONYM_TITLES.has(_bare.toLowerCase()) && /^[A-Za-z0-9*]+$/.test(_tokens[0])) {
+      return _bare.toUpperCase() + (_tokens[0].endsWith('*') ? '*' : '');
+    }
+  }
   const letters = t.replace(/[^A-Za-z]/g, '');
   if (!letters) return t;
   if ((letters.match(/[A-Z]/g) || []).length / letters.length < 0.85) return t;
@@ -5289,6 +5311,8 @@ function mxNormalizeTitle(raw) {
     if (i > 0 && j === 0 && _MX_SMALL_WORDS.has(clean.toLowerCase())) return lower;
     if (['II','III','IV','3D','HD','TV','USA','UK','MX'].includes(part)) return part;
     if (/^[A-Z0-9]{2}$/.test(part) && /\d/.test(part)) return part;
+    if (_MX_ACRONYM_TITLES.has(clean.toLowerCase())) return part.replace(clean, clean.toUpperCase());
+    if (/^[A-Z0-9]{2,5}$/.test(clean) && !/[AEIOU]/.test(clean) && part === part.toUpperCase()) return part;
     return lower.charAt(0).toUpperCase() + lower.slice(1);
   }).join('-')).join(' ');
 }
@@ -5358,6 +5382,14 @@ function mapTmdb(m, type) {
   const imdbId = m.imdb_id || (m.external_ids && m.external_ids.imdb_id) || null;
   const title = mxNormalizeTitle(m.title || m.name || 'Untitled');
   const date = m.release_date || m.first_air_date || '';
+  // Honest status at the source: a future-dated TMDB title (e.g. Avengers:
+  // Secret Wars) is stamped upcoming here so NO renderer downstream can
+  // ever label it "Released" from a stale provider statusLabel.
+  let _futureRelease = false;
+  try {
+    const _todayPk = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi' }).format(new Date());
+    _futureRelease = /^\d{4}-\d{2}-\d{2}$/.test(String(date).slice(0, 10)) && String(date).slice(0, 10) > _todayPk;
+  } catch (_) { _futureRelease = false; }
   const genreNames = Array.isArray(m.genres) && m.genres.length
     ? m.genres.map(g => g.name).filter(Boolean)
     : (Array.isArray(m.genre_ids) ? m.genre_ids.map(id => TMDB_GENRE_NAMES[id]).filter(Boolean) : []);
@@ -5369,7 +5401,12 @@ function mapTmdb(m, type) {
     type,
     year: date ? date.split('-')[0] : '',
     releaseDate: date || '', // full YYYY-MM-DD, used by the Release Calendar
-    rating: mxCleanRatingVal(m.vote_count === undefined || Number(m.vote_count || 0) >= 1 || m.vote_average ? m.vote_average : ''),
+    notYetReleased: _futureRelease,
+    status: _futureRelease ? 'upcoming' : undefined,
+    statusCode: _futureRelease ? 'upcoming' : undefined,
+    statusLabel: _futureRelease ? 'Coming Soon' : '',
+    // Zero votes = no rating, even if a stale vote_average is present.
+    rating: mxCleanRatingVal(m.vote_count == null || Number(m.vote_count || 0) > 0 ? m.vote_average : ''),
     genres: genreNames.length ? genreNames : ['Cinema'],
     runtime: type === 'series' ? (Array.isArray(m.episode_run_time) && m.episode_run_time[0] ? `${m.episode_run_time[0]}m/ep` : '') : (m.runtime ? `${m.runtime}m` : ''),
     poster: m.poster_path ? `${TMDB_IMG}/w342${m.poster_path}` : '',
@@ -5473,9 +5510,19 @@ const API = {
   _mapCalendarServerItem(it) {
     const st = it.status || it.statusCode || '';
     const isUnreleased = st === 'upcoming' || st === 'tba' || st === 'delayed' || st === 'cancelled';
-    const pillLabel = (it.showCountdown && it.countdownText)
-      ? it.countdownText
-      : (it.statusLabel || (st === 'released' ? 'Released' : (it.releaseDate ? `Coming ${it.releaseDate}` : 'Date TBA')));
+    // Future dates can NEVER carry a "Released" pill — whatever a stale
+    // server/provider statusLabel claims (strictReleasePill mirror).
+    let _futureDate = false;
+    try {
+      const _rd = String(it.releaseDate || '').slice(0, 10);
+      const _tk = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi' }).format(new Date());
+      _futureDate = /^\d{4}-\d{2}-\d{2}$/.test(_rd) && _rd > _tk;
+    } catch (_) { _futureDate = false; }
+    const pillLabel = _futureDate
+      ? ((it.showCountdown && it.countdownText && !/released/i.test(it.countdownText)) ? it.countdownText : 'Coming Soon')
+      : ((it.showCountdown && it.countdownText)
+        ? it.countdownText
+        : (it.statusLabel || (st === 'released' ? 'Released' : (it.releaseDate ? `Coming ${it.releaseDate}` : 'Date TBA'))));
     return {
       id: it.imdbId || (it.tmdbId ? `tmdb-${it.tmdbId}` : String(it.id)),
       tmdbId: it.tmdbId || null,
@@ -6094,7 +6141,9 @@ function buildGridWithAds(items, size, everyN = 8) {
   let html = '';
   items.forEach((item, i) => {
     html += buildCard(item, size);
-    if ((i + 1) % everyN === 0) {
+    // Never append an ad after the LAST item — a trailing slot is an
+    // empty iframe shell with nothing after it (duplicate/empty ad bug).
+    if ((i + 1) % everyN === 0 && i < items.length - 1) {
       const cls = (_gridAdSeq % 2 === 0) ? 'ad-banner-slot' : 'ad-banner-slot-native';
       html += `<div class="${cls} ad-banner-slot-grid-${_gridAdSeq++}"></div>`;
     }
@@ -6107,7 +6156,7 @@ function buildRowWithAds(items, size, everyN = 6) {
   let rowAds = 0;
   items.forEach((item, i) => {
     html += buildCard(item, size);
-    if ((i + 1) % everyN === 0 && rowAds < 3) {
+    if ((i + 1) % everyN === 0 && rowAds < 3 && i < items.length - 1) {
       rowAds++;
       const cls = (_gridAdSeq % 2 === 0) ? 'ad-banner-slot' : 'ad-banner-slot-native';
       html += `<div class="card-ad-inline ${size}"><div class="${cls} ad-banner-slot-grid-${_gridAdSeq++}"></div></div>`;
@@ -6121,7 +6170,7 @@ function interleaveAdCards(htmlPieces, wrapClass, everyN = 6) {
   let rowAds = 0;
   htmlPieces.forEach((piece, i) => {
     html += piece;
-    if ((i + 1) % everyN === 0 && rowAds < 3) {
+    if ((i + 1) % everyN === 0 && rowAds < 3 && i < htmlPieces.length - 1) {
       rowAds++;
       const cls = (_gridAdSeq % 2 === 0) ? 'ad-banner-slot' : 'ad-banner-slot-native';
       html += `<div class="${wrapClass}"><div class="${cls} ad-banner-slot-grid-${_gridAdSeq++}"></div></div>`;
@@ -6204,10 +6253,27 @@ function buildCard(item, size = 'standard') {
   // "Coming Soon") replaces the static release pill whenever a real date
   // exists; the Remind-Me bell only appears on genuinely upcoming titles.
   const cd = mxReleaseCountdown(item);
+  // Fallback pill guard: a stale "Released" statusLabel on an upcoming /
+  // not-yet-released / future-dated / year-only-future title is rewritten
+  // here so buildCard can never render a false Released pill.
+  const _rawLabel = String(item.statusLabel || '');
+  const _pillStatus = String(item.statusCode || item.status || '').toLowerCase();
+  let _futureRaw = false;
+  try {
+    const _todayPk2 = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi' }).format(new Date());
+    const _rd2 = String(item.releaseDate || '').slice(0, 10);
+    _futureRaw = (_rd2.length >= 4 && _rd2 > _todayPk2) ||
+      (/^\d{4}$/.test(String(item.year || '').trim()) && Number(String(item.year).trim()) > Number(_todayPk2.slice(0, 4)));
+  } catch (_) { _futureRaw = false; }
+  const _staleReleased = /released/i.test(_rawLabel) &&
+    (_futureRaw || item.notYetReleased || ['upcoming', 'tba', 'delayed', 'cancelled', 'canceled'].includes(_pillStatus));
+  const _safeLabel = _staleReleased
+    ? ((_pillStatus === 'cancelled' || _pillStatus === 'canceled') ? 'Cancelled' : _pillStatus === 'delayed' ? 'Delayed' : 'Coming Soon')
+    : _rawLabel;
   const releasePill = cd
     ? `<div class="mx-count-badge ${cd.cls}" ${cd.date ? `data-count-date="${esc(cd.date)}"` : ''} title="${esc(cd.label)}">${esc(cd.label)}</div>`
-    : (item.statusLabel
-      ? `<div class="card-release-pill st-${esc(item.statusCode || 'upcoming')}" title="${esc(item.statusLabel)}">${esc(item.statusLabel)}</div>`
+    : (_safeLabel
+      ? `<div class="card-release-pill st-${esc(_pillStatus || 'upcoming')}" title="${esc(_safeLabel)}">${esc(_safeLabel)}</div>`
       : '');
   const isUpcoming = !!cd && (cd.cls === 'today' || (cd.cls === 'soon' && cd.label !== 'Cancelled' && cd.label !== 'Delayed'));
   const reminded = mxIsReminded(item.id);
@@ -6228,7 +6294,7 @@ function buildCard(item, size = 'standard') {
     <div class="card-preview-drawer" aria-hidden="true">
       <div class="mx-drawer-title">${esc(item.title)}</div>
       <div class="mx-drawer-meta">
-        ${item.rating ? `<span class="mx-drawer-rate"><i class="fas fa-star"></i>${esc(item.rating)}</span>` : ''}
+        ${_cleanRating ? `<span class="mx-drawer-rate"><i class="fas fa-star"></i>${esc(_cleanRating)}</span>` : ''}
         ${item.year ? `<span>${esc(item.year)}</span>` : ''}
         ${genreTags}
       </div>
@@ -13775,8 +13841,8 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
        Theater + floating mini dock, ambient dominant-color glow, carousel
        arrows, shorts rail, music pills, Live TV fallback, Continue Watching,
        local Watchlist + Firebase sync hooks, countdown/remind wiring. -->
-<link rel="stylesheet" href="/css/cinema-grade.css?v=20261224a">
+<link rel="stylesheet" href="/css/cinema-grade.css?v=20261224b">
 <script src="/js/cinema-upgrade.js?v=20261220c"></script>
-<script src="/js/studios-ui.js?v=20261224a"></script>
+<script src="/js/studios-ui.js?v=20261224b"></script>
 </body>
 </html>
