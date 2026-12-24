@@ -1009,6 +1009,7 @@
           </div>
         </div>
         <div class="mx-theater-stage" id="mxTheaterStage"></div>
+        <div class="ad-banner-slot mx-theater-ad"></div>
         <div class="mx-theater-foot">
           <span><i class="fas fa-shield-halved" style="color:var(--cyan);margin-right:5px"></i> Private youtube-nocookie.com embed • 16:9 adaptive</span>
           <span><kbd>Esc</kbd> close <kbd>M</kbd> minimize</span>
@@ -2788,13 +2789,13 @@
     try { MXFX.applySpotlightSchedule(cfg.spotlight_schedule); } catch (_) {}
   };
 
-  /* ---- Ad density cap: at most 8 visible sponsored slots per page ------- */
+  /* ---- Ad density cap: at most 10 visible sponsored slots per page ------ */
   function initAdCaps() {
-    const MAX = 8;
+    const MAX = 10;
     let t = null;
     const apply = () => {
       try {
-        const slots = Array.from(document.querySelectorAll('.ad-banner-slot.ad-banner-visible, .ad-banner-slot-native.ad-banner-visible, .ad-banner-slot-160x300.ad-banner-visible'));
+        const slots = Array.from(document.querySelectorAll('.ad-banner-slot.ad-banner-visible, .ad-banner-slot-native.ad-banner-visible, .ad-banner-slot-160x300.ad-banner-visible, .ad-banner-slot-300x250.ad-banner-visible, .ad-banner-slot-728x90.ad-banner-visible'));
         slots.forEach((el, i) => el.classList.toggle('mx-ad-capped', i >= MAX));
       } catch (_) {}
     };
