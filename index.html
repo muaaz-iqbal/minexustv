@@ -3522,6 +3522,18 @@ html[data-mx-theme="oled"] body{background:#000000}
     <div class="ad-banner-slot-native"></div>
   </div>
 
+  <!-- STUDIOS / INDUSTRIES SHELF (filled by js/studios-ui.js) -->
+  <section class="section" id="mxHomeStudiosSection">
+    <div class="section-inner">
+      <div class="section-header">
+        <h2 class="section-title"><span class="accent">🏭</span> Studios &amp; Industries</h2>
+        <button class="see-all" data-view="studios">All Studios →</button>
+      </div>
+      <div class="mx-brand-row" id="mxHomeStudiosRow"></div>
+      <div id="mxHomeStudiosRows"></div>
+    </div>
+  </section>
+
   <!-- LIVE TV PREVIEW -->
   <section class="section">
     <div class="section-inner">
@@ -3547,17 +3559,6 @@ html[data-mx-theme="oled"] body{background:#000000}
         <button class="see-all" data-view="music">See All</button>
       </div>
       <div class="h-scroll music-home-row" id="musicPrevRow"></div>
-    </div>
-  </section>
-
-  <!-- STUDIOS / INDUSTRIES SHELF (filled by js/studios-ui.js) -->
-  <section class="section" id="mxHomeStudiosSection">
-    <div class="section-inner">
-      <div class="section-header">
-        <h2 class="section-title"><span class="accent">🏭</span> Studios &amp; Industries</h2>
-        <button class="see-all" data-view="studios">All Studios →</button>
-      </div>
-      <div class="mx-brand-row" id="mxHomeStudiosRow"></div>
     </div>
   </section>
 
@@ -3863,6 +3864,7 @@ html[data-mx-theme="oled"] body{background:#000000}
 
     <div id="mxStudioCatalog" hidden>
       <div class="mx-studio-cat-head">
+        <img id="mxStudioCatLogo" class="mx-studio-cat-logo" data-mxlogo="" alt="Studio logo" referrerpolicy="no-referrer">
         <div class="mx-studio-cat-emoji" id="mxStudioEmoji">🎬</div>
         <div class="mx-studio-cat-titles">
           <h3 id="mxStudioName">Studio</h3>
