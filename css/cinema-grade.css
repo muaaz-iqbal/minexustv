@@ -2370,3 +2370,52 @@ body:has(#miniPlayer[style*="block"]) .pwa-nudge {
   .ad-banner-slot-160x300.ad-banner-visible,.ad-banner-slot-300x250.ad-banner-visible,
   .ad-banner-slot-728x90.ad-banner-visible{ animation:none; }
 }
+
+/* ===== STUDIOS & INDUSTRIES HUB (v11) =====
+   Brand shelves, company chips, catalog header/toolbar, sort bar and
+   Marvel timeline badges. Bottom padding keeps the last card row clear
+   of the floating Install nudge, bottom nav and fixed credit footer. */
+#viewStudios{padding-bottom:calc(var(--bottom-h) + var(--footer-h) + 108px + env(safe-area-inset-bottom,0px))}
+.mx-studios-wrap{display:flex;flex-direction:column;gap:14px}
+.mx-studios-hero{display:flex;gap:12px;align-items:flex-start}
+.mx-studios-sub{font-size:12px;color:var(--text3);line-height:1.6;max-width:640px}
+.mx-hub-search{display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--border);border-radius:999px;padding:0 14px}
+.mx-hub-search input{flex:1;background:none;border:0;outline:0;color:var(--text);padding:11px 0;font-size:14px;min-width:0}
+.mx-hub-search i{color:var(--cyan)}
+.mx-shelf-title{font-size:13px;font-weight:800;color:var(--text);margin:6px 2px 8px;letter-spacing:.02em}
+.mx-shelf-row{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.mx-shelf-row::-webkit-scrollbar,.mx-brand-row::-webkit-scrollbar{display:none}
+.mx-brand-row{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.mx-brand-card{scroll-snap-align:start;flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:140px;padding:14px 14px 12px;border-radius:16px;border:1px solid color-mix(in srgb, var(--mx-brand,#f5c518) 45%, transparent);background:linear-gradient(150deg, color-mix(in srgb, var(--mx-brand,#f5c518) 26%, transparent), rgba(10,12,20,.55) 65%);color:var(--text);cursor:pointer;text-align:left;transition:transform .18s ease,border-color .18s ease;font-family:inherit}
+.mx-brand-card:hover{transform:translateY(-2px);border-color:var(--mx-brand,#f5c518)}
+.mx-brand-emoji{font-size:22px;line-height:1.1;font-weight:900;color:var(--mx-brand,#f5c518)}
+.mx-brand-name{font-size:13.5px;font-weight:800;line-height:1.25}
+.mx-brand-kind{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3)}
+.mx-brand-big{min-width:158px}
+.mx-studio-chips-label{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--text3)}
+.mx-studio-chips{display:flex;flex-wrap:wrap;gap:7px}
+.mx-studio-chip{padding:7px 12px;border-radius:999px;background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:12px;font-weight:700;cursor:pointer;transition:.15s;font-family:inherit}
+.mx-studio-chip:hover{color:var(--text);border-color:var(--text3)}
+.mx-studio-chip.active{background:linear-gradient(135deg,rgba(245,197,24,.22),rgba(229,9,20,.18));border-color:var(--gold);color:var(--gold)}
+.mx-hidden{display:none!important}
+.mx-studio-empty-note{font-size:12.5px;color:var(--text3);padding:6px 2px}
+.mx-studio-cat-head{display:flex;gap:14px;align-items:flex-start;background:linear-gradient(150deg,var(--bg3),var(--bg2));border:1px solid var(--border);border-radius:18px;padding:16px}
+.mx-studio-cat-emoji{font-size:34px;line-height:1.1}
+.mx-studio-cat-titles h3{margin:0 0 2px;font-size:20px}
+.mx-studio-cat-titles p{margin:4px 0 0;font-size:12.5px;color:var(--text2);line-height:1.55}
+.mx-kind-badge{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--gold);border:1px solid rgba(245,197,24,.45);border-radius:999px;padding:2px 9px}
+.mx-saga-line{color:var(--cyan)!important;font-weight:700}
+.mx-studio-count{font-size:12px;color:var(--text3);font-weight:700;min-height:16px}
+.mx-studio-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.mx-seg{display:inline-flex;background:var(--bg2);border:1px solid var(--border);border-radius:999px;padding:3px;gap:3px;flex-wrap:wrap}
+.mx-seg button{border:0;background:transparent;color:var(--text2);font-size:12px;font-weight:800;padding:7px 14px;border-radius:999px;cursor:pointer;transition:.15s;font-family:inherit}
+.mx-seg button.active{background:linear-gradient(135deg,#e50914,#ff5a3c);color:#fff;box-shadow:0 4px 14px rgba(229,9,20,.35)}
+.mx-sort-bar{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.mx-sort-label{font-size:12px;font-weight:800;color:var(--text3)}
+.mx-sort-toggle{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text2);cursor:pointer;padding:7px 4px}
+.mx-cat-search{display:flex;align-items:center;gap:7px;background:var(--bg2);border:1px solid var(--border);border-radius:999px;padding:0 12px;margin-left:auto;min-width:190px}
+.mx-cat-search input{flex:1;background:none;border:0;outline:0;color:var(--text);padding:8px 0;font-size:12.5px;min-width:0}
+.mx-cat-search i{color:var(--text3);font-size:12px}
+.mx-pos-badge{position:absolute;top:26px;left:6px;z-index:6;background:rgba(5,8,16,.9);border:1px solid rgba(245,197,24,.5);color:var(--gold);border-radius:999px;padding:2px 8px;font-size:9.5px;font-weight:800;letter-spacing:.02em;pointer-events:none;max-width:calc(100% - 54px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mx-studio-empty{text-align:center;padding:34px 16px;color:var(--text3)}
+@media(max-width:640px){.mx-brand-card{min-width:126px}.mx-brand-big{min-width:144px}.mx-cat-search{margin-left:0;width:100%}.mx-studio-cat-head{padding:13px}}

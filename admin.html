@@ -1280,6 +1280,60 @@ tr:hover td{background:var(--bg-card-hover)}
 
       <div class="card" style="margin-top:16px">
         <div class="card-header">
+          <h2 class="card-title"><i class="fas fa-industry" style="color:var(--gold)"></i> Studios &amp; Industries — Custom Companies</h2>
+        </div>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px;line-height:1.7">
+          Add your own TMDB companies/networks to the Studios hub (e.g. a regional studio). They appear instantly for all visitors under “Added by Mizanora Org”. Find IDs at TMDB → company/network page URL. Built-in catalog (Marvel, Disney, Netflix, Indian, Pakistani, Anime…) always shows.
+        </p>
+        <form id="studioCustomForm" class="form-grid">
+          <div class="form-group">
+            <label>Studio / Network Name</label>
+            <input type="text" class="form-control" id="studioName" placeholder="e.g. Hum TV Films" required>
+          </div>
+          <div class="form-group">
+            <label>TMDB Company/Network ID</label>
+            <input type="number" min="1" class="form-control" id="studioTmdbId" placeholder="e.g. 420" required>
+          </div>
+          <div class="form-group">
+            <label>Type</label>
+            <select class="form-control" id="studioKind">
+              <option value="company">Company (movies + series)</option>
+              <option value="network">Network (series; movies via Company ID below)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Catalog</label>
+            <select class="form-control" id="studioMedia">
+              <option value="both">Movies + Series</option>
+              <option value="movie">Movies only</option>
+              <option value="tv">Series only</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Emoji</label>
+            <input type="text" class="form-control" id="studioEmoji" placeholder="🎬" maxlength="4">
+          </div>
+          <div class="form-group">
+            <label>Brand Color (hex)</label>
+            <input type="text" class="form-control" id="studioColor" placeholder="#f5c518">
+          </div>
+          <div class="form-group" style="grid-column:1/-1">
+            <label>For Networks — TMDB Company ID for movies (optional)</label>
+            <input type="number" min="1" class="form-control" id="studioCompanyId" placeholder="e.g. 71362 for Netflix movies">
+          </div>
+          <div class="form-group" style="grid-column:1/-1">
+            <label>Tagline (optional)</label>
+            <input type="text" class="form-control" id="studioTagline" placeholder="Short line shown on the catalog header">
+          </div>
+          <div style="grid-column:1/-1">
+            <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Add Studio</button>
+          </div>
+        </form>
+        <div id="studioCustomList" style="margin-top:14px"></div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-header">
           <h2 class="card-title"><i class="fas fa-rectangle-ad" style="color:var(--cyan)"></i> Custom AdSense / Banner Slots</h2>
         </div>
         <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px;line-height:1.7">
@@ -4751,6 +4805,57 @@ document.getElementById('reportsRefreshBtn')?.addEventListener('click', async ()
     _mxRenderReports(snap.val());
     toast('Queue refreshed');
   } catch (err) { toast('Refresh failed: ' + (err.message || ''), 'error'); }
+});
+
+// Studios & Industries — org-added custom companies (app_config/studios_custom)
+function _mxSlugifyStudio(name) {
+  return String(name || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'studio';
+}
+function _mxRenderCustomStudios(obj) {
+  const list = document.getElementById('studioCustomList');
+  if (!list) return;
+  const entries = Object.entries(obj || {});
+  if (!entries.length) {
+    list.innerHTML = '<p style="font-size:12px;color:var(--text-muted)">No custom studios yet — add one above with a TMDB company/network ID.</p>';
+    return;
+  }
+  list.innerHTML = entries.map(([slug, s]) => {
+    const nm = String((s && s.name) || slug).replace(/[<>&"]/g, '');
+    const id = String((s && s.tmdbId) || '').replace(/[^0-9]/g, '');
+    const kind = String((s && s.kind) || 'company');
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;font-size:12px"><span><b>${nm}</b> · ${kind} · TMDB ${id} · <span style="color:var(--text-muted)">${slug}</span></span><button type="button" class="btn" data-del-studio="${slug}" style="color:#ff6b6b;border-color:rgba(255,107,107,.4)">Remove</button></div>`;
+  }).join('');
+  list.querySelectorAll('[data-del-studio]').forEach(b => b.addEventListener('click', async () => {
+    const s = b.getAttribute('data-del-studio');
+    if (!confirm('Remove custom studio "' + s + '"?')) return;
+    await db.ref('app_config/studios_custom/' + s).remove();
+    toast('Custom studio removed');
+  }));
+}
+db.ref('app_config/studios_custom').on('value', snap => _mxRenderCustomStudios(snap.val() || {}),
+  err => console.warn('[admin] studios_custom unavailable (deploy database.rules.json):', err && err.message));
+document.getElementById('studioCustomForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = document.getElementById('studioName').value.trim();
+  const tmdbId = Number(document.getElementById('studioTmdbId').value);
+  if (!name) { toast('Studio name is required', 'error'); return; }
+  if (!Number.isInteger(tmdbId) || tmdbId <= 0) { toast('Enter a valid numeric TMDB ID', 'error'); return; }
+  const kind = document.getElementById('studioKind').value;
+  const companyId = Number(document.getElementById('studioCompanyId').value);
+  const payload = {
+    name,
+    tmdbId,
+    kind,
+    media: document.getElementById('studioMedia').value,
+    emoji: document.getElementById('studioEmoji').value.trim() || '🎬',
+    color: document.getElementById('studioColor').value.trim() || '#f5c518',
+    tagline: document.getElementById('studioTagline').value.trim()
+  };
+  if (kind === 'network' && Number.isInteger(companyId) && companyId > 0) payload.companyId = companyId;
+  const slug = _mxSlugifyStudio(name);
+  await db.ref('app_config/studios_custom/' + slug).set(payload);
+  toast('Studio "' + name + '" added — live in the Studios hub now!');
+  e.target.reset();
 });
 
 // Logout button (added to sidebar bottom — see markup) 
