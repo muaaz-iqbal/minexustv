@@ -1,0 +1,150 @@
+/* Shared empty/observing/pending/filled states for Admin and standalone pages.
+   The main app keeps its equivalent rules in cinema-grade.css. */
+.ad-slot:empty,
+.ad-slot-adsterra:empty,
+.mx-ad-rail-slot:empty,
+.ad-slot-policy:empty:not(.ad-observing):not(.ad-pending):not(.mx-house-filled):not(.mx-ad-custom-loaded):not(.ad-banner-visible),
+.ad-banner-slot:empty,
+.ad-banner-slot-native:empty,
+.ad-banner-slot-160x300:empty,
+.ad-banner-slot-300x250:empty,
+.ad-banner-slot-728x90:empty,
+.ad-banner-slot-970x250:empty,
+.ad-banner-slot-300x600:empty,
+.ad-banner-slot-336x280:empty,
+.ad-slot.ad-empty,
+.ad-slot-adsterra.ad-empty,
+.mx-ad-rail-slot.ad-empty,
+.ad-slot-policy.ad-empty,
+.ad-banner-slot.ad-empty,
+.ad-banner-slot-native.ad-empty,
+.ad-banner-slot-160x300.ad-empty,
+.ad-banner-slot-300x250.ad-empty,
+.ad-banner-slot-728x90.ad-empty,
+.ad-banner-slot-970x250.ad-empty,
+.ad-banner-slot-300x600.ad-empty,
+.ad-banner-slot-336x280.ad-empty {
+  display: none !important;
+}
+
+.ad-banner-slot:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled),
+.ad-banner-slot-native:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled),
+.ad-banner-slot-160x300:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled),
+.ad-banner-slot-300x250:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled),
+.ad-banner-slot-728x90:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled),
+.ad-banner-slot-970x250:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled),
+.ad-banner-slot-300x600:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled),
+.ad-banner-slot-336x280:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled) {
+  display: none !important;
+}
+
+.ad-slot:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled):not(.mx-ad-custom-loaded),
+.ad-slot-adsterra:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled),
+.mx-ad-rail-slot:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled):not(.mx-ad-custom-loaded),
+.ad-slot-policy:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled):not(.mx-ad-custom-loaded) {
+  display: none !important;
+}
+
+.ad-slot.ad-observing,
+.ad-slot.ad-pending,
+.mx-ad-rail-slot.ad-observing,
+.mx-ad-rail-slot.ad-pending,
+.ad-slot-adsterra.ad-observing,
+.ad-slot-adsterra.ad-pending,
+.ad-slot-policy.ad-observing,
+.ad-slot-policy.ad-pending,
+.ad-banner-slot.ad-observing,
+.ad-banner-slot.ad-pending,
+.ad-banner-slot-native.ad-observing,
+.ad-banner-slot-native.ad-pending,
+.ad-banner-slot-160x300.ad-observing,
+.ad-banner-slot-160x300.ad-pending,
+.ad-banner-slot-300x250.ad-observing,
+.ad-banner-slot-300x250.ad-pending,
+.ad-banner-slot-728x90.ad-observing,
+.ad-banner-slot-728x90.ad-pending,
+.ad-banner-slot-970x250.ad-observing,
+.ad-banner-slot-970x250.ad-pending,
+.ad-banner-slot-300x600.ad-observing,
+.ad-banner-slot-300x600.ad-pending,
+.ad-banner-slot-336x280.ad-observing,
+.ad-banner-slot-336x280.ad-pending {
+  display: flex !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  height: 1px !important;
+  min-height: 0 !important;
+  max-height: 1px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+
+.ad-slot.mx-ad-custom-loaded,
+.mx-ad-rail-slot.mx-ad-custom-loaded,
+.ad-slot-policy.mx-ad-custom-loaded,
+.ad-slot-adsterra.ad-banner-visible,
+.ad-slot-policy.ad-banner-visible,
+.ad-banner-slot.ad-banner-visible,
+.ad-banner-slot-native.ad-banner-visible,
+.ad-banner-slot-160x300.ad-banner-visible,
+.ad-banner-slot-300x250.ad-banner-visible,
+.ad-banner-slot-728x90.ad-banner-visible,
+.ad-banner-slot-970x250.ad-banner-visible,
+.ad-banner-slot-300x600.ad-banner-visible,
+.ad-banner-slot-336x280.ad-banner-visible,
+.ad-slot.mx-house-filled,
+.mx-ad-rail-slot.mx-house-filled,
+.ad-slot-adsterra.mx-house-filled,
+.ad-slot-policy.mx-house-filled,
+.ad-banner-slot.mx-house-filled,
+.ad-banner-slot-native.mx-house-filled,
+.ad-banner-slot-160x300.mx-house-filled,
+.ad-banner-slot-300x250.mx-house-filled,
+.ad-banner-slot-728x90.mx-house-filled,
+.ad-banner-slot-970x250.mx-house-filled,
+.ad-banner-slot-300x600.mx-house-filled,
+.ad-banner-slot-336x280.mx-house-filled {
+  display: flex !important;
+  visibility: visible !important;
+}
+
+body.cinema-lights-off .mx-house-filled,
+body.mx-lights-out .mx-house-filled {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+body.cinema-lights-off .ad-pair:has(.mx-house-filled),
+body.mx-lights-out .ad-pair:has(.mx-house-filled) { opacity: 1 !important; }
+
+.ad-pair:not(:has(.ad-banner-visible)):not(:has(.mx-house-filled)):not(:has(.mx-ad-custom-loaded)):not(:has(.ad-observing)):not(:has(.ad-pending)) {
+  display: none !important;
+}
+.ad-pair:has(.ad-observing),
+.ad-pair:has(.ad-pending) {
+  display: flex !important;
+  height: 1px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+.ad-pair:has(.ad-banner-visible),
+.ad-pair:has(.mx-house-filled),
+.ad-pair:has(.mx-ad-custom-loaded) {
+  display: flex !important;
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+.ad-pair::before,
+.ad-pair::after,
+.ad-banner-slot::before,
+.ad-banner-slot-native::before,
+.ad-slot-policy::before { content: none; }
+.ad-slot.mx-ad-custom-loaded::before,
+.mx-ad-rail-slot.mx-ad-custom-loaded::before,
+.ad-slot-policy.mx-ad-custom-loaded::before,
+.ad-slot-policy.ad-banner-visible::before,
+.ad-banner-slot.ad-banner-visible::before,
+.ad-banner-slot-native.ad-banner-visible::before { content: 'Advertisement'; }
