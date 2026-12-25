@@ -308,6 +308,7 @@ tr:hover td{background:var(--bg-card-hover)}
 .switch input:focus-visible + .switch-slider{box-shadow:0 0 0 3px rgba(0,210,255,.4)}
 @media (prefers-reduced-motion: reduce){.switch-slider,.switch-slider:before{transition:none}}
 </style>
+<link rel="stylesheet" href="/css/ad-slot-states.css?v=20261225e">
 </head>
 <body>
 
@@ -1160,7 +1161,7 @@ tr:hover td{background:var(--bg-card-hover)}
           <h2 class="card-title"><i class="fas fa-database" style="color:var(--green)"></i> Firebase Backup &amp; One-Click Recovery</h2>
         </div>
         <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;line-height:1.6">
-          Migrating to the new <code>minexustvs</code> Firebase database? Click <strong>Restore Recovered Backup</strong> once to populate all <strong>7 recovered Firebase Custom Servers</strong> (with <strong>VidKing</strong> as default), <strong>88 Pakistani &amp; International Live TV Channels</strong>, <strong>Adsterra Keys &amp; Toggles</strong>, <strong>Developer Profile &amp; Partners</strong>, and <strong>Leaderboard</strong> automatically. (Legacy built-in movie servers are archived safely in <code>backups/legacy-builtin-servers-backup.json</code>.)
+          Migrating to the new <code>minexustvs</code> Firebase database? Click <strong>Restore Recovered Backup</strong> once to populate all <strong>7 recovered Firebase Custom Servers</strong> (with <strong>VidKing</strong> as default), <strong>88 Pakistani &amp; International Live TV Channels</strong>, <strong>missing Adsterra Keys &amp; Toggles and other missing fields (existing app, server, channel and leaderboard data are preserved)</strong>, <strong>Developer Profile &amp; Partners</strong>, and <strong>Leaderboard</strong> automatically. (Legacy built-in movie servers are archived safely in <code>backups/legacy-builtin-servers-backup.json</code>.)
         </p>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
           <button type="button" class="btn btn-primary" id="restoreRecoveredBtn" style="background:linear-gradient(135deg,#00c853,#009624)"><i class="fas fa-wand-magic-sparkles"></i> Restore Recovered Backup (1-Click)</button>
@@ -1271,21 +1272,19 @@ tr:hover td{background:var(--bg-card-hover)}
           <br><br>
           <b style="color:#ff6b6b">⚠️ Safety note:</b> only ever use Zone IDs from your own verified Monetag account.
           <br><br>
-          <b style="color:var(--green)">ℹ️ Currently active:</b> Zone <code>11656016</code> (Vignette) and <code>11656097</code>
-          (In-Page Push) are running right now as a built-in fallback — these used to be hardcoded directly into the
-          site and bypassed the Ad Controls toggle above entirely, which is why turning Monetag off didn't actually
-          stop it before. They now go through the same toggle-respecting path as everything else. Leave the fields
-          below empty to keep using these, or enter your own Zone IDs to replace them.
+          <b style="color:var(--green)">ℹ️ No implicit fallback:</b> nothing is loaded until you save a non-empty
+          Zone ID or raw script for a format. The Monetag master switch and each format's empty state are respected;
+          leaving both fields blank keeps that format off.
         </p>
 
         <form id="adSlotsForm" class="form-grid">
           <div class="form-group">
             <label>🎬 Vignette Banner — Zone ID</label>
-            <input type="text" class="form-control" id="monetagVignetteZone" placeholder="e.g. 11656016 (currently active as fallback)" inputmode="numeric">
+            <input type="text" class="form-control" id="monetagVignetteZone" placeholder="e.g. 11656016" inputmode="numeric">
           </div>
           <div class="form-group">
             <label>📌 In-Page Push — Zone ID</label>
-            <input type="text" class="form-control" id="monetagIppZone" placeholder="e.g. 11656097 (currently active as fallback)" inputmode="numeric">
+            <input type="text" class="form-control" id="monetagIppZone" placeholder="e.g. 11656097" inputmode="numeric">
           </div>
           <div style="grid-column:1/-1">
             <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Monetag Zones</button>
@@ -1322,7 +1321,8 @@ tr:hover td{background:var(--bg-card-hover)}
           because Adsterra's banner script uses one shared global variable (<code>atOptions</code>) — without
           isolation, placing more than one banner size on the same page makes them silently overwrite each other and
           only the last one loads. This app gives every unit its own iframe and `atOptions` instance, so every size can
-          run together safely. Blank sizes stay hidden and never reserve a broken embed.
+          run together safely. If the same key is accidentally reused, the engine prevents duplicate mounts and the
+          warning below identifies the affected sizes. Blank sizes stay hidden and never reserve a broken embed.
           <br><br>
           For <b>Native Banner</b> and <b>Social Bar</b>, paste the <b>entire <code>&lt;script src="..."&gt;</code>
           tag's URL</b> instead — these two formats use a different domain (<code>revenuecpmgate.com</code>) and a
@@ -1387,6 +1387,7 @@ tr:hover td{background:var(--bg-card-hover)}
             <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Adsterra Units</button>
             <span id="adsterraStatus" style="font-size:11px;color:var(--text-muted);margin-left:10px"></span>
           </div>
+          <div id="adsterraDuplicateStatus" role="status" style="grid-column:1/-1;font-size:11px;color:var(--gold);line-height:1.5"></div>
         </form>
       </div>
 
@@ -2179,6 +2180,7 @@ function escapeHtml(s) {
 }
 </script>
 <script src="/js/player-core.js?v=20261225c"></script>
+<script src="/js/ad-slot-manager.js?v=20261225e"></script>
 <script src="/ads-engine.js?v=20261225c"></script>
 <script>
 // Loads the same shared ads engine used across index.html and the
@@ -3010,6 +3012,19 @@ const ADSTERRA_FIELDS = {
   adsterraSmartlink: 'smartlinkUrl'
 };
 
+function _adsterraDuplicateGroups(cfg) {
+  const groups = new Map();
+  Object.entries(ADSTERRA_FIELDS).forEach(([elId, cfgKey]) => {
+    if (!/^key\d+x\d+$/.test(cfgKey)) return;
+    const key = String(cfg[cfgKey] || '').trim().toLowerCase();
+    if (!key) return;
+    const size = cfgKey.slice(3);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(size);
+  });
+  return Array.from(groups.values()).filter(sizes => sizes.length > 1);
+}
+
 db.ref('app_config/adsterra').on('value', snap => {
   const cfg = snap.val() || {};
   let activeCount = 0;
@@ -3021,6 +3036,14 @@ db.ref('app_config/adsterra').on('value', snap => {
   document.getElementById('adsterraStatus').textContent = activeCount
     ? `${activeCount} of ${Object.keys(ADSTERRA_FIELDS).length} Adsterra units active`
     : 'No Adsterra units configured yet';
+  const duplicateStatus = document.getElementById('adsterraDuplicateStatus');
+  const duplicateGroups = _adsterraDuplicateGroups(cfg);
+  if (duplicateStatus) {
+    duplicateStatus.textContent = duplicateGroups.length
+      ? 'Shared key detected: ' + duplicateGroups.map(sizes => sizes.join(' + ')).join('; ') +
+        '. Only one live owner is mounted for a shared key; use separate keys if these units should run together.'
+      : '';
+  }
 });
 
 document.getElementById('adsterraForm').onsubmit = async (e) => {
@@ -4226,6 +4249,35 @@ window._onAdminTabChange = function (tabKey) {
 /* ================= FIREBASE BACKUP & 1-CLICK RECOVERY ================= */
 const RECOVERED_BACKUP_DATA = {"app_config": {"adToggles": {"adsterraBanners": true, "adsterraNative": false, "adsterraSocialBar": false, "customSlots": false, "monetag": false}, "ad_slots": {"adSlotHomeMid": "", "adSlotHomeTop": "", "adSlotPlayer": ""}, "adsterra": {"key160x300": "01ecf547c02cda3e3879119c739c6b50", "key320x50": "fd45ced07a5e502599f5bd00162decb2", "key468x60": "f0f125fbf25244385ed4ba7e92edb001", "nativeScriptSrc": "//pl30888513.profitableratecpmnetwork.com/506bb257702f2a6beb6452ec4e1b98cb/invoke.js", "smartlinkUrl": "", "socialBarScriptSrc": "//pl30888514.profitableratecpmnetwork.com/2a/31/a7/2a31a72a19cc74027f8f3c8e9dd444e0.js"}, "default_server": "custom1787257944729", "developer_page": {"about": "Building MINEXUS TV to bring high-quality streaming to everyone — movies, series, live TV, music, and Islamic content in one fast app.", "androidApkUrl": "", "androidApkVersion": "1.0.0", "avatarUrl": "https://i.ibb.co/ycDrk5Hp/file-00000000eca48208bff02ce8e3e3bdf0.png", "contacts": [{"label": "CONTACT VIA EMAIL", "type": "email", "url": "muaaziqbal.vip@gmail.com"}, {"label": "CONTACT VIA WHATSAPP", "type": "whatsapp", "url": "923062015326"}], "name": "MUAAZ IQBAL", "partners": [{"avatarUrl": "https://i.ibb.co/x8sNdn2D/IMG-20260827-165502.jpg", "name": "M.AWAIS", "role": "Co-Founder || SEO Helper"}], "role": "FOUNDER AND LEAD DEVELOPER"}, "force_update": false, "groq_model": "groq/compound-mini", "monetag": {"ippRaw": "", "ippZone": "", "vignetteRaw": "", "vignetteZone": ""}, "music_api_base": "https://saavn.dev/api", "update_msg": "", "update_url": "https://minexustv.vercel.app", "version": "1.0.0"}, "custom_servers": {"custom1787257944729": {"name": "VidKing", "idType": "tmdb", "order": 1, "movieUrl": "https://www.vidking.net/embed/movie/{id}", "seriesUrl": "https://www.vidking.net/embed/tv/{id}/{s}/{e}"}, "custom1787258036844": {"name": "Arrow TV", "idType": "tmdb", "order": 2, "movieUrl": "https://arrowtv.net/watch/movie/{id}", "seriesUrl": "https://arrowtv.net/watch/tv/{id}/{s}/{e}"}, "custom1787325825422": {"name": "BingeBox", "idType": "tmdb", "order": 3, "movieUrl": "https://bingebox.ac/watch/movie/{id}", "seriesUrl": "https://bingebox.ac/watch/tv/{id}/{s}/{e}"}, "custom1787326094882": {"name": "HEXA", "idType": "tmdb", "order": 4, "movieUrl": "https://hexa.su/watch/movie/{id}", "seriesUrl": "https://hexa.su/watch/tv/{id}/{s}/{e}"}, "custom1787243389767": {"name": "CineJoy", "idType": "tmdb", "order": 5, "movieUrl": "https://cinejoy.to/watch/movie/{id}", "seriesUrl": "https://cinejoy.to/watch/tv/{id}/{s}/{e}"}, "custom1787243479621": {"name": "Flixer", "idType": "tmdb", "order": 6, "movieUrl": "https://flixer.gd/watch/movie/{id}", "seriesUrl": "https://flixer.gd/watch/tv/{id}/{s}/{e}"}, "custom1787243731811": {"name": "67 Movies", "idType": "tmdb", "order": 7, "movieUrl": "https://67movies.nl/watch/movie/{id}", "seriesUrl": "https://67movies.nl/watch/tv/{id}/{s}/{e}"}}, "custom_channels": {"ch01": {"id": "ch01", "country": "PK", "name": "24 News", "logo": "", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/24News-abr/playlist.m3u8"}, "ch02": {"id": "ch02", "country": "PK", "name": "365 News", "logo": "", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/365News-abr/playlist.m3u8"}, "ch03": {"id": "ch03", "country": "PK", "name": "8XM Music", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/8xm-live.webp", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/8xm-abr/playlist.m3u8"}, "ch04": {"id": "ch04", "country": "PK", "name": "A1 TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/a1-tv-live.webp", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/A1TV-abr/playlist.m3u8"}, "ch05": {"id": "ch05", "country": "PK", "name": "Aaj Entertainment", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/aaj-entertainment-live.webp", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/AajEntertainment-abr/playlist.m3u8"}, "ch06": {"id": "ch06", "country": "PK", "name": "Aaj News", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/aaj-news-live.webp", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/AajNews-abr/playlist.m3u8"}, "ch07": {"id": "ch07", "country": "PK", "name": "AAN TV", "logo": "", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/AAN-TV-abr/playlist.m3u8"}, "ch08": {"id": "ch08", "country": "PK", "name": "Abb Takk News", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/abb-takk-news-live.webp", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/abbtak-abr/playlist.m3u8"}, "ch09": {"id": "ch09", "country": "PK", "name": "ABN News", "logo": "", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/ABNnews-abr/playlist.m3u8"}, "ch10": {"id": "ch10", "country": "PK", "name": "Al Jazeera", "logo": "", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/AL-Jazeera-abr/playlist.m3u8"}, "ch11": {"id": "ch11", "country": "PK", "name": "Animal Planet", "logo": "", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/AnimalPlanet-abr/playlist.m3u8"}, "ch12": {"id": "ch12", "country": "PK", "name": "ARY Digital", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/ary-digital-live-logo.webp", "streamUrl": "https://cdn07lhr.tamashaweb.com:8087/jazzauth/vsat-arydigital-abr/playlist.m3u8"}, "ch13": {"id": "ch13", "country": "PK", "name": "ARY News", "logo": "", "streamUrl": "https://cdn07lhr.tamashaweb.com:8087/jazzauth/vsat-arynews-abr/playlist.m3u8"}, "ch14": {"id": "ch14", "country": "PK", "name": "ARY Zindagi", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/ary-zindagi-live-logo.webp", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/ARYzindagi-abr/playlist.m3u8"}, "ch15": {"id": "ch15", "country": "PK", "name": "Aur Life", "logo": "", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/AurLife-abr/playlist.m3u8"}, "ch16": {"id": "ch16", "country": "PK", "name": "AVT Khyber TV", "logo": "", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/AVTkhyberTV-abr/playlist.m3u8"}, "ch17": {"id": "ch17", "country": "PK", "name": "Baby TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/baby-tv-live.webp", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/BabyTV-abr/playlist.m3u8"}, "ch18": {"id": "ch18", "country": "PK", "name": "Bol News", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/bol-news-live.webp", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/BolNews-abr/playlist.m3u8"}, "ch19": {"id": "ch19", "country": "PK", "name": "CGTN Documentary", "logo": "", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/CgtnDocumentary-abr/playlist.m3u8"}, "ch20": {"id": "ch20", "country": "PK", "name": "CGTN HD", "logo": "", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/CgtnHD-abr/playlist.m3u8"}, "ch21": {"id": "ch21", "country": "PK", "name": "Champion TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/champion-tv-live.webp", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/championtv-abr/playlist.m3u8"}, "ch22": {"id": "ch22", "country": "PK", "name": "Channel 5", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/channel-24-live.webp", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/Channel5-abr/playlist.m3u8"}, "ch23": {"id": "ch23", "country": "PK", "name": "City 21", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/city-42-live.webp", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/city21-abr/playlist.m3u8"}, "ch24": {"id": "ch24", "country": "PK", "name": "City 41 News", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/city-42-live.webp", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/city41News-abr/playlist.m3u8"}, "ch25": {"id": "ch25", "country": "PK", "name": "City 42", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/city-42-live.webp", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/city42(vnw)-abr/playlist.m3u8"}, "ch26": {"id": "ch26", "country": "PK", "name": "CNN International", "logo": "", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/Livecnn-abr/playlist.m3u8"}, "ch27": {"id": "ch27", "country": "PK", "name": "Dawn News", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/dawn-news-live.webp", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/DawnNews-abr/playlist.m3u8"}, "ch28": {"id": "ch28", "country": "PK", "name": "Digital Pakistan", "logo": "", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/Digital-pak-abr/playlist.m3u8"}, "ch29": {"id": "ch29", "country": "PK", "name": "Discovery HD", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/discover-pakistan-live-logo.webp", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/DiscoveryHD-abr/playlist.m3u8"}, "ch30": {"id": "ch30", "country": "PK", "name": "Discovery Pakistan", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/discover-pakistan-live-logo.webp", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/DiscoveryPakistan-abr/playlist.m3u8"}, "ch31": {"id": "ch31", "country": "PK", "name": "Eurosport", "logo": "", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/Eurosport-abr/playlist.m3u8"}, "ch32": {"id": "ch32", "country": "PK", "name": "Express Entertainment", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/express-entertainment-live.webp", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/ExpressEntertainment-abr/playlist.m3u8"}, "ch33": {"id": "ch33", "country": "PK", "name": "FIH World Cup 2026", "logo": "", "streamUrl": "https://cdn02isb-n.tamashaweb.com:8087/jazzauth/FIH-WC2026-abr/playlist.m3u8"}, "ch34": {"id": "ch34", "country": "PK", "name": "Filmax", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/filmax-live.webp", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/Filmax-abr/playlist.m3u8"}, "ch35": {"id": "ch35", "country": "PK", "name": "GEO Entertainment", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/geo-entertainment-live.webp", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/GeoEntertainment-abr/playlist.m3u8"}, "ch36": {"id": "ch36", "country": "PK", "name": "GEO News", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/geo-news-live.webp", "streamUrl": "https://cdn07isb.tamashaweb.com:8087/jazzauth/vsat-geonews-abr/playlist.m3u8"}, "ch37": {"id": "ch37", "country": "PK", "name": "GNN", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/gnn-live.webp", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/GNN-abr/playlist.m3u8"}, "ch38": {"id": "ch38", "country": "PK", "name": "Green Entertainment", "logo": "", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/Green_Entertainment-abr/playlist.m3u8"}, "ch39": {"id": "ch39", "country": "PK", "name": "GTV News", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/gtv-new-logo.webp", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/GTVNews-abr/playlist.m3u8"}, "ch40": {"id": "ch40", "country": "PK", "name": "Hum Masala", "logo": "", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/hummasala-abr/playlist.m3u8"}, "ch41": {"id": "ch41", "country": "PK", "name": "Hum Sitaray", "logo": "", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/HumSitaray-abr/playlist.m3u8"}, "ch42": {"id": "ch42", "country": "PK", "name": "Hum TV", "logo": "", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/humTV-abr/playlist.m3u8"}, "ch43": {"id": "ch43", "country": "PK", "name": "In Plus", "logo": "", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/Inplus-abr/playlist.m3u8"}, "ch44": {"id": "ch44", "country": "PK", "name": "Jalwa TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/jalwa-tv-live.webp", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/jalwa-abr/playlist.m3u8"}, "ch45": {"id": "ch45", "country": "PK", "name": "Kashish TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/kashish-live.webp", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/KashishTV-abr/playlist.m3u8"}, "ch46": {"id": "ch46", "country": "PK", "name": "Khyber News", "logo": "", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/KhyberNews-abr/playlist.m3u8"}, "ch47": {"id": "ch47", "country": "PK", "name": "Kohinoor TV", "logo": "", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/KohinoorTV-abr/playlist.m3u8"}, "ch48": {"id": "ch48", "country": "PK", "name": "KTN Entertainment", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/ktn-entertainment-live.webp", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/ktnEntertainment-abr/playlist.m3u8"}, "ch49": {"id": "ch49", "country": "PK", "name": "KTN News", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/ktn-news-live.webp", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/ktnNews-abr/playlist.m3u8"}, "ch50": {"id": "ch50", "country": "PK", "name": "Lahore Rung", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/lahore-rang-logo.webp", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/LahoreRung-abr/playlist.m3u8"}, "ch51": {"id": "ch51", "country": "PK", "name": "LTN Family", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/ltn-family-live.webp", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/LTNFamily-abr/playlist.m3u8"}, "ch52": {"id": "ch52", "country": "PK", "name": "Madani Channel", "logo": "", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/Madni-abr/playlist.m3u8"}, "ch53": {"id": "ch53", "country": "PK", "name": "Madinah TV HD", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/saudi-quran-makkah-tv-hd-live.webp", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/SaudiSunnah(NW)-abr/playlist.m3u8"}, "ch54": {"id": "ch54", "country": "PK", "name": "Makkah TV HD", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/saudi-quran-makkah-tv-hd-live.webp", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/Saudimakkah(nw)-abr/playlist.m3u8"}, "ch55": {"id": "ch55", "country": "PK", "name": "Mashriq TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/mashriq-tv-live.webp", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/mashriqtv-abr/playlist.m3u8"}, "ch56": {"id": "ch56", "country": "PK", "name": "Mehran TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/mehran-tv-logo.webp", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/MehranTV-abr/playlist.m3u8"}, "ch57": {"id": "ch57", "country": "PK", "name": "Metro 1 News", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/metro-1-news-live.webp", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/Metro1News-abr/playlist.m3u8"}, "ch58": {"id": "ch58", "country": "PK", "name": "Minimax", "logo": "", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/Minimax-abr/playlist.m3u8"}, "ch59": {"id": "ch59", "country": "PK", "name": "NCC 2026", "logo": "", "streamUrl": "https://cdn03isb-n.tamashaweb.com:8087/jazzauth/NCC-2026-abr/playlist.m3u8"}, "ch60": {"id": "ch60", "country": "PK", "name": "Neo News", "logo": "", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/NeoNews-abr/playlist.m3u8"}, "ch61": {"id": "ch61", "country": "PK", "name": "News One", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/news-one-live.webp", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/NewsOne-abr/playlist.m3u8"}, "ch62": {"id": "ch62", "country": "PK", "name": "Paigham TV", "logo": "", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/PaighamTV-abr/playlist.m3u8"}, "ch63": {"id": "ch63", "country": "PK", "name": "Play TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/play-tv-live.webp", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/play-abr/playlist.m3u8"}, "ch64": {"id": "ch64", "country": "PK", "name": "PTV Bolan", "logo": "", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/PTVBolan-abr/playlist.m3u8"}, "ch65": {"id": "ch65", "country": "PK", "name": "PTV Home", "logo": "", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/PTVHome-abr/playlist.m3u8"}, "ch66": {"id": "ch66", "country": "PK", "name": "PTV National", "logo": "", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/PTVNational-abr/playlist.m3u8"}, "ch67": {"id": "ch67", "country": "PK", "name": "PTV News", "logo": "", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/PTVNews-abr/playlist.m3u8"}, "ch68": {"id": "ch68", "country": "PK", "name": "PTV Sports", "logo": "", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/PTVSports-abr/playlist.m3u8"}, "ch69": {"id": "ch69", "country": "PK", "name": "PTV World", "logo": "", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/PTVWorld-abr/playlist.m3u8"}, "ch70": {"id": "ch70", "country": "PK", "name": "Public News", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/public-news-live.webp", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/PublicTV-abr/playlist.m3u8"}, "ch71": {"id": "ch71", "country": "PK", "name": "Rohi TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/rohi-live.webp", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/RohiTV-abr/playlist.m3u8"}, "ch72": {"id": "ch72", "country": "PK", "name": "Roz News", "logo": "", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/RozNews-abr/playlist.m3u8"}, "ch73": {"id": "ch73", "country": "PK", "name": "SAB TV", "logo": "", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/SabTV-abr/playlist.m3u8"}, "ch74": {"id": "ch74", "country": "PK", "name": "Samaa TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/samaa-tv-live.webp", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/samaaTV-abr/playlist.m3u8"}, "ch75": {"id": "ch75", "country": "PK", "name": "See TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/see-tv-live.webp", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/seeTV-abr/playlist.m3u8"}, "ch76": {"id": "ch76", "country": "PK", "name": "SET Entertainment", "logo": "", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/SetEntertainment-abr/playlist.m3u8"}, "ch77": {"id": "ch77", "country": "PK", "name": "Sindh TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/sindh-tv-live.webp", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/sindhTV-abr/playlist.m3u8"}, "ch78": {"id": "ch78", "country": "PK", "name": "Sindh TV News", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/sindh-tv-live.webp", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/SindhNews-abr/playlist.m3u8"}, "ch79": {"id": "ch79", "country": "PK", "name": "Such TV", "logo": "", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/SachTV/playlist.m3u8"}, "ch80": {"id": "ch80", "country": "PK", "name": "Sun News", "logo": "", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/SUN-NEWS-abr/playlist.m3u8"}, "ch81": {"id": "ch81", "country": "PK", "name": "Suno News", "logo": "", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/Suno_News-abr/playlist.m3u8"}, "ch82": {"id": "ch82", "country": "PK", "name": "Tamasha Life HD", "logo": "", "streamUrl": "https://cdn21lhr.tamashaweb.com:8087/jazzauth/Tamasha-Life-HD-abr/playlist.m3u8"}, "ch83": {"id": "ch83", "country": "PK", "name": "Tamasha News", "logo": "", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/Tamasha-News-abr/playlist.m3u8"}, "ch84": {"id": "ch84", "country": "PK", "name": "Tamasha Women", "logo": "", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/Tamasha-Women-abr/playlist.m3u8"}, "ch85": {"id": "ch85", "country": "PK", "name": "Time News", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/time-news-live.webp", "streamUrl": "https://cdn24lhr.tamashaweb.com:8087/jazzauth/TimeNews-abr/playlist.m3u8"}, "ch86": {"id": "ch86", "country": "PK", "name": "TV One", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/tv-one-live.webp", "streamUrl": "https://cdn22lhr.tamashaweb.com:8087/jazzauth/TVOne-abr/playlist.m3u8"}, "ch87": {"id": "ch87", "country": "PK", "name": "TV Today", "logo": "", "streamUrl": "https://cdn05khi.tamashaweb.com:8087/jazzauth/TvToday-abr/playlist.m3u8"}, "ch88": {"id": "ch88", "country": "PK", "name": "Waseeb TV", "logo": "https://canvas.tamashaweb.com/jazzlive/uploads/channels/logo/waseb-live.webp", "streamUrl": "https://cdn23lhr.tamashaweb.com:8087/jazzauth/waseeb-abr/playlist.m3u8"}}, "leaderboard": {"okTYzbonKLNilCk7UuGo5Ve37HA3": {"name": "MUAAZ IQBAL", "points": 3285, "watchCount": 219}, "x6E7GTn3qjNQWpACUoGcNPiqhjz1": {"name": "hina trder", "points": 345, "watchCount": 23}, "dcQVRcikZMdtREzn5HxBtJkEs4C2": {"name": "Awais", "points": 75, "watchCount": 5}, "oP1tsBPrexOUz5FkSuoSR9tv8P62": {"name": "muaazipbal+1", "points": 60, "watchCount": 4}, "plIMKGVjolYeRhDNBLQdDmA9E6J3": {"name": "ALI AHMAD", "points": 45, "watchCount": 3}}};
 
+// Recursive missing-only merge for the one-click legacy recovery. Existing
+// values (including false/empty settings) win; recovered objects fill gaps.
+function _mergeRecoveredValues(recovered, existing) {
+  if (existing === undefined) return recovered;
+  if (!recovered || !existing || typeof recovered !== 'object' || typeof existing !== 'object' ||
+      Array.isArray(recovered) || Array.isArray(existing)) return existing;
+  const merged = { ...recovered };
+  Object.entries(existing).forEach(([key, value]) => {
+    merged[key] = _mergeRecoveredValues(recovered[key], value);
+  });
+  return merged;
+}
+
+function _restoreMissingCollection(db, path, recovered) {
+  const ref = db.ref(path);
+  // Firebase retries the updater if another writer changes the collection
+  // between attempts. Re-running the pure merge keeps concurrent live records
+  // intact instead of writing a stale snapshot over them.
+  if (typeof ref.transaction === 'function') {
+    return ref.transaction(current => _mergeRecoveredValues(recovered, current == null ? {} : current));
+  }
+  // Compatibility for older Firebase mocks/implementations without
+  // transactions. Production Firebase uses the atomic branch above.
+  return ref.once('value').then(snapshot => {
+    const current = snapshot.val();
+    return ref.update(_mergeRecoveredValues(recovered, current == null ? {} : current));
+  });
+}
+
 const _restoreBtn = document.getElementById('restoreRecoveredBtn');
 const _exportBtn = document.getElementById('exportBackupBtn');
 const _importInput = document.getElementById('importBackupFile');
@@ -4234,7 +4286,7 @@ const _backupStatus = document.getElementById('backupActionStatus');
 if (_restoreBtn) {
   _restoreBtn.addEventListener('click', async () => {
     const typed = prompt(
-      'SAFE RESTORE GUARD:\nThis merges the legacy backup bundle (7 servers, 88 channels, Adsterra config, Developer Profile, Leaderboard) into Firebase WITHOUT overwriting existing TMDB/Groq/SEO config.\n\nType CONFIRM to proceed:'
+      'SAFE RESTORE GUARD:\nThis merges the legacy backup bundle (7 servers, 88 channels, missing Adsterra config, Developer Profile, Leaderboard) into Firebase. Existing app configuration — including Monetag, Adsterra keys, ad toggles, API keys and SEO — plus existing servers, channels and leaderboard records always win; recovered values only fill missing fields.\n\nType CONFIRM to proceed:'
     );
     if (typed !== 'CONFIRM') {
       toast('Restore cancelled — no database changes were made.', 'error');
@@ -4243,22 +4295,14 @@ if (_restoreBtn) {
     _restoreBtn.disabled = true;
     _backupStatus.textContent = 'Restoring recovered backup to Firebase...';
     try {
-      const existingCfgSnap = await db.ref('app_config').once('value');
-      const existingCfg = existingCfgSnap.val() || {};
-      const mergedCfg = {
-        ...RECOVERED_BACKUP_DATA.app_config,
-        ...(existingCfg.tmdb_api_key ? { tmdb_api_key: existingCfg.tmdb_api_key } : {}),
-        ...(existingCfg.groq_api_key ? { groq_api_key: existingCfg.groq_api_key } : {}),
-        ...(existingCfg.seo ? { seo: existingCfg.seo } : {})
-      };
       await Promise.all([
-        db.ref('app_config').update(mergedCfg),
-        db.ref('custom_servers').update(RECOVERED_BACKUP_DATA.custom_servers),
-        db.ref('custom_channels').update(RECOVERED_BACKUP_DATA.custom_channels),
-        db.ref('leaderboard').update(RECOVERED_BACKUP_DATA.leaderboard)
+        _restoreMissingCollection(db, 'app_config', RECOVERED_BACKUP_DATA.app_config),
+        _restoreMissingCollection(db, 'custom_servers', RECOVERED_BACKUP_DATA.custom_servers),
+        _restoreMissingCollection(db, 'custom_channels', RECOVERED_BACKUP_DATA.custom_channels),
+        _restoreMissingCollection(db, 'leaderboard', RECOVERED_BACKUP_DATA.leaderboard)
       ]);
       await logAdminAction('backup_restore_legacy', 'Merged legacy backup bundle after explicit CONFIRM');
-      _backupStatus.innerHTML = '<span style="color:var(--green)">✅ Restored backup bundle (existing API keys &amp; SEO preserved).</span>';
+      _backupStatus.innerHTML = '<span style="color:var(--green)">✅ Restored missing backup fields (existing app, ad, server, channel and leaderboard data preserved).</span>';
       toast('Recovered backup restored successfully!');
     } catch (e) {
       _backupStatus.innerHTML = '<span style="color:#ff6b6b">❌ Restore failed: ' + _safeAdminEscape(e.message || 'Check database.rules.json & admin UID') + '</span>';

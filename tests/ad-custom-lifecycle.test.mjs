@@ -199,6 +199,10 @@ test('dynamic custom slots reject invalid dimensions and restore after recycling
     assert.ok(observer);
     observer.callback([{ target: element, isIntersecting: false }]);
     assert.equal(element.innerHTML, '', 'off-screen recycle removes the embed');
+    assert.equal(element.dataset.adState, 'empty', 'recycle leaves a real empty state');
+    assert.equal(element.style.display, 'none', 'recycled empty slot collapses');
+    assert.ok(!element.classList.contains('ad-pending'), 'recycle clears the probe state');
+    assert.equal(element.style.height, '', 'recycle removes creative/probe sizing');
     far = false;
     observer.callback([{ target: element, isIntersecting: true }]);
     assert.match(element.innerHTML, /dynamic-content/, 're-entry restores the embed');

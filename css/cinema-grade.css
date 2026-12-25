@@ -2960,3 +2960,316 @@ html.light-theme .ad-banner-slot-native { background: rgba(0, 0, 0, .03); border
 .ad-grid-rail-card,.mx-feed-ad-card,.yt-ad-card{flex:0 0 min(300px,82vw);max-width:300px;grid-column:auto}
 .ad-grid-card[hidden]{display:none!important}
 @media(max-width:600px){.ad-grid-card{margin:8px 0}.ad-grid-rail-card,.mx-feed-ad-card,.yt-ad-card{flex-basis:82vw;max-width:82vw}}
+
+/* ========================================================================
+   PRODUCTION WATCH / AD VISIBILITY FIX (2026-12-25)
+   The earlier rules above intentionally remain as compatibility rules for
+   older embeds. These final rules make the state machine explicit:
+   empty -> collapsed, observing -> 1px invisible probe, filled -> creative.
+   ======================================================================== */
+:root { --mx-install-clearance: 0px; }
+
+/* Keep the normal navigation clearance when no install UI is present. While
+   the measured floating bar is visible, use its full viewport clearance
+   instead; js/watch-layout.js sets this variable to 0px when it is dismissed. */
+#viewPlayer,
+#viewLivePlayer {
+  padding-bottom: calc(var(--bottom-h, 64px) + env(safe-area-inset-bottom, 0px)) !important;
+}
+body.mx-install-bar-visible #viewPlayer,
+body.mx-install-bar-visible #viewLivePlayer,
+body.in-player.mx-install-bar-visible {
+  padding-bottom: var(--mx-install-clearance, 0px) !important;
+}
+
+/* Watch header: a grid with a shrinkable text track prevents the title and
+   badge from being squeezed into the back button or the controls. */
+#viewPlayer .player-topbar,
+#viewLivePlayer .player-topbar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+#viewPlayer .player-topbar-info,
+#viewLivePlayer .player-topbar-info { min-width: 0; overflow: visible; grid-column: 2; }
+#viewLivePlayer .player-topbar > .badge {
+  grid-column: 3;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+#viewPlayer .player-topbar-title,
+#viewPlayer .player-topbar-meta,
+#viewLivePlayer .player-topbar-title,
+#viewLivePlayer .player-topbar-meta {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+/* Toolbar: status and actions get their own rows. Buttons wrap instead of
+   shrinking into one another; native audio/quality selectors remain usable. */
+#viewPlayer .player-pro-bar,
+#viewLivePlayer .player-pro-bar,
+#viewLivePlayer .live-pro-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  opacity: 1;
+}
+#viewPlayer .player-status-pill,
+#viewLivePlayer .player-status-pill {
+  justify-self: start;
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.35;
+}
+#viewPlayer .player-pro-actions,
+#viewLivePlayer .player-pro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+#viewPlayer .player-pro-btn,
+#viewLivePlayer .player-pro-btn {
+  flex: 1 1 104px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 34px;
+  justify-content: center;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.25;
+}
+#viewPlayer select.player-pro-btn,
+#viewLivePlayer select.player-pro-btn { flex: 0 1 130px; width: auto; }
+body.cinema-lights-off #viewPlayer .player-topbar,
+body.cinema-lights-off #viewPlayer .player-pro-bar,
+body.cinema-lights-off #viewLivePlayer .player-topbar,
+body.cinema-lights-off #viewLivePlayer .live-pro-bar,
+body.mx-lights-out #viewPlayer .player-topbar,
+body.mx-lights-out #viewPlayer .player-pro-bar,
+body.mx-lights-out #viewLivePlayer .player-topbar,
+body.mx-lights-out #viewLivePlayer .live-pro-bar {
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+@media (max-width: 768px) {
+  #viewPlayer .player-topbar,
+  #viewLivePlayer .player-topbar { padding: 8px 10px; gap: 8px; }
+  #viewPlayer .player-topbar-title,
+  #viewLivePlayer .player-topbar-title { font-size: 13px; }
+  #viewPlayer .player-topbar-meta,
+  #viewLivePlayer .player-topbar-meta { font-size: 9.5px; }
+  #viewPlayer .player-pro-actions,
+  #viewLivePlayer .player-pro-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #viewPlayer .player-pro-btn,
+  #viewLivePlayer .player-pro-btn,
+  #viewPlayer select.player-pro-btn,
+  #viewLivePlayer select.player-pro-btn,
+  #viewLivePlayer .live-quality-sel {
+    width: 100%;
+    min-width: 0;
+    padding: 7px 6px;
+    font-size: 11px;
+  }
+  #viewLivePlayer .player-topbar > .badge {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+/* Empty slots never paint a dark box or an ADVERTISEMENT/Sponsored label.
+   The observing state is only a 1px layout probe so IntersectionObserver can
+   still discover a slot without reserving a creative-sized blank rectangle. */
+.ad-slot:empty,
+.ad-slot-adsterra:empty,
+.mx-ad-rail-slot:empty,
+.ad-banner-slot:empty,
+.ad-banner-slot-native:empty,
+.ad-banner-slot-160x300:empty,
+.ad-banner-slot-300x250:empty,
+.ad-banner-slot-728x90:empty,
+.ad-banner-slot-970x250:empty,
+.ad-banner-slot-300x600:empty,
+.ad-banner-slot-336x280:empty,
+.ad-slot.ad-empty,
+.ad-slot-adsterra.ad-empty,
+.mx-ad-rail-slot.ad-empty,
+.ad-banner-slot.ad-empty,
+.ad-banner-slot-native.ad-empty,
+.ad-banner-slot-160x300.ad-empty,
+.ad-banner-slot-300x250.ad-empty,
+.ad-banner-slot-728x90.ad-empty,
+.ad-banner-slot-970x250.ad-empty,
+.ad-banner-slot-300x600.ad-empty,
+.ad-banner-slot-336x280.ad-empty {
+  display: none !important;
+}
+.ad-banner-slot:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled),
+.ad-banner-slot-native:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled),
+.ad-banner-slot-160x300:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled),
+.ad-banner-slot-300x250:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled),
+.ad-banner-slot-728x90:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled),
+.ad-banner-slot-970x250:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled),
+.ad-banner-slot-300x600:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled),
+.ad-banner-slot-336x280:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled) {
+  display: none !important;
+}
+.ad-slot:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled):not(.mx-ad-custom-loaded),
+.ad-slot-adsterra:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled),
+.mx-ad-rail-slot:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled):not(.mx-ad-custom-loaded),
+.ad-slot-policy:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled):not(.mx-ad-custom-loaded) {
+  display: none !important;
+}
+.ad-slot.ad-observing,
+.ad-slot.ad-pending,
+.ad-slot-adsterra.ad-observing,
+.ad-slot-adsterra.ad-pending,
+.mx-ad-rail-slot.ad-observing,
+.mx-ad-rail-slot.ad-pending,
+.ad-banner-slot.ad-observing,
+.ad-banner-slot.ad-pending,
+.ad-banner-slot-native.ad-observing,
+.ad-banner-slot-native.ad-pending,
+.ad-banner-slot-160x300.ad-observing,
+.ad-banner-slot-160x300.ad-pending,
+.ad-banner-slot-300x250.ad-observing,
+.ad-banner-slot-300x250.ad-pending,
+.ad-banner-slot-728x90.ad-observing,
+.ad-banner-slot-728x90.ad-pending,
+.ad-banner-slot-970x250.ad-observing,
+.ad-banner-slot-970x250.ad-pending,
+.ad-banner-slot-300x600.ad-observing,
+.ad-banner-slot-300x600.ad-pending,
+.ad-banner-slot-336x280.ad-observing,
+.ad-banner-slot-336x280.ad-pending {
+  display: flex !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  height: 1px !important;
+  min-height: 0 !important;
+  max-height: 1px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+.ad-slot.mx-ad-custom-loaded,
+.mx-ad-rail-slot.mx-ad-custom-loaded,
+.ad-slot-adsterra.ad-banner-visible,
+.mx-ad-rail-slot.ad-banner-visible,
+.ad-slot.mx-house-filled,
+.mx-ad-rail-slot.mx-house-filled,
+.ad-slot-adsterra.mx-house-filled {
+  display: flex !important;
+  visibility: visible !important;
+}
+/* Lights Off dims third-party inventory, never the accessible house fallback. */
+body.cinema-lights-off .mx-house-filled,
+body.mx-lights-out .mx-house-filled {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+body.cinema-lights-off .ad-pair:has(.mx-house-filled),
+body.mx-lights-out .ad-pair:has(.mx-house-filled),
+body.cinema-lights-off .mx-studio-sponsored:has(.mx-house-filled),
+body.mx-lights-out .mx-studio-sponsored:has(.mx-house-filled) {
+  opacity: 1 !important;
+}
+.ad-slot::before,
+.ad-slot-adsterra::before,
+.mx-ad-rail-slot::before,
+.ad-banner-slot::before,
+.ad-banner-slot-native::before,
+.ad-banner-slot-160x300::before,
+.ad-banner-slot-300x250::before,
+.ad-banner-slot-728x90::before,
+.ad-banner-slot-970x250::before,
+.ad-banner-slot-300x600::before,
+.ad-banner-slot-336x280::before { content: none; }
+.ad-slot.mx-ad-custom-loaded::before,
+.mx-ad-rail-slot.mx-ad-custom-loaded::before,
+.ad-slot-adsterra.ad-banner-visible::before,
+.ad-banner-slot.ad-banner-visible::before,
+.ad-banner-slot-native.ad-banner-visible::before,
+.ad-banner-slot-160x300.ad-banner-visible::before,
+.ad-banner-slot-300x250.ad-banner-visible::before,
+.ad-banner-slot-728x90.ad-banner-visible::before,
+.ad-banner-slot-970x250.ad-banner-visible::before,
+.ad-banner-slot-300x600.ad-banner-visible::before,
+.ad-banner-slot-336x280.ad-banner-visible::before {
+  content: 'Advertisement';
+  display: block;
+}
+
+/* Wrapper elements must follow their child slot. In particular, an observing
+   probe keeps a 1px layout box; a loaded creative or house promo restores the
+   normal wrapper. This prevents blank home/grid/studio cards as well as empty
+   fixed slots. */
+.ad-pair:not(:has(.ad-banner-visible)):not(:has(.mx-house-filled)):not(:has(.mx-ad-custom-loaded)):not(:has(.ad-observing)):not(:has(.ad-pending)) {
+  display: none !important;
+}
+.ad-pair:has(.ad-observing),
+.ad-pair:has(.ad-pending) {
+  display: grid !important;
+  height: 1px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+.ad-grid-card:not(:has(.ad-banner-visible)):not(:has(.mx-house-filled)):not(:has(.mx-ad-custom-loaded)):not(:has(.ad-observing)):not(:has(.ad-pending)) {
+  display: none !important;
+}
+.ad-grid-card:has(.ad-observing),
+.ad-grid-card:has(.ad-pending) {
+  display: block !important;
+  height: 1px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+}
+.ad-grid-badge { display: none; }
+.ad-grid-card:has(.ad-banner-visible) .ad-grid-badge,
+.ad-grid-card:has(.mx-house-filled) .ad-grid-badge,
+.ad-grid-card:has(.mx-ad-custom-loaded) .ad-grid-badge { display: block; }
+.mx-studio-sponsored { display: none !important; }
+.mx-studio-sponsored:has(.ad-banner-visible),
+.mx-studio-sponsored:has(.mx-house-filled),
+.mx-studio-sponsored:has(.mx-ad-custom-loaded) { display: block !important; }
+.mx-studio-sponsored:has(.ad-observing),
+.mx-studio-sponsored:has(.ad-pending) {
+  display: block !important;
+  height: 1px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+.mx-studio-sponsored-label { display: none; }
+.mx-studio-sponsored:has(.ad-banner-visible) .mx-studio-sponsored-label,
+.mx-studio-sponsored:has(.mx-house-filled) .mx-studio-sponsored-label,
+.mx-studio-sponsored:has(.mx-ad-custom-loaded) .mx-studio-sponsored-label { display: block; }
+
+/* A configured fallback may replace a wide creative on a narrow viewport.
+   These higher-specificity visible rules override the legacy desktop-only
+   display:none rule without making an unconfigured slot visible. */
+@media (max-width: 767px) {
+  .ad-banner-slot-728x90[data-ad-formats].ad-banner-visible,
+  .ad-banner-slot-970x250[data-ad-formats].ad-banner-visible,
+  .ad-banner-slot-300x600[data-ad-formats].ad-banner-visible,
+  .ad-banner-slot-336x280[data-ad-formats].ad-banner-visible {
+    display: flex !important;
+  }
+}

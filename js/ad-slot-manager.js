@@ -93,6 +93,13 @@
     return String(el && el.id || '').toLowerCase();
   }
 
+  function isAdContainer(el) {
+    // Admin forms intentionally reuse fixed slot IDs for their configuration
+    // textareas. They are not visitor advertisement mount points.
+    return !!(el && el.nodeType === 1 &&
+      !/^(INPUT|TEXTAREA|SELECT|BUTTON|FORM|OPTION)$/.test(el.tagName));
+  }
+
   function slotKeys(el) {
     if (!el) return [];
     var keys = [];
@@ -201,6 +208,10 @@
   // content check so a failed/empty script cannot wedge the reserved slot.
   function slotHasRenderableContent(el) {
     if (!el || el.classList.contains('mx-house-filled')) return false;
+    var eng = engine();
+    if (eng && typeof eng._slotHasRenderableContent === 'function') {
+      return eng._slotHasRenderableContent(el);
+    }
     if (el.dataset && el.dataset.customSlotHtml) {
       return Array.from(el.childNodes).some(function (node) {
         if (node.nodeType === 1 && node.tagName !== 'SCRIPT') return true;
@@ -234,14 +245,26 @@
       if (rec.mountedAt) rec.loadMs = Date.now() - rec.mountedAt;
     }
     var engineRef = engine();
+    if (engineRef && typeof engineRef._clearRetryTimer === 'function') {
+      try { engineRef._clearRetryTimer(el); } catch (_) {}
+    }
     if (engineRef && typeof engineRef._releaseNativeClaim === 'function') {
       try { engineRef._releaseNativeClaim(el); } catch (_) {}
     }
     if (engineRef && typeof engineRef._clearFillMarkers === 'function') {
       try { engineRef._clearFillMarkers(el); } catch (_) {}
     }
-    el.classList.remove('mx-house-filled', 'ad-observing');
+    if (engineRef && typeof engineRef._restoreProbeStyles === 'function') {
+      try { engineRef._restoreProbeStyles(el); } catch (_) {}
+    }
+    if (engineRef && typeof engineRef._clearSlotSizing === 'function') {
+      try { engineRef._clearSlotSizing(el); } catch (_) {}
+    }
+    el.classList.remove('mx-house-filled', 'ad-observing', 'ad-pending', 'ad-empty', 'ad-banner-visible', 'mx-ad-custom-loaded');
     el.style.removeProperty('visibility');
+    el.style.removeProperty('margin');
+    el.style.removeProperty('padding');
+    el.style.removeProperty('border');
     el.style.display = 'flex';
     el.classList.add('mx-house-filled');
     el.innerHTML =
@@ -251,6 +274,12 @@
         '<span class="mx-house-text"><strong>' + promo.title + '</strong><small>' + promo.sub + '</small></span>' +
         '<button type="button" class="mx-house-cta" data-mx-house-action="' + promo.action + '">' + promo.cta + '</button>' +
       '</div>';
+    if (engineRef && typeof engineRef._setAdState === 'function') {
+      try { engineRef._setAdState(el, 'house'); } catch (_) {}
+    } else {
+      el.dataset.adState = 'house';
+      el.removeAttribute('aria-hidden');
+    }
     renderDebugSoon();
   }
 
@@ -271,7 +300,7 @@
   }
 
   function canMount(el) {
-    if (!el || !el.isConnected || slotDisabled(el)) {
+    if (!isAdContainer(el) || !el.isConnected || slotDisabled(el)) {
       if (el) releaseSlot(el);
       return false;
     }
@@ -293,6 +322,10 @@
     if (zc !== null && mountedInZone(rec.zone, el) >= zc) {
       rec.state = 'capped';
       el.classList.add('mx-ad-watch-capped');
+      var engForCap = engine();
+      if (engForCap && typeof engForCap._capSlot === 'function') {
+        try { engForCap._capSlot(el); } catch (_) {}
+      }
       stats.capped++;
       renderDebugSoon();
       return false;
@@ -302,7 +335,7 @@
   }
 
   function markMounted(el) {
-    if (!el || !el.isConnected || slotDisabled(el)) return false;
+    if (!isAdContainer(el) || !el.isConnected || slotDisabled(el)) return false;
     if (el.dataset && el.dataset.adDuplicate === '1') return false;
     if (!canMount(el)) return false;
     var rec = registry.get(el.__mxSlotId);
@@ -324,6 +357,9 @@
   function releaseSlot(el) {
     if (!el) return;
     var engineRef = engine();
+    if (engineRef && typeof engineRef._releaseAdsterraKey === 'function') {
+      try { engineRef._releaseAdsterraKey(el); } catch (_) {}
+    }
     if (engineRef && typeof engineRef._releaseNativeClaim === 'function') {
       try { engineRef._releaseNativeClaim(el); } catch (_) {}
     }
@@ -345,7 +381,7 @@
      box — zero CLS). `reason` is a short code kept for the admin debug
      view ('timeout' | 'adblock' | 'empty-fill' | ...), never shown raw. */
   function failSlot(el, reason) {
-    if (!el || !el.isConnected || slotDisabled(el)) return false;
+    if (!isAdContainer(el) || !el.isConnected || slotDisabled(el)) return false;
     if (el.dataset && el.dataset.adDuplicate === '1') return false;
     var rec = registry.get(el.__mxSlotId);
     if (!rec || rec.el !== el) {
@@ -382,7 +418,10 @@
     rec.mountedAt = Date.now();
     var eng = engine();
     var attemptedHydration = false;
-    if (eng && typeof eng._hydrateSlot === 'function') {
+    if (eng && isIdSlot(el) && typeof eng._syncSlot === 'function') {
+      attemptedHydration = true;
+      try { eng._syncSlot(el); } catch (_) {}
+    } else if (eng && typeof eng._hydrateSlot === 'function') {
       attemptedHydration = true;
       try { eng._hydrateSlot(el); } catch (_) {}
     }
@@ -415,6 +454,10 @@
   function unmountSlot(el, rec) {
     if (!rec) rec = registry.get(el && el.__mxSlotId);
     if (!rec) return;
+    var engineRef = engine();
+    if (engineRef && typeof engineRef._releaseAdsterraKey === 'function') {
+      try { engineRef._releaseAdsterraKey(el); } catch (_) {}
+    }
     if (rec.timer) { clearTimeout(rec.timer); rec.timer = null; }
     if (rec.state !== 'mounted' && rec.state !== 'queued') return;
     // Recycle: drop the heavy iframe/script, KEEP the reserved box (0 CLS).
@@ -425,20 +468,41 @@
     if (eng && eng._activeInlineSlots) eng._activeInlineSlots.delete(el);
     clearHousePromo(el);
     el.innerHTML = '';
-    el.style.removeProperty('visibility');
-    el.classList.remove('ad-banner-visible', 'ad-observing');
-    // Clear fill markers so scrolling back near (or fullscreen exit via
-    // the engine refill) re-renders a fresh ad instead of hitting the
-    // engine's "already filled" guards with an empty box.
+    // Use the engine's marker/state cleanup as well as the manager's local
+    // cleanup. A recycled slot is empty again: it must not retain a pending
+    // probe, stale unit confirmation, or a creative-sized inline box.
+    if (engineRef && typeof engineRef._clearRetryTimer === 'function') {
+      try { engineRef._clearRetryTimer(el); } catch (_) {}
+    }
+    if (engineRef && typeof engineRef._clearFillMarkers === 'function') {
+      try { engineRef._clearFillMarkers(el); } catch (_) {}
+    }
     delete el.dataset.bannerKey;
     delete el.dataset.adsterraLoaded;
     delete el.dataset.nativeLoaded;
     delete el.dataset.customSlotHtml;
-    try {
-      Object.keys(el.dataset).forEach(function (k) {
-        if (k.indexOf('bannerKey') === 0) delete el.dataset[k];
-      });
-    } catch (_) {}
+    delete el.dataset.adHouseKey;
+    delete el.dataset.adHouseSize;
+    delete el.dataset.adHouseNative;
+    delete el.dataset.adHouseCustom;
+    if (engineRef && typeof engineRef._restoreProbeStyles === 'function') {
+      try { engineRef._restoreProbeStyles(el); } catch (_) {}
+    }
+    if (engineRef && typeof engineRef._clearSlotSizing === 'function') {
+      try { engineRef._clearSlotSizing(el); } catch (_) {}
+    }
+    if (engineRef && typeof engineRef._setAdState === 'function') {
+      try { engineRef._setAdState(el, 'empty'); } catch (_) {}
+    } else {
+      delete el.dataset.adState;
+      el.classList.remove('ad-empty', 'ad-observing', 'ad-pending', 'ad-banner-visible', 'mx-ad-custom-loaded');
+    }
+    el.classList.remove('ad-fill-failed', 'mx-ad-watch-capped');
+    el.style.removeProperty('visibility');
+    el.style.removeProperty('margin');
+    el.style.removeProperty('padding');
+    el.style.removeProperty('border');
+    el.style.display = 'none';
     rec.state = 'idle';
     stats.recycled++;
     renderDebugSoon();
@@ -470,10 +534,25 @@
   }
 
   function register(el) {
-    if (!el) return '';
+    if (!isAdContainer(el)) return '';
     if (el.__mxSlotId) {
       var existingRecord = registry.get(el.__mxSlotId);
-      if (existingRecord && existingRecord.el === el) return el.__mxSlotId;
+      if (existingRecord && existingRecord.el === el) {
+        var existingEngine = engine();
+        // A capped/recycled record can be idle while its element still has
+        // display:none. Re-arm it on the next scan instead of waiting for an
+        // unrelated Firebase write. The guard prevents engine->register->sync
+        // recursion for fixed-ID slots.
+        if (existingEngine && existingRecord.state === 'idle' && !slotDisabled(el) &&
+            !el.dataset.adRegisterSync) {
+          el.dataset.adRegisterSync = '1';
+          try {
+            if (isIdSlot(el) && typeof existingEngine._syncSlot === 'function') existingEngine._syncSlot(el);
+            else if (typeof existingEngine._prepareSlotForObservation === 'function') existingEngine._prepareSlotForObservation(el);
+          } catch (_) {} finally { delete el.dataset.adRegisterSync; }
+        }
+        return el.__mxSlotId;
+      }
       if (existingRecord && existingRecord.el.isConnected) {
         // A connected original still owns this generated ID. A duplicate may
         // share the ID for dedupe, but can never become its mount owner.
@@ -550,6 +629,11 @@
         el.dataset.adFixedSync = '1';
         try { eng._syncSlot(el); } catch (_) {} finally { delete el.dataset.adFixedSync; }
       }
+      // Fixed-ID slots still need viewport/fullscreen recycling. Their
+      // engine synchronization is by ID, but the observer remains the single
+      // owner of visibility decisions.
+      var fixedObserver = ensureObserver();
+      if (fixedObserver) fixedObserver.observe(el);
       return id;
     }
     var obs = ensureObserver();
@@ -561,6 +645,9 @@
   function unregister(el) {
     if (!el) return;
     var engineRef = engine();
+    if (engineRef && typeof engineRef._releaseAdsterraKey === 'function') {
+      try { engineRef._releaseAdsterraKey(el); } catch (_) {}
+    }
     if (engineRef && typeof engineRef._releaseNativeClaim === 'function') {
       try { engineRef._releaseNativeClaim(el); } catch (_) {}
     }
@@ -607,12 +694,28 @@
       var el = rec.el;
       if (!el.isConnected) { unregister(el); return; }
       if (slotDisabled(el)) { releaseSlot(el); el.style.display = 'none'; return; }
+      if (rec.state === 'capped') {
+        // Recover only when the zone really has room. A refresh can happen in
+        // the middle of a higher-priority mount; resetting every capped record
+        // there would immediately undo the just-completed displacement.
+        var capForRecovery = zoneCapFor(rec.zone);
+        if (capForRecovery === null || mountedInZone(rec.zone, el) < capForRecovery) {
+          rec.state = 'idle';
+          el.classList.remove('mx-ad-watch-capped');
+          var capEngine = engine();
+          if (capEngine && !isIdSlot(el) && typeof capEngine._prepareSlotForObservation === 'function') {
+            try { capEngine._prepareSlotForObservation(el); } catch (_) {}
+          } else if (capEngine && typeof capEngine._enableSlot === 'function') {
+            try { capEngine._enableSlot(el); } catch (_) {}
+          }
+        }
+      }
       if (!isIdSlot(el) && !slotHasLayout(el)) {
         rec.near = false;
         if (rec.state === 'mounted' || rec.state === 'queued') unmountSlot(el, rec);
         return;
       }
-      if (rec.state === 'mounted' || isIdSlot(el)) return;
+      if (rec.state === 'mounted') return;
       var rect = el.getBoundingClientRect();
       var near = rec.near || (rect.top < (window.innerHeight || 800) + 300 && rect.bottom > -300);
       if (near) mountSlot(el, rec);
