@@ -102,6 +102,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/adsterra-slot.css?v=20261225a">
 
 <!-- Hls.js for Live TV Streams — only ever used once a person actually opens
      a Live TV channel (see playLiveChannel()), never during initial load,
@@ -3463,6 +3464,11 @@ html[data-mx-theme="oled"] body{background:#000000}
     <div class="hero-dots" id="heroDots"></div>
   </section>
 
+  <!-- AD: below hero banner -->
+  <div class="mx-adsterra-slot mx-ad-boundary" role="complementary" aria-label="Advertisement" data-mx-adsterra-slot="1" data-mx-azone="below-hero" data-ad-boundary="1">
+    <div class="ad-banner-slot" data-ad-formats="970x250,728x90,468x60,320x50" data-ad-placement="BELOW HERO"></div>
+  </div>
+
   <!-- CONTINUE WATCHING — rendered from localStorage + Firebase history by js/cinema-upgrade.js -->
   <section class="section mx-cw-section" id="continueWatchingSection" style="display:none">
     <div class="section-inner">
@@ -3480,7 +3486,7 @@ html[data-mx-theme="oled"] body{background:#000000}
        every non-primary sibling, which is what removes the duplicated
        ADVERTISEMENT wrappers. The wrapper itself is never display:none — a
        hidden ancestor would stop the slot from ever mounting. -->
-  <div class="ad-pair mx-ad-boundary" id="mxAdBoundaryHomeTop" data-ad-boundary="1" role="complementary" aria-label="Advertisement">
+  <div class="ad-pair mx-ad-boundary" id="mxAdBoundaryHomeTop" data-ad-boundary="1" data-mx-azone="home-top" role="complementary" aria-label="Advertisement">
     <div class="ad-slot-adsterra" id="adsterraSlot320x50" style="display:none"></div>
     <div class="ad-slot" id="adSlotHomeTop" style="display:none"></div>
   </div>
@@ -3520,8 +3526,8 @@ html[data-mx-theme="oled"] body{background:#000000}
   </section>
 
   <!-- AD: below Trending row -->
-  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-    <div class="ad-banner-slot"></div>
+  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="trending">
+    <div class="ad-banner-slot" data-ad-formats="728x90,970x250,468x60,320x50,300x250" data-ad-placement="TRENDING"></div>
   </div>
 
   <!-- NEW & UPCOMING RELEASES -->
@@ -3541,6 +3547,11 @@ html[data-mx-theme="oled"] body{background:#000000}
       <div class="h-scroll" id="releasesRow"></div>
     </div>
   </section>
+
+  <!-- AD: below New & Upcoming Releases (dedicated rail gap) -->
+  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="new-upcoming">
+    <div class="ad-banner-slot" data-ad-formats="970x250,728x90,468x60,320x50,300x250" data-ad-placement="NEW & UPCOMING"></div>
+  </div>
 
   <!-- TRENDING TRAILERS & CINEMA SHORTS (vertical 9:16 rail, loaded by js/cinema-upgrade.js) -->
   <section class="section" id="mxShortsSection" style="display:none">
@@ -3577,13 +3588,13 @@ html[data-mx-theme="oled"] body{background:#000000}
        Native banner is the only unit here. The 160x300 portrait unit moved to
        the Studios sponsored boundary and the 970x250 to the home bottom
        boundary, so no boundary stacks two creatives. -->
-  <div class="ad-pair mx-ad-boundary" id="mxAdBoundaryHomeMid" data-ad-boundary="1" role="complementary" aria-label="Advertisement">
+  <div class="ad-pair mx-ad-boundary" id="mxAdBoundaryHomeMid" data-ad-boundary="1" data-mx-azone="between-rows" role="complementary" aria-label="Advertisement">
     <div class="ad-slot-adsterra" id="adsterraSlotNative" style="display:none"></div>
     <div class="ad-slot" id="adSlotHomeMid" style="display:none"></div>
   </div>
 
   <!-- ===== AD BOUNDARY: HOME WIDE (bottom banner, before Live TV) ======== -->
-  <div class="ad-pair mx-ad-boundary" id="mxAdBoundaryHomeWide" data-ad-boundary="1" role="complementary" aria-label="Advertisement">
+  <div class="ad-pair mx-ad-boundary" id="mxAdBoundaryHomeWide" data-ad-boundary="1" data-mx-azone="between-rows" role="complementary" aria-label="Advertisement">
     <div class="ad-banner-slot-970x250" data-adslot="home-between-rows-970x250" style="display:none" data-ad-formats="970x250,728x90,468x60,320x50"></div>
     <div class="mx-ad-rail-slot" id="adSlotHomeFeedInline" data-adslot="home-feed-inline" style="display:none"></div>
   </div>
@@ -3622,8 +3633,8 @@ html[data-mx-theme="oled"] body{background:#000000}
   </section>
 
   <!-- AD: below Bollywood/Desi Cinema row -->
-  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-    <div class="ad-banner-slot"></div>
+  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="bollywood">
+    <div class="ad-banner-slot" data-ad-formats="728x90,970x250,468x60,320x50,300x250" data-ad-placement="BOLLYWOOD"></div>
   </div>
 
   <!-- TOP WEB SERIES -->
@@ -3638,8 +3649,8 @@ html[data-mx-theme="oled"] body{background:#000000}
   </section>
 
   <!-- AD: between Top Web Series and Live Channels rows -->
-  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-    <div class="ad-banner-slot"></div>
+  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="web-series">
+    <div class="ad-banner-slot" data-ad-formats="970x250,728x90,468x60,320x50,300x250" data-ad-placement="WEB SERIES"></div>
   </div>
 
   <!-- STUDIOS / INDUSTRIES SHELF (filled by js/studios-ui.js) -->
@@ -3673,8 +3684,8 @@ html[data-mx-theme="oled"] body{background:#000000}
   </section>
 
   <!-- AD: below Live Channels row -->
-  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-    <div class="ad-banner-slot"></div>
+  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="live-tv">
+    <div class="ad-banner-slot" data-ad-formats="728x90,970x250,468x60,320x50,300x250" data-ad-placement="LIVE TV"></div>
   </div>
 
   <!-- MUSIC PREVIEW (v6 — Home now surfaces Music alongside Movies/Series/Live TV) -->
@@ -3689,11 +3700,11 @@ html[data-mx-theme="oled"] body{background:#000000}
   </section>
 
   <!-- AD: premium 300x250 box above the footer pair -->
-  <div class="ad-banner-slot-300x250"></div>
+  <div class="ad-banner-slot-300x250" data-mx-azone="before-footer" data-ad-formats="300x250,336x280" data-ad-placement="FOOTER"></div>
 
   <!-- AD: below Music row, just before the footer -->
-  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-    <div class="ad-banner-slot"></div>
+  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="music">
+    <div class="ad-banner-slot" data-ad-formats="970x250,728x90,468x60,320x50,300x250" data-ad-placement="MUSIC"></div>
   </div>
 
   <footer class="footer" id="homeFooter">
@@ -4785,6 +4796,7 @@ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(err => {
 <script src="/js/ad-grid.js?v=20261225f"></script>
 <script src="/ads-engine.js?v=20261225g"></script>
 <script src="/js/ad-slot-manager.js?v=20261225f"></script>
+<script src="/js/adsterra-slot.js?v=20261225a"></script>
 <script>
 // Wire up the shared ads engine (see ads-engine.js) now that Firebase is
 // ready — this replaces the old inline Monetag/Adsterra loading logic
@@ -6476,7 +6488,12 @@ const _fallbackPosterSvg = `data:image/svg+xml,${encodeURIComponent('<svg xmlns=
       sections, so the carousel stays a clean, uniform track.
    ---------------------------------------------------------------------- */
 let _gridAdSeq = 0;
-function buildGridWithAds(items, size, everyN = 4) {
+function buildGridWithAds(items, size, everyN) {
+  // Cadence comes from the admin placement config (app_config/adPlacement →
+  // gridInterval); falls back to every 4th card when the module is absent.
+  if (!everyN) {
+    try { everyN = window.AdsterraSlot.getPlacementConfig().gridInterval || 4; } catch (_) { everyN = 4; }
+  }
   const pieces = (items || []).map(item => buildCard(item, size));
   if (window.AdGrid && typeof window.AdGrid.interleaveHtml === 'function') {
     return window.AdGrid.interleaveHtml(pieces, {
