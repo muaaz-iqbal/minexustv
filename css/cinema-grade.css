@@ -2484,6 +2484,31 @@ body.pwa-visible #viewHome .footer,body.pwa-nudge-visible #viewHome .footer{padd
   .mx-feed-skel{width:125px;height:234px}
 }
 @keyframes mxSkelPulse{from{background-position:180% 0}to{background-position:-20% 0}}
+/* ===== STUDIOS v13 — MINEXUS-style network feed + network search ===== */
+/* Aggregated Trending / Top Rated rows across ALL networks. */
+.mx-feed-row-agg .mx-feed-agg-title{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:900;color:var(--text);letter-spacing:.01em}
+.mx-feed-row-agg{border-bottom:1px solid var(--border);padding-bottom:14px}
+.mx-feed-row-agg + .mx-feed-row-agg{margin-top:14px}
+.mx-net-strip-wrap{margin:14px 0 4px}
+.mx-net-strip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:thin}
+.mx-net-result{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;
+  background:var(--bg2);border:1px solid var(--border);border-radius:999px;
+  padding:8px 13px;color:var(--text);font-size:12.5px;font-weight:700;
+  cursor:pointer;font-family:inherit;white-space:nowrap;transition:border-color .18s ease,background-color .18s ease;
+}
+.mx-net-result:hover,.mx-net-result:focus-visible{border-color:var(--cyan);background:var(--bg3);outline:none}
+.mx-net-result-emoji{font-size:15px;line-height:1}
+.mx-net-result-kind{font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--text3);border-left:1px solid var(--border);padding-left:7px}
+.mx-net-search-block{margin:12px 0}
+.mx-net-search-block[hidden]{display:none!important}
+.mx-net-results{display:flex;flex-wrap:wrap;gap:8px;padding:2px}
+.mx-net-titles-grid{display:flex;flex-wrap:wrap;gap:10px;padding:2px}
+.mx-net-titles-grid .mx-feed-skel{width:140px;height:257px}
+@media (max-width:768px){
+  .mx-net-result{font-size:12px;padding:7px 11px}
+  .mx-net-titles-grid .mx-feed-skel{width:125px;height:234px}
+}
 .mx-studio-cat-logo{display:none;max-height:46px;max-width:190px;object-fit:contain}
 .mx-studio-cat-logo.mx-logo-ok{display:block}
 .mx-studio-cat-head.mx-logo-ok .mx-studio-cat-emoji{display:none}

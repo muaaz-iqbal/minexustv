@@ -47,9 +47,10 @@ test('home feed plan: duplicate slugs collapse, undiscoverable entries drop', ()
 
 test('empty shelves: no dead note, fallback chain + collapse + retry state', () => {
   assert.ok(!ui.includes('No titles available right now.'), 'empty-note shelf is gone');
-  assert.ok(ui.includes('async function fetchHomeFeedItems(entry)'));
-  assert.ok(ui.includes("attempts.push([other, null])"), 'falls back to the other media type');
-  assert.ok(ui.includes("attempts.push([preferred, 0])"), 'falls back to vote floor 0');
+  assert.ok(ui.includes('async function fetchHomeFeedItems(entry, media, sort)'));
+  assert.ok(ui.includes("attempts.push([other, sortOpts])"), 'falls back to the other media type');
+  assert.ok(ui.includes("minVotes: 0"), 'falls back to vote floor 0');
+  assert.ok(ui.includes('var plainOpts = { sortBy:'), 'falls back to a plain popularity shelf');
   assert.ok(ui.includes("rowEl.style.display = 'none'"), 'genuinely-empty shelf collapses entirely');
   assert.ok(ui.includes('data-mxfeed-retry'), 'network errors get a clean Retry button');
   assert.ok(ui.includes("rowEl.setAttribute('data-mxfeed-state', 'error')"));
@@ -58,9 +59,10 @@ test('empty shelves: no dead note, fallback chain + collapse + retry state', () 
 
 test('duplicate headers: brand strip hidden, feed sync is idempotent', () => {
   assert.ok(ui.includes('row.hidden = true'), 'legacy brand strip is emptied + hidden');
-  assert.ok(ui.includes("existing[String(r.getAttribute('data-mxfeed')).toLowerCase()] = 1"),
-    'existing shelf slugs are checked before appending');
-  assert.ok(ui.includes('homeFeedEntries(state.entries)'), 'plan derives from the full catalog');
+  assert.ok(ui.includes("existing[String(r.getAttribute('data-mxfeedkey')).toLowerCase()] = 1"),
+    'existing feed rows are checked by key before appending');
+  assert.ok(ui.includes('buildHomeFeedPlan(state.entries)'), 'plan derives from the full catalog');
+  assert.ok(ui.includes('function homeFeedEntries(entries)'), 'legacy plan helper still defined');
   assert.ok(gradeCss.includes('#mxHomeStudiosRow[hidden]'));
   assert.ok(gradeCss.includes('#mxHomeStudiosRow:empty{display:none!important}'));
 });

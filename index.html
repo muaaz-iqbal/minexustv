@@ -3917,14 +3917,20 @@ html[data-mx-theme="oled"] body{background:#000000}
       <span style="font-size:22px" aria-hidden="true">🏭</span>
       <div>
         <h2 class="section-title" style="margin-bottom:2px">Studios &amp; Industries</h2>
-        <p class="mx-studios-sub">Every movie &amp; series from the world’s great studios, networks and film industries — loaded completely, page by page. A Mizanora Org catalog.</p>
+        <p class="mx-studios-sub">Every movie &amp; series from the world’s great studios, networks and film industries — trending, top rated and full catalogs, loaded completely, page by page. A Mizanora Org catalog.</p>
       </div>
+    </div>
+    <div class="mx-net-strip-wrap">
+      <div class="mx-shelf-title"><i class="fas fa-tv" aria-hidden="true"></i> All Networks &amp; Channels</div>
+      <div id="mxNetworkStrip" class="mx-net-strip"></div>
     </div>
     <div class="mx-hub-search">
       <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
-      <input type="search" id="mxStudioSearch" placeholder="Search studios, networks, industries… (Marvel, Netflix, Anime)" aria-label="Search studios and industries" autocomplete="off">
+      <input type="search" id="mxStudioSearch" placeholder="Search networks, studios, industries or titles… (Geo TV, ARY, HBO Max, Netflix)" aria-label="Search networks, studios, industries and titles" autocomplete="off">
     </div>
-    <p id="mxStudioHubEmpty" class="mx-studio-empty-note" style="display:none">No studio matches your search. Try “Marvel”, “Netflix” or “Anime”.</p>
+    <p id="mxStudioHubEmpty" class="mx-studio-empty-note" style="display:none">No studio matches your search. Try “Marvel”, “Netflix”, “Geo TV” or “ARY”.</p>
+    <div id="mxNetworkSearchResults" class="mx-net-search-block" hidden></div>
+    <div id="mxNetworkTitleResults" class="mx-net-search-block" hidden></div>
     <div id="mxStudioShelves"></div>
     <div class="mx-studio-chips-label">All companies:</div>
     <div id="mxStudioChips" class="mx-studio-chips"></div>
@@ -14640,6 +14646,6 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
 })();
 </script>
 <script src="/js/cinema-upgrade.js?v=20261224e"></script>
-<script src="/js/studios-ui.js?v=20261224b"></script>
+<script src="/js/studios-ui.js?v=20261225a"></script>
 </body>
 </html>
