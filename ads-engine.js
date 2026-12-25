@@ -24,6 +24,15 @@
   // once (mirrors the visible cap in cinema-upgrade.js) — revenue from
   // viewable slots, never a slot-count arms race.
   const MAX_ACTIVE_INLINE_ADS = 6;
+  // Adsterra runs every unit in its own iframe with its own atOptions, so a
+  // page can legitimately show several units of the SAME key. Past this many
+  // simultaneous embeds of one key the extra slots collapse — more than this
+  // only cannibalises the same impression and looks like spam.
+  const MAX_SAME_KEY_SLOTS = 2;
+  const sameKeyCap = () => {
+    const override = Number(typeof window !== 'undefined' ? window.__MX_AD_SAME_KEY_CAP__ : 0);
+    return Number.isFinite(override) && override > 0 ? Math.min(override, MAX_ACTIVE_INLINE_ADS) : MAX_SAME_KEY_SLOTS;
+  };
   // Per-slot fill timeout: a slot that shows no real ad content within 4s
   // is handed to AdSlotManager.failSlot() (single house promo / clean
   // collapse) instead of keeping a broken/empty iframe alive.
@@ -644,33 +653,120 @@
       return this._keyAllowedForSize(key, candidate);
     },
 
+    _keyClaimSet(key, create) {
+      const normalized = String(key || '').trim().toLowerCase();
+      if (!normalized) return null;
+      let set = this._adsterraKeyClaims.get(normalized);
+      if (!set && create) {
+        set = new Set();
+        this._adsterraKeyClaims.set(normalized, set);
+      }
+      return set || null;
+    },
+
+    /* Number of LIVE embeds already using this key. Dead, disabled and
+       collapsed owners are pruned first so a recycled slot frees capacity. */
+    _keyClaimCount(key) {
+      const set = this._keyClaimSet(key, false);
+      if (!set) return 0;
+      for (const owner of Array.from(set)) {
+        if (!owner || !owner.isConnected || owner.dataset.adDisabled === '1' || owner.dataset.adState === 'empty') {
+          set.delete(owner);
+        }
+      }
+      if (!set.size) this._adsterraKeyClaims.delete(String(key || '').trim().toLowerCase());
+      return set.size;
+    },
+
+    /* Can this slot still take `key`? An element that already owns the key
+       always can (re-render/replace); otherwise the cap decides. */
+    _keyHasCapacity(key, el) {
+      const set = this._keyClaimSet(key, false);
+      if (set && el && set.has(el)) return true;
+      return this._keyClaimCount(key) < sameKeyCap();
+    },
+
     _claimAdsterraKey(el, key, size) {
       const normalized = String(key || '').trim().toLowerCase();
       if (!normalized || !this._isAdSlotElement(el) || !this._keyAllowedForSize(key, size)) return false;
-      const owner = this._adsterraKeyClaims.get(normalized);
-      if (owner && owner !== el) {
-        const reusable = !owner.isConnected || owner.dataset.adDisabled === '1' || owner.dataset.adState === 'empty';
-        if (!reusable) return false;
-        this._adsterraKeyClaims.delete(normalized);
+      let set = this._adsterraKeyClaims.get(normalized);
+      if (!set) { set = new Set(); this._adsterraKeyClaims.set(normalized, set); }
+      // Prune dead/disabled/collapsed owners first: a recycled slot must free
+      // its capacity, and a stale element must never block a live one.
+      for (const owner of Array.from(set)) {
+        if (!owner || !owner.isConnected || owner.dataset.adDisabled === '1' || owner.dataset.adState === 'empty') {
+          set.delete(owner);
+        }
       }
-      this._adsterraKeyClaims.set(normalized, el);
+      if (set.has(el)) return true;
+      if (set.size >= sameKeyCap()) {
+        if (!set.size) this._adsterraKeyClaims.delete(normalized);
+        return false;
+      }
+      set.add(el);
       return true;
     },
 
     _releaseAdsterraKey(el) {
       if (!el) return;
-      this._adsterraKeyClaims.forEach((owner, key) => {
-        if (owner === el) this._adsterraKeyClaims.delete(key);
+      this._adsterraKeyClaims.forEach((set, key) => {
+        if (set && set.delete(el) && !set.size) this._adsterraKeyClaims.delete(key);
       });
     },
 
     _releaseStaleAdsterraClaims() {
-      this._adsterraKeyClaims.forEach((el, key) => {
-        const current = String(el.dataset.bannerKey || '').trim().toLowerCase();
-        if (!el.isConnected || el.dataset.adDisabled === '1' || this._slotFormat(el) !== 'adsterraBanners' ||
-            current !== key || el.dataset.adState === 'empty') {
-          this._adsterraKeyClaims.delete(key);
+      this._adsterraKeyClaims.forEach((set, key) => {
+        if (!set) { this._adsterraKeyClaims.delete(key); return; }
+        for (const el of Array.from(set)) {
+          const current = String(el.dataset.bannerKey || '').trim().toLowerCase();
+          if (!el.isConnected || el.dataset.adDisabled === '1' || this._slotFormat(el) !== 'adsterraBanners' ||
+              current !== key || el.dataset.adState === 'empty') {
+            set.delete(el);
+          }
         }
+        if (!set.size) this._adsterraKeyClaims.delete(key);
+      });
+    },
+
+    /* Live inventory of every ad slot on the page: what size it asked for,
+       what it actually mounted, which key it is using and why it is not
+       showing (state / duplicate / unconfigured). Powers `?addebug=1` and the
+       console audit — this is the fastest way to answer "kahan hai kaunsa
+       size aur kyun khali hai". */
+    slotReport() {
+      const mask = (key) => {
+        const value = String(key || '').trim();
+        if (!value) return '';
+        return value.length <= 8 ? value : `${value.slice(0, 4)}…${value.slice(-4)}`;
+      };
+      const closest = (el, selector) => {
+        let node = el;
+        while (node && node.nodeType === 1) {
+          if (node.matches && node.matches(selector)) return node;
+          node = node.parentElement;
+        }
+        return null;
+      };
+      return this._adSlotElements().map(el => {
+        const format = this._slotFormat(el);
+        const unit = format === 'adsterraBanners' ? this._bannerFormatFor(el) : null;
+        const boundary = closest(el, '.mx-ad-boundary, .ad-pair, .ad-grid-card');
+        const view = closest(el, '.view');
+        const rects = typeof el.getClientRects === 'function' ? el.getClientRects() : null;
+        return {
+          id: el.id || '',
+          classes: String(el.className || ''),
+          placement: el.dataset.adPlacement ||
+            (boundary && (boundary.dataset.adPlacement || boundary.className)) ||
+            (view && view.id) || 'page',
+          format,
+          requestedSize: el.dataset.adRequestedSize || (unit && unit.primarySize) || '',
+          size: el.dataset.bannerSize || (unit ? `${unit.width}x${unit.height}` : ''),
+          key: mask(el.dataset.bannerKey || (unit && unit.key) || ''),
+          state: el.dataset.adState || 'idle',
+          duplicate: el.dataset.adDuplicate === '1',
+          live: !!el.isConnected && !!(rects && rects.length)
+        };
       });
     },
 
@@ -1182,8 +1278,19 @@
         const base = BANNER_FORMATS[primarySize];
         return { size: primarySize, primarySize, key: null, width: base.width, height: base.height };
       }
+      // Spread the page across every configured key. A slot used to collapse
+      // whenever the first key it would prefer was already mounted elsewhere,
+      // even though a second configured format was free — that is why most
+      // boundaries stayed empty on a page with several slots.
+      const withCapacity = fitting.filter(candidate => this._keyHasCapacity(candidate.key, el));
+      if (!withCapacity.length) {
+        // Every configured format for this slot is already at its cap (or is
+        // mounted elsewhere): collapse instead of stacking a duplicate embed.
+        const base = BANNER_FORMATS[primarySize];
+        return { size: primarySize, primarySize, key: null, width: base.width, height: base.height };
+      }
       const rotation = Number.isFinite(Number(el.dataset.adRotation)) ? Math.abs(Number(el.dataset.adRotation)) : 0;
-      const selected = fitting[rotation % fitting.length] || fitting[0];
+      const selected = withCapacity[rotation % withCapacity.length] || withCapacity[0];
       const base = BANNER_FORMATS[selected.size];
       return { size: selected.size, primarySize, key: selected.key, width: base.width, height: base.height };
     },
