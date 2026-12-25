@@ -110,8 +110,8 @@ test('release hygiene: future titles can never render "Released"', () => {
 
 test('ads: no trailing empty ad slot after the last card in any row/grid', () => {
   assert.ok(index.includes('i < items.length - 1) {\n      const cls'), 'buildGridWithAds skips trailing ad');
-  assert.ok(index.includes('rowAds < 6 && i < items.length - 1'), 'buildRowWithAds skips trailing ad');
-  assert.ok(index.includes('rowAds < 6 && i < htmlPieces.length - 1'), 'interleaveAdCards skips trailing ad');
+  assert.ok(index.includes('rowAds < 3 && i < items.length - 1'), 'buildRowWithAds skips trailing ad');
+  assert.ok(index.includes('rowAds < 3 && i < htmlPieces.length - 1'), 'interleaveAdCards skips trailing ad');
 });
 
 test('carousel controls: per-row [<][>] inside fixed-height rail wraps', () => {
