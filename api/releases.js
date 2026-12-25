@@ -12,6 +12,7 @@ import {
   sanitizeTimezone
 } from '../lib/calendar.js';
 import { checkRateLimit, getClientIp } from '../lib/security.js';
+import { STUDIO_CATALOG, TMDB_MAX_PAGE, supportsMedia } from '../lib/studios.js';
 
 const TMDB_BASE = 'https://api.themoviedb.org/3';
 const TMDB_IMG = 'https://image.tmdb.org/t/p';
@@ -92,7 +93,7 @@ function mapTmdbItem(raw, type, timeZone, now, region = 'PK', releaseType = 'Pri
   };
 }
 
-function applyOverridesToList(items, overrides, timeZone, now) {
+function applyOverridesToList(items, overrides, timeZone, now, filter = null) {
   const merged = items.map((item) => {
     const key = `${item.type}_${item.tmdbId || item.imdbId || item.id}`;
     const ov = overrides[key] || overrides[String(item.tmdbId)] || overrides[item.id];
@@ -103,6 +104,7 @@ function applyOverridesToList(items, overrides, timeZone, now) {
   const existingIds = new Set(merged.map((m) => `${m.type}_${m.tmdbId || m.id}`));
   for (const [key, ov] of Object.entries(overrides || {})) {
     if (!ov || typeof ov !== 'object' || !ov.title) continue;
+    if (filter && filter.active && !calendarOverrideMatchesFilter(ov, filter)) continue;
     const type = ov.type === 'series' ? 'series' : ov.type === 'episode' ? 'episode' : 'movie';
     const lookupKey = `${type}_${ov.tmdbId || key}`;
     if (existingIds.has(lookupKey)) continue;
@@ -156,6 +158,186 @@ function shiftDateDays(iso, deltaDays) {
   if (!p) return iso;
   const d = new Date(Date.UTC(p.year, p.month - 1, p.day + deltaDays));
   return d.toISOString().slice(0, 10);
+}
+
+/* Calendar network/company filters use the same TMDB identities as the
+   Studios catalog. Keep this parser pure so a bad/unsupported filter can never
+   accidentally turn into an unfiltered discover request. */
+function calendarQueryValue(value) {
+  return String(Array.isArray(value) ? value[0] || '' : value || '').trim();
+}
+function calendarTokenKey(value) {
+  return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+function findCalendarStudio(token, kind) {
+  const raw = calendarQueryValue(token);
+  if (!raw || /^(all|any)$/i.test(raw)) return null;
+  const key = calendarTokenKey(raw);
+  const numeric = /^\d+$/.test(raw) ? Number(raw) : null;
+  return STUDIO_CATALOG.find((entry) => {
+    if (!entry) return false;
+    if (kind === 'network' && entry.kind !== 'network') return false;
+    if (kind === 'company' && entry.kind === 'industry') return false;
+    const names = [entry.name, entry.slug, ...(entry.aliases || [])].map(calendarTokenKey);
+    if (names.includes(key)) return true;
+    if (numeric && entry.tmdbId === numeric) return true;
+    if (numeric && kind === 'company' && entry.companyId === numeric) return true;
+    return false;
+  }) || null;
+}
+
+export function calendarFilterFromQuery(query = {}) {
+  const networkToken = calendarQueryValue(query.network || query.networkId);
+  const companyToken = calendarQueryValue(query.company || query.companyId);
+  const studioToken = calendarQueryValue(query.studio);
+  let network = null, company = null, unsupported = false;
+
+  if (networkToken && !/^(all|any)$/i.test(networkToken)) {
+    network = findCalendarStudio(networkToken, 'network');
+    if (!network && /^\d+$/.test(networkToken)) {
+      network = { slug: `network-${networkToken}`, name: `Network ${networkToken}`, kind: 'network', tmdbId: Number(networkToken), media: 'tv' };
+    }
+    if (!network) unsupported = true;
+  }
+  if (companyToken && !/^(all|any)$/i.test(companyToken)) {
+    company = findCalendarStudio(companyToken, 'company');
+    if (company && company.kind === 'network') {
+      if (!company.companyId) unsupported = true;
+      else company = { ...company, kind: 'company', tmdbId: company.companyId, companyId: company.companyId };
+    }
+    if (!company && /^\d+$/.test(companyToken)) {
+      company = { slug: `company-${companyToken}`, name: `Company ${companyToken}`, kind: 'company', tmdbId: Number(companyToken), media: 'both' };
+    }
+    if (!company) unsupported = true;
+  }
+  const networkInactive = !networkToken || /^(all|any)$/i.test(networkToken);
+  const companyInactive = !companyToken || /^(all|any)$/i.test(companyToken);
+  if (studioToken && !/^(all|any)$/i.test(studioToken) && networkInactive && companyInactive) {
+    const entry = findCalendarStudio(studioToken, '');
+    if (!entry || entry.kind === 'industry') unsupported = true;
+    else if (entry.kind === 'network') network = entry;
+    else company = { ...entry, kind: 'company' };
+  }
+  return {
+    active: Boolean(network || company || unsupported),
+    network,
+    company,
+    unsupported,
+    label: [network && network.name, company && company.name].filter(Boolean).join(' / ')
+  };
+}
+
+export function calendarDiscoverParams(filter, media, page = 1, extra = {}) {
+  if (filter && filter.unsupported) return null;
+  const type = media === 'tv' ? 'tv' : 'movie';
+  const params = { ...(extra || {}), page: Math.min(TMDB_MAX_PAGE, Math.max(1, Math.floor(Number(page) || 1))) };
+  if (filter && filter.active) {
+    const network = filter.network;
+    const company = filter.company;
+    if (network) {
+      if (!supportsMedia(network, type)) return null;
+      if (type === 'tv') params.with_networks = network.tmdbId;
+      else {
+        if (!network.companyId) return null;
+        params.with_companies = network.companyId;
+      }
+    }
+    if (company) {
+      if (!supportsMedia(company, type) || !company.tmdbId) return null;
+      if (params.with_companies && Number(params.with_companies) !== Number(company.tmdbId)) return null;
+      params.with_companies = company.tmdbId;
+    }
+  }
+  return params;
+}
+
+function calendarTmdbUrl(path, apiKey, params) {
+  const query = Object.entries(params || {})
+    .filter(([, value]) => value !== undefined && value !== null && value !== '')
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`)
+    .join('&');
+  return `${TMDB_BASE}/${path}?api_key=${apiKey}${query ? `&${query}` : ''}`;
+}
+function emptyCalendarCollection(skipped = false) {
+  return {
+    items: [], skipped,
+    pagination: { page: 1, totalPages: 0, totalResults: 0, hasMore: false, complete: true, fetchedPages: 0 }
+  };
+}
+
+/** Fetch page 1, then use its total_pages/total_results to drive every next
+    request. No fixed page-1/page-2 assumption and no silent page gaps. */
+export async function fetchCalendarTmdbPages(path, apiKey, params = {}) {
+  const baseParams = { ...params };
+  delete baseParams.page;
+  const first = await fetchJson(calendarTmdbUrl(path, apiKey, { ...baseParams, page: 1 }));
+  if (!first) {
+    return {
+      items: [], skipped: false,
+      pagination: { page: 1, totalPages: 0, totalResults: 0, hasMore: false, complete: false, fetchedPages: 0 }
+    };
+  }
+  const rawTotalPages = Math.floor(Number(first.total_pages) || 0);
+  const totalPages = Math.min(TMDB_MAX_PAGE, Math.max(0, rawTotalPages));
+  const pages = [first];
+  let complete = true;
+  for (let start = 2; start <= totalPages; start += 4) {
+    const numbers = Array.from({ length: Math.min(4, totalPages - start + 1) }, (_, i) => start + i);
+    const batch = await Promise.all(numbers.map((page) => fetchJson(calendarTmdbUrl(path, apiKey, { ...baseParams, page }))));
+    const failed = batch.findIndex((data) => !data);
+    if (failed >= 0) { complete = false; break; }
+    pages.push(...batch);
+  }
+  const totalResults = Math.max(0, Math.floor(Number(first.total_results) || 0));
+  return {
+    items: pages.flatMap((data) => Array.isArray(data.results) ? data.results : []),
+    skipped: false,
+    pagination: {
+      page: 1,
+      totalPages,
+      totalResults,
+      hasMore: !complete && totalPages > pages.length,
+      complete,
+      fetchedPages: pages.length
+    }
+  };
+}
+
+function combineCalendarPagination(collections) {
+  const list = collections.filter(Boolean);
+  const complete = list.every((collection) => collection.pagination.complete !== false);
+  const totalPages = list.reduce((max, collection) => Math.max(max, collection.pagination.totalPages || 0), 0);
+  const fetchedPages = list.reduce((sum, collection) => sum + (collection.pagination.fetchedPages || 0), 0);
+  return {
+    totalPages,
+    totalResults: list.reduce((sum, collection) => sum + (collection.pagination.totalResults || 0), 0),
+    fetchedPages,
+    complete,
+    hasMore: !complete && fetchedPages < totalPages
+  };
+}
+
+function calendarOverrideMatchesFilter(override, filter) {
+  if (!filter || !filter.active) return true;
+  if (filter.unsupported || !override || typeof override !== 'object') return false;
+  const overrideMedia = override.type === 'series' || override.type === 'episode' ? 'tv' : 'movie';
+  if (filter.network && (!supportsMedia(filter.network, overrideMedia) ||
+      (overrideMedia === 'movie' && !filter.network.companyId))) return false;
+  if (filter.company && (!supportsMedia(filter.company, overrideMedia) || !filter.company.tmdbId)) return false;
+  if (filter.network && filter.company && overrideMedia === 'movie' &&
+      Number(filter.network.companyId) !== Number(filter.company.tmdbId)) return false;
+  const ids = [override.networkId, override.network_id, override.tmdbNetworkId, override.companyId]
+    .map(Number).filter((n) => Number.isFinite(n) && n > 0);
+  const names = [override.networkName, override.network, override.officialChannel, override.channel, override.company]
+    .map(calendarTokenKey).filter(Boolean);
+  const matchesEntry = (entry, companyOnly = false) => {
+    if (!entry) return true;
+    const id = companyOnly ? entry.companyId || entry.tmdbId : entry.tmdbId;
+    const alternate = companyOnly ? entry.tmdbId : entry.companyId;
+    const entryNames = [entry.name, entry.slug, ...(entry.aliases || [])].map(calendarTokenKey);
+    return ids.includes(Number(id)) || (alternate && ids.includes(Number(alternate))) || entryNames.some((name) => names.includes(name));
+  };
+  return matchesEntry(filter.network, false) && matchesEntry(filter.company, true);
 }
 
 export default async function handler(req, res) {
@@ -525,23 +707,48 @@ export default async function handler(req, res) {
     }
     const searchType = String(req.query.type || 'all').toLowerCase();
     const searchRegion = String(req.query.region || 'ALL').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2) || 'ALL';
+    const searchLang = String(req.query.lang || 'all').toLowerCase().replace(/[^a-z]/g, '');
+    const searchFilter = calendarFilterFromQuery(req.query);
+    const discoverSearch = searchFilter.active;
+    const searchParams = (media) => {
+      const extra = { include_adult: 'false', sort_by: 'popularity.desc' };
+      if (searchLang && searchLang !== 'all') extra.with_original_language = searchLang;
+      if (searchRegion !== 'ALL') extra.region = searchRegion;
+      return calendarDiscoverParams(searchFilter, media, 1, extra);
+    };
+    const movieParams = searchType === 'series' || searchType === 'episode' ? null : searchParams('movie');
+    const tvParams = searchType === 'movie' ? null : searchParams('tv');
     const [mv, tv] = await Promise.all([
       searchType === 'series' || searchType === 'episode'
-        ? Promise.resolve(null)
-        : fetchJson(`${TMDB_BASE}/search/movie?api_key=${apiKey}&query=${encodeURIComponent(q)}&include_adult=false&page=1`),
+        ? Promise.resolve(emptyCalendarCollection(true))
+        : discoverSearch
+          ? (movieParams ? fetchCalendarTmdbPages('discover/movie', apiKey, movieParams) : Promise.resolve(emptyCalendarCollection(true)))
+          : fetchCalendarTmdbPages('search/movie', apiKey, { query: q, include_adult: 'false' }),
       searchType === 'movie'
-        ? Promise.resolve(null)
-        : fetchJson(`${TMDB_BASE}/search/tv?api_key=${apiKey}&query=${encodeURIComponent(q)}&include_adult=false&page=1`)
+        ? Promise.resolve(emptyCalendarCollection(true))
+        : discoverSearch
+          ? (tvParams ? fetchCalendarTmdbPages('discover/tv', apiKey, tvParams) : Promise.resolve(emptyCalendarCollection(true)))
+          : fetchCalendarTmdbPages('search/tv', apiKey, { query: q, include_adult: 'false' })
     ]);
+    const queryKey = calendarTokenKey(q);
     const items = [
-      ...(mv?.results || []).map((m) => mapTmdbItem(m, 'movie', timeZone, now, searchRegion === 'ALL' ? 'GLOBAL' : searchRegion, 'Search result')),
-      ...(tv?.results || []).map((t) => mapTmdbItem(t, 'series', timeZone, now, searchRegion === 'ALL' ? 'GLOBAL' : searchRegion, 'Search result'))
+      ...mv.items.map((m) => mapTmdbItem(m, 'movie', timeZone, now, searchRegion === 'ALL' ? 'GLOBAL' : searchRegion, 'Search result')),
+      ...tv.items.map((t) => mapTmdbItem(t, 'series', timeZone, now, searchRegion === 'ALL' ? 'GLOBAL' : searchRegion, 'Search result'))
     ]
-      .filter((it) => it.releaseDate)
+      // Discover is used for filtered searches because TMDB search does not
+      // accept with_networks/with_companies. Apply the title predicate locally
+      // so the network/company constraint is never silently discarded.
+      .filter((it) => it.releaseDate && (!discoverSearch || calendarTokenKey(it.title).includes(queryKey)))
       .sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)))
       .slice(0, 40);
     res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600');
-    res.status(200).json({ ok: true, items, providerConfigured: true });
+    res.status(200).json({
+      ok: true,
+      items,
+      providerConfigured: true,
+      filters: { network: searchFilter.network, company: searchFilter.company },
+      pagination: combineCalendarPagination([mv, tv])
+    });
     return;
   }
 
@@ -550,35 +757,43 @@ export default async function handler(req, res) {
   const typeFilter = String(req.query.type || 'all').toLowerCase();
   const langFilter = String(req.query.lang || 'all').toLowerCase().replace(/[^a-z]/g, '');
   const regionParam = String(req.query.region || 'ALL').toUpperCase();
-  const langQuery = langFilter && langFilter !== 'all' ? `&with_original_language=${encodeURIComponent(langFilter)}` : '';
-  const regionQuery = regionParam !== 'ALL' && /^[A-Z]{2}$/.test(regionParam) ? `&region=${regionParam}` : '';
+  const calendarFilter = calendarFilterFromQuery(req.query);
+  const commonParams = { sort_by: 'popularity.desc' };
+  if (langFilter && langFilter !== 'all') commonParams.with_original_language = langFilter;
+  if (regionParam !== 'ALL' && /^[A-Z]{2}$/.test(regionParam)) commonParams.region = regionParam;
+  const movieParams = typeFilter === 'series' || typeFilter === 'episode'
+    ? null
+    : calendarDiscoverParams(calendarFilter, 'movie', 1, {
+        ...commonParams,
+        'primary_release_date.gte': bounds.start,
+        'primary_release_date.lte': bounds.end
+      });
+  const tvParams = typeFilter === 'movie'
+    ? null
+    : calendarDiscoverParams(calendarFilter, 'tv', 1, {
+        ...commonParams,
+        'air_date.gte': bounds.start,
+        'air_date.lte': bounds.end
+      });
 
-  const [moviesPage1, moviesPage2, tvPage1, overrides] = await Promise.all([
-    typeFilter === 'series' || typeFilter === 'episode'
-      ? Promise.resolve(null)
-      : fetchJson(
-          `${TMDB_BASE}/discover/movie?api_key=${apiKey}&primary_release_date.gte=${bounds.start}&primary_release_date.lte=${bounds.end}${langQuery}${regionQuery}&sort_by=popularity.desc&page=1`
-        ),
-    typeFilter === 'series' || typeFilter === 'episode'
-      ? Promise.resolve(null)
-      : fetchJson(
-          `${TMDB_BASE}/discover/movie?api_key=${apiKey}&primary_release_date.gte=${bounds.start}&primary_release_date.lte=${bounds.end}${langQuery}${regionQuery}&sort_by=popularity.desc&page=2`
-        ),
-    typeFilter === 'movie'
-      ? Promise.resolve(null)
-      : fetchJson(
-          `${TMDB_BASE}/discover/tv?api_key=${apiKey}&air_date.gte=${bounds.start}&air_date.lte=${bounds.end}${langQuery}${regionQuery}&sort_by=popularity.desc&page=1`
-        ),
+  const [movieCollection, tvCollection, overrides] = await Promise.all([
+    movieParams
+      ? fetchCalendarTmdbPages('discover/movie', apiKey, movieParams)
+      : Promise.resolve(emptyCalendarCollection(true)),
+    tvParams
+      ? fetchCalendarTmdbPages('discover/tv', apiKey, tvParams)
+      : Promise.resolve(emptyCalendarCollection(true)),
     fetchReleaseOverrides()
   ]);
 
-  const rawMovies = [...(moviesPage1?.results || []), ...(moviesPage2?.results || [])];
+  const rawMovies = movieCollection.items;
   const movieItems = rawMovies.map((m) =>
     mapTmdbItem(m, 'movie', timeZone, now, regionParam === 'ALL' ? 'GLOBAL' : regionParam, 'Theatrical / Primary')
   );
 
-  // Enrich top 8 airing TV series with real next_episode_to_air & season premiere info
-  const tvRaw = (tvPage1?.results || []).slice(0, 14);
+  // Enrich the first 8 airing TV series with real next_episode_to_air &
+  // season premiere info. Pagination has already supplied every TV result.
+  const tvRaw = tvCollection.items;
   const tvDetails = await Promise.all(
     tvRaw.slice(0, 8).map((tv) => fetchJson(`${TMDB_BASE}/tv/${tv.id}?api_key=${apiKey}`, 2800))
   );
@@ -617,7 +832,7 @@ export default async function handler(req, res) {
     }
   });
 
-  let combined = applyOverridesToList([...movieItems, ...tvItems], overrides, timeZone, now);
+  let combined = applyOverridesToList([...movieItems, ...tvItems], overrides, timeZone, now, calendarFilter);
 
   // Filter strictly to selected month (unless TBA override explicitly marked for display)
   combined = combined.filter((item) => {
@@ -640,6 +855,8 @@ export default async function handler(req, res) {
     timezone: timeZone,
     today: todayIso,
     total: combined.length,
+    filters: { network: calendarFilter.network, company: calendarFilter.company },
+    pagination: combineCalendarPagination([movieCollection, tvCollection]),
     fetchedAt: now.toISOString(),
     items: combined
   });

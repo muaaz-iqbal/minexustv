@@ -20,6 +20,20 @@
     { id: 'UTC', label: 'UTC' }
   ];
 
+  // Standalone fallback; the full catalog is supplied by js/studios-ui.js as
+  // window.MX_STUDIO_CATALOG in the production page.
+  var CALENDAR_FALLBACK_CATALOG = [
+    { name: 'Netflix', kind: 'network', tmdbId: 213, companyId: 71362 },
+    { name: 'HBO', kind: 'network', tmdbId: 49 },
+    { name: 'Disney+', kind: 'network', tmdbId: 2739 },
+    { name: 'Geo PK', kind: 'network', tmdbId: 751 },
+    { name: 'ARY Digital', kind: 'network', tmdbId: 815, companyId: 83223 },
+    { name: 'Hum TV', kind: 'network', tmdbId: 1204 },
+    { name: 'Green PK', kind: 'network', tmdbId: 7134 },
+    { name: 'Marvel Studios', kind: 'company', tmdbId: 420 },
+    { name: 'Warner Bros. Pictures', kind: 'company', tmdbId: 174 }
+  ];
+
   var MONTH_NAMES = [
     'January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December'
@@ -29,6 +43,8 @@
     view: 'agenda', // 'month' | 'agenda'
     month: '',      // 'YYYY-MM'
     type: 'all',
+    network: 'all',
+    company: 'all',
     region: 'PK',
     lang: 'all',
     status: 'all',
@@ -82,6 +98,32 @@
 
   function api(path) {
     return typeof win.MX_API === 'function' ? win.MX_API(path) : path;
+  }
+
+  function calendarCatalog() {
+    return Array.isArray(win.MX_STUDIO_CATALOG) && win.MX_STUDIO_CATALOG.length
+      ? win.MX_STUDIO_CATALOG : CALENDAR_FALLBACK_CATALOG;
+  }
+  function calendarOptions(kind) {
+    var seen = {};
+    return calendarCatalog().filter(function (entry) {
+      if (!entry) return false;
+      if (kind === 'network') return entry.kind === 'network';
+      return entry.kind === 'company' || (entry.kind === 'network' && entry.companyId);
+    }).map(function (entry) {
+      var value = kind === 'network' ? entry.tmdbId : (entry.companyId || entry.tmdbId);
+      var key = kind + ':' + value;
+      if (!value || seen[key]) return null;
+      seen[key] = true;
+      var label = entry.name + (kind === 'company' && entry.kind === 'network' ? ' (movies)' : '');
+      return '<option value="' + esc(value) + '"' + (String(state[kind]) === String(value) ? ' selected' : '') + '>' + esc(label) + '</option>';
+    }).filter(Boolean).join('');
+  }
+  function calendarFilterQuery() {
+    var query = {};
+    if (state.network !== 'all') query.network = state.network;
+    if (state.company !== 'all') query.company = state.company;
+    return query;
   }
 
   function formatMonthLabel(ym) {
@@ -289,7 +331,8 @@
       type: state.type,
       region: state.region,
       lang: state.lang,
-      tz: state.timezone
+      tz: state.timezone,
+      ...calendarFilterQuery()
     });
 
     try {
@@ -321,7 +364,7 @@
     state.loading = true;
     state.error = '';
     renderCalendarShell();
-    var qs = new URLSearchParams({ action: 'search', q: q, type: state.type, region: state.region, tz: state.timezone });
+    var qs = new URLSearchParams({ action: 'search', q: q, type: state.type, region: state.region, lang: state.lang, tz: state.timezone, ...calendarFilterQuery() });
     fetch(api('/api/releases?' + qs.toString()))
       .then(function (resp) { if (!resp.ok) throw new Error('HTTP ' + resp.status); return resp.json(); })
       .then(function (data) {
@@ -474,6 +517,14 @@
           '<option value="series"' + (state.type === 'series' ? ' selected' : '') + '>Series</option>' +
           '<option value="episode"' + (state.type === 'episode' ? ' selected' : '') + '>Episodes</option>' +
         '</select>' +
+        '<select id="calNetworkFilter" class="mc-cal-select" aria-label="Filter by network">' +
+          '<option value="all"' + (state.network === 'all' ? ' selected' : '') + '>All Networks</option>' +
+          calendarOptions('network') +
+        '</select>' +
+        '<select id="calCompanyFilter" class="mc-cal-select" aria-label="Filter by company">' +
+          '<option value="all"' + (state.company === 'all' ? ' selected' : '') + '>All Companies</option>' +
+          calendarOptions('company') +
+        '</select>' +
         '<select id="calRegionFilter" class="mc-cal-select" aria-label="Filter by region">' +
           '<option value="ALL"' + (state.region === 'ALL' ? ' selected' : '') + '>International (all regions)</option>' +
           '<option value="PK"' + (state.region === 'PK' ? ' selected' : '') + '>Pakistan (PK)</option>' +
@@ -583,6 +634,8 @@
       };
     };
     bindSelect('calTypeFilter', 'type', true);
+    bindSelect('calNetworkFilter', 'network', true);
+    bindSelect('calCompanyFilter', 'company', true);
     bindSelect('calRegionFilter', 'region', true);
     bindSelect('calLangFilter', 'lang', true);
     bindSelect('calTzFilter', 'timezone', true);

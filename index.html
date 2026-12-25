@@ -8,7 +8,7 @@
 <script>if(location.protocol==='http:'&&location.hostname!=='localhost'&&location.hostname!=='127.0.0.1'){location.replace('https:'+location.href.slice(5));}</script>
 <script src="/mx-domain.js?v=20261219f"></script>
 <script src="/js/seasonal-events.js?v=20261219f" defer></script>
-<script src="/js/calendar-ui.js?v=20261219f" defer></script>
+<script src="/js/calendar-ui.js?v=20261225c" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>MINEXUS CINEMA — Movies, Web Series, Verified Release Calendar &amp; Live TV</title>
 <meta name="description" content="Explore Pakistani, Indian, Punjabi &amp; international movies, web series, a trustworthy movies &amp; episodes release calendar, Live TV, Music and daily Quran ayat on MINEXUS CINEMA.">
@@ -4786,9 +4786,10 @@ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(err => {
   console.warn('[MINEXUS] Could not set LOCAL auth persistence, using default:', err);
 });
 </script>
-<script src="/js/player-core.js?v=20261225a"></script>
-<script src="/ads-engine.js?v=20261224b"></script>
-<script src="/js/ad-slot-manager.js?v=20261224b"></script>
+<script src="/js/player-core.js?v=20261225c"></script>
+<script src="/js/ad-grid.js?v=20261225c"></script>
+<script src="/ads-engine.js?v=20261225c"></script>
+<script src="/js/ad-slot-manager.js?v=20261225c"></script>
 <script>
 // Wire up the shared ads engine (see ads-engine.js) now that Firebase is
 // ready — this replaces the old inline Monetag/Adsterra loading logic
@@ -6472,35 +6473,66 @@ const _fallbackPosterSvg = `data:image/svg+xml,${encodeURIComponent('<svg xmlns=
    ad cards on "Load More"/infinite scroll get filled the same way the
    very first batch does. */
 let _gridAdSeq = 0;
-function buildGridWithAds(items, size, everyN = 8) {
+function buildGridWithAds(items, size, everyN = 4) {
+  const pieces = items.map(item => buildCard(item, size));
+  if (window.AdGrid && typeof window.AdGrid.interleaveHtml === 'function') {
+    return window.AdGrid.interleaveHtml(pieces, {
+      placement: 'MOVIES / SERIES GRID',
+      every: everyN,
+      wrapClass: `ad-grid-grid-${size || 'standard'}`,
+      width: window.innerWidth || 300
+    });
+  }
+  // Compatibility fallback for a page that embedded only the inline helpers.
   let html = '';
-  items.forEach((item, i) => {
-    html += buildCard(item, size);
+  pieces.forEach((piece, i) => {
+    html += piece;
     // Never append an ad after the LAST item — a trailing slot is an
     // empty iframe shell with nothing after it (duplicate/empty ad bug).
     if ((i + 1) % everyN === 0 && i < items.length - 1) {
       const cls = (_gridAdSeq % 2 === 0) ? 'ad-banner-slot' : 'ad-banner-slot-native';
-      html += `<div class="${cls} ad-banner-slot-grid-${_gridAdSeq++}"></div>`;
+      html += `<div class="${cls} ad-banner-slot-grid-${_gridAdSeq++}" data-ad-formats="300x250,336x280,320x50,468x60,160x300"></div>`;
     }
   });
   return html;
 }
 
-function buildRowWithAds(items, size, everyN = 6) {
+function buildRowWithAds(items, size, everyN = 4) {
+  const pieces = items.map(item => buildCard(item, size));
+  if (window.AdGrid && typeof window.AdGrid.interleaveHtml === 'function') {
+    return window.AdGrid.interleaveHtml(pieces, {
+      placement: 'HOME FEED ROW',
+      every: everyN,
+      wrapClass: `card-ad-inline ${size || 'standard'}`,
+      rail: true,
+      maxAds: 3,
+      width: window.innerWidth || 300
+    });
+  }
   let html = '';
   let rowAds = 0;
-  items.forEach((item, i) => {
-    html += buildCard(item, size);
+  pieces.forEach((piece, i) => {
+    html += piece;
     if ((i + 1) % everyN === 0 && rowAds < 3 && i < items.length - 1) {
       rowAds++;
       const cls = (_gridAdSeq % 2 === 0) ? 'ad-banner-slot' : 'ad-banner-slot-native';
-      html += `<div class="card-ad-inline ${size}"><div class="${cls} ad-banner-slot-grid-${_gridAdSeq++}"></div></div>`;
+      html += `<div class="card-ad-inline ${size}"><div class="${cls} ad-banner-slot-grid-${_gridAdSeq++}" data-ad-formats="300x250,336x280,320x50,468x60,160x300"></div></div>`;
     }
   });
   return html;
 }
 
-function interleaveAdCards(htmlPieces, wrapClass, everyN = 6) {
+function interleaveAdCards(htmlPieces, wrapClass, everyN = 4) {
+  if (window.AdGrid && typeof window.AdGrid.interleaveHtml === 'function') {
+    return window.AdGrid.interleaveHtml(htmlPieces, {
+      placement: 'HOME FEED ROW',
+      every: everyN,
+      wrapClass,
+      rail: true,
+      maxAds: 3,
+      width: window.innerWidth || 300
+    });
+  }
   let html = '';
   let rowAds = 0;
   htmlPieces.forEach((piece, i) => {
@@ -6508,7 +6540,7 @@ function interleaveAdCards(htmlPieces, wrapClass, everyN = 6) {
     if ((i + 1) % everyN === 0 && rowAds < 3 && i < htmlPieces.length - 1) {
       rowAds++;
       const cls = (_gridAdSeq % 2 === 0) ? 'ad-banner-slot' : 'ad-banner-slot-native';
-      html += `<div class="${wrapClass}"><div class="${cls} ad-banner-slot-grid-${_gridAdSeq++}"></div></div>`;
+      html += `<div class="${wrapClass}"><div class="${cls} ad-banner-slot-grid-${_gridAdSeq++}" data-ad-formats="300x250,336x280,320x50,468x60,160x300"></div></div>`;
     }
   });
   return html;
@@ -6769,7 +6801,7 @@ function _renderHomeRowList(id, list) {
   if (!el) return;
   const items = withValidIds(list).slice(0, 12);
   if (items.length) {
-    el.innerHTML = buildRowWithAds(items, 'featured', 6);
+    el.innerHTML = buildRowWithAds(items, 'featured', 4);
   } else {
     el.innerHTML = `<div style="padding:16px;color:var(--text3);font-size:12px">Couldn't load — <a href="#" onclick="loadRows();return false;" style="color:var(--accent)">tap to retry</a></div>`;
   }
@@ -6863,7 +6895,7 @@ function renderHomeLivePreview() {
       </div>
     `;
     });
-    liveRow.innerHTML = interleaveAdCards(pieces, 'channel-card-ad', 6);
+    liveRow.innerHTML = interleaveAdCards(pieces, 'channel-card-ad', 4);
     liveRow.querySelectorAll('[data-home-live-key]').forEach(el => {
       el.addEventListener('click', () => {
         const ch = getRegisteredItem(el.dataset.homeLiveKey);
@@ -6902,7 +6934,7 @@ async function loadHomeMusicPreview() {
           <div class="music-card-artist">${esc(s.artist)}</div>
         </div>
       `);
-      musicRow.innerHTML = interleaveAdCards(pieces, 'music-card-ad', 6);
+      musicRow.innerHTML = interleaveAdCards(pieces, 'music-card-ad', 4);
       musicRow.querySelectorAll('[data-home-music-idx]').forEach(el => {
         el.addEventListener('click', () => {
           switchView('music');
@@ -6965,7 +6997,7 @@ async function loadMoviesGrid(append = false) {
       </div>`;
       return;
     }
-    grid.insertAdjacentHTML('beforeend', buildGridWithAds(items, 'big', 8));
+    grid.insertAdjacentHTML('beforeend', buildGridWithAds(items, 'big', 4));
     S.moviesSkip += 20;
     document.getElementById('moviesLoadMoreWrap').style.display = items.length >= 5 ? 'block' : 'none';
   } catch (e) {
@@ -7002,7 +7034,7 @@ async function loadSeriesGrid(append = false) {
     items.forEach(i => S.seriesSeenIds.add(i.id));
 
     if (!append) grid.innerHTML = '';
-    grid.insertAdjacentHTML('beforeend', buildGridWithAds(items, 'big', 8));
+    grid.insertAdjacentHTML('beforeend', buildGridWithAds(items, 'big', 4));
     S.seriesSkip += 20;
     document.getElementById('seriesLoadMoreWrap').style.display = items.length >= 5 ? 'block' : 'none';
   } catch (e) {
@@ -7610,7 +7642,7 @@ async function runTabSearch(kind, rawQ) {
       });
     }
     grid.innerHTML = items.length
-      ? buildGridWithAds(items, 'big', 8)
+      ? buildGridWithAds(items, 'big', 4)
       : `<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text3)">Nothing found for “${esc(q)}”.</div>`;
   } catch (_) {
     grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text3)">Search failed — check your connection.</div>`;
@@ -8853,7 +8885,7 @@ async function loadMovieRelatedYouTube(item, tab = 'all', customQuery = '') {
       return;
     }
 
-    grid.innerHTML = videos.map((v, i) => `
+    grid.innerHTML = interleaveAdCards(videos.map((v, i) => `
       <div class="yt-vid-card" data-ytvid-idx="${i}">
         <div class="yt-vid-thumb-wrap">
           <img class="yt-vid-thumb" src="${esc(v.thumbHq || v.thumb)}" alt="${esc(v.title)}" loading="lazy">
@@ -8868,7 +8900,7 @@ async function loadMovieRelatedYouTube(item, tab = 'all', customQuery = '') {
           </div>
         </div>
       </div>
-    `).join('');
+    `), 'yt-ad-card', 4);
 
     grid.querySelectorAll('.yt-vid-card[data-ytvid-idx]').forEach(el => {
       el.onclick = () => openYtRelModal(videos, +el.dataset.ytvidIdx, false);
@@ -9200,8 +9232,14 @@ function mxShowPlayerErrorCard(opts) {
   try { setPlayerStatus(false, `${label}${opts.serverName ? ' — ' + opts.serverName : ''}`); } catch (_) {}
 }
 function mxRetryServer() {
+  const restartCascade = !!S._directYouTubeFallback;
   S._triedServers = new Set();
   S._autoCascadeActive = false;
+  S._directYouTubeFallback = false;
+  if (restartCascade) {
+    const first = mxPlaybackServerOrder()[0];
+    if (first) S.activeServer = first;
+  }
   playStream(false);
 }
 function mxSwitchServer() { tryNextServer(); }
@@ -9425,6 +9463,7 @@ async function ensureIdForServer(item, srv) {
 async function playStream(isAutoFallback, noResolver) {
   const item = S.activeItem;
   if (!item) return;
+  S._directYouTubeFallback = false;
   if (!S.activeServer || !SERVERS[S.activeServer]) {
     S.activeServer = _resolveDefaultFirebaseServer();
   }
@@ -9611,6 +9650,7 @@ function mxYtContext(item) {
 function mxYtCandidateOptions(item) {
   const ctx = mxYtContext(item);
   const isSeries = ctx.type === 'series';
+  const lock = window.MXPlayerCore.channelLockFrom(ctx);
   return {
     strict: true,
     type: ctx.type,
@@ -9618,8 +9658,11 @@ function mxYtCandidateOptions(item) {
     episode: isSeries ? ctx.episode : 0,
     networkId: ctx.networkId || 0,
     networkName: ctx.networkName || '',
-    officialChannel: ctx.networkName || '',
-    allowedChannels: Array.isArray(ctx.allowedChannels) ? ctx.allowedChannels : [],
+    officialChannel: ctx.networkName || ctx.officialChannel || '',
+    // The browser must apply the same lock as the server. In particular, an
+    // unknown channel is not silently accepted when a network was requested.
+    allowedChannels: lock.names,
+    requireChannelMatch: lock.active,
     requireExactEpisode: isSeries
   };
 }
@@ -9631,7 +9674,10 @@ function mxYtGetOverride(item) {
   try {
     const map = JSON.parse(localStorage.getItem(MX_YT_OVERRIDE_KEY) || '{}');
     const ctx = mxYtContext(item);
-    return map[mxYtKeyFor(item)] || map[mxContentKey(ctx)] || '';
+    const exactKey = mxYtKeyFor(item);
+    // A show-level saved upload must never become the default for every
+    // episode. Series overrides are deliberately exact-coordinate only.
+    return map[exactKey] || (ctx.type === 'series' ? '' : map[mxContentKey(ctx)] || '');
   } catch (_) { return ''; }
 }
 function mxYtSetOverride(item, id) {
@@ -9691,6 +9737,8 @@ async function mxFetchYtCandidates(item) {
   if (cached && cached.length) return cached.slice();
   const base = (window.MX_API || (p => p));
   const isSeries = ctx.type === 'series';
+  const lock = window.MXPlayerCore.channelLockFrom(ctx);
+  const channelName = ctx.networkName || ctx.officialChannel || ctx.network || ctx.channel || lock.names[0] || '';
   const params = new URLSearchParams({
     q: item.title || '',
     kind: isSeries ? 'episode' : 'movie',
@@ -9701,7 +9749,10 @@ async function mxFetchYtCandidates(item) {
     imdbId: ctx.imdbId || (ctx.id && /^tt\d{5,12}$/i.test(ctx.id) ? ctx.id : ''),
     tmdbId: ctx.tmdbId || '',
     networkId: ctx.networkId || '',
-    network: ctx.networkName || ''
+    network: channelName,
+    networkName: channelName,
+    allowedChannels: lock.names.join(','),
+    requireChannel: lock.active ? '1' : '0'
   });
   if (isSeries) {
     params.set('season', ctx.season || 1);
@@ -9834,6 +9885,82 @@ function mxMountYtIframe(videoId, token, item, onFail) {
     deepTimer = setTimeout(() => fail('yt-timeout'), 2000);
   }, 5000);
 }
+function mxYouTubeFallbackUrls(item) {
+  const ctx = mxYtContext(item);
+  const isSeries = ctx.type === 'series';
+  const season = Number(ctx.season) || 1;
+  const episode = Number(ctx.episode) || 1;
+  const title = String(ctx.title || item.title || '').trim();
+  const query = isSeries
+    ? `${title} Season ${season} Episode ${episode}`
+    : `${title} ${ctx.year || ''} full movie`.replace(/\s+/g, ' ').trim();
+  const searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+  const channelName = String(ctx.officialChannel || ctx.networkName || ctx.network || ctx.channel || '').trim();
+  const explicitChannel = String(ctx.officialChannelUrl || ctx.channelUrl || ctx.networkUrl || ctx.youtubeChannelUrl || '').trim();
+  let channelUrl = '';
+  if (explicitChannel) {
+    try {
+      const parsed = new URL(explicitChannel);
+      if (parsed.protocol === 'https:' && /(^|\.)youtube\.com$/i.test(parsed.hostname)) channelUrl = parsed.href;
+    } catch (_) {}
+  }
+  if (!channelUrl && channelName) {
+    channelUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(channelName)}`;
+  }
+  return { searchUrl, channelUrl, channelName, ctx };
+}
+
+function mxShowYouTubeDirectFallback(item, reason) {
+  if (typeof S === 'undefined' || S.activeItem !== item) return;
+  const loader = document.getElementById('playerLoader');
+  const urls = mxYouTubeFallbackUrls(item);
+  mxClearServerTimeout();
+  S._autoCascadeActive = false;
+  S._directYouTubeFallback = true;
+  const channelButton = urls.channelUrl
+    ? `<a class="filter-pill" data-mx-youtube-channel href="${esc(urls.channelUrl)}" target="_blank" rel="noopener"><i class="fab fa-youtube"></i> ${esc(urls.channelName || 'Official channel')}</a>`
+    : '';
+  if (loader) {
+    loader.style.display = 'flex';
+    loader.innerHTML = `<div class="mx-fallback-card mx-stream-error-card" role="alert" data-mx-youtube-fallback="direct">
+      <div class="mx-fallback-icon"><i class="fab fa-youtube"></i></div>
+      <div class="mx-fallback-title">Watch directly on YouTube</div>
+      <div class="mx-fallback-reason">No configured server could play this title. Continue on YouTube using the exact title/episode search or the official channel.</div>
+      <div class="mx-fallback-path">${esc(String(reason || 'source-offline'))}</div>
+      <div class="mx-fallback-btns">
+        <a class="filter-pill" data-mx-youtube-search href="${esc(urls.searchUrl)}" target="_blank" rel="noopener"><i class="fab fa-youtube"></i> Search this ${urls.ctx.type === 'series' ? 'episode' : 'title'}</a>
+        ${channelButton}
+        <button type="button" class="filter-pill" onclick="mxRetryServer()"><i class="fas fa-rotate-right"></i> Retry Servers</button>
+      </div>
+    </div>`;
+  }
+  setPlayerStatus(false, 'YouTube direct fallback');
+}
+
+function mxPlaybackServerOrder() {
+  const entries = Object.keys(SERVERS).filter((key) => SERVERS[key]);
+  const nameKey = (key) => String((SERVERS[key] && SERVERS[key].name) || key)
+    .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const rank = (key) => {
+    const name = nameKey(key);
+    if (name === 'minexus pro') return 0;
+    if (name === 'minexus 1') return 1;
+    if (name === 'minexus yt' || (SERVERS[key] && SERVERS[key].isYouTube)) return 3;
+    return 2;
+  };
+  const hasNamedPrimary = entries.some((key) => rank(key) < 2);
+  // When the product providers are configured, automatic failover is exactly
+  // PRO → 1 → YT; unrelated Admin embeds remain available through manual
+  // server buttons instead of silently changing that required chain. Custom-
+  // only configurations keep their existing ordered cascade before YT.
+  const eligible = hasNamedPrimary ? entries.filter((key) => rank(key) !== 2) : entries;
+  return eligible.sort((a, b) => {
+    const ra = rank(a), rb = rank(b);
+    if (ra !== rb) return ra - rb;
+    return (Number(SERVERS[a].order) || 0) - (Number(SERVERS[b].order) || 0) || a.localeCompare(b);
+  });
+}
+
 async function playYouTubeAutoServer(item, token) {
   const loader = document.getElementById('playerLoader');
   const showLoader = (html) => { if (loader) { loader.style.display = 'flex'; loader.innerHTML = html; } };
@@ -9866,24 +9993,17 @@ async function playYouTubeAutoServer(item, token) {
   }
   stopProgress();
   if (S.playToken !== token || S.activeItem !== item) return;
-  const searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(isSeries ? `${item.title} Season ${season} Episode ${episode}` : `${item.title} ${item.year || ''} full movie`)}`;
   S._ytCands = candidates;
   S._ytCandItem = item;
   if (!candidates.length) {
     mxServerSetState('minexus_yt', 'error', 'source-offline');
-    mxClearServerTimeout(); // terminal card — the 10s deadline must not yank the viewer away
-    showLoader(`<span style="color:#ffb648">Source Offline — no playable YouTube upload found for ${isSeries ? 'this episode' : 'this title'} yet. Paste a YouTube link above, try another server, or watch on YouTube directly.</span>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;justify-content:center">
-        <a class="filter-pill" href="${esc(searchUrl)}" target="_blank" rel="noopener"><i class="fab fa-youtube"></i> Search on YouTube</a>
-        <button type="button" class="filter-pill" onclick="mxRetryServer()"><i class="fas fa-rotate-right"></i> Retry Server</button>
-        <button type="button" class="filter-pill" onclick="mxSwitchServer()"><i class="fas fa-forward"></i> Switch Server</button>
-        <button type="button" class="filter-pill" onclick="openCurrentMovieTrailer()"><i class="fab fa-youtube"></i> Open Trailer</button>
-      </div>`);
-    setPlayerStatus(false, 'MINEXUS YT: no match found');
+    mxClearServerTimeout();
+    // No results is a failed MINEXUS YT stage, not a terminal player state.
+    // Let the same ordered cascade try the next provider or direct YouTube.
+    autoAdvanceServer(item, 'source-offline');
     return;
   }
   const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
-  const top = candidates[0];
   setPlayerStatus(false, `Found ${candidates.length} top matches in ${elapsed}s — playing best`);
   S._ytBlockedChannels = S._ytBlockedChannels || new Set();
   const chanKeyOf = (c) => String((c && c.channel) || '').trim().toLowerCase();
@@ -9901,32 +10021,15 @@ async function playYouTubeAutoServer(item, token) {
         </button>`;
       }).join('')}
     </div>` : '';
-  const whyText = (why) => {
-    const w = String(why || '');
-    if (/yt-error-(101|150)/.test(w)) return 'the upload blocks embedding';
-    if (/yt-error-153/.test(w)) return 'YouTube refused the embed (153)';
-    if (/yt-error/.test(w)) return 'YouTube returned an embed error';
-    if (w === 'channel-blocked') return 'the top uploads are from embed-blocking channels';
-    if (w === 'yt-timeout') return 'the YouTube player did not respond';
-    return '';
-  };
   const showAllBlocked = (why) => {
-    const picksHtmlNow = makePicksHtml();
-    S._ytPicksHtml = picksHtmlNow;
-    const direct = top.watchUrl || `https://www.youtube.com/watch?v=${top.videoId}`;
-    const wt = whyText(why);
+    if (S.playToken !== token || S.activeItem !== item) return;
+    S._ytPicksHtml = makePicksHtml();
     const blockedState = mxServerStateForReason(why);
     mxServerSetState('minexus_yt', blockedState === 'timeout' ? 'timeout' : 'blocked', why || 'embed-blocked');
-    mxClearServerTimeout(); // terminal picks card — stop the 10s cascade here
-    showLoader(`<span style="color:#ffb648">Embed Blocked — YouTube blocked the embed for the top uploads${wt ? ` — ${wt}` : ''}. Pick a top match below, watch directly on YouTube, or try another server.</span>
-      ${picksHtmlNow}
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;justify-content:center">
-        <a class="filter-pill" href="${esc(direct)}" target="_blank" rel="noopener"><i class="fab fa-youtube"></i> Watch “${esc(top.title || 'best match')}” on YouTube</a>
-        <button type="button" class="filter-pill" onclick="mxRetryServer()"><i class="fas fa-rotate-right"></i> Retry Server</button>
-        <button type="button" class="filter-pill" onclick="mxSwitchServer()"><i class="fas fa-forward"></i> Switch Server</button>
-        <button type="button" class="filter-pill" onclick="openCurrentMovieTrailer()"><i class="fab fa-youtube"></i> Open Trailer</button>
-      </div>`);
-    setPlayerStatus(false, 'MINEXUS YT embed blocked — pick a match below');
+    mxClearServerTimeout();
+    // Preserve the candidate list for manual picks, but do not strand the
+    // viewer on a terminal YT card while another configured server remains.
+    autoAdvanceServer(item, why || 'embed-blocked');
   };
   let idx = 0;
   let mounts = 0;
@@ -10068,32 +10171,21 @@ function autoAdvanceServer(item, reason) {
     }
   } catch (_) {}
 
-  // Next HEALTHY server: untried first, health-ranked (idle/playing before
-  // timeout/error, blocked-known servers last) so the cascade prefers a
-  // server with a clean recent record over one that just failed elsewhere.
-  const healthRank = { idle: 0, playing: 1, connecting: 2, timeout: 3, error: 4, blocked: 5 };
-  const untried = Object.keys(SERVERS)
-    .filter(k => !S._triedServers.has(k))
-    .sort((a, b) => (healthRank[mxServerHealthState(a)] ?? 9) - (healthRank[mxServerHealthState(b)] ?? 9))[0];
+  // The product fallback is deliberately deterministic, not health-ranked:
+  // MINEXUS PRO → MINEXUS 1 → MINEXUS YT → direct YouTube. Custom-only
+  // configurations retain their Admin order before YT.
+  const fallbackOrder = mxPlaybackServerOrder();
+  const currentIndex = fallbackOrder.indexOf(leavingKey);
+  const remainingOrder = currentIndex >= 0
+    ? fallbackOrder.slice(currentIndex + 1)
+    : fallbackOrder;
+  const untried = remainingOrder.filter(k => !S._triedServers.has(k))[0];
 
   if (!untried) {
-    // Every server has been tried automatically and none worked — show the
-    // dark-cinema error card with the exact reason (never a blank screen).
-    const triedNames = [...S._triedServers].map(k => (SERVERS[k] && SERVERS[k].name) || k).join(' → '); // card escapes the whole string
-    S._triedServers = new Set();
+    // Do not reset the tried-set here: a direct fallback is the end of this
+    // automatic attempt, and Retry starts a fresh cascade explicitly.
     S._autoCascadeActive = false;
-    mxShowPlayerErrorCard({
-      state: leavingState,
-      reason: reason || leavingState,
-      reasonLabel: leavingLabel,
-      serverName: mxServerName(leavingKey),
-      triedNames: triedNames || 'Servers',
-      message: leavingLabel === 'Timeout'
-        ? `${mxServerName(leavingKey)} didn't respond within 10 seconds.`
-        : leavingLabel === 'Embed Blocked'
-          ? `${mxServerName(leavingKey)} refused to play inside MINEXUS (embed blocked).`
-          : `${mxServerName(leavingKey)} looks offline for this title right now.`
-    });
+    mxShowYouTubeDirectFallback(item, reason || leavingState || 'source-offline');
     return;
   }
 
@@ -12147,7 +12239,7 @@ function renderSearchPageResults() {
     if (titles.length) {
       const label = f === 'movie' ? 'Movies' : f === 'series' ? 'Series' : 'Movies &amp; Series';
       parts.push(`<div class="sx-group-head"><i class="fas fa-film"></i> ${label} <span>${titles.length}</span></div>`);
-      parts.push(titles.map(i => buildCard(i, 'standard')).join(''));
+      parts.push(buildGridWithAds(titles, 'standard', 4));
     }
   }
 
@@ -15109,6 +15201,6 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
 })();
 </script>
 <script src="/js/cinema-upgrade.js?v=20261224e"></script>
-<script src="/js/studios-ui.js?v=20261225a"></script>
+<script src="/js/studios-ui.js?v=20261225c"></script>
 </body>
 </html>

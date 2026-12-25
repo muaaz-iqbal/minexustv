@@ -372,10 +372,12 @@
     }
     const head = y ? `${t} ${y}` : t;
     const lang = cleanQueryPart(language);
-    const queries = [`${head} full movie`];
-    if (lang) queries.push(`${head} full movie ${lang}`);
-    queries.push(`${head} full movie hindi urdu english`);
-    queries.push(`${t} full movie ${y}`.trim());
+    const networkQuery = cleanQueryPart(network || officialChannel || channel);
+    const suffix = networkQuery ? ` ${networkQuery}` : '';
+    const queries = [`${head} full movie${suffix}`];
+    if (lang) queries.push(`${head} full movie ${lang}${suffix}`);
+    queries.push(`${head} full movie hindi urdu english${suffix}`);
+    queries.push(`${t} full movie ${y}${suffix}`.trim());
     return queries;
   }
 
@@ -418,9 +420,14 @@
     if (!lock.active) return { status: 'unrestricted' };
     const channel = normalizeChannel(video && video.channel);
     const candidateNetwork = positiveInt(video && (video.networkId || video.network_id || video.tmdbNetworkId));
-    if (candidateNetwork && lock.networkId) return { status: candidateNetwork === lock.networkId ? 'match' : 'conflict' };
-    if (channel && lock.names.length) return { status: lock.names.includes(channel) ? 'match' : 'conflict' };
-    if (candidateNetwork && !lock.networkId) return { status: 'unknown' };
+    // A provider-supplied numeric ID is authoritative; a contradictory ID
+    // must not be hidden by a matching channel alias. YouTube results often
+    // omit that ID, in which case an exact allowed channel name is valid.
+    if (candidateNetwork && lock.networkId) {
+      return { status: candidateNetwork === lock.networkId ? 'match' : 'conflict' };
+    }
+    if (channel && lock.names.includes(channel)) return { status: 'match' };
+    if (channel && lock.names.length) return { status: 'conflict' };
     return { status: 'unknown' };
   }
 

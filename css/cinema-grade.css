@@ -2942,3 +2942,21 @@ html.light-theme .ad-banner-slot-native { background: rgba(0, 0, 0, .03); border
 @media (prefers-reduced-motion: reduce) {
   .mx-theater-tool[data-tip]::after, .yt-music-ctrl-btn[data-tip]::after { transition: none; }
 }
+
+/* ===== REUSABLE FEED AD CARDS (js/ad-grid.js) =====
+   The outer card is layout only. The inner legacy slot classes remain the
+   single contract used by ads-engine.js and AdSlotManager. */
+.ad-grid-card{position:relative;min-width:0;grid-column:1/-1;margin:10px 0}
+.ad-grid-card .ad-banner-slot,
+.ad-grid-card .ad-banner-slot-native,
+.ad-grid-card [class*="ad-banner-slot-"]{width:100%;max-width:100%;margin:0}
+.ad-grid-card .ad-banner-slot::before,
+.ad-grid-card .ad-banner-slot::after,
+.ad-grid-card .ad-banner-slot-native::before,
+.ad-grid-card .ad-banner-slot-native::after,
+.ad-grid-card [class*="ad-banner-slot-"]::before,
+.ad-grid-card [class*="ad-banner-slot-"]::after{content:none}
+.ad-grid-badge{position:absolute;top:6px;left:6px;z-index:2;padding:2px 6px;border-radius:999px;background:rgba(0,0,0,.72);color:#fff;font-size:9px;font-weight:800;letter-spacing:.08em;pointer-events:none}
+.ad-grid-rail-card,.mx-feed-ad-card,.yt-ad-card{flex:0 0 min(300px,82vw);max-width:300px;grid-column:auto}
+.ad-grid-card[hidden]{display:none!important}
+@media(max-width:600px){.ad-grid-card{margin:8px 0}.ad-grid-rail-card,.mx-feed-ad-card,.yt-ad-card{flex-basis:82vw;max-width:82vw}}
