@@ -1,8 +1,20 @@
-import test from 'node:test';
+import { test as nodeTest } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { JSDOM } from 'jsdom';
 
+let JSDOM = null;
+let jsdomImportError = null;
+try {
+  ({ JSDOM } = await import('jsdom'));
+} catch (error) {
+  jsdomImportError = error;
+}
+/* This suite drives real DOM behaviour. When the optional devDependency is
+   absent (a bare checkout without `npm ci`), every case is reported as a skip
+   instead of failing the whole file at module-load time. */
+const test = JSDOM
+  ? nodeTest
+  : (name) => nodeTest(name, (t) => t.skip('jsdom unavailable — run: npm ci'));
 const gridSource = fs.readFileSync('js/ad-grid.js', 'utf8');
 const engineSource = fs.readFileSync('ads-engine.js', 'utf8');
 
@@ -28,8 +40,7 @@ function engineDom() {
   return { dom, engine };
 }
 
-test('feed helper inserts one ad after every four cards and never trails the last card', () => {
-  const dom = gridDom();
+test('feed helper inserts one ad after every four cards and never trails the last card', () => { const dom = gridDom();
   try {
     const { window } = dom;
     const pieces = Array.from({ length: 9 }, (_, i) => `<div class="card" data-key="${i}">${i}</div>`);
@@ -44,8 +55,7 @@ test('feed helper inserts one ad after every four cards and never trails the las
   } finally { dom.window.close(); }
 });
 
-test('DOM injection is idempotent and leaves mounting to the existing manager scan', () => {
-  const dom = gridDom();
+test('DOM injection is idempotent and leaves mounting to the existing manager scan', () => { const dom = gridDom();
   try {
     const { window } = dom;
     const root = window.document.getElementById('root');
@@ -60,8 +70,7 @@ test('DOM injection is idempotent and leaves mounting to the existing manager sc
   } finally { dom.window.close(); }
 });
 
-test('DOM injection picks up newly appended cards without duplicate mounts', () => {
-  const dom = gridDom();
+test('DOM injection picks up newly appended cards without duplicate mounts', () => { const dom = gridDom();
   try {
     const { window } = dom;
     const root = window.document.getElementById('root');

@@ -2950,6 +2950,34 @@ html.light-theme .ad-banner-slot-native { background: rgba(0, 0, 0, .03); border
 .ad-grid-card .ad-banner-slot,
 .ad-grid-card .ad-banner-slot-native,
 .ad-grid-card [class*="ad-banner-slot-"]{width:100%;max-width:100%;margin:0}
+/* ---- 2D GRID AD CARD: aspect-matched, zero layout disturbance ----------
+   A grid ad occupies ONE poster cell with the same 2/3 ratio as .card, so
+   the surrounding rows keep their uniform height and the title cards stay
+   aligned. The creative is absolutely centred inside the frame and scaled
+   by ads-engine (_fitGridAd) so it is letterboxed, never cropped or
+   stretched. Without a fill the cell collapses (see the production rules at
+   the end of this file) and the grid reflows exactly as if it were absent. */
+.ad-grid-card.mx-grid-ad{
+  grid-column:auto;margin:0;aspect-ratio:2/3;
+  display:flex;align-items:center;justify-content:center;
+  border-radius:var(--card-radius);border:1px solid var(--border);
+  background:linear-gradient(180deg,var(--bg3),var(--bg2));
+  overflow:hidden;contain:layout paint;
+}
+.ad-grid-card.mx-grid-ad>.ad-grid-frame{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  overflow:hidden;pointer-events:none;
+}
+.ad-grid-card.mx-grid-ad>.ad-grid-frame>*{pointer-events:auto}
+.ad-grid-card.mx-grid-ad [class*="ad-banner-slot"]{
+  position:relative;max-width:100%;max-height:100%;
+  transform:scale(var(--mx-ad-grid-scale,1));transform-origin:center center;
+}
+/* Horizontal rails must stay a single, uniform flex track: no ad card is
+   ever injected between poster cards (see buildRowWithAds in index.html). */
+.h-scroll>.ad-grid-card:not(.ad-grid-rail-card),
+.mx-feeds-rail>.ad-grid-card:not(.ad-grid-rail-card),
+.mx-shorts-rail>.ad-grid-card:not(.ad-grid-rail-card){display:none!important}
 .ad-grid-card .ad-banner-slot::before,
 .ad-grid-card .ad-banner-slot::after,
 .ad-grid-card .ad-banner-slot-native::before,
@@ -3271,5 +3299,131 @@ body.mx-lights-out .mx-studio-sponsored:has(.mx-house-filled) {
   .ad-banner-slot-300x600[data-ad-formats].ad-banner-visible,
   .ad-banner-slot-336x280[data-ad-formats].ad-banner-visible {
     display: flex !important;
+  }
+}
+
+/* ========================================================================
+   ROLLBACK SAFETY NET (2026-12-25) — grids, boundaries & install clearance
+   ========================================================================
+   1. Adsterra boundaries: exactly ONE wrapper per section break, fixed
+      geometry, never a raw <div> inside a carousel track.
+   2. Poster cards: identical width/aspect/title/pill geometry in every row.
+   3. The fixed "Install MINEXUS CINEMA" bar can never overlap cards,
+      sliders or ads.
+   ======================================================================== */
+
+/* ---- 1. AD BOUNDARIES -------------------------------------------------- */
+.mx-ad-boundary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 14px auto;
+  padding: 0 14px;
+  max-width: 100%;
+  /* A boundary reserves no height until something really filled it. */
+  min-height: 0;
+}
+.mx-ad-boundary > * { margin: 0 !important; }
+/* Duplicate slots inside one boundary are collapsed by ads-engine. */
+.mx-ad-boundary > [data-ad-duplicate="1"] { display: none !important; }
+
+/* ---- 2. UNIFORM POSTER CARDS ------------------------------------------
+   Every home row (Trending, Top Rated, Netflix, Hulu, Disney+, HBO, Prime
+   Video, Apple TV+, Paramount+, Peacock, Sony LIV / SET, Geo PK) renders the
+   same card geometry: a fixed min-width, one poster ratio, one title line and
+   a fixed-height status pill row. Rows can therefore never be knocked out of
+   alignment by a long title, a two-line pill or a missing badge. */
+:root { --mx-card-min-w: 140px; --mx-pill-h: 17px; }
+.card,
+.card-ad-inline {
+  min-width: var(--mx-card-min-w);
+  display: flex;
+  flex-direction: column;
+}
+.card.featured { min-width: 200px; }
+.card.big, .card.standard { min-width: var(--mx-card-min-w); }
+.card .card-poster { flex: 0 0 auto; }
+.card .card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.card .card-title,
+.card .card-sub {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Fixed-height status slot: "Released", "In 3 days" and "Date TBA" all occupy
+   exactly the same height, so cards in one row stay bottom-aligned. */
+.card .card-release-pill,
+.card .mx-count-badge {
+  height: var(--mx-pill-h);
+  line-height: calc(var(--mx-pill-h) - 5px);
+  padding: 0 7px;
+  margin-top: 3px;
+  max-width: 100%;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A card without a pill still reserves the row (invisible spacer) so the
+   poster grid never shifts when some titles have a date and others don't. */
+.card .card-info::after {
+  content: "";
+  display: block;
+  height: calc(var(--mx-pill-h) + 3px);
+  order: 99;
+}
+.card .card-info:has(.card-release-pill)::after,
+.card .card-info:has(.mx-count-badge)::after { display: none; }
+
+/* ---- 3. INSTALL BAR CLEARANCE -----------------------------------------
+   js/watch-layout.js measures the floating install pill/banner and publishes
+   --mx-install-clearance. That value is ALREADY a full bottom clearance
+   (viewport bottom -> bar bottom + bar height + 16px), so it must be combined
+   with max(), never added to the nav/footer clearance — adding it counted the
+   fixed tab bar twice and pushed the footer ~120px too far up.
+   It used to apply to the player views only, so on Home/Movies/Series the
+   fixed bar covered the last card row and the bottom ad boundary. */
+body {
+  padding-bottom: max(
+    calc(var(--bottom-h, 64px) + var(--footer-h, 0px) + env(safe-area-inset-bottom, 0px)),
+    calc(var(--mx-install-clearance, 0px) + 12px)
+  ) !important;
+}
+.view.active {
+  padding-bottom: max(
+    calc(var(--bottom-h, 64px) + 18px + env(safe-area-inset-bottom, 0px)),
+    calc(var(--mx-install-clearance, 0px) + 12px)
+  ) !important;
+}
+body.in-player .view.active#viewPlayer,
+body.in-player .view.active#viewLivePlayer {
+  padding-bottom: max(
+    calc(var(--bottom-h, 64px) + env(safe-area-inset-bottom, 0px)),
+    calc(var(--mx-install-clearance, 0px) + 12px)
+  ) !important;
+}
+/* The last ad boundary in a view must clear the bar as well. */
+.view.active > .mx-ad-boundary:last-of-type,
+.view.active > .ad-pair:last-of-type {
+  margin-bottom: calc(var(--mx-install-clearance, 0px) + 14px);
+}
+@media (max-width: 768px) {
+  body {
+    padding-bottom: max(
+      calc(var(--bottom-h, 56px) + env(safe-area-inset-bottom, 0px)),
+      calc(var(--mx-install-clearance, 0px) + 12px)
+    ) !important;
   }
 }

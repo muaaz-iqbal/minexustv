@@ -131,7 +131,7 @@ test('script-only custom slots stay pending until meaningful content arrives', a
   } finally { cleanup(context); }
 });
 
-test('a released shared key can be claimed by the next eligible slot', async t => {
+test('duplicate keys are pruned to one size and a released key is reusable', async t => {
   const context = await boot(t, '<body><div id="adsterraSlot320x50"></div><div id="adsterraSlot468x60"></div></body>');
   if (!context) return;
   const { document, engine, emit } = context;
@@ -141,11 +141,15 @@ test('a released shared key can be claimed by the next eligible slot', async t =
     const first = document.getElementById('adsterraSlot320x50');
     const second = document.getElementById('adsterraSlot468x60');
     assert.ok(first.querySelector('iframe'));
-    assert.equal(second.querySelector('iframe'), null);
-    assert.equal(engine.adConfigReport().duplicateKeys.length, 1);
-    assert.equal(engine.adConfigReport().duplicateKeys[0], 'shared-key');
+    assert.equal(second.querySelector('iframe'), null, 'a pruned duplicate never mounts a second unit');
+    const report = engine.adConfigReport();
+    assert.equal(report.duplicateKeys.length, 1);
+    assert.equal(report.duplicateKeys[0], 'shared-key');
+    // The key is resolved to exactly ONE size before invoke.js runs.
+    assert.equal(JSON.stringify(report.droppedUnits), JSON.stringify([{ key: 'shared-key', keptSize: '320x50', droppedSize: '468x60' }]));
+    // Releasing the claim still allows another eligible slot to use the key.
     engine._clearSlot(first);
-    engine._syncSlot(second);
+    engine.renderBanner(second, 'shared-key', 320, 50);
     assert.ok(second.querySelector('iframe'), 'released key is reusable');
     assert.equal(document.querySelectorAll('iframe').length, 1);
   } finally { cleanup(context); }
@@ -156,7 +160,8 @@ test('house fallback survives identical config but retries a changed key', async
   if (!context) return;
   const { window, document, emit } = context;
   try {
-    emit('app_config/adToggles', {});
+    // The in-house SPONSORED promo is an explicit opt-in (sponsor override).
+    emit('app_config/adToggles', { housePromos: true });
     emit('app_config/adsterra', { key320x50: 'fallback-one' });
     const slot = document.getElementById('adsterraSlot320x50');
     assert.equal(window.AdSlotManager.failSlot(slot, 'timeout'), true);

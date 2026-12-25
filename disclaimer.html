@@ -28,6 +28,10 @@ a{color:#00d2ff}
 .contact-box{background:#141724;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px;margin-top:20px}
 .ad-slot-policy{margin:24px 0;border-radius:12px;overflow:hidden;background:#141724;border:1px solid rgba(255,255,255,.08);min-height:50px;display:flex;align-items:center;justify-content:center;position:relative;padding-top:14px}
 .ad-slot-policy::before{content:'Advertisement';position:absolute;top:4px;left:8px;font-size:9px;font-weight:700;color:#5d637a;letter-spacing:.5px;text-transform:uppercase;opacity:.6;pointer-events:none}
+/* No empty ADVERTISEMENT box: the label only exists once a real creative
+   or a confirmed fill is present. Unfilled slots collapse entirely. */
+.ad-slot-policy:not(.ad-banner-visible):not(.mx-house-filled):not(.mx-ad-custom-loaded)::before{content:none}
+.ad-slot-policy:not(.ad-banner-visible):not(.mx-house-filled):not(.mx-ad-custom-loaded):not(.ad-observing):not(.ad-pending){display:none!important;min-height:0;padding-top:0}
 .ad-banner-slot{margin:20px 0;border-radius:12px;overflow:hidden;background:#141724;border:1px solid rgba(255,255,255,.08);min-height:66px;display:none;align-items:center;justify-content:center;position:relative;padding-top:16px}
 .ad-banner-slot.ad-banner-visible{display:flex}
 .ad-banner-slot::before{content:'Sponsored';position:absolute;top:5px;left:10px;font-size:9px;font-weight:800;color:#5d637a;letter-spacing:.6px;text-transform:uppercase;opacity:.65;pointer-events:none}
@@ -121,8 +125,8 @@ firebase.initializeApp({
 });
 const db = firebase.database();
 </script>
-<script src="/js/ad-slot-manager.js?v=20261225e"></script>
-<script src="/ads-engine.js"></script>
+<script src="/js/ad-slot-manager.js?v=20261225f"></script>
+<script src="/ads-engine.js?v=20261225f"></script>
 <script>if (window.MinexusAdsEngine) window.MinexusAdsEngine.init(db);</script>
 </body>
 </html>

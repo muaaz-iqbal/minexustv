@@ -7,3 +7,4 @@ firebase-dist/
 *.log
 .DS_Store
 Thumbs.db
+test-output.txt

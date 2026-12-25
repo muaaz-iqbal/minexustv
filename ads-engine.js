@@ -144,7 +144,7 @@
       try { return (typeof window !== 'undefined' && window.AdSlotManager) || null; } catch (_) { return null; }
     },
     _managerAllows(el) {
-      if (!el || el.dataset.adDisabled === '1' || !this._slotEnabled(el)) return false;
+      if (!el || el.dataset.adDisabled === '1' || el.dataset.adDuplicate === '1' || !this._slotEnabled(el)) return false;
       const m = this._manager();
       if (!m || typeof m.canMount !== 'function') return true;
       try { return m.canMount(el); } catch (_) { return true; }
@@ -158,6 +158,13 @@
       if (m && typeof m.release === 'function') { try { m.release(el); } catch (_) {} }
     },
     _managerFail(el, reason) {
+      // Adsterra-only mode: a failed unit collapses. No house/sponsor creative
+      // is allowed to borrow the Adsterra box, so no empty ADVERTISEMENT shell
+      // and no mismatched ad survive a timeout.
+      if (!this._housePromoAllowed()) {
+        this._collapseFailedSlot(el);
+        return false;
+      }
       const m = this._manager();
       if (m && typeof m.failSlot === 'function') { try { return m.failSlot(el, reason); } catch (_) { return false; } }
       return false;
@@ -285,6 +292,36 @@
         el.setAttribute('aria-hidden', 'true');
       }
       this._syncAdWrapper(el);
+    },
+
+    /* Letterbox an Adsterra creative inside its aspect-matched grid frame.
+       The frame is always 2/3 (poster ratio) so grid rows never change; the
+       creative keeps its own aspect and is scaled down to fit instead of
+       being cropped or stretched. No-op outside `.mx-grid-ad`. */
+    _fitGridAd(container, width, height) {
+      const card = container && typeof container.closest === 'function'
+        ? container.closest('.mx-grid-ad') : null;
+      if (!card) return;
+      const creativeWidth = Number(width) || 0;
+      const creativeHeight = Number(height) || 0;
+      if (!creativeWidth || !creativeHeight) return;
+      let cardWidth = 0;
+      let cardHeight = 0;
+      try {
+        const rect = card.getBoundingClientRect();
+        cardWidth = Number(rect && rect.width) || 0;
+        cardHeight = Number(rect && rect.height) || 0;
+      } catch (_) {}
+      if (!cardWidth) cardWidth = Number(card.clientWidth) || 0;
+      if (!cardHeight && cardWidth) cardHeight = cardWidth * 1.5;
+      if (!cardWidth || !cardHeight) {
+        container.style.removeProperty('--mx-ad-grid-scale');
+        return;
+      }
+      const scale = Math.min(1, cardWidth / creativeWidth, cardHeight / creativeHeight);
+      const next = String(Math.round(scale * 1000) / 1000);
+      container.style.setProperty('--mx-ad-grid-scale', next);
+      container.dataset.adGridScale = next;
     },
 
     _restoreBannerSizing(el) {
@@ -422,6 +459,7 @@
       this._stopContentObserver(el);
       this._setAdState(el, 'filled');
       this._restoreBannerSizing(el);
+      this._fitGridAd(el, el.dataset.adRenderWidth, el.dataset.adRenderHeight);
       el.style.display = 'flex';
       el.style.justifyContent = 'center';
       this._managerMark(el);
@@ -588,6 +626,13 @@
       return this.adConfigReport();
     },
 
+    _configuredSizeForKey(key) {
+      const normalized = String(key || '').trim().toLowerCase();
+      if (!normalized) return '';
+      const units = this._resolvedAdsterraUnits();
+      return Object.keys(units).find(size => String(units[size]).toLowerCase() === normalized) || '';
+    },
+
     _keyAllowedForSize(key, size) {
       return !!BANNER_FORMATS[size] && /^[a-zA-Z0-9_-]+$/.test(String(key || '').trim());
     },
@@ -632,7 +677,11 @@
     adConfigReport() {
       return {
         duplicateKeys: Array.from(this._adsterraDuplicateKeys || []),
-        keyOwners: Array.from(this._adsterraKeyOwners || []).map(([key, size]) => ({ key, size }))
+        keyOwners: Array.from(this._adsterraKeyOwners || []).map(([key, size]) => ({ key, size })),
+        // Duplicate keys that were dropped before invoke.js ran (one live
+        // format per key); Admin renders this list in the Adsterra card.
+        droppedUnits: (this._adsterraDroppedUnits || []).slice(),
+        provider: this.providerReport()
       };
     },
 
@@ -769,10 +818,12 @@
       el.classList.remove('mx-house-filled', 'ad-fill-failed', 'mx-ad-watch-capped');
       this._collapseFailedSlot(el);
       el.classList.add('mx-ad-watch-capped');
+      if (el.dataset.adDuplicate === '1') el.classList.add('mx-ad-duplicate');
     },
 
     _prepareSlotForObservation(el) {
       if (!this._isAdSlotElement(el) || !el.isConnected) return;
+      if (el.dataset.adDuplicate === '1') { this._capSlot(el); return; }
       if (el.dataset.adDisabled === '1' || !this._slotEnabled(el)) {
         if (!this._slotEnabled(el)) this._hideSlot(el);
         return;
@@ -932,15 +983,78 @@
       }, err => this._logError('ad-toggles-firebase-read', err));
     },
 
-    _isOn(key) {
-      const value = this._toggles[key];
+    /* ---- PROVIDER RESOLUTION (ADSTERRA-FIRST) ---------------------------
+       Adsterra is the single active ad provider whenever its banner toggle is
+       enabled in /admin. Monetag (vignette / in-page push pop-unders) and the
+       Admin "custom slots" third-party overrides remain BYPASSED unless the
+       Admin explicitly re-enables them:
+         app_config/adToggles/allowMultiProvider = true   → second provider ok
+         app_config/adToggles/housePromos        = true   → in-house promo ok
+       Before this gate every unset key counted as "on" (_isOn only returned
+       false for an explicit false), so a Monetag vignette plus custom sponsor
+       embeds loaded on top of the Adsterra units — the non-Adsterra bleed.
+       Explicit keys still win over the inferred default. */
+    _rawOn(key) {
+      const value = this._toggles ? this._toggles[key] : undefined;
       return value !== false && value !== 'false' && value !== 0 && value !== '0';
+    },
+    _flagOn(key) {
+      const value = this._toggles ? this._toggles[key] : undefined;
+      return value === true || value === 'true' || value === 1 || value === '1';
+    },
+    _thirdPartyProvider(key) {
+      return key === 'monetag' || key === 'customSlots';
+    },
+    _adsterraPrimary() {
+      // Adsterra owns monetization while ANY of its three surfaces is on (in
+      // /admin), that surface has a real unit configured, and no second
+      // provider was deliberately re-enabled. "No keys at all" is not
+      // exclusivity — it just means Adsterra has nothing to serve yet.
+      // Banners OFF + Native/Social ON must still keep Monetag and the custom
+      // sponsor slots out.
+      if (this._flagOn('allowMultiProvider')) return false;
+      const bannersOn = this._rawOn('adsterraBanners');
+      const nativeOn = this._rawOn('adsterraNative');
+      const socialOn = this._rawOn('adsterraSocialBar');
+      if (!bannersOn && !nativeOn && !socialOn) return false;
+      const hasBannerUnit = bannersOn && Object.keys(this._resolvedAdsterraUnits()).length > 0;
+      const hasNative = nativeOn && !!this._lastNativeScriptSrc;
+      const hasSocial = socialOn && !!this._lastSocialBarScriptSrc;
+      return hasBannerUnit || hasNative || hasSocial;
+    },
+    _housePromoAllowed() {
+      // The in-house "SPONSORED" card that AdSlotManager drops into a failed
+      // slot is a sponsor override: never in Adsterra-only mode unless the
+      // Admin turns it on, so failed units collapse instead of showing a
+      // mismatched creative inside an Adsterra box.
+      return this._flagOn('housePromos') || !this._adsterraPrimary();
+    },
+    providerReport() {
+      return {
+        primary: this._adsterraPrimary() ? 'adsterra' : 'multi',
+        adsterraBanners: this._isOn('adsterraBanners'),
+        adsterraNative: this._isOn('adsterraNative'),
+        adsterraSocialBar: this._isOn('adsterraSocialBar'),
+        monetag: this._isOn('monetag'),
+        customSlots: this._isOn('customSlots'),
+        housePromos: this._housePromoAllowed(),
+        allowMultiProvider: this._flagOn('allowMultiProvider')
+      };
+    },
+    _isOn(key) {
+      if (!this._rawOn(key)) return false;
+      // Sole-provider enforcement: with Adsterra active, non-Adsterra
+      // providers stay off regardless of their own (default-on) toggle.
+      if (this._adsterraPrimary() && this._thirdPartyProvider(key)) return false;
+      return true;
     },
 
     _reapplyAll() {
       // Every listener funnels through this one synchronization pass. In
       // particular, do not return early while a format is off: the latest
       // config must still be cached so switching it back on is instantaneous.
+      this._purgeThirdPartyProviders();
+      this._dedupeBoundarySlots();
       this._syncMonetag();
       // Custom placement is synchronized first so watch-zone priority is
       // deterministic when custom and legacy player slots coexist.
@@ -951,6 +1065,57 @@
       if (manager && typeof manager.refresh === 'function') {
         try { manager.refresh(); } catch (_) {}
       }
+    },
+
+    /* Removes every executable non-Adsterra artifact from the document. This
+       runs on every sync pass while Adsterra-only mode is active, so a stale
+       Monetag vignette / pop-under or a third-party sponsor embed injected by
+       an older configuration can never outlive the toggle change. */
+    _purgeThirdPartyProviders() {
+      if (!this._adsterraPrimary()) return;
+      this._hideAllMonetag();
+      const kill = [
+        '[data-monetag-raw]',
+        'script[data-monetag-zone]',
+        'script[data-monetag-kind]',
+        'script[data-mx-third-party-ad]',
+        '[data-mx-third-party-ad]'
+      ];
+      kill.forEach(selector => {
+        document.querySelectorAll(selector).forEach(el => {
+          try { el.remove(); } catch (_) {}
+        });
+      });
+      this._hideCustomSlots();
+    },
+
+    /* One visible ADVERTISEMENT per boundary. Markup such as `.ad-pair`,
+       `.mx-ad-boundary`, a grid ad card or the studios sponsor block must never
+       stack two creatives (which renders two labels and doubles the height).
+       The first slot in DOM order wins; every sibling slot in the same
+       boundary is marked duplicate and collapsed by the manager/engine. */
+    _dedupeBoundarySlots() {
+      const BOUNDARY_SELECTOR = '.ad-pair, .mx-ad-boundary, .ad-grid-card, .mx-studio-sponsored';
+      document.querySelectorAll(BOUNDARY_SELECTOR).forEach(wrapper => {
+        const slots = Array.from(wrapper.querySelectorAll(this._slotSelector()))
+          .filter(slot => this._isAdSlotElement(slot))
+          .filter(slot => {
+            const owner = slot.parentElement && slot.parentElement.closest
+              ? slot.parentElement.closest(BOUNDARY_SELECTOR) : null;
+            return !owner || owner === wrapper;
+          });
+        if (slots.length < 2) return;
+        slots.slice(1).forEach(extra => {
+          if (extra.dataset.adDuplicate !== '1') {
+            extra.dataset.adDuplicate = '1';
+            this._capSlot(extra);
+          }
+        });
+        if (slots[0].dataset.adDuplicate === '1') {
+          delete slots[0].dataset.adDuplicate;
+          slots[0].classList.remove('mx-ad-watch-capped', 'mx-ad-duplicate');
+        }
+      });
     },
 
     _adSlotElements() {
@@ -980,11 +1145,12 @@
       })();
       if (!BANNER_FORMATS[primarySize]) return null;
 
+      const units = this._resolvedAdsterraUnits();
       const keyFor = (candidate) => {
-        const format = BANNER_FORMATS[candidate];
-        const configured = this._adsterraConfig || {};
         const explicit = candidate === primarySize ? el.dataset.adKey : '';
-        const key = String(explicit || configured[format.key] ||
+        // Resolved units only: a key configured for another size is never
+        // borrowed here, so invoke.js only ever receives one format per key.
+        const key = String(explicit || units[candidate] ||
           (candidate === '320x50' ? this._lastBannerKey : this[`_last${candidate}Key`]) || '').trim();
         if (!/^[a-zA-Z0-9_-]+$/.test(key)) return null;
         return this._keyAllowedForElement(el, key, candidate, primarySize) ? key : null;
@@ -1060,6 +1226,10 @@
 
     _syncSlot(el) {
       if (!this._isAdSlotElement(el) || !el.isConnected) return;
+      // A boundary keeps exactly ONE live slot. The redundant sibling is
+      // collapsed before any config is read, so a second invoke.js call can
+      // never overwrite atOptions or double-count the impression.
+      if (el.dataset.adDuplicate === '1') { this._capSlot(el); return; }
       const format = this._slotFormat(el);
       if (!this._isOn(format)) { this._hideSlot(el); return; }
       // A previous toggle-off may have left the disabled marker behind. The
@@ -1125,19 +1295,60 @@
       this._applyCustomSlot(el, el.dataset.adslot || el.id, html);
     },
 
+    /* Duplicate keys across different sizes are resolved BEFORE invoke.js is
+       ever asked to run: one Adsterra key identifies one creative/format, so
+       the same key pasted into several size fields would either overwrite a
+       sibling unit's global atOptions (the mismatched-ad bug) or render one
+       creative at a size it was not booked for. The first declared size keeps
+       the key; every later duplicate is dropped for this config snapshot. */
+    _resolveAdsterraUnits(cfg) {
+      cfg = cfg || {};
+      const order = ['320x50', '468x60', '300x250', '336x280', '160x300', '728x90', '970x250', '300x600'];
+      const units = {};
+      const owners = new Map();
+      const dropped = [];
+      order.forEach(size => {
+        const format = BANNER_FORMATS[size];
+        if (!format) return;
+        const key = String(cfg[format.key] || '').trim();
+        if (!key) return;
+        const normalized = key.toLowerCase();
+        if (owners.has(normalized)) {
+          dropped.push({ key, keptSize: owners.get(normalized), droppedSize: size });
+          return;
+        }
+        owners.set(normalized, size);
+        units[size] = key;
+      });
+      this._adsterraDroppedUnits = dropped;
+      return units;
+    },
+
+    _resolvedAdsterraUnits() {
+      // Recomputed from the live config snapshot; cheap (8 keys) and always
+      // consistent with the duplicate-key pruning above.
+      return this._resolveAdsterraUnits(this._adsterraConfig || {});
+    },
+
+    _cacheAdsterraUnits(cfg, units) {
+      const resolved = units || this._resolveAdsterraUnits(cfg);
+      this._lastBannerKey = resolved['320x50'] || null;
+      this._last468x60Key = resolved['468x60'] || null;
+      this._last160x300Key = resolved['160x300'] || null;
+      this._last300x250Key = resolved['300x250'] || null;
+      this._last728x90Key = resolved['728x90'] || null;
+      this._last970x250Key = resolved['970x250'] || null;
+      this._last300x600Key = resolved['300x600'] || null;
+      this._last336x280Key = resolved['336x280'] || null;
+      this._lastNativeScriptSrc = String((cfg && cfg.nativeScriptSrc) || '').trim() || null;
+      this._lastSocialBarScriptSrc = String((cfg && cfg.socialBarScriptSrc) || '').trim() || null;
+      return resolved;
+    },
+
     _syncAdsterra() {
       const cfg = this._adsterraConfig || {};
       this._syncAdsterraKeyRegistry(cfg);
-      this._lastBannerKey = cfg.key320x50 || null;
-      this._last468x60Key = cfg.key468x60 || null;
-      this._lastNativeScriptSrc = cfg.nativeScriptSrc || null;
-      this._last160x300Key = cfg.key160x300 || null;
-      this._last300x250Key = cfg.key300x250 || null;
-      this._last728x90Key = cfg.key728x90 || null;
-      this._last970x250Key = cfg.key970x250 || null;
-      this._last300x600Key = cfg.key300x600 || null;
-      this._last336x280Key = cfg.key336x280 || null;
-      this._lastSocialBarScriptSrc = cfg.socialBarScriptSrc || null;
+      this._cacheAdsterraUnits(cfg);
       this._releaseStaleAdsterraClaims();
       this._adSlotElements().forEach(el => this._syncSlot(el));
       // Keep the original fill helpers as the compatibility path for older
@@ -1427,6 +1638,14 @@
         return;
       }
       const primarySize = container.dataset.adRequestedSize || size;
+      // One key = one booked format. A key that Admin configured under a
+      // different size never executes here (the duplicate-key guard), which
+      // is what stops a 300x250 creative being asked to render at 320x50.
+      const configuredUnder = this._configuredSizeForKey(key);
+      if (configuredUnder && configuredUnder !== size) {
+        this._clearSlot(container);
+        return;
+      }
       if (!this._keyAllowedForElement(container, key, size, primarySize) ||
           !this._claimAdsterraKey(container, key, size)) {
         this._clearSlot(container);
@@ -1526,8 +1745,11 @@
         container.style.minHeight = `${height}px`;
         const gridCard = typeof container.closest === 'function' ? container.closest('.ad-grid-card') : null;
         if (gridCard) {
-          gridCard.style.aspectRatio = `${width}/${height}`;
-          gridCard.style.minHeight = `${height + 12}px`;
+          // The card keeps the POSTER ratio (2/3) — never the creative ratio.
+          // Writing `aspect-ratio: 300/250` here was what stretched one grid
+          // row and left the neighbouring poster cards misaligned.
+          gridCard.style.aspectRatio = '2/3';
+          gridCard.style.removeProperty('min-height');
         }
         iframe.onerror = () => this._logError(`adsterra-${width}x${height}`, 'iframe failed to load');
         container.innerHTML = '';
@@ -1535,6 +1757,7 @@
         container.appendChild(iframe);
         container.style.display = 'flex';
         container.style.justifyContent = 'center';
+        this._fitGridAd(container, width, height);
         this._setAdState(container, 'pending');
         this._managerMark(container);
         // _clearFillMarkers released the previous claim; reclaim this unit.
@@ -1666,16 +1889,7 @@
           this._adsterraConfig = cfg;
           this._adsterraConfigLoaded = true;
           this._syncAdsterraKeyRegistry(cfg);
-          this._lastBannerKey = cfg.key320x50 || null;
-          this._last468x60Key = cfg.key468x60 || null;
-          this._lastNativeScriptSrc = cfg.nativeScriptSrc || null;
-          this._last160x300Key = cfg.key160x300 || null;
-          this._last300x250Key = cfg.key300x250 || null;
-          this._last728x90Key = cfg.key728x90 || null;
-          this._last970x250Key = cfg.key970x250 || null;
-          this._last300x600Key = cfg.key300x600 || null;
-          this._last336x280Key = cfg.key336x280 || null;
-          this._lastSocialBarScriptSrc = cfg.socialBarScriptSrc || null;
+          this._cacheAdsterraUnits(cfg);
           this._reapplyAll();
 
           const supportLink = document.getElementById('supportUsSmartlink');
