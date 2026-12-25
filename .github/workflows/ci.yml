@@ -17,6 +17,28 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: "npm"
+
+      # jsdom is the only dependency, but it is required for the DOM contract
+      # suites (ads engine, ad grid, YouTube mounting). Without this step those
+      # suites skip and CI never actually verifies the ad/DOM behaviour — which
+      # is exactly how the previous two runs went red without a clear cause.
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
 
       - name: Run automated test suite (calendar, security, RTDB rules, UI smoke & Firebase build)
-        run: npm test
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee test-output.txt
+
+      # The suite must pass AND must not silently skip the DOM contracts.
+      - name: Assert the DOM suites executed
+        run: |
+          grep -qE "^# fail 0" test-output.txt
+          if grep -qE "^# skipped [1-9]" test-output.txt; then
+            echo "::error::Test suite reported skipped cases — dependencies are missing."
+            exit 1
+          fi
+
+      - name: Firebase hosting build check
+        run: npm run build:firebase
