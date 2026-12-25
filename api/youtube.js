@@ -358,7 +358,7 @@ export default async function handler(req, res) {
       // (wall time ~= one fetch, not two), merge, drop shorts/edits by
       // default, then rank so the most plausible + most-watched full upload
       // is videos[0]. A failed query never 502s the whole search.
-      const queries = buildYouTubeQueries({ title: q, year, type, language });
+      const queries = buildYouTubeQueries({ title: q, year, type, language, network: networkName, officialChannel: networkName });
       const useQueries = [...new Set(queries.slice(0, 2))];
       const results = await Promise.all(
         useQueries.map((cq) => searchYouTubeRaw(cq, { maxVideos: limit, maxShorts: 4 }).catch(() => ({ videos: [], shorts: [] })))
@@ -370,7 +370,15 @@ export default async function handler(req, res) {
           if (v?.videoId && !seenIds.has(v.videoId)) { seenIds.add(v.videoId); merged.push(v); }
         }
       }
-      videos = rankYouTubeCandidates(merged, { strict: strictFilter, type }).map(withBadge);
+      videos = rankYouTubeCandidates(merged, {
+        strict: strictFilter,
+        type,
+        networkId,
+        networkName,
+        officialChannel: networkName,
+        allowedChannels,
+        requireChannelMatch: requireChannel
+      }).map(withBadge);
       shorts = [];
     } else if (tab === 'trailers') {
       const r = await searchYouTubeRaw(`${q}${yearPart} official trailer teaser clips`, { maxVideos: limit, maxShorts: 6 });

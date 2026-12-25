@@ -77,10 +77,10 @@ test('index: fixed-ID adsterra slots stay unique (no duplicate ids)', () => {
   assert.equal(new Set(ids).size, ids.length, `duplicate ids: ${ids.join(',')}`);
 });
 
-test('index: in-row density bumped tastefully (every 6, max 3 per row)', () => {
-  assert.ok(index.includes("buildRowWithAds(items, 'featured', 6)"));
-  assert.ok(index.includes("interleaveAdCards(pieces, 'channel-card-ad', 6)"));
-  assert.ok(index.includes("interleaveAdCards(pieces, 'music-card-ad', 6)"));
+test('index: in-row density uses the reusable every-four cadence (max 3 per row)', () => {
+  assert.ok(index.includes("buildRowWithAds(items, 'featured', 4)"));
+  assert.ok(index.includes("interleaveAdCards(pieces, 'channel-card-ad', 4)"));
+  assert.ok(index.includes("interleaveAdCards(pieces, 'music-card-ad', 4)"));
   assert.equal(count(index, 'rowAds < 3'), 2, 'both row builders capped at 3');
   assert.ok(!index.includes('rowAds < 2'), 'old cap gone');
 });

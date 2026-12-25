@@ -93,16 +93,26 @@
     return String(el && el.id || '').toLowerCase();
   }
 
+  function slotKeys(el) {
+    if (!el) return [];
+    var keys = [];
+    var dataKey = String((el.dataset && el.dataset.adslot) || '').trim().toLowerCase().slice(0, 80);
+    var fixedId = String(el.id || '').trim().toLowerCase().slice(0, 80);
+    if (dataKey) keys.push(dataKey);
+    // A fixed ID is an identity even when hand-authored markup also has a
+    // different data-adslot alias. Both must be claimed to prevent collisions.
+    if (fixedId && isIdSlot(el) && keys.indexOf(fixedId) < 0) keys.push(fixedId);
+    return keys;
+  }
+
   function slotKey(el) {
-    if (!el) return '';
-    var k = (el.dataset && el.dataset.adslot) || '';
-    if (!k && isIdSlot(el)) k = el.id;
-    return String(k).trim().toLowerCase().slice(0, 80);
+    return slotKeys(el)[0] || '';
   }
 
   function isIdSlot(el) {
     var id = normalizedId(el);
-    return !!id && ID_SLOTS.some(function (fixedId) { return fixedId.toLowerCase() === id; });
+    return !!id && (ID_SLOTS.some(function (fixedId) { return fixedId.toLowerCase() === id; }) ||
+      /^adsterraslot(?:\d+x\d+|native)$/.test(id));
   }
 
   /* Which watch-view zone (if any) a slot competes for. */
@@ -482,25 +492,32 @@
     }
     // Single-mount guarantee: a second element with the same explicit key
     // (data-adslot / fixed id) is a duplicate — collapse it, never mount it.
-    var key = slotKey(el);
-    if (key) {
-      var existingEl = keyRegistry.get(key);
-      if (existingEl && existingEl !== el && existingEl.isConnected) {
-        el.__mxSlotId = existingEl.__mxSlotId;
-        try { el.dataset.adDuplicate = '1'; } catch (_) {}
-        el.classList.add('mx-ad-duplicate');
-        stats.duplicates++;
-        renderDebugSoon();
-        return el.__mxSlotId;
-      }
-      if (el.dataset && el.dataset.adDuplicate === '1') {
-        // No connected owner won the key race; clear a stale marker from a
-        // previously removed duplicate before creating a fresh record.
-        delete el.dataset.adDuplicate;
-        el.classList.remove('mx-ad-duplicate');
-      }
-      keyRegistry.set(key, el);
+    var keys = slotKeys(el);
+    var key = keys[0] || '';
+    var existingEl = null;
+    keys.forEach(function (candidate) {
+      var owner = keyRegistry.get(candidate);
+      if (owner && owner !== el && owner.isConnected && !existingEl) existingEl = owner;
+    });
+    if (existingEl) {
+      el.__mxSlotId = existingEl.__mxSlotId;
+      try { el.dataset.adDuplicate = '1'; } catch (_) {}
+      el.classList.add('mx-ad-duplicate');
+      stats.duplicates++;
+      renderDebugSoon();
+      return el.__mxSlotId;
     }
+    if (el.dataset && el.dataset.adDuplicate === '1') {
+      // No connected owner won the key race; clear a stale marker from a
+      // previously removed duplicate before creating a fresh record.
+      delete el.dataset.adDuplicate;
+      el.classList.remove('mx-ad-duplicate');
+    }
+    keys.forEach(function (candidate) {
+      var owner = keyRegistry.get(candidate);
+      if (owner && owner !== el && !owner.isConnected) keyRegistry.delete(candidate);
+      keyRegistry.set(candidate, el);
+    });
     if (!key && el.dataset && el.dataset.adDuplicate === '1') {
       delete el.dataset.adDuplicate;
       el.classList.remove('mx-ad-duplicate');
@@ -511,7 +528,7 @@
     el.dataset.adSlotId = id;
     var rec = {
       el: el, state: 'idle', near: false, timer: null, promoIdx: 0,
-      zone: watchZone(el), key: key || null,
+      zone: watchZone(el), key: key || null, keys: keys.slice(),
       mountedAt: 0, loadMs: 0, fallbackReason: null, pausedFullscreen: false
     };
     registry.set(id, rec);
@@ -524,7 +541,17 @@
     // Fixed-id slots (adSlotPlayer, adsterraSlot*) are filled by ads-engine
     // by id — registering them here claims the key/zone for dedupe + caps
     // without starting a second (IntersectionObserver) mount path for them.
-    if (isIdSlot(el)) return id;
+    if (isIdSlot(el)) {
+      // A fixed slot inserted after the initial page scan still needs one
+      // engine synchronization. Guard against re-entering from _syncSlot's
+      // own manager registration; initial config listeners remain authoritative.
+      if (eng && (eng._adsterraConfigLoaded || eng._lastCustomSlots !== null) &&
+          typeof eng._syncSlot === 'function' && !el.dataset.adFixedSync) {
+        el.dataset.adFixedSync = '1';
+        try { eng._syncSlot(el); } catch (_) {} finally { delete el.dataset.adFixedSync; }
+      }
+      return id;
+    }
     var obs = ensureObserver();
     if (obs) obs.observe(el);
     else mountSlot(el, rec);
@@ -559,7 +586,9 @@
     if (io && el) { try { io.unobserve(el); } catch (_) {} }
     if (rec) {
       registry.delete(id);
-      if (rec.key && keyRegistry.get(rec.key) === el) keyRegistry.delete(rec.key);
+      (rec.keys && rec.keys.length ? rec.keys : (rec.key ? [rec.key] : [])).forEach(function (candidate) {
+        if (keyRegistry.get(candidate) === el) keyRegistry.delete(candidate);
+      });
     }
     el.__mxSlotId = '';
     if (el.dataset) {

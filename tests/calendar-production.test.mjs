@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {
+  calendarFilterFromQuery,
+  calendarDiscoverParams,
+  fetchCalendarTmdbPages
+} from '../api/releases.js';
+
+test('calendar network and company filters preserve the shared TMDB identities', () => {
+  const ary = calendarFilterFromQuery({ network: '815' });
+  assert.equal(calendarDiscoverParams(ary, 'tv', 1).with_networks, 815);
+  assert.equal(calendarDiscoverParams(ary, 'tv', 1).with_companies, undefined);
+  assert.equal(calendarDiscoverParams(ary, 'movie', 1).with_companies, 83223);
+  assert.equal(calendarDiscoverParams(ary, 'movie', 1).with_networks, undefined);
+
+  const geo = calendarFilterFromQuery({ network: 'geo' });
+  assert.equal(calendarDiscoverParams(geo, 'tv', 1).with_networks, 751);
+  assert.equal(calendarDiscoverParams(geo, 'movie', 1), null, 'TV-only networks never become unfiltered movie feeds');
+  const hum = calendarFilterFromQuery({ network: '1204' });
+  assert.equal(calendarDiscoverParams(hum, 'movie', 1), null);
+  const green = calendarFilterFromQuery({ network: '7134' });
+  assert.equal(calendarDiscoverParams(green, 'tv', 1).with_networks, 7134);
+  const company = calendarFilterFromQuery({ company: '83223' });
+  assert.equal(calendarDiscoverParams(company, 'movie', 1).with_companies, 83223);
+  assert.equal(calendarDiscoverParams(calendarFilterFromQuery({ network: 'not-a-network' }), 'tv', 1), null);
+});
+
+test('calendar pagination follows total_pages rather than a fixed page range', async (t) => {
+  const originalFetch = globalThis.fetch;
+  const requested = [];
+  globalThis.fetch = async (url) => {
+    requested.push(String(url));
+    const page = Number(new URL(url).searchParams.get('page'));
+    return {
+      ok: true,
+      json: async () => ({
+        page,
+        total_pages: 3,
+        total_results: 60,
+        results: [{ id: page * 10 }]
+      })
+    };
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+  const result = await fetchCalendarTmdbPages('discover/tv', 'test-key', { with_networks: 815 });
+  assert.deepEqual(requested.map((url) => Number(new URL(url).searchParams.get('page'))), [1, 2, 3]);
+  assert.ok(requested.every((url) => new URL(url).searchParams.get('with_networks') === '815'));
+  assert.deepEqual(result.items.map((item) => item.id), [10, 20, 30]);
+  assert.equal(result.pagination.totalPages, 3);
+  assert.equal(result.pagination.fetchedPages, 3);
+  assert.equal(result.pagination.complete, true);
+});
+
+test('calendar pagination marks a failed page incomplete instead of silently succeeding', async (t) => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const page = Number(new URL(url).searchParams.get('page'));
+    if (page === 2) return { ok: false, status: 503, json: async () => ({}) };
+    return { ok: true, json: async () => ({ page, total_pages: 2, total_results: 40, results: [{ id: page }] }) };
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+  const result = await fetchCalendarTmdbPages('discover/movie', 'test-key', {});
+  assert.equal(result.pagination.complete, false);
+  assert.equal(result.pagination.fetchedPages, 1);
+  assert.deepEqual(result.items.map((item) => item.id), [1]);
+});
+
+test('calendar UI submits network/company filters for month and global search', () => {
+  const ui = fs.readFileSync('js/calendar-ui.js', 'utf8');
+  assert.ok(ui.includes('id="calNetworkFilter"'));
+  assert.ok(ui.includes('id="calCompanyFilter"'));
+  assert.ok(ui.includes("bindSelect('calNetworkFilter', 'network', true)"));
+  assert.ok(ui.includes("bindSelect('calCompanyFilter', 'company', true)"));
+  assert.ok(ui.includes('...calendarFilterQuery()'));
+  assert.ok(ui.includes("action: 'search'"));
+});
