@@ -775,7 +775,7 @@
     if (!grid || start >= list.length) { updateCounts(); return; }
     var slice = list.slice(start, start + CHUNK);
     var html;
-    if (typeof buildGridWithAds === 'function') html = buildGridWithAds(slice, 'big', 4);
+    if (typeof buildGridWithAds === 'function') html = buildGridWithAds(slice, 'big', 8);
     else if (typeof buildCard === 'function') html = slice.map(function (i) { return buildCard(i, 'big'); }).join('');
     else html = '';
     grid.insertAdjacentHTML('beforeend', html);
