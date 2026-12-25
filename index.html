@@ -6488,7 +6488,12 @@ const _fallbackPosterSvg = `data:image/svg+xml,${encodeURIComponent('<svg xmlns=
       sections, so the carousel stays a clean, uniform track.
    ---------------------------------------------------------------------- */
 let _gridAdSeq = 0;
-function buildGridWithAds(items, size, everyN = 4) {
+function buildGridWithAds(items, size, everyN) {
+  // Cadence comes from the admin placement config (app_config/adPlacement →
+  // gridInterval); falls back to every 4th card when the module is absent.
+  if (!everyN) {
+    try { everyN = window.AdsterraSlot.getPlacementConfig().gridInterval || 4; } catch (_) { everyN = 4; }
+  }
   const pieces = (items || []).map(item => buildCard(item, size));
   if (window.AdGrid && typeof window.AdGrid.interleaveHtml === 'function') {
     return window.AdGrid.interleaveHtml(pieces, {
