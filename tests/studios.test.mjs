@@ -176,7 +176,7 @@ test('index wiring: nav, pill, view, hook, route, script, home shelf', () => {
   assert.ok(index.includes('id="viewStudios"'));
   assert.ok(index.includes("if (name === 'studios' && window.MXStudios) MXStudios.init();"));
   assert.ok(index.includes("'/studios': 'studios'"));
-  assert.ok(index.includes('<script src="/js/studios-ui.js?v=20261224b"></script>'));
+  assert.ok(index.includes('<script src="/js/studios-ui.js?v=20261225a"></script>'));
   assert.ok(index.includes('id="mxHomeStudiosRow"'));
   assert.ok(index.includes('id="mxStudioGrid"'));
   assert.ok(index.includes('data-mxtimeline="chrono"'));
