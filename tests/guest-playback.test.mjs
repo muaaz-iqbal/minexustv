@@ -19,7 +19,9 @@ test('frontend: account required by default, syncs from app_config', () => {
 test('frontend: openPlayer gate blocks only guests and runs before the player', () => {
   const start = index.indexOf('async function openPlayer(item, forceRestart)');
   assert.ok(start > -1);
-  const head = index.slice(start, start + 3000);
+  const end = index.indexOf('\n/* ---- AUTO-ROTATE', start);
+  assert.ok(end > start, 'openPlayer body is available');
+  const head = index.slice(start, end);
   assert.ok(head.includes("mxRequireAccount('player', { kind: 'player', item })"), 'player gate remembers the clicked title');
   assert.ok(head.indexOf("mxRequireAccount('player'") < head.indexOf("switchView('player')"), 'gate runs before the player opens');
   assert.ok(index.includes('if (S && S.user) return false;'), 'signed-in users are never blocked');

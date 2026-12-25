@@ -1144,9 +1144,12 @@ tr:hover td{background:var(--bg-card-hover)}
         <div style="padding:12px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:12px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px">
             <div style="font-weight:800;font-size:13px"><i class="fas fa-flag" style="color:#ff6b6b"></i> Broken-Stream / Dead-IMDb Queue (<span id="reportCount">0</span> open)</div>
-            <button type="button" class="btn" id="reportsRefreshBtn" style="padding:5px 11px;font-size:11.5px"><i class="fas fa-rotate-right"></i> Refresh</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn" id="reportsAutoFixBtn" style="padding:5px 11px;font-size:11.5px"><i class="fas fa-wand-magic-sparkles"></i> Fix wrong titles…</button>
+              <button type="button" class="btn" id="reportsRefreshBtn" style="padding:5px 11px;font-size:11.5px"><i class="fas fa-rotate-right"></i> Refresh</button>
+            </div>
           </div>
-          <div style="font-size:11px;color:var(--text-muted);margin-bottom:10px">Filed from the player's Report button. Resolve keeps the record; Delete removes it.</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:10px">Filed from the player's Report button. Fix requires an Admin-entered canonical TMDB/IMDb ID; unconfirmed reports stay open for review.</div>
           <div id="streamReportList" style="display:flex;flex-direction:column;gap:8px"></div>
         </div>
       </div>
@@ -2175,6 +2178,7 @@ function escapeHtml(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 }
 </script>
+<script src="/js/player-core.js"></script>
 <script src="/ads-engine.js"></script>
 <script>
 // Loads the same shared ads engine used across index.html and the
@@ -5329,6 +5333,86 @@ function _mxRenderReports(snapVal) {
     } catch (err) { toast('Failed: ' + (err.message || ''), 'error'); }
   }));
 }
+
+// Wrong-content reports do not contain the viewer's intended title. Require
+// an explicit canonical ID from the Admin instead of guessing from search.
+async function _mxAutoFixWrongTitleReports() {
+  const button = document.getElementById('reportsAutoFixBtn');
+  if (button) { button.disabled = true; button.textContent = 'Checking reports…'; }
+  let fixed = 0, skipped = 0;
+  try {
+    const snap = await db.ref('stream_reports').limitToLast(100).get();
+    const reports = Object.entries(snap.val() || {}).map(([key, value]) => ({ key, ...value }))
+      .filter((r) => (r.status || 'open') === 'open' && r.reason === 'wrong_content');
+    for (const report of reports) {
+      try {
+        const originalId = String(report.id || report.imdbId || '').trim();
+        if (!originalId || !report.title) { skipped++; continue; }
+        const type = report.type === 'series' || report.type === 'episode' || report.season || report.episode ? 'series' : 'movie';
+        const canonicalId = window.prompt(`Canonical TMDB or IMDb ID for “${report.title}” (leave blank to skip):`);
+        if (canonicalId === null) { skipped += reports.length - fixed; break; }
+        const wantedId = canonicalId.trim();
+        if (!wantedId) { skipped++; continue; }
+        if (!/^(?:tt\d{5,12}|tmdb-(?:tv-)?\d+|\d+)$/i.test(wantedId)) {
+          toast(`Invalid canonical ID for ${report.title}`, 'error');
+          skipped++;
+          continue;
+        }
+        const base = window.MX_DOMAIN ? window.MX_DOMAIN.backendOrigin : '';
+        const qs = new URLSearchParams({ action: 'detail', type, id: wantedId, region: 'ALL', tz: 'Asia/Karachi' });
+        const response = await fetch(`${base}/api/releases?${qs.toString()}`);
+        if (!response.ok) throw new Error(`Provider HTTP ${response.status}`);
+        const data = await response.json();
+        const candidate = data && data.item;
+        const core = window.MXPlayerCore;
+        if (!candidate || !candidate.title || !core) throw new Error('Canonical title was not returned');
+        const originalIdMatch = originalId.match(/^(?:tmdb-(?:tv-)?(\d+)|(\d+))$/i);
+        const originalTmdbId = report.tmdbId || (originalIdMatch ? Number(originalIdMatch[1] || originalIdMatch[2]) : null);
+        const original = {
+          id: originalId, imdbId: report.imdbId || '', tmdbId: originalTmdbId,
+          title: report.title, type, year: report.year || ''
+        };
+        // Never write a correction that points back to the same content.
+        if (core.sameContent(original, candidate)) { skipped++; continue; }
+        const fixKey = core.streamFixKey({
+          ...report, originalId,
+          originalSeason: report.season,
+          originalEpisode: report.episode,
+          type
+        });
+        if (!fixKey) { skipped++; continue; }
+        const fix = {
+          ...candidate,
+          originalId,
+          originalImdbId: report.imdbId || '',
+          originalTmdbId,
+          originalSeason: report.season || (type === 'series' ? 1 : null),
+          originalEpisode: report.episode || (type === 'series' ? 1 : null),
+          reportId: report.key,
+          status: 'active',
+          reason: 'wrong_content_admin_verified',
+          updatedAt: Date.now(),
+          updatedBy: auth.currentUser ? auth.currentUser.uid : ''
+        };
+        await db.ref(`stream_fixes/${fixKey}`).set(fix);
+        await db.ref(`stream_reports/${report.key}`).update({
+          status: 'resolved', resolvedAt: Date.now(), autoFix: 'admin_verified_canonical_id', fixKey
+        });
+        await logAdminAction('stream_report_autofix', `${report.title} -> ${candidate.id || candidate.imdbId} (${fixKey})`);
+        fixed++;
+      } catch (err) {
+        skipped++;
+        console.warn('[admin] stream fix skipped report', report.key, err && err.message);
+      }
+    }
+    toast(`Fix complete: ${fixed} fixed, ${skipped} left for review`);
+  } catch (err) {
+    toast('Fix failed: ' + (err.message || ''), 'error');
+  } finally {
+    if (button) { button.disabled = false; button.innerHTML = '<i class="fas fa-wand-magic-sparkles"></i> Fix wrong titles…'; }
+  }
+}
+document.getElementById('reportsAutoFixBtn')?.addEventListener('click', _mxAutoFixWrongTitleReports);
 
 db.ref('stream_reports').limitToLast(100).on('value', snap => _mxRenderReports(snap.val()), err => {
   console.warn('[admin] stream_reports unavailable (deploy database.rules.json):', err && err.message);

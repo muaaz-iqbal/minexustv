@@ -188,6 +188,40 @@
     return String(raw == null ? '' : raw).toLowerCase().replace(/['’"]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');
   }
 
+  function calEpisodeCoordinates(item) {
+    item = item || {};
+    var raw = String(item.episodeCode || item.episode_code || item.id || '');
+    var match = raw.match(/\bS0*(\d{1,2})\s*[:\-_ ]?\s*E0*(\d{1,4})\b/i);
+    var season = Number(item.season || item.season_number) || (match ? Number(match[1]) : 0);
+    var episode = Number(item.episode || item.episode_number) || (match ? Number(match[2]) : 0);
+    if (!Number.isInteger(season) || season < 1) season = 0;
+    if (!Number.isInteger(episode) || episode < 1) episode = 0;
+    return {
+      season: season,
+      episode: episode,
+      code: season && episode ? 'S' + String(season).padStart(2, '0') + 'E' + String(episode).padStart(2, '0') : ''
+    };
+  }
+
+  function calEpisodeIdentity(item) {
+    var coordinates = calEpisodeCoordinates(item);
+    if (coordinates.code) return coordinates.code;
+    return String(item.tmdbId || item.imdbId || item.id || 'unknown');
+  }
+
+  function calDedupeKey(item) {
+    var type = item.type || 'movie';
+    var title = calTitleKey(item.title);
+    if (type === 'episode') return type + ':' + title + ':' + (item.releaseDate || '') + ':' + calEpisodeIdentity(item);
+    return type + ':' + title + ':' + (item.releaseDate || '');
+  }
+
+  function calTitleGroupKey(item) {
+    var type = item.type || 'movie';
+    var title = calTitleKey(item.title);
+    return type + ':' + title + (type === 'episode' ? ':' + calEpisodeIdentity(item) : '');
+  }
+
   // Defense-in-depth dedupe (the server already merges cross-source): collapse
   // same title+date repeats caused by casing/id variants, and drop TBA
   // split-duplicates (e.g. "Eshref Tek" appearing once with a date and once
@@ -199,20 +233,20 @@
     items.forEach(function (item) {
       var tk = calTitleKey(item.title);
       if (!tk) return;
-      var key = (item.type || 'movie') + ':' + tk + ':' + (item.releaseDate || '');
+      var key = calDedupeKey(item);
       var prev = byKey.get(key);
       if (!prev || score(item) > score(prev)) byKey.set(key, item);
     });
     var datedByTitle = new Map();
     byKey.forEach(function (item) {
       if (item.releaseDate && item.releaseDate !== '9999-99-99') {
-        datedByTitle.set((item.type || 'movie') + ':' + calTitleKey(item.title), item);
+        datedByTitle.set(calTitleGroupKey(item), item);
       }
     });
     var out = [];
     byKey.forEach(function (item) {
       var dated = !!(item.releaseDate && item.releaseDate !== '9999-99-99');
-      if (!dated && datedByTitle.has((item.type || 'movie') + ':' + calTitleKey(item.title))) return; // TBA split duplicate
+      if (!dated && datedByTitle.has(calTitleGroupKey(item))) return; // TBA split duplicate
       out.push(item);
     });
     items.forEach(function (item) { if (!calTitleKey(item.title)) out.push(item); });
@@ -606,7 +640,15 @@
     var closeBtn = doc.getElementById('mcCloseRelModal');
     if (closeBtn) closeBtn.onclick = closeModal;
 
-    var item = summaryItem;
+    var episodeSummary = null;
+    if (summaryItem && summaryItem.type === 'episode') {
+      episodeSummary = Object.assign({}, summaryItem);
+      var summaryCoordinates = calEpisodeCoordinates(episodeSummary);
+      episodeSummary.season = summaryCoordinates.season || episodeSummary.season || 1;
+      episodeSummary.episode = summaryCoordinates.episode || episodeSummary.episode || 1;
+      episodeSummary.episodeCode = summaryCoordinates.code || episodeSummary.episodeCode || '';
+    }
+    var item = episodeSummary || summaryItem;
     if (summaryItem.tmdbId || summaryItem.imdbId) {
       try {
         var qs = new URLSearchParams({
@@ -619,9 +661,27 @@
         var resp = await fetch(api('/api/releases?' + qs.toString()));
         if (resp.ok) {
           var data = await resp.json();
-          if (data.ok && data.item) item = data.item;
+          if (data.ok && data.item) {
+            if (episodeSummary) {
+              var detailItem = data.item;
+              item = Object.assign({}, detailItem, episodeSummary, {
+                schedule: episodeSummary.schedule || detailItem.schedule,
+                windows: episodeSummary.windows || detailItem.windows,
+                watchProviders: episodeSummary.watchProviders || detailItem.watchProviders,
+                trailers: episodeSummary.trailers || detailItem.trailers
+              });
+            } else {
+              item = data.item;
+            }
+          }
         }
       } catch (_) {}
+    }
+    if (item && item.type === 'episode') {
+      var playerCoordinates = calEpisodeCoordinates(item);
+      item.season = playerCoordinates.season || item.season || 1;
+      item.episode = playerCoordinates.episode || item.episode || 1;
+      item.episodeCode = playerCoordinates.code || item.episodeCode || '';
     }
 
     var windowsHtml = '';
@@ -724,17 +784,11 @@
     if (pBtn && typeof win.openPlayer === 'function') {
       pBtn.onclick = function () {
         closeModal();
-        win.openPlayer({
-          id: item.imdbId || ('tmdb-' + item.tmdbId),
+        win.openPlayer(Object.assign({}, item, {
+          id: item.imdbId || item.id || ('tmdb-' + item.tmdbId),
           tmdbId: item.tmdbId,
-          type: item.type === 'series' ? 'series' : 'movie',
-          title: item.title,
-          poster: item.poster,
-          backdrop: item.backdrop,
-          year: item.releaseDate ? item.releaseDate.slice(0, 4) : '',
-          rating: item.rating,
-          overview: item.overview
-        });
+          type: item.type === 'episode' ? 'episode' : item.type === 'series' ? 'series' : 'movie'
+        }));
       };
     }
   }

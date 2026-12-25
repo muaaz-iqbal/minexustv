@@ -108,3 +108,56 @@ test('ad engine isolates banners, deduplicates scripts, and cleans off/on immedi
     window.close();
   }
 });
+
+test('ad formats and Monetag kinds fail closed without cross-format side effects', async (t) => {
+  let JSDOM;
+  try { ({ JSDOM } = await import('jsdom')); } catch { t.skip('jsdom not installed — run: npm i -D jsdom'); return; }
+  const dom = new JSDOM(`<!doctype html><body>
+    <div id="adsterraSlot320x50"></div>
+    <div id="adsterraSlotNative"></div>
+    <div id="adSlotHomeTop"></div>
+  </body>`, { url: 'https://ads.test/', runScripts: 'outside-only', pretendToBeVisual: true });
+  const { window } = dom;
+  const { document } = window;
+  window.IntersectionObserver = class { observe() {} unobserve() {} };
+  window.MutationObserver = class { observe() {} disconnect() {} };
+  try {
+    window.eval(fs.readFileSync('ads-engine.js', 'utf8'));
+    const engine = window.MinexusAdsEngine;
+    engine._detectAdBlocker = () => {};
+    engine._lastMonetagConfig = {};
+    engine._monetagConfigLoaded = true;
+    engine._syncMonetag();
+    assert.equal(document.querySelectorAll('script[data-monetag-zone], script[data-monetag-kind], [data-monetag-raw]').length, 0,
+      'empty Monetag config never activates implicit production zones');
+
+    engine._lastMonetagConfig = { vignetteZone: '111', ippZone: '222' };
+    engine._syncMonetag();
+    assert.equal(document.querySelectorAll('script[data-monetag-zone]').length, 2);
+    engine._lastMonetagConfig = { ...engine._lastMonetagConfig, ippDisabled: true };
+    engine._syncMonetag();
+    const remainingZones = Array.from(document.querySelectorAll('script[data-monetag-zone]')).map(s => s.dataset.monetagZone);
+    assert.deepEqual(remainingZones, ['111'], 'disabling IPP leaves vignette untouched');
+
+    engine._adsterraConfig = { key320x50: 'banner-a', nativeScriptSrc: 'https://cdn.test/native.js' };
+    engine._lastNativeScriptSrc = 'https://cdn.test/native.js';
+    engine._lastCustomSlots = { adSlotHomeTop: '<span>custom</span>' };
+    engine._toggles = { adsterraNative: false };
+    engine._syncAdsterra();
+    engine._syncCustomSlots();
+    assert.equal(document.getElementById('adsterraSlotNative').innerHTML, '');
+    assert.equal(document.getElementById('adsterraSlot320x50').querySelectorAll('iframe').length, 1,
+      'native off does not disable banners');
+    assert.equal(document.querySelector('#adSlotHomeTop span').textContent, 'custom',
+      'native off does not disable custom slots');
+
+    engine._toggles = { adsterraNative: false, adsterraBanners: false, customSlots: false };
+    engine._syncAdsterra();
+    engine._syncCustomSlots();
+    assert.equal(document.querySelectorAll('iframe').length, 0);
+    assert.equal(document.getElementById('adSlotHomeTop').innerHTML, '');
+    assert.equal(document.getElementById('adsterraSlotNative').style.display, 'none');
+  } finally {
+    window.close();
+  }
+});

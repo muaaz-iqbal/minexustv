@@ -11,6 +11,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import {
   STUDIO_CATALOG, dedupeStudioEntries, homeFeedEntries, buildDiscoverParams
 } from '../lib/studios.js';
@@ -92,11 +93,16 @@ test('rating hygiene: blank star slots are never rendered', () => {
     'zero-vote titles get no fabricated rating');
 });
 
-test('title normalization mirror: RRR acronym + Thunderbolts* in index.html', () => {
+test('title normalization shared browser bundle: RRR acronym + Thunderbolts*', () => {
   assert.equal(normalizeTitle('Rrr'), 'RRR');
   assert.equal(normalizeTitle('Thunderbolts**'), 'Thunderbolts*');
-  assert.ok(index.includes("_MX_ACRONYM_TITLES = new Set(['rrr'])"), 'index mirror keeps the acronym set');
-  assert.ok(index.includes("/\\*{2,}/g, '*'"), 'index mirror collapses ** runs');
+  const context = vm.createContext({});
+  vm.runInContext(fs.readFileSync('js/player-core.js', 'utf8'), context);
+  assert.equal(context.MXPlayerCore.normalizeTitle('Rrr'), 'RRR');
+  assert.equal(context.MXPlayerCore.normalizeTitle('Thunderbolts**'), 'Thunderbolts*');
+  assert.ok(index.includes('<script src="/js/player-core.js'), 'index loads the shared browser bundle');
+  assert.ok(index.includes('function mxNormalizeTitle(raw) { return window.MXPlayerCore.normalizeTitle(raw); }'),
+    'index uses the shared bundle instead of a divergent title mirror');
 });
 
 test('release hygiene: future titles can never render "Released"', () => {

@@ -179,6 +179,16 @@ test('deduplicateReleaseItems preserves admin overrides over duplicate provider 
   assert.equal(out[0].isAdminOverride, true);
 });
 
+test('deduplicateReleaseItems keeps distinct episodes of the same show', () => {
+  const out = deduplicateReleaseItems([
+    { type: 'episode', tmdbId: 123, title: 'Mannat', releaseDate: '2026-12-20', episodeCode: 'S01E195' },
+    { type: 'episode', tmdbId: 123, title: 'Mannat', releaseDate: '2026-12-20', episodeCode: 'S01E194' },
+    { type: 'episode', tmdbId: 123, title: 'MANNAT', releaseDate: '2026-12-20', episodeCode: 'S01E195' }
+  ]);
+  assert.equal(out.length, 2, 'same-episode title variants merge, different episodes survive');
+  assert.deepEqual(out.map(item => item.episodeCode).sort(), ['S01E194', 'S01E195']);
+});
+
 test('generateIcsEvent creates valid RFC 5545 all-day calendar files with next-day DTEND and rejects TBA', () => {
   const ics = generateIcsEvent({
     id: 'movie_533535',
