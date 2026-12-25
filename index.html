@@ -4783,7 +4783,7 @@ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(err => {
 </script>
 <script src="/js/player-core.js?v=20261225f"></script>
 <script src="/js/ad-grid.js?v=20261225f"></script>
-<script src="/ads-engine.js?v=20261225f"></script>
+<script src="/ads-engine.js?v=20261225g"></script>
 <script src="/js/ad-slot-manager.js?v=20261225f"></script>
 <script>
 // Wire up the shared ads engine (see ads-engine.js) now that Firebase is
@@ -6517,6 +6517,59 @@ function buildRowWithAds(items, size) {
 function interleaveAdCards(htmlPieces) {
   return (htmlPieces || []).join('');
 }
+
+/* ---- AD SLOT INSPECTOR (?addebug=1) ------------------------------------
+   Read-only diagnostic. Visit any page with ?addebug=1 to see every ad slot
+   the engine knows about: the size it asked for, the size it actually
+   mounted, the (masked) Adsterra key, and why it is empty
+   (empty / observing / pending / duplicate / unconfigured).
+   Example: https://minexustv.vercel.app/?addebug=1
+   It never creates an ad, never changes a toggle and is not loaded at all
+   unless the query parameter is present. */
+function mxAdSlotInspector() {
+  let enabled = false;
+  try { enabled = new URLSearchParams(location.search).get('addebug') === '1'; } catch (_) {}
+  if (!enabled) return;
+  const panel = document.createElement('div');
+  panel.id = 'mxAdSlotInspector';
+  panel.style.cssText = 'position:fixed;right:8px;bottom:calc(var(--bottom-h,64px) + 8px);z-index:99998;max-width:min(420px,92vw);max-height:46vh;overflow:auto;background:rgba(9,11,18,.96);color:#cfd4e6;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;font:11px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;box-shadow:0 16px 44px rgba(0,0,0,.55)';
+  const render = () => {
+    const engine = window.MinexusAdsEngine;
+    if (!engine || typeof engine.slotReport !== 'function') {
+      panel.innerHTML = '<b>MINEXUS ad slots</b><br>engine not loaded yet…';
+      return;
+    }
+    const rows = engine.slotReport();
+    const provider = typeof engine.providerReport === 'function' ? engine.providerReport() : {};
+    const counts = {};
+    rows.forEach(r => { const k = r.size || r.requestedSize || '?'; counts[k] = (counts[k] || 0) + 1; });
+    const summary = Object.keys(counts).sort().map(k => `${k}×${counts[k]}`).join(' · ');
+    const filled = rows.filter(r => r.state === 'filled' || r.state === 'house').length;
+    const color = (state) => (state === 'filled' || state === 'house') ? '#4ade80'
+      : (state === 'pending' || state === 'observing') ? '#fbbf24'
+      : state === 'empty' ? '#f87171' : '#94a3b8';
+    panel.innerHTML = `
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px">
+        <b style="color:#fff">MINEXUS · ${rows.length} slots · ${filled} filled</b>
+        <button type="button" data-addebug-refresh style="background:#1c2130;color:#cfd4e6;border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:2px 7px;font:11px ui-monospace,monospace;cursor:pointer">↻</button>
+      </div>
+      <div style="color:#8b93ab;margin-bottom:6px">provider: <b style="color:${provider.primary === 'adsterra' ? '#4ade80' : '#fbbf24'}">${provider.primary || '?'}</b> · monetag: ${provider.monetag ? 'ON' : 'off'} · custom: ${provider.customSlots ? 'ON' : 'off'}</div>
+      <div style="color:#8b93ab;margin-bottom:8px">${summary || 'no slots on this view'}</div>
+      ${rows.map(r => `<div style="display:flex;gap:6px;align-items:baseline;border-top:1px solid rgba(255,255,255,.07);padding:3px 0">
+        <span style="color:${color(r.state)};min-width:62px">${r.state}</span>
+        <span style="color:#fff;min-width:58px">${r.size || r.requestedSize || '—'}</span>
+        <span style="color:#8b93ab;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${(r.placement || '').replace(/[<>&]/g, '').slice(0, 46)}</span>
+        <span style="color:#6b7280">${r.key || (r.duplicate ? 'dup' : '—')}</span>
+      </div>`).join('')}`;
+    const btn = panel.querySelector('[data-addebug-refresh]');
+    if (btn) btn.addEventListener('click', render);
+  };
+  document.body.appendChild(panel);
+  render();
+  setInterval(render, 3000);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mxAdSlotInspector);
+else mxAdSlotInspector();
 
 /* ---- FLAGSHIP: release countdown badges + Remind-Me state + skeletons ----
    mxReleaseCountdown() computes the honest pill copy for a release card:
