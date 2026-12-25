@@ -50,7 +50,14 @@ function makeHarness() {
   w.registerItem = (it) => { const k = `r${seq++}`; registry.set(k, it); return k; };
   w.getRegisteredItem = (k) => registry.get(k);
   w.openPlayerCalls = [];
-  w.openPlayer = (it) => { w.openPlayerCalls.push(it); return Promise.resolve(); };
+  w.openPlayer = (it) => {
+    w.openPlayerCalls.push(it);
+    w.S.activeItem = it;
+    w.S.view = 'player';
+    w.S.activeSeason = it.season || w.S.activeSeason || 1;
+    w.S.activeEpisode = it.episode || w.S.activeEpisode || 1;
+    return Promise.resolve();
+  };
   w.toggleWatchlistCalls = [];
   w.toggleWatchlist = (it) => { w.toggleWatchlistCalls.push(it); };
   w.saveWatchProgress = () => {};
@@ -422,7 +429,148 @@ test('Resolver + native Custom Player: ordered candidates skip disabled servers,
     assert.ok(!w.document.body.classList.contains('mx-native-on'), 'controls hidden again');
     assert.equal(w.MXFX._state.native, null, 'session cleared');
     assert.equal(w.document.getElementById('cinemaFrame').style.display, '', 'iframe slot restored');
+
+    w.SERVERS.pro.directSeries = 'https://cdn1.example.com/{id}/S{s}E{e}.m3u8';
+    w.SERVERS.one.directSeries = 'https://cdn2.example.com/{id}/S{s}E{e}.m3u8';
+    const episode = { id: 'tt0000001', type: 'episode', title: 'Resolver Episode', season: 1, episode: 195 };
+    w.S.activeItem = episode; w.S.activeSeason = 1; w.S.activeEpisode = 195;
+    await w.MXFX.tryDirectSource({ item: episode, serverKey: 'pro', embedUrl: '' });
+    const episodeRequest = calls.at(-1);
+    assert.ok(episodeRequest.body.cands[0].url.includes('/S1E195.m3u8'), 'episode type uses direct-series pattern and E195 coordinates');
   } finally {
     w.close();
   }
+});
+
+test('Continue Watching keeps one show card at the latest episode and resets new-episode progress', async (t) => {
+  if (!JSDOM) { t.skip('jsdom not installed'); return; }
+  const dom = makeHarness();
+  const w = dom.window;
+  try {
+    w.eval(fs.readFileSync('js/player-core.js', 'utf8'));
+    const show = { id: 'tt1234567', imdbId: 'tt1234567', title: 'Mannat', type: 'series', year: '2026' };
+    w.localStorage.setItem('mx_continue_watching_v1', JSON.stringify({
+      'tt1234567_s1e1': { ...show, season: 1, episode: 1, progress: 0.4, watchedEps: { 1: [1] }, updatedAt: 100 },
+      'tt1234567_s1e2': { ...show, season: 1, episode: 2, progress: 0, watchedEps: { 1: [1, 2] }, updatedAt: 200 }
+    }));
+    w.S.history = {};
+    w.MXFX.renderContinueWatching();
+    const cards = dCards(w.document);
+    assert.equal(cards.length, 1, 'episodes collapse to one Continue Watching card');
+    assert.match(cards[0].textContent, /S1:E2/);
+    assert.equal(cards[0].dataset.cwKey, 'tt1234567');
+    assert.equal(w.MXFX._state.cwByKey.tt1234567.progress, 0, 'zero progress is valid and is not back-filled from the old episode');
+    cards[0].click();
+    assert.equal(w.openPlayerCalls.at(-1).episode, 2, 'rail resumes the latest episode');
+
+    w.localStorage.setItem('mx_continue_watching_v1', JSON.stringify({
+      'tt1234567_s1e1': { ...show, season: 1, episode: 1, progress: 0.4, watchedEps: { 1: [1] }, updatedAt: 100 }
+    }));
+    w.MXFX.recordWatch({ ...show, season: 1, episode: 2 });
+    const local = JSON.parse(w.localStorage.getItem('mx_continue_watching_v1'));
+    const current = Object.values(local).find(entry => entry.season === 1 && entry.episode === 2);
+    assert.equal(current.progress, 0, 'a new episode does not inherit the previous episode progress');
+    assert.deepEqual(current.watchedEps['1'], [1], 'watched history is retained');
+  } finally { w.close(); }
+});
+
+test('Continue Watching merges same-episode aliases but preserves other episodes', async (t) => {
+  if (!JSDOM) { t.skip('jsdom not installed'); return; }
+  const dom = makeHarness();
+  const w = dom.window;
+  try {
+    w.eval(fs.readFileSync('js/player-core.js', 'utf8'));
+    const show = { id: 'tt1234567', imdbId: 'tt1234567', tmdbId: 999, title: 'Mannat', type: 'series', year: '2026' };
+    const alias = { ...show, id: 'tmdb-tv-999', imdbId: '', season: 1, episode: 2, progress: 0.7, watchedEps: { 1: [1, 2] }, updatedAt: 150 };
+    w.localStorage.setItem('mx_continue_watching_v1', JSON.stringify({
+      'tmdb-tv-999_s1e2': alias,
+      'code-only-e194': { ...show, episodeCode: 'S01E194', progress: 0.6, watchedEps: { 1: [1, 194] }, updatedAt: 175 },
+      'tt1234567_s1e195': { ...show, season: 1, episode: 195, progress: 0.8, watchedEps: { 1: [1, 195] }, updatedAt: 200 }
+    }));
+    w.S.history = {};
+    w.MXFX.renderContinueWatching();
+    const aliasCards = dCards(w.document);
+    assert.equal(aliasCards.length, 1, 'IMDb/TMDB aliases render as one show card');
+    assert.match(aliasCards[0].textContent, /S1:E195/);
+    assert.ok(w.MXFX._state.cwByKey[aliasCards[0].dataset.cwKey], 'render and reopen use the same merged key');
+    w.MXFX.recordWatch({ ...show, season: 1, episode: 2, progress: 0 });
+    const local = JSON.parse(w.localStorage.getItem('mx_continue_watching_v1'));
+    assert.equal(local['tmdb-tv-999_s1e2'], undefined, 'the duplicate exact-episode alias is migrated');
+    assert.ok(local.tt1234567_s1e195, 'the different E195 row survives');
+    assert.ok(local['code-only-e194'], 'a code-only E194 row is not mistaken for a disposable show-level row');
+    assert.equal(local.tt1234567_s1e2.progress, 0, 'an explicit zero remains zero');
+    assert.deepEqual(Array.from(local.tt1234567_s1e2.watchedEps['1']), [1, 2, 194, 195]);
+  } finally { w.close(); }
+});
+
+function dCards(document) { return Array.from(document.querySelectorAll('.mx-cw-card')); }
+
+test('Clear removes represented rows without deleting an unrepresented episode', async (t) => {
+  if (!JSDOM) { t.skip('jsdom not installed'); return; }
+  const dom = makeHarness();
+  const w = dom.window;
+  try {
+    await waitFor(() => w.MXFX && w.MXFX._state.initialized);
+    w.eval(fs.readFileSync('js/player-core.js', 'utf8'));
+    const show = { id: 'tt1234567', imdbId: 'tt1234567', title: 'Mannat', type: 'series', year: '2026' };
+    const e1 = { ...show, season: 1, episode: 1, updatedAt: 100 };
+    const e195 = { ...show, season: 1, episode: 195, updatedAt: 200 };
+    const rawExisting = { tt1234567_s1e1: e1, tt1234567: e195 };
+    let updates = null;
+    w.S.user = { uid: 'user-1' };
+    w.S.history = {};
+    w.localStorage.setItem('mx_continue_watching_v1', JSON.stringify({ tt1234567_s1e1: e1 }));
+    w.db = {
+      ref(path) {
+        return {
+          once: async () => ({ val: () => path.includes('/history') ? rawExisting : {} }),
+          update: async value => { if (!path) updates = value; },
+          set: async () => {}, on() {}, remove: async () => {}
+        };
+      }
+    };
+    w.document.getElementById('cwClearBtn').click();
+    await waitFor(() => updates);
+    assert.equal(updates['users/user-1/history/tt1234567_s1e1'], null);
+    assert.equal(updates['users/user-1/history/tt1234567'], undefined, 'raw E195 is not deleted while clearing represented E1');
+    assert.deepEqual(JSON.parse(w.localStorage.getItem('mx_continue_watching_v1')), {});
+  } finally { w.close(); }
+});
+
+test('local sync migrates the raw legacy cloud key and preserves watched episodes', async (t) => {
+  if (!JSDOM) { t.skip('jsdom not installed'); return; }
+  const dom = makeHarness();
+  const w = dom.window;
+  try {
+    w.eval(fs.readFileSync('js/player-core.js', 'utf8'));
+    const show = { id: 'tt1234567', imdbId: 'tt1234567', title: 'Mannat', type: 'series', year: '2026' };
+    const legacy = { ...show, watchedAt: 100, watchedEps: { 2: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] } };
+    const rawExisting = {
+      tt1234567: legacy,
+      'tt1234567_s1e195': { ...show, season: 1, episode: 195, progress: 0.8, watchedAt: 50 },
+      'code-only-e194': { ...show, episodeCode: 'S01E194', progress: 0.6, watchedAt: 75 }
+    };
+    let updates = null;
+    w.db = {
+      ref(path) {
+        return {
+          once: async () => ({ val: () => path.includes('/history') ? rawExisting : {} }),
+          update: async value => { updates = value; },
+          set: async () => {}, on() {}
+        };
+      }
+    };
+    w.localStorage.setItem('mx_continue_watching_v1', JSON.stringify({
+      'tt1234567_s1e1': { ...show, season: 1, episode: 1, progress: 0.2, watchedEps: { 1: [1] }, updatedAt: 200 }
+    }));
+    await w.MXFX.syncLocalToFirebase('user-1');
+    assert.ok(updates, 'history update was issued');
+    assert.equal(updates['users/user-1/history/tt1234567'], null, 'true raw legacy show key is removed');
+    assert.equal(updates['users/user-1/history/tt1234567_s1e195'], undefined, 'a different episode row is never deleted during migration');
+    assert.equal(updates['users/user-1/history/code-only-e194'], undefined, 'code-only episode rows are preserved during migration');
+    const migrated = updates['users/user-1/history/tt1234567_s1e1'];
+    assert.ok(migrated, 'episode-specific replacement is written');
+    assert.deepEqual(Array.from(migrated.watchedEps['2']), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    assert.deepEqual(Array.from(migrated.watchedEps['1']), [1]);
+  } finally { w.close(); }
 });

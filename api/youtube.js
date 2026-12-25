@@ -2,6 +2,7 @@ import { setCorsHeaders } from '../lib/domain.js';
 import {
   buildYouTubeQueries,
   classifyMediaType,
+  episodeIdentity,
   parseViewsCount,
   rankYouTubeCandidates
 } from '../lib/data-hygiene.js';
@@ -204,32 +205,86 @@ export default async function handler(req, res) {
     return;
   }
 
-  const year = String(Array.isArray(req.query.year) ? req.query.year[0] : req.query.year || '').trim().slice(0, 4);
-  const tab = String(Array.isArray(req.query.tab) ? req.query.tab[0] : req.query.tab || 'all').toLowerCase();
-  const type = String(Array.isArray(req.query.type) ? req.query.type[0] : req.query.type || 'movie').toLowerCase();
-  const rawLimit = Number(Array.isArray(req.query.limit) ? req.query.limit[0] : req.query.limit);
+  const one = (v) => (Array.isArray(v) ? v[0] : v);
+  const positiveQueryInt = (value) => {
+    const text = String(value == null ? '' : value).trim();
+    if (!/^\d+$/.test(text)) return 0;
+    const number = Number(text);
+    return Number.isSafeInteger(number) && number > 0 ? number : 0;
+  };
+  const rawSeason = one(req.query.season);
+  const rawEpisode = one(req.query.episode);
+  const rawTmdbId = one(req.query.tmdbId);
+  const rawNetworkId = one(req.query.networkId);
+  const invalidPositiveId = [rawSeason, rawEpisode, rawTmdbId, rawNetworkId].some((value) =>
+    value != null && String(value).trim() !== '' && positiveQueryInt(value) === 0
+  );
+  if (invalidPositiveId) {
+    res.status(400).json({ success: false, error: 'Season, episode, TMDB and network IDs must be positive integers', videos: [], shorts: [] });
+    return;
+  }
+  const year = String(one(req.query.year) || '').trim().slice(0, 4);
+  const tab = String(one(req.query.tab) || 'all').toLowerCase();
+  const type = String(one(req.query.type) || 'movie').toLowerCase();
+  const rawLimit = Number(one(req.query.limit));
   const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(Math.floor(rawLimit), 4), 24) : 14;
 
   const yearPart = /^\d{4}$/.test(year) ? ` ${year}` : '';
-  const mediaWord = type === 'series' ? 'series' : 'movie';
+  const mediaWord = (type === 'series' || type === 'episode') ? 'series' : 'movie';
 
   // MINEXUS YT (YouTube Auto server) parameters:
   //   kind=episode|movie  - exact-episode mode searches
   //                         "{series} Season {s} Episode {e}" / "S{ss}E{ee}"
   //   season= / episode=  - episode coordinates (implies kind=episode)
-  //   filter=0            - opt OUT of shorts/edits/reactions filtering
-  //                         (default ON for full-movie + episode modes)
-  const one = (v) => (Array.isArray(v) ? v[0] : v);
+  //   imdbId= / tmdbId=   - stable content identity (preferred over title-only cache keys)
+  //   networkId= / network= - optional broadcaster identity for ranking/filtering
+  //   filter=0            - opt OUT of shorts/edits/reactions filtering only;
+  //                         exact episode numbers are always enforced
   const kind = String(one(req.query.kind) || '').toLowerCase();
-  const season = Math.floor(Number(one(req.query.season))) || 0;
-  const episode = Math.floor(Number(one(req.query.episode))) || 0;
+  const season = positiveQueryInt(rawSeason);
+  const episode = positiveQueryInt(rawEpisode);
   const language = String(one(req.query.language) || '').trim().slice(0, 40);
   const strictFilter = String(one(req.query.filter) ?? '1') !== '0';
-  const isEpisodeMode = kind === 'episode' || kind === 'series' || (season > 0 && episode > 0 && kind === '' && type === 'series');
+  const isEpisodeMode = kind === 'episode' || kind === 'series' || (season > 0 && episode > 0 && kind === '' && (type === 'series' || type === 'episode'));
+  if (isEpisodeMode && (!season || !episode)) {
+    res.status(400).json({ success: false, error: 'Episode mode requires positive season and episode numbers', videos: [], shorts: [] });
+    return;
+  }
+  const imdbId = String(one(req.query.imdbId) || '').trim().toLowerCase();
+  const tmdbId = positiveQueryInt(rawTmdbId) || null;
+  const networkId = positiveQueryInt(rawNetworkId);
+  const networkName = String(one(req.query.networkName) || one(req.query.network) || one(req.query.officialChannel) || one(req.query.channel) || '').trim().slice(0, 100);
+  const allowedChannels = String(one(req.query.allowedChannels) || '').split(',').map((v) => v.trim()).filter(Boolean).slice(0, 20);
+  const requireChannel = String(one(req.query.requireChannel) || '') === '1';
+  const channelCacheKey = `${allowedChannels.map((v) => v.toLowerCase()).sort().join(',')}|${requireChannel ? 'required' : 'ranked'}`;
+  const identityItem = {
+    id: imdbId || (tmdbId ? `tmdb-${tmdbId}` : ''),
+    imdbId,
+    tmdbId,
+    title: q,
+    year,
+    type: isEpisodeMode ? 'series' : type,
+    season,
+    episode,
+    networkId,
+    networkName
+  };
+  const episodeId = isEpisodeMode ? episodeIdentity(identityItem, season, episode) : null;
+  const identity = episodeId ? {
+    imdbId: episodeId.imdbId,
+    tmdbId: episodeId.tmdbId,
+    season: episodeId.season,
+    episode: episodeId.episode,
+    networkId: episodeId.networkId,
+    networkKey: episodeId.networkKey,
+    cacheKey: episodeId.cacheKey
+  } : null;
   const withBadge = (v) => ({ ...v, mediaType: classifyMediaType(v) });
 
   const t0 = Date.now();
-  const cacheKey = [kind, tab, type, q.toLowerCase(), year, season, episode, language.toLowerCase(), strictFilter ? '1' : '0', limit].join('|');
+  const cacheKey = isEpisodeMode
+    ? ['episode', episodeId.cacheKey, tab, language.toLowerCase(), strictFilter ? '1' : '0', channelCacheKey, limit].join('|')
+    : [kind, tab, type, q.toLowerCase(), year, imdbId, tmdbId || '', networkId || '', networkName.toLowerCase(), language.toLowerCase(), strictFilter ? '1' : '0', channelCacheKey, limit].join('|');
   const cachedHit = ytCacheGet(cacheKey);
   if (cachedHit) {
     res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=86400');
@@ -247,14 +302,25 @@ export default async function handler(req, res) {
       // The client auto-plays `videos[0]` and fails over through the rest,
       // then to a direct "Watch on YouTube" link (see playYouTubeAutoServer
       // in index.html).
-      const queries = buildYouTubeQueries({ title: q, type: 'series', season, episode, language });
+      const queries = buildYouTubeQueries({ title: q, year, type: 'series', season, episode, language, network: networkName });
       const results = await Promise.all(
         queries.slice(0, 2).map((cq) =>
           searchYouTubeRaw(cq, { maxVideos: limit, maxShorts: 2 }).catch(() => ({ videos: [], shorts: [] }))
         )
       );
       const merged = results.flatMap((r) => r.videos || []);
-      videos = rankYouTubeCandidates(merged, { strict: strictFilter, type: 'series', season, episode }).map(withBadge);
+      videos = rankYouTubeCandidates(merged, {
+        strict: strictFilter,
+        type: 'series',
+        season,
+        episode,
+        networkId,
+        networkName,
+        officialChannel: networkName,
+        allowedChannels,
+        requireExactEpisode: true,
+        requireChannelMatch: requireChannel
+      }).map(withBadge);
       shorts = [];
       const payload = {
         success: true,
@@ -263,6 +329,7 @@ export default async function handler(req, res) {
         kind: 'episode',
         season,
         episode,
+        identity,
         queries,
         primary: videos[0] || null,
         videos,

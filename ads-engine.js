@@ -634,8 +634,9 @@
       const cfg = this._lastMonetagConfig || {};
       ['vignette', 'ipp'].forEach(kind => {
         const raw = String(cfg[`${kind}Raw`] || '').trim();
-        const fallbackZone = kind === 'vignette' ? '11656016' : '11656097';
-        const zone = String(cfg[`${kind}Zone`] || (raw ? '' : fallbackZone)).trim();
+        // An empty Admin configuration means OFF. Never silently opt viewers
+        // into a hard-coded production zone when settings are missing/empty.
+        const zone = String(cfg[`${kind}Zone`] || '').trim();
         if (cfg[`${kind}Disabled`] === true || (!raw && !zone)) {
           this._clearMonetagKind(kind);
           return;

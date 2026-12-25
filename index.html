@@ -3576,11 +3576,33 @@ html[data-mx-theme="oled"] body{background:#000000}
   <div class="ad-slot-adsterra" id="adsterraSlotNative" style="display:none;margin:16px 14px"></div>
   <div class="ad-banner-slot-970x250 mx-ad-home-wide" data-adslot="home-between-rows-970x250" style="display:none"></div>
 
-  <!-- BOLLYWOOD & DESI CINEMA -->
+  <!-- PAKISTANI CINEMA -->
   <section class="section">
     <div class="section-inner">
       <div class="section-header">
-        <h2 class="section-title"><span class="accent"><i class="fas fa-film"></i></span> Pakistani &amp; Indian Cinema</h2>
+        <h2 class="section-title"><span class="accent"><i class="fas fa-film"></i></span> Pakistani Cinema</h2>
+        <button class="see-all" data-view="movies">See All</button>
+      </div>
+      <div class="h-scroll" id="pakistaniRow"></div>
+    </div>
+  </section>
+
+  <!-- PUNJABI CINEMA -->
+  <section class="section">
+    <div class="section-inner">
+      <div class="section-header">
+        <h2 class="section-title"><span class="accent"><i class="fas fa-film"></i></span> Punjabi Cinema</h2>
+        <button class="see-all" data-view="movies">See All</button>
+      </div>
+      <div class="h-scroll" id="punjabiRow"></div>
+    </div>
+  </section>
+
+  <!-- INDIAN CINEMA -->
+  <section class="section">
+    <div class="section-inner">
+      <div class="section-header">
+        <h2 class="section-title"><span class="accent"><i class="fas fa-film"></i></span> Indian Cinema</h2>
         <button class="see-all" data-filter="bollywood" data-view="movies">See All</button>
       </div>
       <div class="h-scroll" id="bollywoodRow"></div>
@@ -4764,6 +4786,7 @@ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(err => {
   console.warn('[MINEXUS] Could not set LOCAL auth persistence, using default:', err);
 });
 </script>
+<script src="/js/player-core.js?v=20261225a"></script>
 <script src="/ads-engine.js?v=20261224b"></script>
 <script src="/js/ad-slot-manager.js?v=20261224b"></script>
 <script>
@@ -5520,79 +5543,62 @@ try {
 } catch (_) {}
 
 
-/* ---- DATA HYGIENE MIRRORS (lib/data-hygiene.js is the tested source) ---- */
-function mxCleanRatingVal(raw) {
-  if (raw == null || raw === '') return '';
-  const n = typeof raw === 'number' ? raw : parseFloat(String(raw).replace(/[^0-9.]/g, ''));
-  return (Number.isFinite(n) && n > 0 && n <= 10) ? n.toFixed(1) : '';
+/* ---- DATA HYGIENE / SHARED PLAYER IDENTITY ----
+   js/player-core.js is the browser half of lib/data-hygiene.js. These small
+   aliases keep the legacy inline call sites without maintaining divergent
+   title, rating, history, or episode-cache rules. */
+function mxCleanRatingVal(raw) { return window.MXPlayerCore.cleanRating(raw); }
+function mxNormalizeTitle(raw) { return window.MXPlayerCore.normalizeTitle(raw); }
+function mxTitleKey(raw) { return window.MXPlayerCore.titleKey(raw); }
+function mxContentKey(item) { return window.MXPlayerCore.contentKey(item); }
+function mxHistoryKey(item) { return window.MXPlayerCore.historyKey(item); }
+function mxDedupeHistory(items) { return window.MXPlayerCore.dedupeHistory(items); }
+function mxEpisodeIdentity(item, season, episode) {
+  return window.MXPlayerCore.episodeIdentity(item, season, episode);
 }
-const _MX_SMALL_WORDS = new Set(['a','an','the','of','on','in','at','to','for','and','or','but','with','by','from','as','is','el','la','le','de','da','di','du']);
-const _MX_ACRONYM_TITLES = new Set(['rrr']); // mirror lib/data-hygiene.js
-function mxNormalizeTitle(raw) {
-  let t = String(raw == null ? '' : raw).replace(/\s+/g, ' ').replace(/\s+-\s*/g, ' - ').replace(/\s+([:,.!?;…])/g, '$1').trim();
-  // Stray provider punctuation: "**Title**" unwraps, "**" runs collapse to
-  // the one legitimate asterisk ("Thunderbolts**" -> "Thunderbolts*").
-  if (/^\*\*[^*]+\*\*$/.test(t)) t = t.replace(/^\*\*/, '').replace(/\*\*$/, '').trim();
-  t = t.replace(/\*{2,}/g, '*').replace(/^\*+\s*/, '').replace(/([!?])\1+$/g, '$1').trim();
-  if (!t) return t;
-  const _tokens = t.split(' ').filter(Boolean);
-  if (_tokens.length === 1) {
-    const _bare = _tokens[0].replace(/[^A-Za-z0-9]/g, '');
-    if (_bare && _MX_ACRONYM_TITLES.has(_bare.toLowerCase()) && /^[A-Za-z0-9*]+$/.test(_tokens[0])) {
-      return _bare.toUpperCase() + (_tokens[0].endsWith('*') ? '*' : '');
-    }
-  }
-  const letters = t.replace(/[^A-Za-z]/g, '');
-  if (!letters) return t;
-  if ((letters.match(/[A-Z]/g) || []).length / letters.length < 0.85) return t;
-  return t.split(' ').map((word, i) => word === '-' ? word : word.split('-').map((part, j) => {
-    const clean = part.replace(/[^A-Za-z0-9]/g, '');
-    if (!clean) return part;
-    const lower = part.toLowerCase();
-    if (i > 0 && j === 0 && _MX_SMALL_WORDS.has(clean.toLowerCase())) return lower;
-    if (['II','III','IV','3D','HD','TV','USA','UK','MX'].includes(part)) return part;
-    if (/^[A-Z0-9]{2}$/.test(part) && /\d/.test(part)) return part;
-    if (_MX_ACRONYM_TITLES.has(clean.toLowerCase())) return part.replace(clean, clean.toUpperCase());
-    if (/^[A-Z0-9]{2,5}$/.test(clean) && !/[AEIOU]/.test(clean) && part === part.toUpperCase()) return part;
-    return lower.charAt(0).toUpperCase() + lower.slice(1);
-  }).join('-')).join(' ');
+function mxCurrentPlayerItem(item) {
+  const active = typeof S !== 'undefined' ? S.activeItem : null;
+  const source = item || active;
+  if (!source) return null;
+  if (source.type !== 'series' && source.type !== 'episode' && source._kind !== 'series') return source;
+  // Object identity is intentional: a different card can have the same ID as
+  // the active show, but it must not inherit the active episode's coordinates.
+  const isActiveSource = !item || source === active;
+  const core = window.MXPlayerCore;
+  const readCoordinate = (value) => {
+    const number = Number(value);
+    return Number.isInteger(number) && number > 0 ? number : 0;
+  };
+  const code = core && core.episodeCodeCoordinates
+    ? core.episodeCodeCoordinates(source) : { season: 0, episode: 0 };
+  const coordinates = core && core.episodeCoordinates
+    ? core.episodeCoordinates(source)
+    : { season: readCoordinate(source.season) || code.season, episode: readCoordinate(source.episode) || code.episode };
+  const hasOwnCoordinates = Boolean(coordinates.season || coordinates.episode);
+  const useActive = isActiveSource && !hasOwnCoordinates && typeof S !== 'undefined';
+  const activeSeason = useActive && Number.isInteger(Number(S.activeSeason)) && Number(S.activeSeason) > 0 ? Number(S.activeSeason) : 0;
+  const activeEpisode = useActive && Number.isInteger(Number(S.activeEpisode)) && Number(S.activeEpisode) > 0 ? Number(S.activeEpisode) : 0;
+  return {
+    ...source,
+    season: coordinates.season || activeSeason || 1,
+    episode: coordinates.episode || activeEpisode || 1
+  };
 }
-function mxTitleKey(raw) {
-  return String(raw == null ? '' : raw).toLowerCase().replace(/['’"]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');
+function mxFindHistoryEntry(item) {
+  if (typeof S === 'undefined') return null;
+  return window.MXPlayerCore.findHistoryEntry(S.history, item);
 }
-/* Unique key for ONE watched item: content id + season/episode for series. */
-function mxContentKey(item) {
-  if (!item || typeof item !== 'object') return '';
-  const id = String(item.imdbId || item.id || '').trim();
-  const base = /^tt\d{5,12}$/i.test(id) ? id : (id || (item.tmdbId ? `tmdb-${item.tmdbId}` : `t:${mxTitleKey(item.title)}:${item.year || ''}`));
-  if (item.type === 'series' || item._kind === 'series') return `${base}#s${Number(item.season) || 1}e${Number(item.episode) || 1}`;
-  return base;
-}
-/* Dedupe history-like arrays by mxContentKey, latest timestamp wins. */
-function mxDedupeHistory(items) {
-  const byKey = new Map();
-  const tsOf = (it) => Number(it && (it.updatedAt ?? it.watchedAt ?? it.likedAt ?? it.savedAt ?? it.addedAt ?? 0)) || 0;
-  for (const raw of items || []) {
-    if (!raw || typeof raw !== 'object') continue;
-    const key = mxContentKey(raw);
-    if (!key) continue;
-    const item = { ...raw };
-    if (item.title) item.title = mxNormalizeTitle(item.title);
-    const ts = tsOf(item);
-    const prev = byKey.get(key);
-    if (!prev) { byKey.set(key, { item, ts }); continue; }
-    const [newer, older] = ts >= prev.ts ? [item, prev.item] : [prev.item, item];
-    const merged = { ...older, ...newer };
-    for (const f of ['id','imdbId','tmdbId','title','poster','backdrop','year','type','rating','genres','synopsis','overview']) {
-      const v = merged[f];
-      if (v == null || v === '' || (Array.isArray(v) && !v.length)) {
-        if (older[f] != null && older[f] !== '') merged[f] = older[f];
-        else if (newer[f] != null && newer[f] !== '') merged[f] = newer[f];
-      }
-    }
-    byKey.set(key, { item: merged, ts: Math.max(ts, prev.ts) });
-  }
-  return Array.from(byKey.values()).sort((a, b) => b.ts - a.ts).map((e) => e.item);
+function mxFindSavedProgress(item) {
+  const cloud = mxFindHistoryEntry(item);
+  let local = null;
+  try {
+    const map = JSON.parse(localStorage.getItem('mx_continue_watching_v1') || '{}');
+    local = window.MXPlayerCore.findHistoryEntry(map, item);
+  } catch (_) {}
+  if (!cloud) return local;
+  if (!local) return cloud;
+  const ts = (entry) => Number(entry.updatedAt || entry.watchedAt || 0);
+  return ts(local) > ts(cloud) ? local : cloud;
 }
 
 /* ---- ACCOUNT-REQUIRED-TO-WATCH GATE (mirror lib/data-hygiene.js) ----
@@ -5698,8 +5704,11 @@ function mapTmdb(m, type) {
     : (Array.isArray(m.genre_ids) ? m.genre_ids.map(id => TMDB_GENRE_NAMES[id]).filter(Boolean) : []);
   return {
     id: imdbId || (m.id ? `tmdb-${m.id}` : null),
+    imdbId: imdbId || '',
     tmdbId: m.id,
     tmdbType: type === 'series' ? 'tv' : 'movie',
+    networkId: (Array.isArray(m.networks) && m.networks[0] && Number(m.networks[0].id)) || 0,
+    networkName: (Array.isArray(m.networks) && m.networks[0] && m.networks[0].name) || '',
     title,
     type,
     year: date ? date.split('-')[0] : '',
@@ -5795,7 +5804,7 @@ const API = {
     } catch (e) { return []; }
   },
   async _fetchServerReleasesHome(region = 'PK') {
-    if (this._homeReleasesCache && (Date.now() - this._homeReleasesCache.at) < 120000) {
+    if (this._homeReleasesCache && this._homeReleasesCache.region === region && (Date.now() - this._homeReleasesCache.at) < 120000) {
       return this._homeReleasesCache.data;
     }
     try {
@@ -5804,7 +5813,7 @@ const API = {
         : `/api/releases?action=home&region=${encodeURIComponent(region)}&tz=Asia/Karachi`;
       const d = await _fetch(apiUrl);
       if (d && d.ok) {
-        this._homeReleasesCache = { at: Date.now(), data: d };
+        this._homeReleasesCache = { at: Date.now(), region, data: d };
         return d;
       }
     } catch (_) {}
@@ -5813,6 +5822,15 @@ const API = {
   _mapCalendarServerItem(it) {
     const st = it.status || it.statusCode || '';
     const isUnreleased = st === 'upcoming' || st === 'tba' || st === 'delayed' || st === 'cancelled';
+    const isEpisode = it.type === 'episode';
+    const rawIdMatch = String(it.id || '').match(/^tmdb-(?:tv-)?(\d+)(?:-|$)/i);
+    const tmdbId = it.tmdbId || (rawIdMatch ? Number(rawIdMatch[1]) : null);
+    const codeMatch = String(it.episodeCode || it.id || '').match(/S0*(\d{1,2})E0*(\d{1,4})/i);
+    const season = isEpisode ? Number(it.season || it.season_number || (codeMatch && codeMatch[1]) || 1) : undefined;
+    const episode = isEpisode ? Number(it.episode || it.episode_number || (codeMatch && codeMatch[2]) || 1) : undefined;
+    const episodeCode = isEpisode
+      ? (it.episodeCode || (codeMatch ? `S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}` : ''))
+      : undefined;
     // Future dates can NEVER carry a "Released" pill — whatever a stale
     // server/provider statusLabel claims (strictReleasePill mirror).
     let _futureDate = false;
@@ -5827,10 +5845,11 @@ const API = {
         ? it.countdownText
         : (it.statusLabel || (st === 'released' ? 'Released' : (it.releaseDate ? `Coming ${it.releaseDate}` : 'Date TBA'))));
     return {
-      id: it.imdbId || (it.tmdbId ? `tmdb-${it.tmdbId}` : String(it.id)),
-      tmdbId: it.tmdbId || null,
+      id: it.imdbId || (tmdbId ? `tmdb-${isEpisode ? 'tv-' : ''}${tmdbId}` : String(it.id)),
+      tmdbId: tmdbId || null,
       imdbId: it.imdbId || '',
-      type: it.type === 'series' || it.type === 'episode' ? 'series' : 'movie',
+      type: isEpisode ? 'episode' : (it.type === 'series' ? 'series' : 'movie'),
+      ...(isEpisode ? { season, episode, episodeCode, episodeName: it.episodeName || '' } : {}),
       title: mxNormalizeTitle(it.title || 'Untitled'),
       poster: it.poster || '',
       backdrop: it.backdrop || it.poster || '',
@@ -5878,7 +5897,8 @@ const API = {
       const mapped = [];
       for (const x of rawList) {
         const m = this._mapCalendarServerItem(x);
-        const k = `${m.type}:${m.tmdbId || m.id}`;
+        const identity = window.MXPlayerCore ? window.MXPlayerCore.contentKey(m) : `${m.tmdbId || m.id}:${m.season || ''}:${m.episode || ''}`;
+        const k = `${m.type}:${identity}`;
         if (seen.has(k)) continue;
         seen.add(k);
         mapped.push(m);
@@ -5930,10 +5950,15 @@ const API = {
       } catch (e) { /* try server proxy */ }
     }
     // Truthful regional fallback via server-side TMDB proxy (never silently return Romance!)
-    const srv = await this._fetchServerReleasesHome(langCode === 'ur' ? 'PK' : 'IN');
+    const homeRegion = langCode === 'hi' ? 'IN' : 'PK';
+    const srv = await this._fetchServerReleasesHome(homeRegion);
     if (srv) {
-      if (langCode === 'ur' && Array.isArray(srv.pakistani)) return srv.pakistani.slice(0, limit).map(x => this._mapCalendarServerItem(x));
-      if ((langCode === 'hi' || langCode === 'pa') && Array.isArray(srv.indian)) return srv.indian.slice(0, limit).map(x => this._mapCalendarServerItem(x));
+      const sections = srv.sections || srv;
+      if (langCode === 'ur' && Array.isArray(sections.pakistani)) return sections.pakistani.slice(0, limit).map(x => this._mapCalendarServerItem(x));
+      if (langCode === 'pa' && Array.isArray(sections.punjabi)) return sections.punjabi.slice(0, limit).map(x => this._mapCalendarServerItem(x));
+      if (langCode === 'hi' && Array.isArray(sections.indian)) return sections.indian.slice(0, limit).map(x => this._mapCalendarServerItem(x));
+      // Older cached home payloads did not have a Punjabi section. Do not
+      // mislabel Hindi/Indian titles as Punjabi; return an honest empty row.
     }
     return [];
   },
@@ -5961,12 +5986,14 @@ const API = {
     return (d.metas || []).map(m => mapMeta(m, type));
   },
   async getMeta(type, id, knownTmdbId) {
+    type = (type === 'series' || type === 'episode') ? 'series' : 'movie';
     if (tmdbEnabled()) {
       try {
         const tmdbType = type === 'series' ? 'tv' : 'movie';
         let tmdbNumericId = knownTmdbId || null;
-        if (!tmdbNumericId && /^tmdb-(\d+)$/.test(String(id || ''))) {
-          tmdbNumericId = Number(String(id).slice(5));
+        if (!tmdbNumericId) {
+          const tmdbMatch = String(id || '').match(/^tmdb-(?:tv-)?(\d+)(?:-|$)/i);
+          if (tmdbMatch) tmdbNumericId = Number(tmdbMatch[1]);
         }
         if (!tmdbNumericId && isRealImdbId(id)) {
           const find = await _fetch(`${TMDB_BASE}/find/${id}?api_key=${TMDB_API_KEY}&external_source=imdb_id`, 1, 3600000);
@@ -6024,12 +6051,16 @@ const API = {
             return true;
           });
           if (type === 'series') {
-            const numSeasons = detail.number_of_seasons || 1;
-            mapped.videos = [];
-            for (let s = 1; s <= numSeasons; s++) {
-              const epCount = (detail.seasons || []).find(sn => sn.season_number === s)?.episode_count || 10;
-              for (let e = 1; e <= epCount; e++) mapped.videos.push({ season: s, episode: e });
-            }
+            // TMDB's season list is the source of truth. Build the picker from
+            // those episode counts (or supplied episode records), never from a
+            // hard-coded 10/50-episode fallback. Empty upcoming seasons stay
+            // visible but have no playable episode chips.
+            const catalog = window.MXPlayerCore.buildEpisodeCatalog({ seasons: detail.seasons || [] });
+            mapped.seasons = catalog.seasons;
+            mapped.videos = catalog.videos;
+            mapped.networkId = (Array.isArray(detail.networks) && detail.networks[0] && Number(detail.networks[0].id)) || mapped.networkId || 0;
+            mapped.networkName = (Array.isArray(detail.networks) && detail.networks[0] && detail.networks[0].name) || mapped.networkName || '';
+            mapped.imdbId = resolvedImdb || '';
           }
           return mapped;
         }
@@ -6232,6 +6263,7 @@ const S = {
   allowGuestPlayback: (_bootCfg && _bootCfg.guest_playback === true), // Account required by default; only an explicit admin guest_playback=true opens guest watching
   heroItems: [], heroIdx: 0, heroTimer: null,
   activeItem: null,
+  streamFixes: {},
   activeServer: (_bootCfg.default_server && SERVERS[_bootCfg.default_server]) ? _bootCfg.default_server : (Object.keys(SERVERS)[0] || ''),
   defaultServer: (_bootCfg.default_server && SERVERS[_bootCfg.default_server]) ? _bootCfg.default_server : (Object.keys(SERVERS)[0] || ''),
   activeSeason: 1, activeEpisode: 1, seriesMeta: null,
@@ -6757,7 +6789,7 @@ async function loadHomeReleasesRow(mode = _homeRelMode) {
 }
 
 async function loadRows(retry = true) {
-  const ids = ['trendingRow', 'releasesRow', 'bollywoodRow', 'seriesRow'];
+  const ids = ['trendingRow', 'releasesRow', 'bollywoodRow', 'seriesRow', 'pakistaniRow', 'punjabiRow'];
   ids.forEach(id => {
     const el = document.getElementById(id);
     if (el && !el.innerHTML.trim()) el.innerHTML = rowSkeleton();
@@ -6773,7 +6805,9 @@ async function loadRows(retry = true) {
     API.catalog('movie', 'top', null, 0, 12).then(l => _renderHomeRowList('trendingRow', l)),
     loadHomeReleasesRow(_homeRelMode),
     API.regional('movie', 'hi', 0, 12).then(l => _renderHomeRowList('bollywoodRow', l)),
-    API.catalog('series', 'top', null, 0, 12).then(l => _renderHomeRowList('seriesRow', l))
+    API.catalog('series', 'top', null, 0, 12).then(l => _renderHomeRowList('seriesRow', l)),
+    API.regional('movie', 'ur', 0, 12).then(l => _renderHomeRowList('pakistaniRow', l)),
+    API.regional('movie', 'pa', 0, 12).then(l => _renderHomeRowList('punjabiRow', l))
   ]);
 
   // Lazy-load Music preview row cleanly when user scrolls near it
@@ -6803,6 +6837,8 @@ async function loadRows(retry = true) {
   if (results[1].status === 'rejected') _renderHomeRowList('releasesRow', []);
   if (results[2].status === 'rejected') _renderHomeRowList('bollywoodRow', []);
   if (results[3].status === 'rejected') _renderHomeRowList('seriesRow', []);
+  if (results[4].status === 'rejected') _renderHomeRowList('pakistaniRow', []);
+  if (results[5].status === 'rejected') _renderHomeRowList('punjabiRow', []);
 }
 
 function renderHomeLivePreview() {
@@ -8150,6 +8186,11 @@ document.getElementById('playerDlBtn')?.addEventListener('click', mxStartDownloa
 
 async function openPlayer(item, forceRestart) {
   if (!item) return;
+  // Admin-verified wrong-content fixes are explicit records, never fuzzy
+  // title guesses. Apply them before any player/cache/health identity is made.
+  if (S.streamFixes && Object.keys(S.streamFixes).length && window.MXPlayerCore) {
+    item = window.MXPlayerCore.applyStreamFix(item, Object.values(S.streamFixes)) || item;
+  }
   // Unreleased / upcoming titles open the Release Detail Modal (official trailer,
   // verified dates, countdown, Remind & .ics) instead of an empty embed iframe!
   if (item.notYetReleased && window.MX_CALENDAR && typeof window.MX_CALENDAR.openDetail === 'function') {
@@ -8161,12 +8202,22 @@ async function openPlayer(item, forceRestart) {
   // Signed-in users are never affected; upcoming-title detail above stays
   // visible to everyone (its trailer is gated separately at the theater).
   if (mxRequireAccount('player', { kind: 'player', item })) return;
-  const key = `${item && item.id}:${item && item.type}`;
+  const isSeries = item.type === 'series' || item.type === 'episode' || item._kind === 'series';
+  if (isSeries) {
+    const code = window.MXPlayerCore.episodeCodeCoordinates
+      ? window.MXPlayerCore.episodeCodeCoordinates(item) : { season: 0, episode: 0 };
+    if (!item.season && code.season) item.season = code.season;
+    if (!item.episode && code.episode) item.episode = code.episode;
+  }
+  const identityKey = window.MXPlayerCore ? window.MXPlayerCore.contentKey(item) : item.id;
+  const key = `${identityKey}:${item && item.type}:${item && item.season || ''}:${item && item.episode || ''}`;
   const now = Date.now();
   if (key === _lastOpenedPlayerKey && (now - _lastOpenedPlayerAt) < 1200) return;
   _lastOpenedPlayerKey = key;
   _lastOpenedPlayerAt = now;
 
+  const wasActiveItem = S.activeItem === item;
+  const wasInPlayer = S.view === 'player';
   S.activeItem = item;
   S.activeServer = S.defaultServer; // Admin-configured default (Firebase app_config/default_server) — used as the very first paint before the smart pick below resolves
   S._triedServers = new Set(); // fresh auto-failover cascade for this title
@@ -8177,10 +8228,32 @@ async function openPlayer(item, forceRestart) {
   // watch history with a saved season/episode, pick up there instead of
   // always restarting at S1E1. Passing forceRestart=true (used by the
   // "Watch from Start" button) skips this and always starts fresh.
-  const savedProgress = !forceRestart && S.user && S.history && S.history[item.id];
+  const savedProgress = !forceRestart ? mxFindSavedProgress(item) : null;
   S.activeSeason = (savedProgress && savedProgress.season) || item.season || 1;
   S.activeEpisode = (savedProgress && savedProgress.episode) || item.episode || 1;
-  S.resumedFromHistory = !!savedProgress && (savedProgress.season > 1 || savedProgress.episode > 1);
+  S.resumedFromHistory = !!savedProgress;
+  if (isSeries) {
+    item.season = S.activeSeason;
+    item.episode = S.activeEpisode;
+  }
+  if (forceRestart) {
+    item.progress = 0;
+    item.position = 0;
+  } else if (savedProgress) {
+    // The history row that supplied the coordinates is also the only row
+    // whose percentage may be restored. Never retain a different episode's
+    // percentage from the clicked card.
+    const savedFraction = Number(savedProgress.progress);
+    item.progress = savedProgress.progress != null && Number.isFinite(savedFraction)
+      ? Math.max(0, Math.min(1, savedFraction)) : 0;
+    item.position = savedProgress.position != null && Number.isFinite(Number(savedProgress.position))
+      ? Number(savedProgress.position) : 0;
+  } else if (isSeries && !(wasActiveItem && wasInPlayer)) {
+    // A newly opened episode has no resume row of its own. Do not carry a
+    // stale percentage/position from a different episode's card object.
+    item.progress = 0;
+    item.position = 0;
+  }
 
   if (window.MXFX && MXFX.onMainPlayerOpen) { try { MXFX.onMainPlayerOpen(); } catch (_) {} }
   switchView('player');
@@ -8234,7 +8307,7 @@ async function openPlayer(item, forceRestart) {
   }
 
   if (S.resumedFromHistory) {
-    toast(`▶️ Resuming ${item.type === 'series' ? `S${S.activeSeason}:E${S.activeEpisode}` : ''}`, 'info');
+    toast(`▶️ Resuming ${(item.type === 'series' || item.type === 'episode' || item._kind === 'series') ? `S${S.activeSeason}:E${S.activeEpisode}` : ''}`, 'info');
   }
 
   // Track what's actually being watched — powers "most watched movies/
@@ -8278,31 +8351,55 @@ function applyAutoRotate(entering) {
    signed-in user's watch history — called on open and on every episode
    switch, so "Continue Watching" always reflects the real last-watched spot. */
 function saveWatchProgress(item) {
-  if (!S.user) return;
-  // Accumulate the watched-episode set per season so the episode picker can
-  // show honest watched ticks (✓) instead of guessing from the last episode.
-  const prev = (S.history && S.history[item.id]) || {};
-  const watchedEps = { ...(prev.watchedEps || {}) };
+  if (!S.user || !item) return;
+  const current = mxCurrentPlayerItem(item);
+  if (!current) return;
+  const isSeries = current.type === 'series' || current.type === 'episode' || current._kind === 'series';
+  const season = Number(current.season) || 1;
+  const episode = Number(current.episode) || 1;
+  const key = window.MXPlayerCore.historyKey(current);
+  if (!key) return;
+  const exact = window.MXPlayerCore.findHistoryEntry(S.history || {}, current);
+  const currentProgress = current.progress != null ? Number(current.progress) : NaN;
+  const exactProgress = exact && exact.progress != null ? Number(exact.progress) : NaN;
+  const progress = Number.isFinite(currentProgress)
+    ? Math.max(0, Math.min(1, currentProgress))
+    : (Number.isFinite(exactProgress) ? Math.max(0, Math.min(1, exactProgress)) : 0);
+  // watchedEps belongs to the show/season, not to one episode's resume row.
+  // Merge all matching history records before adding the current episode.
+  const watchedEps = {};
   try {
-    const sk = String(S.activeSeason || 1);
+    Object.values(S.history || {}).forEach((entry) => {
+      if (!entry || !window.MXPlayerCore.sameContent(entry, current)) return;
+      Object.entries(entry.watchedEps || {}).forEach(([season, episodes]) => {
+        watchedEps[season] = Array.from(new Set([...(watchedEps[season] || []), ...(Array.isArray(episodes) ? episodes : [])])).sort((a, b) => a - b);
+      });
+    });
+    const sk = String(season);
     const set = new Set(watchedEps[sk] || []);
-    set.add(S.activeEpisode || 1);
+    set.add(episode);
     watchedEps[sk] = Array.from(set).sort((a, b) => a - b);
   } catch (_) {}
-  db.ref(`users/${S.user.uid}/history/${item.id}`).update({
-    id: item.id,
-    title: item.title,
-    poster: item.poster || '',
-    backdrop: item.backdrop || '',
-    tmdbId: item.tmdbId || null,
-    type: item.type || 'movie',
-    year: item.year || '',
-    rating: mxCleanRatingVal(item.rating),
-    season: S.activeSeason || 1,
-    episode: S.activeEpisode || 1,
-    watchedEps,
+  const payload = {
+    id: current.id,
+    imdbId: current.imdbId || '',
+    tmdbId: current.tmdbId || null,
+    networkId: current.networkId || 0,
+    networkName: current.networkName || '',
+    title: current.title,
+    poster: current.poster || '',
+    backdrop: current.backdrop || '',
+    type: current.type || 'movie',
+    year: current.year || '',
+    rating: mxCleanRatingVal(current.rating),
+    season: isSeries ? season : undefined,
+    episode: isSeries ? episode : undefined,
+    watchedEps: isSeries ? watchedEps : undefined,
+    progress,
     watchedAt: firebase.database.ServerValue.TIMESTAMP
-  });
+  };
+  Object.keys(payload).forEach((field) => { if (payload[field] === undefined) delete payload[field]; });
+  db.ref(`users/${S.user.uid}/history/${key}`).update(payload).catch(() => {});
 }
 
 /* ---- SHAREABLE WATCH LINKS ----
@@ -8314,12 +8411,40 @@ function saveWatchProgress(item) {
       poster as the preview image with its title/synopsis — not a generic
       MINEXUS TV card for every link.
    3) Is what buildShareUrl()/copyShareLink() use for the in-app Share button. */
+function mxIsSeriesItem(item) {
+  return Boolean(item && (item.type === 'series' || item.type === 'episode' || item._kind === 'series'));
+}
+function mxShareEpisodeCoordinates(item) {
+  const core = window.MXPlayerCore;
+  if (core && core.episodeCoordinates) return core.episodeCoordinates(item);
+  const code = core && core.episodeCodeCoordinates ? core.episodeCodeCoordinates(item) : { season: 0, episode: 0 };
+  const season = Number(item && item.season);
+  const episode = Number(item && item.episode);
+  return {
+    season: Number.isInteger(season) && season > 0 ? season : code.season,
+    episode: Number.isInteger(episode) && episode > 0 ? episode : code.episode
+  };
+}
+function mxAppendEpisodeShareParams(url, item) {
+  if (!mxIsSeriesItem(item)) return url;
+  const coordinates = mxShareEpisodeCoordinates(item);
+  if (!coordinates.season && !coordinates.episode) return url;
+  return `${url}&season=${coordinates.season || 1}&episode=${coordinates.episode || 1}`;
+}
 function updateShareableUrl(item) {
   if (!item || !item.id) return;
   const url = new URL(window.location.href);
   url.search = '';
   url.searchParams.set('watch', item.id);
-  url.searchParams.set('type', item.type || 'movie');
+  const isSeries = mxIsSeriesItem(item);
+  url.searchParams.set('type', isSeries ? 'series' : 'movie');
+  if (isSeries) {
+    const coordinates = mxShareEpisodeCoordinates(item);
+    if (coordinates.season || coordinates.episode) {
+      url.searchParams.set('season', String(coordinates.season || 1));
+      url.searchParams.set('episode', String(coordinates.episode || 1));
+    }
+  }
   window.history.replaceState({ watch: item.id }, '', url.toString());
   updateShareMeta(item);
 }
@@ -8361,9 +8486,10 @@ function resetShareMeta() {
 }
 
 function buildShareUrl(item) {
-  const type = item.type === 'series' ? 'series' : 'movie';
+  const type = mxIsSeriesItem(item) ? 'series' : 'movie';
   const origin = (window.MX_DOMAIN && window.MX_DOMAIN.shareOrigin()) || window.location.origin;
   let url = `${origin}/watch/${encodeURIComponent(item.id)}?type=${type}`;
+  url = mxAppendEpisodeShareParams(url, item);
   if (S.user) url += `&ref=${encodeURIComponent(S.user.uid.slice(0, 8))}`;
   return url;
 }
@@ -8421,7 +8547,7 @@ async function loadPlayerMeta(item) {
     S.seriesMeta = meta;
     buildPlayerUI();
     if (isRealImdbId(merged.id)) updateShareableUrl(merged);
-    if (item.type === 'series') buildEpisodes();
+    if (item.type === 'series' || item.type === 'episode' || item._kind === 'series') buildEpisodes();
     loadCastSection(meta);
     if (!item.title || /^IMDb Stream/i.test(item.title)) loadMovieRelatedYouTube(merged, 'all');
   } catch (e) {}
@@ -8676,7 +8802,7 @@ async function loadMovieRelatedYouTube(item, tab = 'all', customQuery = '') {
 
   const seq = ++_ytRelSeq;
   const year = item && item.year ? String(item.year).slice(0, 4) : '';
-  const type = item && item.type === 'series' ? 'series' : 'movie';
+  const type = item && (item.type === 'series' || item.type === 'episode' || item._kind === 'series') ? 'series' : 'movie';
   const apiUrl = (window.MX_API || (p => p))(
     `/api/youtube?q=${encodeURIComponent(baseTitle)}&year=${encodeURIComponent(year)}&type=${encodeURIComponent(type)}&tab=${encodeURIComponent(tab)}&limit=12`
   );
@@ -8940,6 +9066,10 @@ function mxLogStreamError(serverKey, state, reason) {
     reason: String(reason || st).slice(0, 80),
     reasonLabel: mxReasonLabel(reason, st),
     itemId: String((S.activeItem && S.activeItem.id) || '').slice(0, 64),
+    contentKey: mxServerHealthKey(S.activeItem || {}),
+    season: S.activeSeason || null,
+    episode: S.activeEpisode || null,
+    networkId: (S.activeItem && S.activeItem.networkId) || 0,
     title: String((S.activeItem && S.activeItem.title) || '').slice(0, 120),
     page: String((window.location && window.location.pathname) || '').slice(0, 120),
     ms: S._mxPlayStartedAt ? (Date.now() - S._mxPlayStartedAt) : null,
@@ -9076,6 +9206,7 @@ function mxRetryServer() {
 }
 function mxSwitchServer() { tryNextServer(); }
 window.mxServerSetState = mxServerSetState;
+window.mxServerHealthKey = mxServerHealthKey;
 window.mxServerHealthState = mxServerHealthState;
 window.mxLogStreamError = mxLogStreamError;
 window.mxClearServerTimeout = mxClearServerTimeout;
@@ -9086,16 +9217,40 @@ window.mxSwitchServer = mxSwitchServer;
 window.SERVER_CONNECT_TIMEOUT_MS = SERVER_CONNECT_TIMEOUT_MS;
 window.SERVER_STATES = SERVER_STATES;
 
-/* Reads which server most recently worked for this exact title (if any
+function mxServerHealthKey(item) {
+  const current = mxCurrentPlayerItem(item) || item || {};
+  if (!current.id && !current.imdbId && !current.tmdbId && !current.title) return 'unknown';
+  const isSeries = current.type === 'series' || current.type === 'episode' || current._kind === 'series';
+  const identity = isSeries
+    ? window.MXPlayerCore.episodeIdentity(current, current.season, current.episode).cacheKey
+    : window.MXPlayerCore.contentKey(current);
+  return window.MXPlayerCore.safeStorageKey(identity || current.id || 'unknown');
+}
+
+/* Reads which server most recently worked for this exact title/episode (if any
    viewer has successfully loaded it before) so a fresh viewer's very first
    attempt already skips straight to a server that's currently confirmed
    live for that title, instead of starting from a fixed order every time. */
 async function chooseStartingServer(item) {
+  const healthKey = mxServerHealthKey(item);
+  if (healthKey === 'unknown') return S.defaultServer;
   try {
-    const snap = await db.ref(`serverHealth/${item.id}/lastGood`).get();
+    const snap = await db.ref(`serverHealth/${healthKey}/lastGood`).get();
     const val = snap.val();
     if (val && SERVERS[val]) return val;
   } catch (e) { /* no record yet, or offline — fall back to configured default */ }
+  // Legacy movie rows used the raw item ID. Episodes deliberately do not
+  // inherit a show-level/other-episode health record.
+  const current = mxCurrentPlayerItem(item) || item || {};
+  const isSeries = current.type === 'series' || current.type === 'episode' || current._kind === 'series';
+  const legacyKey = !isSeries && current.id ? window.MXPlayerCore.safeStorageKey(current.id) : '';
+  if (legacyKey && legacyKey !== healthKey) {
+    try {
+      const legacy = await db.ref(`serverHealth/${legacyKey}/lastGood`).get();
+      const val = legacy.val();
+      if (val && SERVERS[val]) return val;
+    } catch (e) {}
+  }
   return S.defaultServer;
 }
 
@@ -9106,9 +9261,11 @@ async function chooseStartingServer(item) {
    this once, but only writes it when their own load actually confirms. */
 function recordServerSuccess(item, serverKey) {
   if (!item || !item.id) return;
+  const healthKey = mxServerHealthKey(item);
   try { mxMarkServerPlaying(serverKey); } catch (_) {}
-  db.ref(`serverHealth/${item.id}/lastGood`).set(serverKey).catch(() => {});
-  db.ref(`serverHealth/${item.id}/lastGoodAt`).set(firebase.database.ServerValue.TIMESTAMP).catch(() => {});
+  db.ref(`serverHealth/${healthKey}/lastGood`).set(serverKey).catch(() => {});
+  db.ref(`serverHealth/${healthKey}/lastGoodAt`).set(firebase.database.ServerValue.TIMESTAMP).catch(() => {});
+  db.ref(`serverHealth/${healthKey}/successCount`).set(firebase.database.ServerValue.increment(1)).catch(() => {});
 
   // Also bump a simple global success counter per server — this powers
   // the "Most Reliable Servers" ranking in Admin → Public Analytics, so
@@ -9144,7 +9301,7 @@ function buildPlayerUI() {
   posterEl.dataset.altPoster = `${IMGB}/poster/medium/${item.id}/img`;
   posterEl.src = item.poster || posterEl.dataset.altPoster;
   document.getElementById('playerDesc').textContent = item.synopsis || '';
-  document.getElementById('episodesSection').style.display = item.type === 'series' ? 'block' : 'none';
+  document.getElementById('episodesSection').style.display = (item.type === 'series' || item.type === 'episode' || item._kind === 'series') ? 'block' : 'none';
 
   // Watchlist button
   const wlBtn = document.getElementById('playerWlBtn');
@@ -9241,21 +9398,26 @@ document.addEventListener('webkitfullscreenchange', syncFullscreenIcon);
    server switch for the same title. */
 async function ensureIdForServer(item, srv) {
   const needsTmdb = srv.idType === 'tmdb';
-  if (!item.tmdbId && /^tmdb-(\d+)$/.test(String(item.id || ''))) {
-    item.tmdbId = Number(String(item.id).slice(5));
+  if (!item.tmdbId) {
+    const tmdbMatch = String(item.id || '').match(/^tmdb-(?:tv-)?(\d+)(?:-|$)/i);
+    if (tmdbMatch) item.tmdbId = Number(tmdbMatch[1]);
   }
-  if (needsTmdb && !item.tmdbId && isRealImdbId(item.id) && tmdbEnabled()) {
+  const imdbId = isRealImdbId(item.id) ? item.id : (isRealImdbId(item.imdbId) ? item.imdbId : '');
+  if (needsTmdb && !item.tmdbId && imdbId && tmdbEnabled()) {
     try {
-      const type = item.type === 'series' ? 'tv' : 'movie';
-      const find = await _fetch(`${TMDB_BASE}/find/${item.id}?api_key=${TMDB_API_KEY}&external_source=imdb_id`, 1, 3600000);
+      const type = (item.type === 'series' || item.type === 'episode' || item._kind === 'series') ? 'tv' : 'movie';
+      const find = await _fetch(`${TMDB_BASE}/find/${imdbId}?api_key=${TMDB_API_KEY}&external_source=imdb_id`, 1, 3600000);
       const hit = (type === 'tv' ? find.tv_results : find.movie_results)?.[0];
       if (hit) item.tmdbId = hit.id;
     } catch (e) { /* leave unresolved — caller falls back to next server */ }
-  } else if (!needsTmdb && !isRealImdbId(item.id) && item.tmdbId && tmdbEnabled()) {
+  } else if (!needsTmdb && !imdbId && item.tmdbId && tmdbEnabled()) {
     try {
-      const type = item.type === 'series' ? 'tv' : 'movie';
+      const type = (item.type === 'series' || item.type === 'episode' || item._kind === 'series') ? 'tv' : 'movie';
       const ext = await _fetch(`${TMDB_BASE}/${type}/${item.tmdbId}/external_ids?api_key=${TMDB_API_KEY}`, 1, 3600000);
-      if (ext && isRealImdbId(ext.imdb_id)) item.id = ext.imdb_id;
+      if (ext && isRealImdbId(ext.imdb_id)) {
+        item.id = ext.imdb_id;
+        item.imdbId = ext.imdb_id;
+      }
     } catch (e) { /* leave unresolved — caller falls back to next server */ }
   }
 }
@@ -9313,7 +9475,10 @@ async function playStream(isAutoFallback, noResolver) {
   await ensureIdForServer(item, srv);
   if (S.activeItem !== item || S.playToken !== token) return; // user navigated away or picked another server
 
-  const ids = { imdb: isRealImdbId(item.id) ? item.id : null, tmdb: item.tmdbId || null };
+  const ids = {
+    imdb: isRealImdbId(item.id) ? item.id : (isRealImdbId(item.imdbId) ? item.imdbId : null),
+    tmdb: item.tmdbId || null
+  };
   const neededId = srv.idType === 'tmdb' ? ids.tmdb : ids.imdb;
 
   if (!neededId) {
@@ -9339,7 +9504,8 @@ async function playStream(isAutoFallback, noResolver) {
     return;
   }
 
-  const url = srv.buildUrl(ids, item.type, S.activeSeason, S.activeEpisode);
+  const mediaType = (item.type === 'series' || item.type === 'episode' || item._kind === 'series') ? 'series' : 'movie';
+  const url = srv.buildUrl(ids, mediaType, S.activeSeason, S.activeEpisode);
 
   // --- MINEXUS Custom Player: probe the edge resolver for direct sources -----
   // The resolver returns normalized HLS/MP4/DASH URLs behind the ENABLED
@@ -9424,16 +9590,49 @@ async function playStream(isAutoFallback, noResolver) {
    sync through the existing saveWatchProgress/selectEp paths untouched.
    ========================================================================== */
 const MX_YT_OVERRIDE_KEY = 'mx_yt_override_v1';
-function mxYtKeyFor(item) {
-  const base = { ...(item || {}) };
-  if (base.type === 'series') {
-    base.season = (typeof S !== 'undefined' && S.activeSeason) || base.season || 1;
-    base.episode = (typeof S !== 'undefined' && S.activeEpisode) || base.episode || 1;
+function mxYtContext(item) {
+  const current = typeof window.mxCurrentPlayerItem === 'function' ? window.mxCurrentPlayerItem(item) : null;
+  const base = { ...(current || item || {}) };
+  const isSeries = base.type === 'series' || base._kind === 'series' || base.type === 'episode';
+  base.type = isSeries ? 'series' : 'movie';
+  if (isSeries) {
+    base.season = base.season || 1;
+    base.episode = base.episode || 1;
   }
-  return mxContentKey(base);
+  base.networkId = base.networkId || base.network_id || base.tmdbNetworkId || 0;
+  base.networkName = base.networkName || base.officialChannel || base.network || base.channel || '';
+  if (window.MXPlayerCore && typeof window.MXPlayerCore.episodeIdentity === 'function') {
+    const identity = window.MXPlayerCore.episodeIdentity(base, base.season, base.episode);
+    base.imdbId = base.imdbId || identity.imdbId || '';
+    base.tmdbId = base.tmdbId || identity.tmdbId || null;
+  }
+  return base;
+}
+function mxYtCandidateOptions(item) {
+  const ctx = mxYtContext(item);
+  const isSeries = ctx.type === 'series';
+  return {
+    strict: true,
+    type: ctx.type,
+    season: isSeries ? ctx.season : 0,
+    episode: isSeries ? ctx.episode : 0,
+    networkId: ctx.networkId || 0,
+    networkName: ctx.networkName || '',
+    officialChannel: ctx.networkName || '',
+    allowedChannels: Array.isArray(ctx.allowedChannels) ? ctx.allowedChannels : [],
+    requireExactEpisode: isSeries
+  };
+}
+function mxYtKeyFor(item) {
+  const ctx = mxYtContext(item);
+  return window.MXPlayerCore.youtubeCacheKey(ctx, ctx.season, ctx.episode);
 }
 function mxYtGetOverride(item) {
-  try { return (JSON.parse(localStorage.getItem(MX_YT_OVERRIDE_KEY) || '{}'))[mxYtKeyFor(item)] || ''; } catch (_) { return ''; }
+  try {
+    const map = JSON.parse(localStorage.getItem(MX_YT_OVERRIDE_KEY) || '{}');
+    const ctx = mxYtContext(item);
+    return map[mxYtKeyFor(item)] || map[mxContentKey(ctx)] || '';
+  } catch (_) { return ''; }
 }
 function mxYtSetOverride(item, id) {
   try {
@@ -9443,54 +9642,17 @@ function mxYtSetOverride(item, id) {
     localStorage.setItem(MX_YT_OVERRIDE_KEY, JSON.stringify(m));
   } catch (_) {}
 }
-function mxExtractYtId(raw) {
-  const v = String(raw == null ? '' : raw).trim();
-  if (/^[a-zA-Z0-9_-]{11}$/.test(v)) return v;
-  const mm = v.match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?[^#]*v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i);
-  return mm ? mm[1] : '';
-}
-function mxYtIsUnofficial(v) {
-  if (!v || v.isShort) return true;
-  const t = String(v.title || '');
-  return /\b(reaction|reacts to|breakdown|easter eggs? explained|ending explained|review|honest review)\b/i.test(t)
-    || /\b(edit|montage|recap|story explained|movie explained|explained in hindi|explained in urdu)\b/i.test(t)
-    || /\b(recap|review|explained|breakdown|reaction)\b/i.test(String(v.channel || '')); // recap/review CHANNEL (title may look legit)
-}
+function mxExtractYtId(raw) { return window.MXPlayerCore.extractYouTubeId(raw); }
+function mxYtIsUnofficial(v) { return window.MXPlayerCore.isUnofficialCandidate(v); }
 function mxYtScore(v, item) {
-  let score = 0;
-  const t = String(v.title || '');
-  const secs = Number(v.durationSec) || 0;
-  if (item && item.type === 'series') {
-    const sNum = (typeof S !== 'undefined' && S.activeSeason) || item.season || 1;
-    const eNum = (typeof S !== 'undefined' && S.activeEpisode) || item.episode || 1;
-    const code = `S${String(sNum).padStart(2, '0')}E${String(eNum).padStart(2, '0')}`;
-    if (t.toUpperCase().includes(code)) score += 60;
-    if (new RegExp(`season\\s*${sNum}\\b`, 'i').test(t) && new RegExp(`episode\\s*${eNum}\\b`, 'i').test(t)) score += 55;
-    else if (new RegExp(`episode\\s*${eNum}\\b`, 'i').test(t)) score += 40;
-    if (secs >= 1800) score += 26; else if (secs >= 1200) score += 18; else if (secs > 0 && secs < 600) score -= 30;
-  } else {
-    if (/\bfull (movie|film)\b/i.test(t)) score += 45;
-    if (secs >= 3600) score += 30; else if (secs >= 1800) score += 12; else if (secs > 0 && secs < 600) score -= 25;
-  }
-  if (/official/i.test(String(v.channel || '') + ' ' + t)) score += 8;
-  if (mxYtIsUnofficial(v)) score -= 100;
-  const vc = Number(v.viewsCount) || 0;
-  if (vc > 0) score += Math.min(20, Math.log10(vc + 1) * 3); // most-watched tie-breaker
-  return score;
+  return window.MXPlayerCore.scoreYouTubeCandidate(v, mxYtCandidateOptions(item));
 }
-/* MINEXUS YT candidate cache: searching YouTube is the slow step, so results
-   are memoized per title/episode (memory + sessionStorage, 15 min) and
-   prefetched in the background when a title opens — switching to the
-   MINEXUS YT server then plays instantly instead of showing a long
-   "searching…" wait. */
+/* MINEXUS YT candidate cache: one entry per content + season + episode +
+   network, not one entry per title. Memory and sessionStorage expire after
+   15 minutes; a failed/empty response is never turned into a permanent cache
+   entry. */
 const _mxYtCandMem = new Map();
-function mxYtCandKey(item) {
-  if (!item || !item.title) return '';
-  const isSeries = item.type === 'series';
-  const season = (typeof S !== 'undefined' && S.activeSeason) || item.season || 1;
-  const episode = (typeof S !== 'undefined' && S.activeEpisode) || item.episode || 1;
-  return isSeries ? `s:${mxTitleKey(item.title)}:${season}:${episode}` : `m:${mxTitleKey(item.title)}:${item.year || ''}`;
-}
+function mxYtCandKey(item) { return mxYtKeyFor(item); }
 function mxYtCandCacheGet(key) {
   const hit = _mxYtCandMem.get(key);
   if (hit && hit.expires > Date.now()) return hit.list;
@@ -9515,7 +9677,7 @@ function mxYtCandCacheSet(key, list) {
 function mxPrefetchYtCandidates(item) {
   try {
     if (!item || item.notYetReleased || !item.title) return;
-    if (mxExtractYtId(mxYtGetOverride(item))) return; // saved link plays instantly — no search needed
+    if (mxExtractYtId(mxYtGetOverride(item))) return;
     const key = mxYtCandKey(item);
     if (!key || mxYtCandCacheGet(key)) return;
     mxFetchYtCandidates(item).catch(() => {});
@@ -9523,20 +9685,33 @@ function mxPrefetchYtCandidates(item) {
 }
 
 async function mxFetchYtCandidates(item) {
+  const ctx = mxYtContext(item);
   const cacheKey = mxYtCandKey(item);
   const cached = cacheKey ? mxYtCandCacheGet(cacheKey) : null;
-  if (cached && cached.length) return cached.slice(); // instant: prefetched or searched moments ago
+  if (cached && cached.length) return cached.slice();
   const base = (window.MX_API || (p => p));
-  const isSeries = item.type === 'series';
-  const season = (typeof S !== 'undefined' && S.activeSeason) || item.season || 1;
-  const episode = (typeof S !== 'undefined' && S.activeEpisode) || item.episode || 1;
-  const url = isSeries
-    ? base(`/api/youtube?q=${encodeURIComponent(item.title)}&kind=episode&season=${season}&episode=${episode}&type=series&limit=12`)
-    : base(`/api/youtube?q=${encodeURIComponent(item.title)}&tab=full&year=${encodeURIComponent(item.year || '')}&type=movie&limit=12`);
-  const data = await _fetch(url, 1, 300000);
+  const isSeries = ctx.type === 'series';
+  const params = new URLSearchParams({
+    q: item.title || '',
+    kind: isSeries ? 'episode' : 'movie',
+    type: ctx.type,
+    limit: '12',
+    year: ctx.year || '',
+    language: ctx.language || '',
+    imdbId: ctx.imdbId || (ctx.id && /^tt\d{5,12}$/i.test(ctx.id) ? ctx.id : ''),
+    tmdbId: ctx.tmdbId || '',
+    networkId: ctx.networkId || '',
+    network: ctx.networkName || ''
+  });
+  if (isSeries) {
+    params.set('season', ctx.season || 1);
+    params.set('episode', ctx.episode || 1);
+  } else {
+    params.set('tab', 'full');
+  }
+  const data = await _fetch(base(`/api/youtube?${params.toString()}`), 1, 300000);
   const vids = (data && Array.isArray(data.videos)) ? data.videos : [];
-  const sorted = vids.filter((v) => v && v.videoId && !v.isShort && !mxYtIsUnofficial(v))
-    .sort((a, b) => mxYtScore(b, item) - mxYtScore(a, item));
+  const sorted = window.MXPlayerCore.rankYouTubeCandidates(vids, mxYtCandidateOptions(item));
   if (cacheKey && sorted.length) mxYtCandCacheSet(cacheKey, sorted);
   return sorted;
 }
@@ -9662,9 +9837,10 @@ function mxMountYtIframe(videoId, token, item, onFail) {
 async function playYouTubeAutoServer(item, token) {
   const loader = document.getElementById('playerLoader');
   const showLoader = (html) => { if (loader) { loader.style.display = 'flex'; loader.innerHTML = html; } };
-  const isSeries = item.type === 'series';
-  const season = (typeof S !== 'undefined' && S.activeSeason) || item.season || 1;
-  const episode = (typeof S !== 'undefined' && S.activeEpisode) || item.episode || 1;
+  const ctx = mxYtContext(item);
+  const isSeries = ctx.type === 'series';
+  const season = ctx.season || 1;
+  const episode = ctx.episode || 1;
   document.querySelectorAll('.srv-btn').forEach((b) => b.classList.toggle('active', b.dataset.server === 'minexus_yt'));
   let progressTimer = null;
   const stopProgress = () => { if (progressTimer) { clearInterval(progressTimer); progressTimer = null; } };
@@ -9888,6 +10064,7 @@ function autoAdvanceServer(item, reason) {
   try {
     if (typeof db !== 'undefined' && db && db.ref && typeof firebase !== 'undefined' && firebase.database) {
       db.ref(`serverHealth/_globalStats/${leavingKey}/failCount`).set(firebase.database.ServerValue.increment(1)).catch(() => {});
+      db.ref(`serverHealth/${mxServerHealthKey(item)}/failCount`).set(firebase.database.ServerValue.increment(1)).catch(() => {});
     }
   } catch (_) {}
 
@@ -11394,106 +11571,246 @@ async function shareSong(song) {
 function mxWatchedEpisodeSet(item) {
   const out = new Set();
   try {
-    const season = String((typeof S !== 'undefined' && S.activeSeason) || 1);
-    const hist = (typeof S !== 'undefined' && S.history && item && S.history[item.id]) || null;
-    const localMap = (() => { try { return JSON.parse(localStorage.getItem('mx_continue_watching_v1') || '{}'); } catch (_) { return {}; } })();
-    const local = item ? (localMap[item.id] || Object.values(localMap).find((x) => x && x.id === item.id && String(x.season || 1) === season)) : null;
-    const src = hist || local || {};
-    const explicit = (src.watchedEps || {})[season];
-    if (Array.isArray(explicit) && explicit.length) explicit.forEach((e) => out.add(Number(e)));
-    else if (src.episode && String(src.season || 1) === season) {
-      for (let e = 1; e < Number(src.episode); e++) out.add(e);
-    }
+    const current = mxCurrentPlayerItem(item);
+    if (!current) return out;
+    const season = String(current.season || 1);
+    let localMap = {};
+    try { localMap = JSON.parse(localStorage.getItem('mx_continue_watching_v1') || '{}'); } catch (_) {}
+    [S.history || {}, localMap].forEach((map) => {
+      Object.values(map).forEach((entry) => {
+        if (!entry || !window.MXPlayerCore.sameContent(entry, current)) return;
+        const entryCoordinates = window.MXPlayerCore.episodeCoordinates(entry);
+        const entrySeason = String(entryCoordinates.season || 1);
+        if (entrySeason !== season) return;
+        const explicit = (entry.watchedEps || {})[season];
+        if (Array.isArray(explicit) && explicit.length) explicit.forEach((ep) => out.add(Number(ep)));
+        else if (entryCoordinates.episode && entrySeason === season) {
+          for (let ep = 1; ep < entryCoordinates.episode; ep++) out.add(ep);
+        }
+      });
+    });
   } catch (_) {}
   return out;
 }
 function mxMarkEpisodeWatchedLocal(item) {
   try {
+    const current = mxCurrentPlayerItem(item);
+    if (!current) return;
+    const key = window.MXPlayerCore.historyKey(current);
+    if (!key) return;
+    const coordinates = window.MXPlayerCore.episodeCoordinates(current);
     const map = JSON.parse(localStorage.getItem('mx_continue_watching_v1') || '{}');
-    const entry = map[item.id] || Object.values(map).find((x) => x && x.id === item.id);
-    if (!entry) return;
-    const sk = String(S.activeSeason || 1);
-    entry.watchedEps = entry.watchedEps || {};
-    const set = new Set(entry.watchedEps[sk] || []);
-    set.add(S.activeEpisode || 1);
-    entry.watchedEps[sk] = Array.from(set).sort((a, b) => a - b);
+    const exact = window.MXPlayerCore.findHistoryEntry(map, current);
+    let base = exact || {};
+    if (!exact) {
+      const candidates = Object.entries(map).filter(([, entry]) => entry && window.MXPlayerCore.sameContent(entry, current));
+      const showLevel = candidates.find(([, entry]) => {
+        const entryCoordinates = window.MXPlayerCore.episodeCoordinates(entry);
+        return !entryCoordinates.season && !entryCoordinates.episode;
+      });
+      const latest = candidates.sort((a, b) => (b[1].updatedAt || 0) - (a[1].updatedAt || 0))[0];
+      base = showLevel ? showLevel[1] : (latest ? latest[1] : {});
+    }
+    const watchedEps = {};
+    Object.values(map).forEach((entry) => {
+      if (!entry || !window.MXPlayerCore.sameContent(entry, current)) return;
+      Object.entries(entry.watchedEps || {}).forEach(([season, episodes]) => {
+        watchedEps[season] = Array.from(new Set([...(watchedEps[season] || []), ...(Array.isArray(episodes) ? episodes : [])])).sort((a, b) => a - b);
+      });
+    });
+    const sk = String(current.season || 1);
+    const set = new Set(watchedEps[sk] || []);
+    set.add(current.episode || 1);
+    watchedEps[sk] = Array.from(set).sort((a, b) => a - b);
+    // Migrate only a true show-level row (or the same episode's raw key).
+    // Never delete another episode just because it has the same show ID.
+    Object.entries(map).forEach(([oldKey, entry]) => {
+      if (!entry || oldKey === key || !window.MXPlayerCore.sameContent(entry, current)) return;
+      const entryCoordinates = window.MXPlayerCore.episodeCoordinates(entry);
+      const showLevel = !entryCoordinates.season && !entryCoordinates.episode;
+      const sameEpisode = (entryCoordinates.season || 1) === (coordinates.season || 1) &&
+        (entryCoordinates.episode || 1) === (coordinates.episode || 1);
+      if (showLevel || sameEpisode) delete map[oldKey];
+    });
+    const currentProgress = current.progress != null ? Number(current.progress) : NaN;
+    const exactProgress = exact && exact.progress != null ? Number(exact.progress) : NaN;
+    const progress = Number.isFinite(currentProgress)
+      ? Math.max(0, Math.min(1, currentProgress))
+      : (Number.isFinite(exactProgress) ? Math.max(0, Math.min(1, exactProgress)) : 0);
+    map[key] = {
+      ...base,
+      ...current,
+      id: current.id,
+      imdbId: current.imdbId || base.imdbId || '',
+      tmdbId: current.tmdbId || base.tmdbId || null,
+      season: current.season || 1,
+      episode: current.episode || 1,
+      watchedEps,
+      progress,
+      updatedAt: Date.now()
+    };
     localStorage.setItem('mx_continue_watching_v1', JSON.stringify(map));
   } catch (_) {}
 }
+function mxEpisodeCatalog() {
+  const meta = S.seriesMeta || {};
+  let seasons = Array.isArray(meta.seasons) ? meta.seasons : [];
+  const videos = Array.isArray(meta.videos) ? meta.videos : [];
+  if (!seasons.length && videos.length) {
+    const bySeason = new Map();
+    videos.forEach((video) => {
+      const season = Number(video && (video.season || video.season_number)) || 1;
+      if (!bySeason.has(season)) bySeason.set(season, { season, name: `Season ${season}`, episodes: [] });
+      bySeason.get(season).episodes.push(video);
+    });
+    seasons = Array.from(bySeason.values());
+  }
+  return window.MXPlayerCore.buildEpisodeCatalog({ seasons });
+}
+
+function mxFlatEpisodes() {
+  const catalog = mxEpisodeCatalog();
+  const flat = [];
+  (catalog.seasons || []).forEach((season) => {
+    (season.episodes || []).forEach((episode) => flat.push({
+      ...episode, season: Number(season.season), episode: Number(episode.episode)
+    }));
+  });
+  return flat.sort((a, b) => a.season - b.season || a.episode - b.episode);
+}
+
+function mxStepEpisode(delta) {
+  const flat = mxFlatEpisodes();
+  if (!flat.length) return null;
+  const currentSeason = Number(S.activeSeason || (S.activeItem && S.activeItem.season) || 1);
+  const currentEpisode = Number(S.activeEpisode || (S.activeItem && S.activeItem.episode) || 1);
+  const index = flat.findIndex((ep) => ep.season === currentSeason && ep.episode === currentEpisode);
+  if (index < 0) return null;
+  const next = flat[index + Number(delta || 0)];
+  return next ? { season: next.season, episode: next.episode } : null;
+}
+
 function mxUpdateNextEpBigBtn() {
   const btn = document.getElementById('nextEpBigBtn');
   if (!btn) return;
-  const isSeries = !!(typeof S !== 'undefined' && S.activeItem && S.activeItem.type === 'series');
-  btn.style.display = isSeries ? '' : 'none';
-  if (isSeries) {
-    btn.innerHTML = `<i class="fas fa-forward-step"></i> Next Episode S${S.activeSeason}:E${(S.activeEpisode || 1) + 1}`;
-    btn.onclick = () => selectEp((S.activeEpisode || 1) + 1);
+  const isSeries = !!(S.activeItem && (S.activeItem.type === 'series' || S.activeItem.type === 'episode' || S.activeItem._kind === 'series'));
+  const next = isSeries ? mxStepEpisode(1) : null;
+  btn.style.display = next ? '' : 'none';
+  if (next) {
+    btn.innerHTML = `<i class="fas fa-forward-step"></i> Next Episode S${next.season}:E${next.episode}`;
+    btn.onclick = () => selectEpisodeCoordinate(next.season, next.episode);
   }
+  const prev = document.getElementById('prevEpBtn');
+  const nextBtn = document.getElementById('nextEpBtn');
+  if (prev) prev.disabled = !isSeries || !mxStepEpisode(-1);
+  if (nextBtn) nextBtn.disabled = !next;
 }
 
 function buildEpisodes() {
   const meta = S.seriesMeta;
-  if (!meta || !meta.videos || !meta.videos.length) {
-    // Generate fallback episodes 1-50 for Pakistani & Indian serials
-    const eps = Array.from({ length: 50 }, (_, i) => ({ episode: i + 1, season: 1 }));
-    renderFallbackEpisodes(eps);
+  const sel = document.getElementById('seasonSelect');
+  const scroll = document.getElementById('episodesScroll');
+  if (!sel || !scroll) return;
+  if (!meta) {
+    renderFallbackEpisodes([]);
     return;
   }
-  const bySeason = API.groupEpisodes(meta.videos);
-  const seasons = Object.keys(bySeason).sort((a, b) => Number(a) - Number(b));
-  const sel = document.getElementById('seasonSelect');
-  sel.innerHTML = seasons.map(s => `<option value="${s}">Season ${s}</option>`).join('');
-  sel.value = S.activeSeason;
+  const catalog = mxEpisodeCatalog();
+  if (!catalog.seasons.length && !catalog.videos.length) {
+    renderFallbackEpisodes([]);
+    return;
+  }
+  const seasons = catalog.seasons.length ? catalog.seasons : API.groupEpisodes(catalog.videos);
+  const seasonList = Array.isArray(seasons) ? seasons : Object.keys(seasons).map((key) => ({ season: Number(key), episodes: seasons[key] }));
+  sel.innerHTML = seasonList.map((season) => `<option value="${season.season}">${esc(season.name || `Season ${season.season}`)}</option>`).join('');
+  if (!seasonList.some((season) => season.season === Number(S.activeSeason))) {
+    const first = seasonList.find((season) => (season.episodes || []).length) || seasonList[0];
+    if (first) S.activeSeason = first.season;
+  }
+  sel.value = String(S.activeSeason);
 
-  const renderChips = (eps) => {
+  const renderChips = (season) => {
+    const eps = (season.episodes || []).slice().sort((a, b) => Number(a.episode) - Number(b.episode));
     const watched = mxWatchedEpisodeSet(S.activeItem);
-    document.getElementById('episodesScroll').innerHTML = eps.map((ep, i) => {
-      const epNum = ep.episode || (i + 1);
+    scroll.innerHTML = eps.length ? eps.map((ep) => {
+      const epNum = Number(ep.episode);
       const isWatched = watched.has(epNum);
-      return `<button class="ep-chip${S.activeEpisode === epNum ? ' active' : ''}${isWatched ? ' watched-ep' : ''}" onclick="selectEp(${epNum})" title="${isWatched ? 'Watched' : 'Episode ' + epNum}">Ep ${epNum}${isWatched ? '<span class="ep-tick"><i class="fas fa-check"></i></span>' : ''}</button>`;
-    }).join('');
+      const active = Number(S.activeSeason) === Number(season.season) && Number(S.activeEpisode) === epNum;
+      return `<button class="ep-chip${active ? ' active' : ''}${isWatched ? ' watched-ep' : ''}" data-season="${season.season}" data-episode="${epNum}" onclick="selectEpisodeCoordinate(${season.season},${epNum})" title="${esc(ep.name || `Season ${season.season} Episode ${epNum}`)}">Ep ${epNum}${isWatched ? '<span class="ep-tick"><i class="fas fa-check"></i></span>' : ''}</button>`;
+    }).join('') : '<div class="mx-episode-empty">No episode list is available for this season yet.</div>';
     document.getElementById('curEpBadge').textContent = `S${S.activeSeason}:E${S.activeEpisode}`;
     mxUpdateNextEpBigBtn();
   };
 
-  renderChips(bySeason[S.activeSeason] || []);
-
+  const selected = seasonList.find((season) => season.season === Number(S.activeSeason)) || seasonList[0];
+  renderChips(selected);
   sel.onchange = () => {
-    S.activeSeason = Number(sel.value);
-    S.activeEpisode = 1;
-    renderChips(bySeason[S.activeSeason] || []);
-    playStream();
-    if (S.activeItem) saveWatchProgress(S.activeItem);
+    const season = seasonList.find((entry) => entry.season === Number(sel.value));
+    if (!season) return;
+    const episodes = (season.episodes || []).slice().sort((a, b) => Number(a.episode) - Number(b.episode));
+    if (!episodes.length) {
+      sel.value = String(S.activeSeason);
+      renderChips(season);
+      toast('This season has no confirmed episode list yet.', 'info');
+      return;
+    }
+    const preferred = episodes.find((ep) => Number(ep.episode) === Number(S.activeEpisode)) || episodes[0];
+    selectEpisodeCoordinate(season.season, preferred.episode);
   };
-
-  document.getElementById('prevEpBtn').onclick = () => { if (S.activeEpisode > 1) selectEp(S.activeEpisode - 1); };
-  document.getElementById('nextEpBtn').onclick = () => { selectEp(S.activeEpisode + 1); };
+  document.getElementById('prevEpBtn').onclick = () => { const ep = mxStepEpisode(-1); if (ep) selectEpisodeCoordinate(ep.season, ep.episode); };
+  document.getElementById('nextEpBtn').onclick = () => { const ep = mxStepEpisode(1); if (ep) selectEpisodeCoordinate(ep.season, ep.episode); };
 }
 
 function renderFallbackEpisodes(eps) {
   const sel = document.getElementById('seasonSelect');
-  sel.innerHTML = '<option value="1">Season 1</option>';
-  const watched = mxWatchedEpisodeSet(S.activeItem);
-  document.getElementById('episodesScroll').innerHTML = eps.map((ep, i) => {
-    const epNum = i + 1;
-    const isWatched = watched.has(epNum);
-    return `<button class="ep-chip${S.activeEpisode === epNum ? ' active' : ''}${isWatched ? ' watched-ep' : ''}" onclick="selectEp(${epNum})">Ep ${epNum}${isWatched ? '<span class="ep-tick"><i class="fas fa-check"></i></span>' : ''}</button>`;
-  }).join('');
+  const scroll = document.getElementById('episodesScroll');
+  if (!sel || !scroll) return;
+  const season = Number((S.activeItem && S.activeItem.season) || S.activeSeason || 1);
+  const episode = Number((S.activeItem && S.activeItem.episode) || S.activeEpisode || 1);
+  sel.innerHTML = `<option value="${season}">Season ${season}</option>`;
+  sel.value = String(season);
+  sel.onchange = null;
+  scroll.innerHTML = '<div class="mx-episode-empty">Episode details are unavailable. The current episode can still be played; no episodes have been invented.</div>' +
+    `<button class="ep-chip active" data-season="${season}" data-episode="${episode}">Ep ${episode}</button>`;
+  const badge = document.getElementById('curEpBadge');
+  if (badge) badge.textContent = `S${season}:E${episode}`;
+  const prev = document.getElementById('prevEpBtn');
+  const next = document.getElementById('nextEpBtn');
+  if (prev) { prev.disabled = true; prev.onclick = null; }
+  if (next) { next.disabled = true; next.onclick = null; }
   mxUpdateNextEpBigBtn();
 }
 
-function selectEp(epNum) {
-  S.activeEpisode = epNum;
+function selectEpisodeCoordinate(season, episode) {
+  const s = Number(season);
+  const e = Number(episode);
+  if (!Number.isInteger(s) || !Number.isInteger(e) || s < 1 || e < 1) return false;
+  const flat = mxFlatEpisodes();
+  if (flat.length && !flat.some((ep) => ep.season === s && ep.episode === e)) return false;
+  const changedSeason = Number(S.activeSeason) !== s;
+  const changedEpisode = Number(S.activeSeason) !== s || Number(S.activeEpisode) !== e;
+  S.activeSeason = s;
+  S.activeEpisode = e;
+  if (S.activeItem) {
+    S.activeItem.season = s;
+    S.activeItem.episode = e;
+    if (changedEpisode) {
+      // A resume value belongs to one exact episode. Do not carry the old
+      // episode's percentage/position into a newly selected coordinate.
+      S.activeItem.progress = 0;
+      S.activeItem.position = 0;
+    }
+  }
   try { if (S.activeItem) mxMarkEpisodeWatchedLocal(S.activeItem); } catch (_) {}
-  try { if (S.activeItem) mxPrefetchYtCandidates(S.activeItem); } catch (_) {} // warm this episode's YT matches
-  document.querySelectorAll('.ep-chip').forEach(c => {
-    const chipEp = parseInt(c.textContent.replace('Ep', '').trim());
-    c.classList.toggle('active', chipEp === epNum);
-  });
-  document.getElementById('curEpBadge').textContent = `S${S.activeSeason}:E${S.activeEpisode}`;
+  try { if (S.activeItem) mxPrefetchYtCandidates(S.activeItem); } catch (_) {}
+  buildEpisodes();
   playStream();
   if (S.activeItem) saveWatchProgress(S.activeItem);
+  if (changedSeason) updateShareableUrl(S.activeItem);
+  return true;
 }
+
+function selectEp(epNum) { return selectEpisodeCoordinate(S.activeSeason, epNum); }
 
 function directPlay(rawId) {
   let id = rawId.trim();
@@ -12992,11 +13309,11 @@ async function processReferralCredit(user) {
 function buildMoviePosterInviteLink(code) {
   const item = S.activeItem || (S.history && Object.values(S.history).sort((a, b) => (b.watchedAt || 0) - (a.watchedAt || 0))[0]);
   if (!item || !item.id) return null;
-  const type = item.type === 'series' ? 'series' : 'movie';
-  return {
-    url: `${window.location.origin}/watch/${encodeURIComponent(item.id)}?type=${type}&ref=${encodeURIComponent(code)}`,
-    title: item.title || ''
-  };
+  const type = mxIsSeriesItem(item) ? 'series' : 'movie';
+  let url = `${window.location.origin}/watch/${encodeURIComponent(item.id)}?type=${type}`;
+  url = mxAppendEpisodeShareParams(url, item);
+  url += `&ref=${encodeURIComponent(code)}`;
+  return { url, title: item.title || '' };
 }
 
 async function ensureInviteCodeRegistered(user) {
@@ -13680,6 +13997,12 @@ db.ref('custom_servers').on('value', snap => {
   mergeCustomServers(snap.val() || {}, true);
 });
 
+// Explicit Admin-verified canonical ID corrections. These are public read-only
+// configuration for viewers; only Admins can write them.
+db.ref('stream_fixes').on('value', snap => {
+  S.streamFixes = snap.val() || {};
+}, err => console.warn('[MINEXUS] stream fixes unavailable:', err && err.message));
+
 /* ---- ADS ----
    All Monetag/Adsterra/custom-slot loading now lives in the shared
    ads-engine.js (see MinexusAdsEngine.init(db) call above, right after
@@ -13742,7 +14065,7 @@ auth.onAuthStateChanged(user => {
       refreshAccountCounts();
     });
     _watchUserDb(`users/${user.uid}/history`, s => {
-      S.history = s.val() || {};
+      S.history = window.MXPlayerCore.normalizeHistoryMap(s.val() || {});
       if (S.view === 'account' && S.accountSubTab === 'history') renderAccountView();
       refreshAccountCounts();
     });
@@ -14273,8 +14596,15 @@ document.addEventListener('DOMContentLoaded', () => {
   // ---- DEEP LINK: supports BOTH "?watch=tt..." AND clean Firebase Hosting paths
   // "/movie/tt1234567-slug", "/series/tt1234567-slug", "/watch/tt1234567" ----
   const params = new URLSearchParams(window.location.search);
+  const positiveParam = (value) => {
+    const number = Number(value);
+    return Number.isInteger(number) && number > 0 ? number : 0;
+  };
   let watchId = params.get('watch');
-  let watchType = params.get('type') === 'series' ? 'series' : 'movie';
+  const requestedType = String(params.get('type') || '').toLowerCase();
+  let watchType = requestedType === 'series' || requestedType === 'episode' ? 'series' : 'movie';
+  let watchSeason = positiveParam(params.get('season'));
+  let watchEpisode = positiveParam(params.get('episode'));
   if (!watchId) {
     const pathMatch = window.location.pathname.match(/^\/(movie|series|watch)\/([^/?#]+)/i);
     if (pathMatch) {
@@ -14282,20 +14612,47 @@ document.addEventListener('DOMContentLoaded', () => {
       if (kindSeg === 'series') watchType = 'series';
       const rawSeg = decodeURIComponent(pathMatch[2]);
       const ttM = rawSeg.match(/(tt\d{5,12})/i);
-      const tmdbM = rawSeg.match(/^(tmdb-\d+)/i);
+      const tmdbM = rawSeg.match(/^(tmdb-(?:tv-)?\d+(?:-S0*\d{1,2}\s*[:\-_ ]?\s*E0*\d{1,4})?)/i);
       watchId = (ttM && ttM[1].toLowerCase()) || (tmdbM && tmdbM[1].toLowerCase()) || rawSeg.split('-')[0];
+      const codeMatch = rawSeg.match(/\bS0*(\d{1,2})\s*[:\-_ ]?\s*E0*(\d{1,4})\b/i);
+      if (codeMatch) {
+        watchSeason = watchSeason || Number(codeMatch[1]);
+        watchEpisode = watchEpisode || Number(codeMatch[2]);
+      }
     }
   }
+  if (watchId && (!watchSeason || !watchEpisode)) {
+    const codeMatch = String(watchId).match(/\bS0*(\d{1,2})\s*[:\-_ ]?\s*E0*(\d{1,4})\b/i);
+    if (codeMatch) {
+      watchSeason = watchSeason || Number(codeMatch[1]);
+      watchEpisode = watchEpisode || Number(codeMatch[2]);
+    }
+  }
+  if (watchSeason || watchEpisode || /^tmdb-tv-/i.test(watchId || '')) watchType = 'series';
+  const hasWatchEpisode = Boolean(watchSeason || watchEpisode || requestedType === 'episode');
+  const withWatchCoordinates = (item) => {
+    if (!item || watchType !== 'series' || !hasWatchEpisode) return item;
+    const season = watchSeason || 1;
+    const episode = watchEpisode || 1;
+    return {
+      ...item,
+      type: 'episode',
+      season,
+      episode,
+      episodeCode: `S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`
+    };
+  };
   if (watchId) {
     toast('🔗 Opening title...', 'info');
-    API.detect(watchId).then(m => openPlayer(m)).catch(() => {
-      openPlayer({
-        id: watchId, title: `IMDb Stream (${watchId})`, type: watchType, year: '',
+    const request = watchType === 'series' ? API.getMeta('series', watchId) : API.detect(watchId);
+    request.then(item => openPlayer(withWatchCoordinates(item))).catch(() => {
+      openPlayer(withWatchCoordinates({
+        id: watchId, title: `Stream (${watchId})`, type: watchType, year: '',
         rating: '', genres: ['Cinema'], runtime: '',
         poster: isRealImdbId(watchId) ? `${IMGB}/poster/medium/${watchId}/img` : '',
         backdrop: isRealImdbId(watchId) ? `${IMGB}/background/medium/${watchId}/img` : '',
         synopsis: `Stream for ${watchId}`
-      });
+      }));
     });
   } else if (params.get('q')) {
     const qInit = params.get('q').trim();

@@ -567,7 +567,7 @@ export default async function handler(req, res) {
     typeFilter === 'movie'
       ? Promise.resolve(null)
       : fetchJson(
-          `${TMDB_BASE}/discover/tv?api_key=${apiKey}&air_date.gte=${bounds.start}&air_date.lte=${bounds.end}${langQuery}&sort_by=popularity.desc&page=1`
+          `${TMDB_BASE}/discover/tv?api_key=${apiKey}&air_date.gte=${bounds.start}&air_date.lte=${bounds.end}${langQuery}${regionQuery}&sort_by=popularity.desc&page=1`
         ),
     fetchReleaseOverrides()
   ]);
@@ -597,11 +597,14 @@ export default async function handler(req, res) {
           ...base,
           id: `tmdb-tv-${tv.id}-${sched.nextEpisode.code}`,
           type: 'episode',
+          season: sched.nextEpisode.seasonNumber,
+          episode: sched.nextEpisode.episodeNumber,
           episodeCode: sched.nextEpisode.code,
           episodeName: sched.nextEpisode.name,
           releaseDate: sched.nextEpisode.airDate,
           status: epStatus.status,
           statusLabel: `${sched.nextEpisode.code} — ${epStatus.label}`,
+          notYetReleased: epStatus.status === 'upcoming' || epStatus.status === 'tba' || epStatus.status === 'delayed' || epStatus.status === 'cancelled',
           daysUntil: epStatus.daysUntil,
           countdownText: epStatus.countdownText || '',
           showCountdown: epStatus.showCountdown,

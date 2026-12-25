@@ -67,6 +67,38 @@ test('youtube api full mode: a failed YouTube fetch degrades to empty success, n
   assert.deepEqual(res.body.videos, []);
 });
 
+test('youtube api episode mode preserves exact identity and rejects invalid coordinates', async () => {
+  let fetchCalls = 0;
+  const html = ytHtml([
+    { videoId: 'a'.repeat(11), title: 'Mannat S01E195', channel: 'ARY Digital', views: '10K views' },
+    { videoId: 'b'.repeat(11), title: 'Mannat S01E194', channel: 'ARY Digital', views: '20K views' }
+  ]);
+  globalThis.fetch = async () => { fetchCalls++; return { ok: true, text: async () => html }; };
+  const res = fakeRes();
+  await handler({ method: 'GET', query: {
+    q: 'Mannat', kind: 'episode', type: 'episode', season: '1', episode: '195', tmdbId: '123', networkId: '815', limit: '12'
+  } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.identity.season, 1);
+  assert.equal(res.body.identity.episode, 195);
+  assert.equal(res.body.identity.tmdbId, 123);
+  assert.equal(res.body.identity.networkId, 815);
+  assert.deepEqual(res.body.videos.map(v => v.videoId), ['a'.repeat(11)]);
+  assert.ok(fetchCalls > 0);
+
+  for (const query of [
+    { q: 'Mannat', kind: 'episode', season: '-1', episode: '2' },
+    { q: 'Mannat', kind: 'episode', season: '1.5', episode: '2' },
+    { q: 'Mannat', kind: 'episode', season: '1e2', episode: '195' },
+    { q: 'Mannat', kind: 'episode', season: '1', episode: '195', tmdbId: 'abc' },
+    { q: 'Mannat', kind: 'episode', season: '1', episode: '195', networkId: '1.5' }
+  ]) {
+    const invalid = fakeRes();
+    await handler({ method: 'GET', query }, invalid);
+    assert.equal(invalid.statusCode, 400);
+  }
+});
+
 test('youtube api: missing q is still a 400', async () => {
   const res = fakeRes();
   await handler({ method: 'GET', query: {} }, res);

@@ -1535,7 +1535,7 @@
       toast('🎬 Finding official trailer…', 'info');
       const q = encodeURIComponent(item.title);
       const year = encodeURIComponent(String(item.year || '').slice(0, 4));
-      const type = encodeURIComponent(item.type === 'series' ? 'series' : 'movie');
+      const type = encodeURIComponent((item.type === 'series' || item.type === 'episode' || item._kind === 'series') ? 'series' : 'movie');
       const url = api(`/api/youtube?q=${q}&year=${year}&type=${type}&tab=trailers&limit=5`);
       _fetch(url, 1, 900000).then((data) => {
         const vids = (data && data.videos) || [];
@@ -1626,9 +1626,17 @@
 
     /* --- Report Broken Link modal + report queue ------------------------ */
     function mxQueueStreamReport(patch) {
+      const activeItem = (typeof S !== 'undefined' && S.activeItem) || {};
+      patch = { ...activeItem, ...(patch || {}) };
       const payload = {
         kind: 'stream',
         id: String((patch && patch.id) || ''),
+        imdbId: String((patch && patch.imdbId) || ''),
+        tmdbId: (patch && patch.tmdbId) || null,
+        networkId: (patch && patch.networkId) || 0,
+        networkName: String((patch && patch.networkName) || ''),
+        type: String((patch && patch.type) || 'movie'),
+        contentKey: (patch && patch.contentKey) || (typeof window.mxServerHealthKey === 'function' ? window.mxServerHealthKey(activeItem) : ''),
         title: String((patch && patch.title) || 'Unknown title').slice(0, 160),
         server: String((patch && patch.server) || ''),
         reason: String((patch && patch.reason) || 'other'),
@@ -1696,7 +1704,7 @@
       }
       const idInput = document.getElementById('mxReportId');
       if (idInput) idInput.value = String((item && item.id) || '');
-      const isSeries = !!(item && (item.type === 'series' || item._kind === 'series'));
+      const isSeries = !!(item && (item.type === 'series' || item.type === 'episode' || item._kind === 'series'));
       const seWrap = document.getElementById('mxReportSeWrap');
       if (seWrap) seWrap.style.display = isSeries ? '' : 'none';
       const seInput = document.getElementById('mxReportSe');
@@ -2253,21 +2261,81 @@
     return !!m[id];
   };
 
+  function cwCurrentItem(item) {
+    if (typeof window.mxCurrentPlayerItem === 'function') return window.mxCurrentPlayerItem(item);
+    return item;
+  }
+  function cwStorageKey(item) {
+    return window.MXPlayerCore ? window.MXPlayerCore.historyKey(cwCurrentItem(item)) : String((item && item.id) || '');
+  }
+  function cwSameContent(a, b) {
+    if (window.MXPlayerCore) return window.MXPlayerCore.sameContent(a, b);
+    const aid = String((a && (a.imdbId || a.id)) || '');
+    const bid = String((b && (b.imdbId || b.id)) || '');
+    return !!(aid && bid && aid === bid);
+  }
+  function cwLatest(map, item) {
+    if (window.MXPlayerCore) return window.MXPlayerCore.findLatestHistoryEntry(map || {}, item);
+    const values = Object.values(map || {}).filter((entry) => entry && cwSameContent(entry, item));
+    values.sort((a, b) => Number(b.updatedAt || b.watchedAt || 0) - Number(a.updatedAt || a.watchedAt || 0));
+    return values[0] || null;
+  }
+  function cwWatchedEps(...sources) {
+    const out = {};
+    sources.forEach((entry) => {
+      Object.entries((entry && entry.watchedEps) || {}).forEach(([season, episodes]) => {
+        out[season] = Array.from(new Set([...(out[season] || []), ...(Array.isArray(episodes) ? episodes : [])])).sort((a, b) => a - b);
+      });
+    });
+    return out;
+  }
+
   MXFX.recordWatch = function (item) {
-    if (!item || !item.id || !item.title) return;
+    const current = cwCurrentItem(item);
+    if (!current || !current.id || !current.title) return;
     try {
       const map = lsGet(LS.cw, {});
-      map[item.id] = {
-        id: item.id,
-        title: item.title,
-        poster: item.poster || item.backdrop || '',
-        type: item.type || 'movie',
-        year: item.year || '',
-        season: (S.activeSeason || 1),
-        episode: (S.activeEpisode || 1),
-        progress: Math.min(0.95, (map[item.id] && map[item.id].progress) || 0.12),
+      const key = cwStorageKey(current);
+      if (!key) return;
+      const isSeries = current.type === 'series' || current.type === 'episode' || current._kind === 'series';
+      const currentCoordinates = window.MXPlayerCore ? window.MXPlayerCore.episodeCoordinates(current) : { season: 0, episode: 0 };
+      const exact = window.MXPlayerCore ? window.MXPlayerCore.findHistoryEntry(map, current) : map[key];
+      const cloudExact = window.MXPlayerCore && typeof S !== 'undefined' ? window.MXPlayerCore.findHistoryEntry(S.history || {}, current) : null;
+      const previous = exact || (!isSeries ? cwLatest(map, current) : null);
+      const cloudPrevious = cloudExact || (!isSeries ? cwLatest(S.history || {}, current) : null);
+      // Metadata/watched episodes may come from another episode of the same
+      // show, but progress must come from the exact episode or movie only.
+      const metadata = previous || cwLatest(map, current) || cloudPrevious || cwLatest(S.history || {}, current) || {};
+      const progress = current.progress != null ? current.progress : (exact && exact.progress != null ? exact.progress : (cloudExact && cloudExact.progress != null ? cloudExact.progress : 0));
+      const matchingLocal = Object.values(map).filter((entry) => entry && cwSameContent(entry, current));
+      const matchingCloud = Object.values(S.history || {}).filter((entry) => entry && cwSameContent(entry, current));
+      map[key] = {
+        ...metadata,
+        ...current,
+        id: current.id,
+        imdbId: current.imdbId || metadata.imdbId || '',
+        tmdbId: current.tmdbId || metadata.tmdbId || null,
+        title: current.title,
+        poster: current.poster || current.backdrop || metadata.poster || metadata.backdrop || '',
+        type: current.type || metadata.type || 'movie',
+        year: current.year || metadata.year || '',
+        season: isSeries ? (current.season || 1) : undefined,
+        episode: isSeries ? (current.episode || 1) : undefined,
+        watchedEps: isSeries ? cwWatchedEps(...matchingLocal, ...matchingCloud, current) : undefined,
+        progress: Math.max(0, Math.min(1, Number(progress) || 0)),
         updatedAt: Date.now()
       };
+      Object.keys(map[key]).forEach((field) => { if (map[key][field] === undefined) delete map[key][field]; });
+      // Remove only a true show-level row or the same episode's raw key.
+      // Other episodes of this show are separate history and must survive.
+      Object.entries(map).forEach(([oldKey, entry]) => {
+        if (!entry || oldKey === key || !cwSameContent(entry, current)) return;
+        const entryCoordinates = window.MXPlayerCore ? window.MXPlayerCore.episodeCoordinates(entry) : { season: 0, episode: 0 };
+        const showLevel = !entryCoordinates.season && !entryCoordinates.episode;
+        const sameEpisode = (entryCoordinates.season || 1) === (currentCoordinates.season || 1) &&
+          (entryCoordinates.episode || 1) === (currentCoordinates.episode || 1);
+        if (showLevel || sameEpisode) delete map[oldKey];
+      });
       lsSet(LS.cw, capMap(map, 40));
       renderContinueWatching();
     } catch (_) {}
@@ -2279,9 +2347,13 @@
     if (!item) {
       try {
         const localMap = lsGet(LS.cw, {});
-        const local = localMap[keyOrId] || Object.values(localMap).find((l) => l && cwContentKey(l) === keyOrId);
-        const hist = (S.history && S.history[keyOrId]) || Object.values(S.history || {}).find((h) => h && cwContentKey(h) === keyOrId);
-        item = hist || local;
+        item = (window.MXPlayerCore && window.MXPlayerCore.findHistoryEntry(localMap, { id: keyOrId })) || localMap[keyOrId] || null;
+        if (!item && window.MXPlayerCore) {
+          item = Object.values(localMap).find((entry) => entry && (cwContentKey(entry) === keyOrId || cwMergeKey(entry) === keyOrId)) || null;
+        }
+        const hist = (window.MXPlayerCore && window.MXPlayerCore.findHistoryEntry(S.history || {}, item || { id: keyOrId })) ||
+          (S.history && S.history[keyOrId]) || Object.values(S.history || {}).find((entry) => entry && (cwContentKey(entry) === keyOrId || cwMergeKey(entry) === keyOrId));
+        item = hist || item;
       } catch (_) {}
     }
     if (item && item.id) openPlayer(item);
@@ -2292,31 +2364,53 @@
      title journaled from Firebase history AND the local journal must never
      render as two cards. */
   function cwTitleKey(raw) {
-    return String(raw == null ? '' : raw).toLowerCase().replace(/['’"]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');
+    return window.MXPlayerCore ? window.MXPlayerCore.titleKey(raw) : String(raw == null ? '' : raw)
+      .toLowerCase().replace(/['’"]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');
   }
   function cwContentKey(item) {
+    if (window.MXPlayerCore) return window.MXPlayerCore.contentKey(item);
     if (!item || typeof item !== 'object') return '';
-    const id = String(item.imdbId || item.id || '').trim();
-    const base = /^tt\d{5,12}$/i.test(id) ? id : (id || (item.tmdbId ? `tmdb-${item.tmdbId}` : `t:${cwTitleKey(item.title)}:${item.year || ''}`));
-    if (item.type === 'series' || item._kind === 'series') return `${base}#s${Number(item.season) || 1}e${Number(item.episode) || 1}`;
-    return base;
+    const id = String(item.imdbId || item.id || '').trim() ||
+      (item.tmdbId ? `tmdb-${item.tmdbId}` : `t:${cwTitleKey(item.title)}:${item.year || ''}`);
+    const isSeries = item.type === 'series' || item.type === 'episode' || item._kind === 'series';
+    return isSeries ? `${id}#s${Number(item.season) || 1}e${Number(item.episode) || 1}` : id;
+  }
+  function cwMergeKey(item) {
+    const isSeries = item && (item.type === 'series' || item.type === 'episode' || item._kind === 'series');
+    // Continue Watching is a show-level rail: the latest episode replaces the
+    // previous one instead of filling the rail with one card per episode.
+    if (isSeries && window.MXPlayerCore) return window.MXPlayerCore.contentBaseKey(item) || cwContentKey(item);
+    return cwContentKey(item);
   }
   function cwMergeInto(map, raw) {
     if (!raw || typeof raw !== 'object') return;
-    const key = cwContentKey(raw);
+    let key = cwMergeKey(raw);
     if (!key) return;
     const ts = Math.max(Number(raw.updatedAt) || 0, Number(raw.watchedAt) || 0);
-    const prev = map.get(key);
+    let prev = map.get(key);
+    if (!prev) {
+      // Storage keys can differ when one provider row has an IMDb alias and
+      // another has only TMDB. Merge those identity matches into one card.
+      for (const [existingKey, value] of map) {
+        if (value && value.item && cwSameContent(value.item, raw)) {
+          key = existingKey;
+          prev = value;
+          break;
+        }
+      }
+    }
     if (!prev) { map.set(key, { item: { ...raw, updatedAt: ts }, ts }); return; }
     const [newer, older] = ts >= prev.ts ? [{ ...raw, updatedAt: ts }, prev.item] : [prev.item, { ...raw, updatedAt: ts }];
     const merged = { ...older, ...newer };
-    for (const f of ['id', 'imdbId', 'tmdbId', 'title', 'poster', 'backdrop', 'year', 'type', 'rating', 'progress', 'season', 'episode']) {
+    for (const f of ['id', 'imdbId', 'tmdbId', 'networkId', 'networkName', 'title', 'poster', 'backdrop', 'year', 'type', 'rating', 'progress', 'season', 'episode']) {
       const v = merged[f];
-      if (v == null || v === '' || (typeof v === 'number' && !v)) {
+      if (v == null || v === '' || (f !== 'progress' && typeof v === 'number' && !v)) {
         if (older[f] != null && older[f] !== '' && older[f] !== 0) merged[f] = older[f];
         else if (newer[f] != null && newer[f] !== '' && newer[f] !== 0) merged[f] = newer[f];
       }
     }
+    const watchedEps = cwWatchedEps(older, newer);
+    if (Object.keys(watchedEps).length) merged.watchedEps = watchedEps;
     merged.updatedAt = Math.max(ts, prev.ts);
     map.set(key, { item: merged, ts: merged.updatedAt });
   }
@@ -2326,7 +2420,7 @@
     const row = $('continueWatchingRow');
     if (!section || !row) return;
 
-    const merged = new Map(); // contentKey -> { item, ts } (latest wins, no dup cards)
+    const merged = new Map(); // show/content key -> latest item (no duplicate episode cards)
     try {
       Object.values(S.history || {}).forEach((h) => { if (h && h.title) cwMergeInto(merged, h); });
     } catch (_) {}
@@ -2336,23 +2430,23 @@
     MXFX._state.cwByKey = {};
     merged.forEach((v, key) => { MXFX._state.cwByKey[key] = v.item; });
 
-    const items = Array.from(merged.values())
-      .map((v) => v.item)
-      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+    const items = Array.from(merged.entries())
+      .map(([key, value]) => ({ key, item: value.item }))
+      .sort((a, b) => (b.item.updatedAt || 0) - (a.item.updatedAt || 0))
       .slice(0, 12);
 
     if (!items.length) { section.style.display = 'none'; row.innerHTML = ''; return; }
     section.style.display = '';
 
-    row.innerHTML = items.map((it) => {
-      const isSeries = (it.type === 'series');
-      const resume = isSeries && (it.season > 1 || it.episode > 1)
+    row.innerHTML = items.map(({ key, item: it }) => {
+      const isSeries = (it.type === 'series' || it.type === 'episode' || it._kind === 'series');
+      const resume = isSeries
         ? `S${it.season || 1}:E${it.episode || 1}`
         : 'Resume';
       const poster = it.poster || '';
-      const pct = Math.round(Math.min(0.96, Math.max(0.06, it.progress || 0)) * 100);
+      const pct = Math.round(Math.min(1, Math.max(0, Number(it.progress) || 0)) * 100);
       return `
-      <div class="mx-cw-card" role="button" tabindex="0" data-cw-key="${esc(cwContentKey(it))}" data-cw-id="${esc(it.id)}"
+      <div class="mx-cw-card" role="button" tabindex="0" data-cw-key="${esc(key)}" data-cw-id="${esc(it.id)}"
         aria-label="Continue watching ${esc(it.title)}">
         ${poster ? `<img src="${esc(poster)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
         <div class="mx-cw-grad"></div>
@@ -2376,27 +2470,37 @@
     if (typeof window.openPlayer === 'function') {
       const origOpen = window.openPlayer;
       window.openPlayer = function (item) {
-        try { if (item && item.id && !item.notYetReleased) MXFX.recordWatch(item); } catch (_) {}
-        return origOpen.apply(this, arguments);
+        const result = origOpen.apply(this, arguments);
+        // openPlayer resolves its coordinates before its first network wait.
+        // Journal only after that attempt finishes, using the active item and
+        // coordinates; never let a pre-open S1:E1 write hide a saved resume.
+        Promise.resolve(result).then(() => {
+          try {
+            const active = S.activeItem;
+            if (!item || !item.id || item.notYetReleased || !active || S.view !== 'player') return;
+            const sameItem = active === item || active.id === item.id ||
+              (window.MXPlayerCore && window.MXPlayerCore.sameContent(active, item)) || active.streamFixed;
+            if (!sameItem) return;
+            const current = { ...cwCurrentItem(active) };
+            if (current.type === 'series' || current.type === 'episode' || current._kind === 'series') {
+              current.season = current.season || S.activeSeason || 1;
+              current.episode = current.episode || S.activeEpisode || 1;
+            }
+            MXFX.recordWatch(current);
+          } catch (_) {}
+        }).catch(() => {});
+        return result;
       };
     }
     // Wrap saveWatchProgress → keep season/episode fresh on every jump
     if (typeof window.saveWatchProgress === 'function') {
       const origSave = window.saveWatchProgress;
       window.saveWatchProgress = function (item) {
+        const result = origSave.apply(this, arguments);
         try {
-          if (item && item.id) {
-            const map = lsGet(LS.cw, {});
-            if (map[item.id]) {
-              map[item.id].season = S.activeSeason || 1;
-              map[item.id].episode = S.activeEpisode || 1;
-              map[item.id].updatedAt = Date.now();
-              lsSet(LS.cw, map);
-              renderContinueWatching();
-            }
-          }
+          if (item && item.id) MXFX.recordWatch(cwCurrentItem(item));
         } catch (_) {}
-        return origSave.apply(this, arguments);
+        return result;
       };
     }
     // Wrap toggleWatchlist → mirror every save/remove into localStorage so the
@@ -2419,10 +2523,47 @@
     // Clear button on the rail
     const clearBtn = $('cwClearBtn');
     if (clearBtn) {
-      clearBtn.addEventListener('click', () => {
+      clearBtn.addEventListener('click', async () => {
+        const local = lsGet(LS.cw, {});
+        const cloud = S.history || {};
+        const keys = new Set(Object.keys(local));
+        Object.values(local).forEach((entry) => { const key = cwStorageKey(entry); if (key) keys.add(key); });
+        Object.values(cloud).forEach((entry) => { const key = cwStorageKey(entry); if (key) keys.add(key); });
         lsSet(LS.cw, {});
+        if (S.user && typeof db !== 'undefined' && db.ref) {
+          try {
+            // Firebase's legacy keys are not necessarily the normalized
+            // content keys. Read once and delete the raw rows that correspond
+            // to the items represented by this rail.
+            const snap = await db.ref(`users/${S.user.uid}/history`).once('value');
+            const raw = (snap && snap.val && snap.val()) || {};
+            const representedItems = [...Object.values(local), ...Object.values(cloud)].filter(Boolean);
+            const representedKeys = new Set(representedItems.map((item) => cwStorageKey(item)).filter(Boolean));
+            Object.entries(raw).forEach(([rawKey, entry]) => {
+              if (!entry) return;
+              const normalizedKey = window.MXPlayerCore ? window.MXPlayerCore.historyKey(entry) : cwStorageKey(entry);
+              const entryCoordinates = window.MXPlayerCore ? window.MXPlayerCore.episodeCoordinates(entry) : { season: 0, episode: 0 };
+              const showLevel = !entryCoordinates.season && !entryCoordinates.episode;
+              const rawMatch = representedItems.some((item) => {
+                if (!cwSameContent(entry, item)) return false;
+                const itemCoordinates = window.MXPlayerCore ? window.MXPlayerCore.episodeCoordinates(item) : { season: 0, episode: 0 };
+                const sameEpisode = (entryCoordinates.season || 1) === (itemCoordinates.season || 1) &&
+                  (entryCoordinates.episode || 1) === (itemCoordinates.episode || 1);
+                return showLevel || sameEpisode;
+              });
+              // Do not delete a different episode merely because it shares
+              // the show's IMDb/TMDB identity with a represented card.
+              if ((normalizedKey && representedKeys.has(normalizedKey)) || rawMatch) keys.add(rawKey);
+            });
+            const updates = {};
+            keys.forEach((key) => { updates[`users/${S.user.uid}/history/${key}`] = null; });
+            if (Object.keys(updates).length) await db.ref().update(updates);
+          } catch (_) {
+            // The local clear above remains authoritative offline.
+          }
+        }
         renderContinueWatching();
-        toast('Cleared Continue Watching on this device', 'info');
+        toast(S.user ? 'Cleared Continue Watching on this device and account' : 'Cleared Continue Watching on this device', 'info');
       });
     }
 
@@ -2465,24 +2606,57 @@
         if (Object.keys(updates).length) await db.ref().update(updates);
       }
       const cw = lsGet(LS.cw, {});
-      const cwIds = Object.keys(cw).slice(0, 30);
-      if (cwIds.length) {
+      const cwEntries = Object.entries(cw).slice(0, 40);
+      if (cwEntries.length) {
         const snap = await db.ref(`users/${uid}/history`).once('value');
-        const existing = snap.val() || {};
+        const rawExisting = snap.val() || {};
+        const existing = window.MXPlayerCore ? window.MXPlayerCore.normalizeHistoryMap(rawExisting) : rawExisting;
         const updates = {};
-        cwIds.forEach((id) => {
-          if (!existing[id]) {
-            const it = cw[id];
-            updates[`users/${uid}/history/${id}`] = {
-              id: it.id, title: it.title, poster: it.poster || '', type: it.type || 'movie',
-              year: it.year || '', season: it.season || 1, episode: it.episode || 1,
-              watchedAt: it.updatedAt || Date.now()
-            };
-          }
+        cwEntries.forEach(([localKey, it]) => {
+          if (!it || !it.id) return;
+          const key = cwStorageKey(it) || (window.MXPlayerCore ? window.MXPlayerCore.safeStorageKey(localKey) : String(localKey));
+          if (!key) return;
+          const isSeries = it.type === 'series' || it.type === 'episode' || it._kind === 'series';
+          const itemCoordinates = window.MXPlayerCore ? window.MXPlayerCore.episodeCoordinates(it) : { season: 0, episode: 0 };
+          const cloudExact = window.MXPlayerCore ? window.MXPlayerCore.findHistoryEntry(existing, it) : existing[key];
+          const cloudLatest = window.MXPlayerCore ? window.MXPlayerCore.findLatestHistoryEntry(existing, it) : cwLatest(rawExisting, it);
+          const cloudEntry = cloudExact || cloudLatest;
+          const localTime = Number(it.updatedAt || it.watchedAt || 0);
+          const cloudTime = Number(cloudEntry && (cloudEntry.updatedAt || cloudEntry.watchedAt) || 0);
+          if (cloudEntry && cloudTime >= localTime) return;
+          const matchingCloudEntries = Object.values(rawExisting).filter((entry) => entry && cwSameContent(entry, it));
+          const payload = {
+            id: it.id, imdbId: it.imdbId || '', tmdbId: it.tmdbId || null,
+            networkId: it.networkId || 0, networkName: it.networkName || '',
+            title: it.title, poster: it.poster || '', backdrop: it.backdrop || '',
+            type: it.type || 'movie', year: it.year || '', rating: it.rating || '',
+            season: isSeries ? (it.season || 1) : undefined,
+            episode: isSeries ? (it.episode || 1) : undefined,
+            watchedEps: isSeries ? cwWatchedEps(...matchingCloudEntries, it) : undefined,
+            progress: Number(it.progress) || 0,
+            watchedAt: localTime || Date.now()
+          };
+          Object.keys(payload).forEach((field) => { if (payload[field] === undefined) delete payload[field]; });
+          updates[`users/${uid}/history/${key}`] = payload;
+          // Delete the actual legacy raw key (normalization intentionally
+          // changes lookup keys and must never become a deletion path).
+          Object.entries(rawExisting).forEach(([oldKey, entry]) => {
+            if (!entry || oldKey === key || !cwSameContent(entry, it)) return;
+            const entryCoordinates = window.MXPlayerCore ? window.MXPlayerCore.episodeCoordinates(entry) : { season: 0, episode: 0 };
+            const showLevel = !entryCoordinates.season && !entryCoordinates.episode;
+            const sameEpisode = (entryCoordinates.season || 1) === (itemCoordinates.season || 1) &&
+              (entryCoordinates.episode || 1) === (itemCoordinates.episode || 1);
+            // A raw key with different coordinates is another episode, not a
+            // disposable legacy show row. Leave it untouched. Same-episode
+            // aliases are safe to remove after their watched sets were merged.
+            if (showLevel || sameEpisode) {
+              updates[`users/${uid}/history/${oldKey}`] = null;
+            }
+          });
         });
         if (Object.keys(updates).length) await db.ref().update(updates);
       }
-      logEv('local_sync', { watchlist: wlIds.length, continueWatching: cwIds.length });
+      logEv('local_sync', { watchlist: wlIds.length, continueWatching: cwEntries.length });
     } catch (_) { /* offline / rules denial — local copy remains authoritative */ }
   };
 
@@ -2873,12 +3047,19 @@
     if (!keys.length) return [];
     const startIdx = keys.indexOf(serverKey);
     const ordered = startIdx >= 0 ? keys.slice(startIdx).concat(keys.slice(0, startIdx)) : keys;
+    const current = typeof window.mxCurrentPlayerItem === 'function' ? window.mxCurrentPlayerItem(item) : item;
+    const isSeries = current && (current.type === 'series' || current.type === 'episode' || current._kind === 'series');
+    const rawId = (current && current.id) || item.id || '';
+    const explicitImdb = (current && current.imdbId) || item.imdbId || '';
+    const imdbCandidate = /^tt\d{5,12}$/i.test(String(rawId)) ? rawId : explicitImdb;
+    const tmdbCandidate = (current && current.tmdbId) || item.tmdbId || null;
+    const tmdbMatch = String(rawId || '').match(/^tmdb-(?:tv-)?(\d+)(?:-|$)/i);
     const ids = {
-      imdb: /^tt\d+/i.test(String(item.id || '')) ? item.id : null,
-      tmdb: item.tmdbId || null
+      imdb: /^tt\d{5,12}$/i.test(String(imdbCandidate || '')) ? imdbCandidate : null,
+      tmdb: tmdbCandidate || (tmdbMatch ? Number(tmdbMatch[1]) : null)
     };
-    const season = (typeof S !== 'undefined' && S) ? (S.activeSeason || 1) : 1;
-    const episode = (typeof S !== 'undefined' && S) ? (S.activeEpisode || 1) : 1;
+    const season = Number((current && current.season) || (typeof S !== 'undefined' && S.activeSeason) || 1);
+    const episode = Number((current && current.episode) || (typeof S !== 'undefined' && S.activeEpisode) || 1);
     const cands = [];
     for (const k of ordered) {
       const srv = SERVERS[k];
@@ -2886,7 +3067,7 @@
       // Belt & suspenders: SERVERS is already filtered, but never probe a key
       // the admin has switched Off (stale cache / race during re-merge).
       if (typeof MXFX.serverEnabled === 'function' && !MXFX.serverEnabled(k)) continue;
-      const pat = item.type === 'series' ? srv.directSeries : srv.directMovie;
+      const pat = isSeries ? srv.directSeries : srv.directMovie;
       if (!pat || typeof pat !== 'string' || !/^https?:\/\//i.test(pat)) continue;
       const chosen = srv.idType === 'tmdb' ? ids.tmdb : ids.imdb;
       const finalId = chosen || ids.imdb || ids.tmdb;

@@ -29,6 +29,12 @@ function sanitizeRef(raw) {
   return match ? match[0] : '';
 }
 
+function positiveQueryInt(raw) {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  const number = Number(value);
+  return Number.isInteger(number) && number > 0 ? number : 0;
+}
+
 async function fetchMeta(type, id) {
   if (!/^tt\d+$/i.test(id)) return { kind: type, meta: null };
   const order = type === 'series' ? ['series', 'movie'] : ['movie', 'series'];
@@ -63,8 +69,10 @@ export default async function handler(req, res) {
     return;
   }
 
-  const reqType = req.query.type === 'series' ? 'series' : 'movie';
+  const reqType = req.query.type === 'series' || req.query.type === 'episode' ? 'series' : 'movie';
   const ref = sanitizeRef(Array.isArray(req.query.ref) ? req.query.ref[0] : req.query.ref);
+  const season = positiveQueryInt(req.query.season);
+  const episode = positiveQueryInt(req.query.episode);
 
   const [seoCfg, metaRes] = await Promise.all([getSeoRuntimeConfig(), fetchMeta(reqType, id)]);
   const SITE_URL = resolvePublicSiteUrl(req, seoCfg);
@@ -94,6 +102,10 @@ export default async function handler(req, res) {
   const targetParams = new URLSearchParams();
   targetParams.set('watch', id);
   targetParams.set('type', kind);
+  if (season || episode) {
+    targetParams.set('season', String(season || 1));
+    targetParams.set('episode', String(episode || 1));
+  }
   if (ref) targetParams.set('ref', ref);
   // Cross-domain bounce DISABLED (owner directive): SEO entry pages
   // redirect within the SAME host only (relative /?watch=... target).
@@ -102,6 +114,10 @@ export default async function handler(req, res) {
 
   const shareUrlParams = new URLSearchParams();
   shareUrlParams.set('type', kind);
+  if (season || episode) {
+    shareUrlParams.set('season', String(season || 1));
+    shareUrlParams.set('episode', String(episode || 1));
+  }
   if (ref) shareUrlParams.set('ref', ref);
   const canonicalUrl = `${SITE_URL}/watch/${encodeURIComponent(id)}?${shareUrlParams.toString()}`;
 
