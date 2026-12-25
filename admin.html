@@ -1252,6 +1252,10 @@ tr:hover td{background:var(--bg-card-hover)}
             <span><strong>Custom Slots</strong><br><span style="font-size:11px;color:var(--text-muted)">Home Top/Mid, Player embeds</span></span>
             <input type="checkbox" class="ad-toggle-switch" id="toggle-customSlots" checked>
           </label>
+          <label class="ad-toggle-row">
+            <span><strong>Adsterra Max (1000+)</strong><br><span style="font-size:11px;color:var(--text-muted)">Virtualized sponsored wall on home</span></span>
+            <input type="checkbox" class="ad-toggle-switch" id="toggle-adsterraMax" checked>
+          </label>
         </div>
         <div style="margin-top:14px">
           <span id="adTogglesStatus" style="font-size:11px;color:var(--text-muted)"></span>
@@ -2916,6 +2920,33 @@ AD_TOGGLE_KEYS.forEach(key => {
     }
   });
 });
+
+// ---- Adsterra Max (1000+ virtualized sponsored wall) ----
+// Separate key (app_config/adsterraMaxEnabled) so the wall can be paused
+// independently of the per-format banners. js/adsterra-max.js listens to
+// the same path and mirrors it to localStorage mx_adsterra_max.
+let _adMaxSuppressChange = false;
+db.ref('app_config/adsterraMaxEnabled').on('value', snap => {
+  const v = snap.val();
+  const on = v === null || v === undefined ? true : !!v;
+  _adMaxSuppressChange = true;
+  const el = document.getElementById('toggle-adsterraMax');
+  if (el) el.checked = on;
+  _adMaxSuppressChange = false;
+});
+{
+  const el = document.getElementById('toggle-adsterraMax');
+  if (el) el.addEventListener('change', async () => {
+    if (_adMaxSuppressChange) return;
+    try {
+      await db.ref('app_config/adsterraMaxEnabled').set(el.checked);
+      toast(`Adsterra Max ${el.checked ? 'enabled' : 'disabled'} — live now`);
+    } catch (e) {
+      toast('Could not save toggle — try again', 'error');
+      el.checked = !el.checked;
+    }
+  });
+}
 
 // Monetization — Monetag Zone IDs (Vignette + In-Page Push)
 db.ref('app_config/monetag').on('value', snap => {

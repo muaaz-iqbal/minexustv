@@ -1484,6 +1484,12 @@ body.cinema-lights-off .player-frame-wrap{
 .ad-banner-slot-728x90{height:106px;min-height:0;overflow:hidden;contain:layout paint;aspect-ratio:728/90}
 .mx-ad-duplicate,.mx-ad-watch-capped{display:none!important}
 .mx-ad-capped{display:none!important}
+/* Adsterra Max wall — 1200 virtual slots (js/adsterra-max.js). Slots are
+   empty reserved boxes until scrolled near; only visible ones mount. */
+.adsterra-max-wall{display:flex;flex-direction:column;align-items:center;gap:14px;padding:6px 14px 10px}
+.adsterra-max-wall .ad-banner-slot,.adsterra-max-wall .ad-banner-slot-native,.adsterra-max-wall .ad-banner-slot-160x300,.adsterra-max-wall .ad-banner-slot-300x250,.adsterra-max-wall .ad-banner-slot-728x90{width:100%;max-width:680px}
+#adsterraMaxSentinel{height:1px;min-height:1px}
+#adsterraMaxMoreBtn{margin:4px auto 18px;display:block}
 
 .server-label{
   font-size:10px;font-weight:800;letter-spacing:1px;
@@ -3639,6 +3645,21 @@ html[data-mx-theme="oled"] body{background:#000000}
     <div class="ad-banner-slot-native"></div>
   </div>
 
+  <!-- ADSTERRA MAX — 1000+ virtual sponsored slots (js/adsterra-max.js).
+       1200 lightweight slots generated in scroll batches; only slots near
+       the viewport mount a real Adsterra ad (virtualized, zero-CLS). -->
+  <section class="section" id="adsterraMaxSection" aria-label="Sponsored — Adsterra Max">
+    <div class="section-inner">
+      <div class="section-header">
+        <h2 class="section-title"><span class="accent"><i class="fas fa-bullhorn"></i></span> Sponsored</h2>
+        <span id="adsterraMaxCount" style="font-size:11px;color:var(--text3)">0 / 1200 sponsored slots loaded</span>
+      </div>
+      <div class="adsterra-max-wall" id="adsterraMaxWall"></div>
+      <div id="adsterraMaxSentinel" aria-hidden="true"></div>
+      <button type="button" class="btn-direct" id="adsterraMaxMoreBtn"><i class="fas fa-plus"></i> Load more sponsored slots</button>
+    </div>
+  </section>
+
   <footer class="footer" id="homeFooter">
     <div class="footer-logo logo">
       <div class="logo-icon">M</div>
@@ -4721,6 +4742,7 @@ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(err => {
 </script>
 <script src="/ads-engine.js?v=20261224b"></script>
 <script src="/js/ad-slot-manager.js?v=20261224b"></script>
+<script src="/js/adsterra-max.js?v=20261225a"></script>
 <script>
 // Wire up the shared ads engine (see ads-engine.js) now that Firebase is
 // ready — this replaces the old inline Monetag/Adsterra loading logic
@@ -6330,7 +6352,7 @@ const _fallbackPosterSvg = `data:image/svg+xml,${encodeURIComponent('<svg xmlns=
    ad cards on "Load More"/infinite scroll get filled the same way the
    very first batch does. */
 let _gridAdSeq = 0;
-function buildGridWithAds(items, size, everyN = 8) {
+function buildGridWithAds(items, size, everyN = 3) {
   let html = '';
   items.forEach((item, i) => {
     html += buildCard(item, size);
@@ -6344,12 +6366,12 @@ function buildGridWithAds(items, size, everyN = 8) {
   return html;
 }
 
-function buildRowWithAds(items, size, everyN = 6) {
+function buildRowWithAds(items, size, everyN = 3) {
   let html = '';
   let rowAds = 0;
   items.forEach((item, i) => {
     html += buildCard(item, size);
-    if ((i + 1) % everyN === 0 && rowAds < 3 && i < items.length - 1) {
+    if ((i + 1) % everyN === 0 && rowAds < 6 && i < items.length - 1) {
       rowAds++;
       const cls = (_gridAdSeq % 2 === 0) ? 'ad-banner-slot' : 'ad-banner-slot-native';
       html += `<div class="card-ad-inline ${size}"><div class="${cls} ad-banner-slot-grid-${_gridAdSeq++}"></div></div>`;
@@ -6358,12 +6380,12 @@ function buildRowWithAds(items, size, everyN = 6) {
   return html;
 }
 
-function interleaveAdCards(htmlPieces, wrapClass, everyN = 6) {
+function interleaveAdCards(htmlPieces, wrapClass, everyN = 3) {
   let html = '';
   let rowAds = 0;
   htmlPieces.forEach((piece, i) => {
     html += piece;
-    if ((i + 1) % everyN === 0 && rowAds < 3 && i < htmlPieces.length - 1) {
+    if ((i + 1) % everyN === 0 && rowAds < 6 && i < htmlPieces.length - 1) {
       rowAds++;
       const cls = (_gridAdSeq % 2 === 0) ? 'ad-banner-slot' : 'ad-banner-slot-native';
       html += `<div class="${wrapClass}"><div class="${cls} ad-banner-slot-grid-${_gridAdSeq++}"></div></div>`;
@@ -6627,7 +6649,7 @@ function _renderHomeRowList(id, list) {
   if (!el) return;
   const items = withValidIds(list).slice(0, 12);
   if (items.length) {
-    el.innerHTML = buildRowWithAds(items, 'featured', 6);
+    el.innerHTML = buildRowWithAds(items, 'featured', 3);
   } else {
     el.innerHTML = `<div style="padding:16px;color:var(--text3);font-size:12px">Couldn't load — <a href="#" onclick="loadRows();return false;" style="color:var(--accent)">tap to retry</a></div>`;
   }
@@ -6717,7 +6739,7 @@ function renderHomeLivePreview() {
       </div>
     `;
     });
-    liveRow.innerHTML = interleaveAdCards(pieces, 'channel-card-ad', 6);
+    liveRow.innerHTML = interleaveAdCards(pieces, 'channel-card-ad', 3);
     liveRow.querySelectorAll('[data-home-live-key]').forEach(el => {
       el.addEventListener('click', () => {
         const ch = getRegisteredItem(el.dataset.homeLiveKey);
@@ -6756,7 +6778,7 @@ async function loadHomeMusicPreview() {
           <div class="music-card-artist">${esc(s.artist)}</div>
         </div>
       `);
-      musicRow.innerHTML = interleaveAdCards(pieces, 'music-card-ad', 6);
+      musicRow.innerHTML = interleaveAdCards(pieces, 'music-card-ad', 3);
       musicRow.querySelectorAll('[data-home-music-idx]').forEach(el => {
         el.addEventListener('click', () => {
           switchView('music');
@@ -6819,7 +6841,7 @@ async function loadMoviesGrid(append = false) {
       </div>`;
       return;
     }
-    grid.insertAdjacentHTML('beforeend', buildGridWithAds(items, 'big', 8));
+    grid.insertAdjacentHTML('beforeend', buildGridWithAds(items, 'big', 4));
     S.moviesSkip += 20;
     document.getElementById('moviesLoadMoreWrap').style.display = items.length >= 5 ? 'block' : 'none';
   } catch (e) {
@@ -6856,7 +6878,7 @@ async function loadSeriesGrid(append = false) {
     items.forEach(i => S.seriesSeenIds.add(i.id));
 
     if (!append) grid.innerHTML = '';
-    grid.insertAdjacentHTML('beforeend', buildGridWithAds(items, 'big', 8));
+    grid.insertAdjacentHTML('beforeend', buildGridWithAds(items, 'big', 4));
     S.seriesSkip += 20;
     document.getElementById('seriesLoadMoreWrap').style.display = items.length >= 5 ? 'block' : 'none';
   } catch (e) {
@@ -7464,7 +7486,7 @@ async function runTabSearch(kind, rawQ) {
       });
     }
     grid.innerHTML = items.length
-      ? buildGridWithAds(items, 'big', 8)
+      ? buildGridWithAds(items, 'big', 4)
       : `<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text3)">Nothing found for “${esc(q)}”.</div>`;
   } catch (_) {
     grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text3)">Search failed — check your connection.</div>`;
@@ -10824,7 +10846,7 @@ function renderSongRow(s, i) {
 function renderMusicList(songs) {
   const list = document.getElementById('musicResultsList');
   const pieces = songs.map((s, i) => renderSongRow(s, i));
-  list.innerHTML = interleaveAdCards(pieces, 'ad-banner-slot-list-wrap', 4);
+  list.innerHTML = interleaveAdCards(pieces, 'ad-banner-slot-list-wrap', 2);
   attachSongRowHandlers(list, songs);
 }
 
