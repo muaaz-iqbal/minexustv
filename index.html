@@ -1746,18 +1746,18 @@ body.cinema-lights-off .player-frame-wrap{
 }
 
 /* ===== FIXED MINI FOOTER (credit bar) ===== */
+/* Static in-flow footer: sits at the very end of the page flow and can
+   never float over posters/content while scrolling (was position:fixed,
+   which made the credit line look printed on top of movie cards). */
 .site-footer{
-  position:fixed;left:0;right:0;bottom:0;z-index:260;
-  height:var(--footer-h);
+  position:static;
+  min-height:var(--footer-h);
   display:flex;align-items:center;justify-content:center;gap:6px;
   background:rgba(4,5,8,0.98);
-  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   border-top:1px solid var(--border);
   font-size:9.5px;color:var(--text3);letter-spacing:.2px;
-  padding-bottom:env(safe-area-inset-bottom);
-}
-@media(max-width:768px){
-  .site-footer{bottom:var(--bottom-h)}
+  padding:8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+  margin-top:8px;
 }
 .site-footer strong{color:var(--text2);font-weight:700}
 .site-footer .footer-heart{color:var(--accent);font-size:8px}
@@ -4557,7 +4557,7 @@ html[data-mx-theme="oled"] body{background:#000000}
         <div style="font-size:10px;font-weight:800;color:#ff4d6d;text-transform:uppercase;letter-spacing:.4px" id="ytRelModalBadge"><i class="fab fa-youtube"></i> YouTube</div>
         <div style="font-size:13.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="ytRelModalTitle">—</div>
       </div>
-      <button type="button" class="yt-music-ctrl-btn" onclick="closeYtRelModal()" title="Close"><i class="fas fa-xmark"></i></button>
+      <button type="button" class="yt-music-ctrl-btn" onclick="closeYtRelModal()" aria-label="Close" data-tip="Close"><i class="fas fa-xmark"></i></button>
     </div>
     <div class="yt-lightbox-frame-wrap">
       <iframe id="ytRelModalFrame" src="" title="YouTube Video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
@@ -14434,7 +14434,7 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
        Theater + floating mini dock, ambient dominant-color glow, carousel
        arrows, shorts rail, music pills, Live TV fallback, Continue Watching,
        local Watchlist + Firebase sync hooks, countdown/remind wiring. -->
-<link rel="stylesheet" href="/css/cinema-grade.css?v=20261224e">
+<link rel="stylesheet" href="/css/cinema-grade.css?v=20261224f">
 <script>
 /* ================= ANIMATION ENGINE (intro upgrade) =====================
    1. Scroll reveal: [data-mx-reveal] elements fade/rise in once visible.
@@ -14639,7 +14639,7 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
   else window.addEventListener('mx-splash-done', scheduleGuide, { once: true });
 })();
 </script>
-<script src="/js/cinema-upgrade.js?v=20261224d"></script>
+<script src="/js/cinema-upgrade.js?v=20261224e"></script>
 <script src="/js/studios-ui.js?v=20261224b"></script>
 </body>
 </html>
