@@ -12,6 +12,7 @@ const index = fs.readFileSync('index.html', 'utf8');
 const cinema = fs.readFileSync('js/cinema-upgrade.js', 'utf8');
 const gradeCss = fs.readFileSync('css/cinema-grade.css', 'utf8');
 const admin = fs.readFileSync('admin.html', 'utf8');
+const max = fs.readFileSync('js/adsterra-max.js', 'utf8');
 
 const count = (hay, needle) => hay.split(needle).length - 1;
 const sliceBetween = (start, end) => {
@@ -77,12 +78,13 @@ test('index: fixed-ID adsterra slots stay unique (no duplicate ids)', () => {
   assert.equal(new Set(ids).size, ids.length, `duplicate ids: ${ids.join(',')}`);
 });
 
-test('index: in-row density bumped tastefully (every 6, max 3 per row)', () => {
-  assert.ok(index.includes("buildRowWithAds(items, 'featured', 6)"));
-  assert.ok(index.includes("interleaveAdCards(pieces, 'channel-card-ad', 6)"));
-  assert.ok(index.includes("interleaveAdCards(pieces, 'music-card-ad', 6)"));
-  assert.equal(count(index, 'rowAds < 3'), 2, 'both row builders capped at 3');
+test('index: in-row density doubled (every 3, max 6 per row)', () => {
+  assert.ok(index.includes("buildRowWithAds(items, 'featured', 3)"));
+  assert.ok(index.includes("interleaveAdCards(pieces, 'channel-card-ad', 3)"));
+  assert.ok(index.includes("interleaveAdCards(pieces, 'music-card-ad', 3)"));
+  assert.equal(count(index, 'rowAds < 6'), 2, 'both row builders capped at 6');
   assert.ok(!index.includes('rowAds < 2'), 'old cap gone');
+  assert.ok(index.includes("buildGridWithAds(items, 'big', 4)"), 'grid density doubled (every 8 -> 4)');
 });
 
 test('cinema-upgrade: visible cap cut to policy-safe 6 incl. new formats; theater slot present', () => {
@@ -104,4 +106,37 @@ test('admin: 300x250 + 728x90 key fields wired to config mapping', () => {
   assert.ok(admin.includes('id="adsterra728x90"'));
   assert.ok(admin.includes("adsterra300x250: 'key300x250'"));
   assert.ok(admin.includes("adsterra728x90: 'key728x90'"));
+});
+
+test('Adsterra Max: 1000+ virtual wall wired end-to-end', () => {
+  // 1) Wall section + mount points exist in index.html
+  assert.ok(index.includes('id="adsterraMaxSection"'), 'wall section present');
+  assert.ok(index.includes('id="adsterraMaxWall"'), 'wall container present');
+  assert.ok(index.includes('id="adsterraMaxSentinel"'), 'scroll sentinel present');
+  assert.ok(index.includes('id="adsterraMaxMoreBtn"'), 'load-more button present');
+  assert.ok(index.includes('/js/adsterra-max.js'), 'script tag loaded');
+
+  // 2) Generator creates 1000+ virtual slots, batched
+  assert.ok(max.includes('var TOTAL_SLOTS = 1200;'), '1000+ total inventory');
+  assert.ok(max.includes('var BATCH_SIZE = 120;'), 'batched generation');
+
+  // 3) Slots reuse the engine's existing classes + unique data-adslot keys
+  assert.ok(max.includes("data-adslot=\"adsterra-max-' + n + '\""), 'unique data-adslot keys');
+  assert.ok(max.includes("'ad-banner-slot'") && max.includes("'ad-banner-slot-native'")
+    && max.includes("'ad-banner-slot-160x300'") && max.includes("'ad-banner-slot-300x250'")
+    && max.includes("'ad-banner-slot-728x90'"), 'rotates across all 5 Adsterra sizes + native');
+
+  // 4) Public API + virtualization (only near-viewport slots mount)
+  assert.ok(max.includes('window.AdsterraMax = {'), 'public window.AdsterraMax API');
+  assert.ok(max.includes('var HARD_MAX_MOUNTED') || max.includes('AdSlotManager')
+    || max.includes('scanNewSlots') || max.includes('mgr.scan'), 'delegates mount/recycle to AdSlotManager');
+  assert.ok(max.includes('new IntersectionObserver'), 'scroll-sentinel virtualization');
+
+  // 5) Firebase toggle + localStorage mirror
+  assert.ok(max.includes("db.ref('app_config/adsterraMaxEnabled')"), 'reads app_config/adsterraMaxEnabled');
+  assert.ok(max.includes("localStorage.setItem('mx_adsterra_max'"), 'mirrors to localStorage');
+
+  // 6) Admin toggle controls it live
+  assert.ok(admin.includes('id="toggle-adsterraMax"'), 'admin toggle element present');
+  assert.ok(admin.includes("db.ref('app_config/adsterraMaxEnabled')"), 'admin writes app_config/adsterraMaxEnabled');
 });
