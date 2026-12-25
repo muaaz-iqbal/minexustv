@@ -19,6 +19,7 @@ import { normalizeTitle, strictReleasePill } from '../lib/data-hygiene.js';
 
 const index = fs.readFileSync('index.html', 'utf8');
 const ui = fs.readFileSync('js/studios-ui.js', 'utf8');
+const gridSource = fs.readFileSync('js/ad-grid.js', 'utf8');
 const gradeCss = fs.readFileSync('css/cinema-grade.css', 'utf8');
 
 test('home feed plan: EVERY studio/network/industry appears exactly once', () => {
@@ -117,9 +118,14 @@ test('release hygiene: future titles can never render "Released"', () => {
 });
 
 test('ads: no trailing empty ad slot after the last card in any row/grid', () => {
-  assert.ok(index.includes('i < items.length - 1) {\n      const cls'), 'buildGridWithAds skips trailing ad');
-  assert.ok(index.includes('rowAds < 3 && i < items.length - 1'), 'buildRowWithAds skips trailing ad');
-  assert.ok(index.includes('rowAds < 3 && i < htmlPieces.length - 1'), 'interleaveAdCards skips trailing ad');
+  // 2D grids: the ad card is emitted by js/ad-grid.js, which refuses to trail
+  // the last card; the inline fallback keeps the same guard.
+  assert.ok(index.includes('if ((i + 1) % everyN === 0 && i < pieces.length - 1) {'),
+    'buildGridWithAds skips trailing ad');
+  assert.ok(gridSource.includes('index >= pieces.length - 1'), 'AdGrid skips trailing ad');
+  // Carousel rails no longer carry ad slots at all (clean, uniform tracks).
+  assert.ok(!index.includes('rowAds < 3'), 'rail interleave removed');
+  assert.ok(index.includes('function buildRowWithAds(items, size) {'));
 });
 
 test('carousel controls: per-row [<][>] inside fixed-height rail wraps', () => {

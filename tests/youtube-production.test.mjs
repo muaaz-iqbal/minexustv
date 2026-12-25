@@ -87,6 +87,7 @@ test('browser YouTube request sends exact episode and required channel identity'
   const { window } = dom;
   try {
     window.eval(coreSource);
+    window.eval(between(html, 'const MX_YT_VERIFIED_KEY', 'function mxYtContext(item)'));
     window.eval(between(html, 'function mxYtContext(item)', 'function mxYtCandidateOptions(item)'));
     window.eval(between(html, 'function mxYtCandidateOptions(item)', 'function mxYtKeyFor(item)'));
     window.eval(between(html, 'function mxYtKeyFor(item)', 'function mxYtGetOverride(item)'));
@@ -94,19 +95,29 @@ test('browser YouTube request sends exact episode and required channel identity'
     window.eval(between(html, 'async function mxFetchYtCandidates(item)', 'function mxToggleYtOverrideRow(show)'));
     window.mxYtCandCacheGet = () => null;
     window.mxYtCandCacheSet = () => {};
-    let requestedUrl = '';
+    const urls = [];
     window._fetch = async (url) => {
-      requestedUrl = String(url);
+      urls.push(String(url));
       return { videos: [{ videoId: 'aaaaaaaaaaa', title: 'Mannat S02E03', channel: 'ARY Digital', durationSec: 1800 }] };
     };
     const item = { id: 'tt1234567', title: 'Mannat', type: 'series', season: 2, episode: 3, networkId: 815, networkName: 'ARY Digital' };
     const result = await window.mxFetchYtCandidates(item);
-    const url = new URL(requestedUrl, 'https://player.test');
+    const url = new URL(urls[0], 'https://player.test');
     assert.equal(url.searchParams.get('season'), '2');
     assert.equal(url.searchParams.get('episode'), '3');
-    assert.equal(url.searchParams.get('requireChannel'), '1');
+    assert.equal(url.searchParams.get('network'), 'ARY Digital', 'channel-locked query still names the official network');
+    // Channel identity is a RANKING signal by default; it becomes a hard
+    // requirement only when an explicit Admin allowlist exists.
+    assert.equal(url.searchParams.get('requireChannel'), '0');
     assert.match(url.searchParams.get('allowedChannels'), /ary digital/i);
     assert.equal(result.length, 1);
+
+    // Explicit allowlist → hard channel requirement.
+    window.localStorage.setItem('mx_yt_channel_allow_v1', JSON.stringify(['ARY Digital']));
+    urls.length = 0;
+    await window.mxFetchYtCandidates(item);
+    assert.equal(new URL(urls[0], 'https://player.test').searchParams.get('requireChannel'), '1');
+    window.localStorage.removeItem('mx_yt_channel_allow_v1');
   } finally { dom.window.close(); }
 });
 

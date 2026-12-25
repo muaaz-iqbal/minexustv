@@ -235,9 +235,32 @@
     return HOUSE_PROMOS[idx];
   }
 
+  /* The in-house promo is a sponsor override, not an ad network. In
+     Adsterra-only mode ads-engine.js reports it as disallowed, and a failed
+     unit collapses (no empty ADVERTISEMENT shell, no mismatched creative). */
+  function housePromosAllowed() {
+    var eng = engine();
+    if (!eng || typeof eng._housePromoAllowed !== 'function') return true;
+    try { return !!eng._housePromoAllowed(); } catch (_) { return true; }
+  }
+
   function showHousePromo(el, rec, reason) {
     if (!el || !el.isConnected || el.classList.contains('mx-house-filled') ||
-        slotHasRenderableContent(el) || slotDisabled(el)) return;
+        slotHasRenderableContent(el) || slotDisabled(el)) return false;
+    if (!housePromosAllowed()) {
+      // Collapse the reserved box through the engine so no blank creative
+      // frame, label chip or reserved height is left behind.
+      var engCollapse = engine();
+      if (engCollapse && typeof engCollapse._collapseFailedSlot === 'function') {
+        try { engCollapse._collapseFailedSlot(el); } catch (_) {}
+      } else {
+        el.innerHTML = '';
+        el.style.display = 'none';
+      }
+      if (rec) rec.fallbackReason = 'collapsed';
+      renderDebugSoon();
+      return false;
+    }
     var promo = nextPromo();
     if (rec) {
       rec.promoIdx = HOUSE_PROMOS.indexOf(promo);
@@ -281,6 +304,7 @@
       el.removeAttribute('aria-hidden');
     }
     renderDebugSoon();
+    return true;
   }
 
   function clearHousePromo(el) {
@@ -395,12 +419,12 @@
       rec.state = 'mounted';
       rec.mountedAt = rec.mountedAt || Date.now();
     }
-    showHousePromo(el, rec, reason || 'empty-fill');
-    return true;
+    return showHousePromo(el, rec, reason || 'empty-fill') === true;
   }
 
   function mountSlot(el, rec) {
     if (!el || !el.isConnected || !rec || slotDisabled(el)) return;
+    if (el.dataset && el.dataset.adDuplicate === '1') { rec.state = 'duplicate'; return; }
     if (rec.state === 'mounted') return; // never mount the same slot twice
     if (rec.state === 'duplicate' || rec.state === 'capped') return;
     if (inFullscreenOutside(el)) { rec.pausedFullscreen = true; rec.state = 'idle'; return; }

@@ -422,13 +422,24 @@
     const candidateNetwork = positiveInt(video && (video.networkId || video.network_id || video.tmdbNetworkId));
     // A provider-supplied numeric ID is authoritative; a contradictory ID
     // must not be hidden by a matching channel alias. YouTube results often
-    // omit that ID, in which case an exact allowed channel name is valid.
+    // omit that ID, in which case an allowed channel name is valid.
     if (candidateNetwork && lock.networkId) {
       return { status: candidateNetwork === lock.networkId ? 'match' : 'conflict' };
     }
-    if (channel && lock.names.includes(channel)) return { status: 'match' };
-    if (channel && lock.names.length) return { status: 'conflict' };
-    return { status: 'unknown' };
+    if (!channel) return { status: 'unknown' };
+    if (lock.names.includes(channel)) return { status: 'match' };
+    // Broadcaster YouTube channels are named "HUM TV HD", "ARY Digital
+    // Official", "Geo Entertainment HD" — an EXACT string comparison missed
+    // every real upload. Containment (>=4 chars, whole-word aligned) is a
+    // match; a textually unrelated channel is only a soft `mismatch`, which
+    // ranks lower but is still playable unless the caller explicitly requires
+    // an allowlisted channel.
+    const aliased = lock.names.some((name) => {
+      if (!name || name.length < 4) return false;
+      return ` ${channel} `.includes(` ${name} `) || ` ${name} `.includes(` ${channel} `);
+    });
+    if (aliased) return { status: 'match' };
+    return lock.names.length ? { status: 'mismatch' } : { status: 'unknown' };
   }
 
   function filterYouTubeCandidates(videos, opts = {}) {
@@ -450,6 +461,9 @@
       }
       if (lock.active) {
         const ch = channelMatchStatus(v, lock);
+        // `conflict` is an authoritative network-ID contradiction: always out.
+        // A textually different channel name is only excluded when the caller
+        // supplies an explicit allowlist (requireChannelMatch).
         if (ch.status === 'conflict') continue;
         if (opts.requireChannelMatch && ch.status !== 'match') continue;
       }
@@ -500,6 +514,9 @@
     if (lock.active) {
       const ch = channelMatchStatus(video, lock);
       if (ch.status === 'match') score += 35;
+      // A different uploader is a ranking penalty, not a rejection: the exact
+      // episode coordinate above still guarantees the right episode.
+      else if (ch.status === 'mismatch') score -= 12;
       else if (ch.status === 'conflict') score -= 500;
     }
     if (/official/i.test(String(video.channel || '') + ' ' + t)) score += 8;
