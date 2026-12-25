@@ -2829,3 +2829,88 @@ html.light-theme .ad-banner-slot-native { background: rgba(0, 0, 0, .03); border
   max-width: 640px;
   margin: 12px auto 2px;
 }
+
+/* ===== AD SLOT ERROR-FREE PASS ===========================================
+   Slots must never look broken on any viewport:
+   - .ad-pair is an explicit grid: equal full-width columns on desktop,
+     single stacked column on phones; items always stretch to their track
+     (no narrow boxes, no clipped fragments).
+   - Empty/reserved shells are silent glass frames — no "Sponsored" text,
+     no chip — so nothing can half-overflow or collide.
+   - House promos carry their own badge: the slot chip hides, label padding
+     drops, and the shell sizes to the promo instead of clipping it into a
+     fixed 66px box.
+   - Heights: banner 74px / native 114px = label strip + creative + air.
+   ======================================================================== */
+.view .ad-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 12px;
+  margin: 18px 14px 6px;
+  padding-top: 16px;
+  align-items: stretch;
+}
+.view .ad-pair .ad-banner-slot,
+.view .ad-pair .ad-banner-slot-native,
+.view .ad-pair .ad-banner-slot-160x300,
+.view .ad-pair .ad-banner-slot-300x250,
+.view .ad-pair .ad-banner-slot-728x90 {
+  width: 100%; max-width: none; margin: 0; min-width: 0; justify-self: stretch;
+}
+.view .ad-pair .ad-banner-slot { height: 74px; }
+.view .ad-pair .ad-banner-slot-native { height: 114px; }
+@media (max-width: 560px) { .view .ad-pair { margin: 14px 0; } }
+
+.ad-banner-slot { height: 74px; }
+.ad-banner-slot-native { height: 114px; }
+
+.ad-banner-slot:not(.ad-banner-visible):not(.mx-house-filled)::before,
+.ad-banner-slot-native:not(.ad-banner-visible):not(.mx-house-filled)::before,
+.ad-banner-slot-160x300:not(.ad-banner-visible):not(.mx-house-filled)::before { display: none; }
+.ad-banner-slot:not(.ad-banner-visible):not(.mx-house-filled)::after,
+.ad-banner-slot-native:not(.ad-banner-visible):not(.mx-house-filled)::after,
+.ad-banner-slot-160x300:not(.ad-banner-visible):not(.mx-house-filled)::after { content: none; }
+.ad-banner-slot.ad-empty, .ad-banner-slot-native.ad-empty, .ad-banner-slot-160x300.ad-empty {
+  border-style: solid; opacity: 1;
+}
+
+.ad-banner-slot.mx-house-filled::before,
+.ad-banner-slot-native.mx-house-filled::before,
+.ad-banner-slot-160x300.mx-house-filled::before { display: none; }
+.ad-banner-slot.mx-house-filled,
+.ad-banner-slot-native.mx-house-filled,
+.ad-banner-slot-160x300.mx-house-filled { padding-top: 0; height: auto; }
+.ad-banner-slot.mx-house-filled { min-height: 74px; }
+.ad-banner-slot-native.mx-house-filled { min-height: 114px; }
+.mx-house-filled .mx-house-ad { border-radius: 16px; }
+
+/* --- Dark themed tooltips (native title="" boxes looked like bugs) ----- */
+.mx-theater-tool[data-tip], .yt-music-ctrl-btn[data-tip] { position: relative; }
+.mx-theater-tool[data-tip]::after, .yt-music-ctrl-btn[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute; bottom: calc(100% + 8px); left: 50%;
+  transform: translate(-50%, 4px);
+  padding: 5px 10px; border-radius: 8px;
+  background: rgba(8, 10, 16, .95); border: 1px solid rgba(255, 255, 255, .14);
+  color: #fff; font-size: 10.5px; font-weight: 700; line-height: 1.2; white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
+  opacity: 0; pointer-events: none; z-index: 60;
+  transition: opacity .15s ease, transform .15s ease;
+}
+.mx-theater-tool[data-tip]:hover::after, .mx-theater-tool[data-tip]:focus-visible::after,
+.yt-music-ctrl-btn[data-tip]:hover::after, .yt-music-ctrl-btn[data-tip]:focus-visible::after {
+  opacity: 1; transform: translate(-50%, 0);
+}
+
+/* --- Card hover drawer crossfades card-info out --------------------------
+   The drawer duplicates the card title/meta, so the static info (incl.
+   the Released pill) fades away as it slides in — text can never sit
+   half-hidden behind the Save/Trailer buttons. Hover-capable only:
+   touch devices keep the classic card untouched. */
+@media (hover: hover) {
+  .card .card-info { transition: opacity .18s ease .04s; }
+  .card:hover .card-info, .card:focus-within .card-info { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mx-theater-tool[data-tip]::after, .yt-music-ctrl-btn[data-tip]::after { transition: none; }
+}

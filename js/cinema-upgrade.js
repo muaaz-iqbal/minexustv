@@ -991,19 +991,19 @@
             <div class="mx-theater-sub" id="mxTheaterSub"></div>
           </div>
           <div class="mx-theater-tools">
-            <button type="button" class="mx-theater-tool" id="mxTheaterLightsBtn" aria-pressed="false" aria-label="Toggle Lights Out theater dimmer" title="Lights Out">
+            <button type="button" class="mx-theater-tool" id="mxTheaterLightsBtn" aria-pressed="false" aria-label="Toggle Lights Out theater dimmer" data-tip="Lights Out">
               <i class="fas fa-lightbulb"></i><span>Lights Out</span>
             </button>
-            <button type="button" class="mx-theater-tool" id="mxTheaterAutoplayBtn" aria-pressed="true" aria-label="Toggle autoplay on open" title="Autoplay on open">
+            <button type="button" class="mx-theater-tool" id="mxTheaterAutoplayBtn" aria-pressed="true" aria-label="Toggle autoplay on open" data-tip="Autoplay on open">
               <i class="fas fa-forward"></i><span>Autoplay</span>
             </button>
-            <button type="button" class="mx-theater-tool" id="mxTheaterMinBtn" aria-label="Minimize to floating corner player" title="Minimize to corner">
+            <button type="button" class="mx-theater-tool" id="mxTheaterMinBtn" aria-label="Minimize to floating corner player" data-tip="Minimize to corner">
               <i class="fas fa-down-left-and-up-right-to-center"></i><span>Minimize</span>
             </button>
-            <a class="mx-theater-tool" id="mxTheaterYtLink" href="#" target="_blank" rel="noopener noreferrer" aria-label="Open on YouTube" title="Open on YouTube">
+            <a class="mx-theater-tool" id="mxTheaterYtLink" href="#" target="_blank" rel="noopener noreferrer" aria-label="Open on YouTube" data-tip="Open on YouTube">
               <i class="fab fa-youtube" style="color:#ff3b5c"></i>
             </a>
-            <button type="button" class="mx-theater-tool mx-theater-x" id="mxTheaterCloseBtn" aria-label="Close theater player" title="Close">
+            <button type="button" class="mx-theater-tool mx-theater-x" id="mxTheaterCloseBtn" aria-label="Close theater player" data-tip="Close">
               <i class="fas fa-xmark"></i>
             </button>
           </div>
