@@ -2499,6 +2499,9 @@ body.pwa-visible #viewHome .footer,body.pwa-nudge-visible #viewHome .footer{padd
 }
 .mx-net-result:hover,.mx-net-result:focus-visible{border-color:var(--cyan);background:var(--bg3);outline:none}
 .mx-net-result-emoji{font-size:15px;line-height:1}
+.mx-net-result-logo{display:none;height:20px;width:auto;max-width:92px;object-fit:contain}
+.mx-net-result-logo.mx-logo-ok{display:block}
+.mx-net-result.mx-logo-ok .mx-net-result-emoji{display:none}
 .mx-net-result-kind{font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--text3);border-left:1px solid var(--border);padding-left:7px}
 .mx-net-search-block{margin:12px 0}
 .mx-net-search-block[hidden]{display:none!important}

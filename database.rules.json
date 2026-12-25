@@ -5,7 +5,29 @@
 
     "app_config": {
       ".read": true,
-      ".write": "auth !== null && root.child('admins').child(auth.uid).val() === true"
+      ".write": "auth !== null && root.child('admins').child(auth.uid).val() === true",
+      "ad_slots": {
+        "adSlotHomeTop": { ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 100000)" },
+        "adSlotHomeMid": { ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 100000)" },
+        "adSlotPlayer": { ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 100000)" },
+        "adSlotStudioHeader": { ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 100000)" },
+        "adSlotHomeFeedInline": { ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 100000)" },
+        "adSlotPlayerModal": { ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 100000)" },
+        "adSlotPolicyPage": { ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 100000)" },
+        "custom": {
+          "$slotKey": {
+            ".validate": "!newData.exists() || newData.isString() || (newData.isObject() && newData.hasChildren(['html', 'target']) && newData.child('html').isString() && newData.child('html').val().length <= 100000 && (newData.child('target').val() === 'home' || newData.child('target').val() === 'studios' || newData.child('target').val() === 'player' || newData.child('target').val() === 'body') && (!newData.hasChild('width') || (newData.child('width').isNumber() && newData.child('width').val() >= 0 && newData.child('width').val() <= 1200)) && (!newData.hasChild('height') || (newData.child('height').isNumber() && newData.child('height').val() >= 0 && newData.child('height').val() <= 1200)))"
+          }
+        }
+      },
+      "studios_custom": {
+        "$studioSlug": {
+          ".validate": "!newData.exists() || (newData.isObject() && newData.hasChildren(['name', 'tmdbId', 'kind']) && newData.child('name').isString() && newData.child('name').val().length <= 60 && newData.child('tmdbId').isNumber() && newData.child('tmdbId').val() > 0 && (newData.child('kind').val() === 'company' || newData.child('kind').val() === 'network') && (!newData.hasChild('media') || (newData.child('media').isString() && (newData.child('media').val() === 'movie' || newData.child('media').val() === 'tv' || newData.child('media').val() === 'both'))) && (!newData.hasChild('companyId') || (newData.child('companyId').isNumber() && newData.child('companyId').val() > 0)) && (!newData.hasChild('minVotes') || (newData.child('minVotes').isNumber() && newData.child('minVotes').val() >= 0)) && (!newData.hasChild('includeAdult') || newData.child('includeAdult').isBoolean()))"
+        }
+      },
+      "catalog_revision": {
+        ".validate": "!newData.exists() || newData.isNumber() || (newData.isObject() && newData.hasChildren(['revision', 'updatedAt']) && newData.child('revision').isNumber() && newData.child('updatedAt').isNumber())"
+      }
     },
 
     "private_config": {

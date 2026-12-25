@@ -1192,15 +1192,6 @@ tr:hover td{background:var(--bg-card-hover)}
           </div>
           <div style="grid-column:1/-1">
             <button type="submit" class="btn btn-primary" id="notifSubmitBtn"><i class="fas fa-broadcast-tower"></i> Send Notification</button>
-            <button type="button" class="btn" id="notifCancelEditBtn" style="display:none;background:var(-    <label>Target IMDb ID (Optional)</label>
-            <input type="text" class="form-control" id="notifTargetId" placeholder="e.g. tt15354916">
-          </div>
-          <div class="form-group" style="grid-column:1/-1">
-            <label>Message Content</label>
-            <textarea class="form-control" id="notifMsg" rows="2" placeholder="Watch now in 4K on MINEXUS TV!" required></textarea>
-          </div>
-          <div style="grid-column:1/-1">
-            <button type="submit" class="btn btn-primary" id="notifSubmitBtn"><i class="fas fa-broadcast-tower"></i> Send Notification</button>
             <button type="button" class="btn" id="notifCancelEditBtn" style="display:none;background:var(--bg3);color:var(--text2)">Cancel Edit</button>
           </div>
         </form>
@@ -1237,7 +1228,7 @@ tr:hover td{background:var(--bg-card-hover)}
             <input type="checkbox" class="ad-toggle-switch" id="toggle-monetag" checked>
           </label>
           <label class="ad-toggle-row">
-            <span><strong>Adsterra Banners</strong><br><span style="font-size:11px;color:var(--text-muted)">320x50, 468x60, 160x300</span></span>
+            <span><strong>Adsterra Banners</strong><br><span style="font-size:11px;color:var(--text-muted)">All banner sizes, in-feed, studio/catalog and player-adjacent units</span></span>
             <input type="checkbox" class="ad-toggle-switch" id="toggle-adsterraBanners" checked>
           </label>
           <label class="ad-toggle-row">
@@ -1245,11 +1236,11 @@ tr:hover td{background:var(--bg-card-hover)}
             <input type="checkbox" class="ad-toggle-switch" id="toggle-adsterraNative" checked>
           </label>
           <label class="ad-toggle-row">
-            <span><strong>Adsterra Social Bar</strong><br><span style="font-size:11px;color:var(--text-muted)">Floating bar (needs refresh to fully remove once loaded)</span></span>
+            <span><strong>Adsterra Social Bar</strong><br><span style="font-size:11px;color:var(--text-muted)">One sitewide script; off immediately removes it</span></span>
             <input type="checkbox" class="ad-toggle-switch" id="toggle-adsterraSocialBar" checked>
           </label>
           <label class="ad-toggle-row">
-            <span><strong>Custom Slots</strong><br><span style="font-size:11px;color:var(--text-muted)">Home Top/Mid, Player embeds</span></span>
+            <span><strong>Custom Slots</strong><br><span style="font-size:11px;color:var(--text-muted)">Home, feed, studio/catalog, player and configurable embeds</span></span>
             <input type="checkbox" class="ad-toggle-switch" id="toggle-customSlots" checked>
           </label>
         </div>
@@ -1322,12 +1313,13 @@ tr:hover td{background:var(--bg-card-hover)}
           <h2 class="card-title"><i class="fas fa-chart-line" style="color:#00d9ff"></i> Adsterra — Banner, Native & Social Bar</h2>
         </div>
         <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px;line-height:1.7">
-          Enter the <b>Key</b> for the three sized Banner units — this is the value inside <code>atOptions.key</code>
+          Enter the <b>Key</b> for each sized Banner unit — this is the value inside <code>atOptions.key</code>
           in the script Adsterra gives you (Adsterra dashboard → your zone → e.g. "468x60" → copy the value after
           <code>'key':</code>). Each banner is rendered inside its own isolated iframe automatically, which matters
           because Adsterra's banner script uses one shared global variable (<code>atOptions</code>) — without
           isolation, placing more than one banner size on the same page makes them silently overwrite each other and
-          only the last one loads. This app handles that isolation for you, so all three sizes can run together safely.
+          only the last one loads. This app gives every unit its own iframe and `atOptions` instance, so every size can
+          run together safely. Blank sizes stay hidden and never reserve a broken embed.
           <br><br>
           For <b>Native Banner</b> and <b>Social Bar</b>, paste the <b>entire <code>&lt;script src="..."&gt;</code>
           tag's URL</b> instead — these two formats use a different domain (<code>revenuecpmgate.com</code>) and a
@@ -1363,6 +1355,18 @@ tr:hover td{background:var(--bg-card-hover)}
           <div class="form-group">
             <label>728x90 Leaderboard — Key</label>
             <input type="text" class="form-control" id="adsterra728x90" placeholder="e.g. a1b2c3d4e5f6...">
+          </div>
+          <div class="form-group">
+            <label>970x250 Billboard — Key (optional)</label>
+            <input type="text" class="form-control" id="adsterra970x250" placeholder="Desktop studio/catalog header">
+          </div>
+          <div class="form-group">
+            <label>300x600 Half Page — Key (optional)</label>
+            <input type="text" class="form-control" id="adsterra300x600" placeholder="Player-adjacent / inline unit">
+          </div>
+          <div class="form-group">
+            <label>336x280 Large Rectangle — Key (optional)</label>
+            <input type="text" class="form-control" id="adsterra336x280" placeholder="In-feed / mid-content unit">
           </div>
           <div class="form-group" style="grid-column:1/-1">
             <label>Native Banner — full script URL (from the <code>src="..."</code> Adsterra gives you)</label>
@@ -1430,8 +1434,18 @@ tr:hover td{background:var(--bg-card-hover)}
             <label>Tagline (optional)</label>
             <input type="text" class="form-control" id="studioTagline" placeholder="Short line shown on the catalog header">
           </div>
-          <div style="grid-column:1/-1">
-            <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Add Studio</button>
+          <div class="form-group">
+            <label>Minimum TMDB votes (0 = complete regional catalog)</label>
+            <input type="number" min="0" class="form-control" id="studioMinVotes" value="0">
+          </div>
+          <div class="form-group">
+            <label style="display:flex;align-items:center;gap:8px;min-height:38px"><input type="checkbox" id="studioIncludeAdult" checked> Include adult-flagged TMDB titles</label>
+          </div>
+          <input type="hidden" id="studioEditSlug">
+          <div style="grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <button type="submit" class="btn btn-primary" id="studioSubmitBtn"><i class="fas fa-plus"></i> Add Studio</button>
+            <button type="button" class="btn" id="studioCancelEditBtn" style="display:none">Cancel Edit</button>
+            <span style="font-size:11px;color:var(--text-muted)">Networks without a linked movie company are automatically series-only.</span>
           </div>
         </form>
         <div id="studioCustomList" style="margin-top:14px"></div>
@@ -1458,11 +1472,40 @@ tr:hover td{background:var(--bg-card-hover)}
             <label>▶️ Player (below the server picker — highest engagement, never covers the video)</label>
             <textarea class="form-control" id="adSlotPlayer" rows="3" placeholder="<!-- Paste ad embed code here -->" style="font-family:monospace;font-size:11px"></textarea>
           </div>
+          <div class="form-group" style="grid-column:1/-1">
+            <label>🏛️ Studios &amp; Industries header / inline catalog slot</label>
+            <textarea class="form-control" id="adSlotStudioHeader" rows="3" placeholder="Studio/catalog inline embed" style="font-family:monospace;font-size:11px"></textarea>
+          </div>
+          <div class="form-group" style="grid-column:1/-1">
+            <label>📰 Home feed mid-content slot</label>
+            <textarea class="form-control" id="adSlotHomeFeedInline" rows="3" placeholder="In-feed embed" style="font-family:monospace;font-size:11px"></textarea>
+          </div>
+          <div class="form-group" style="grid-column:1/-1">
+            <label>🎬 Player modal / player-adjacent slot</label>
+            <textarea class="form-control" id="adSlotPlayerModal" rows="3" placeholder="Never overlays video controls" style="font-family:monospace;font-size:11px"></textarea>
+          </div>
+          <div class="form-group" style="grid-column:1/-1">
+            <label>📄 Policy pages</label>
+            <textarea class="form-control" id="adSlotPolicyPage" rows="3" placeholder="Policy-page embed" style="font-family:monospace;font-size:11px"></textarea>
+          </div>
           <div style="grid-column:1/-1">
             <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Custom Ad Slots</button>
             <span id="customAdSlotsStatus" style="font-size:11px;color:var(--text-muted);margin-left:10px"></span>
           </div>
         </form>
+        <details style="margin-top:16px">
+          <summary style="cursor:pointer;font-weight:700">Configurable additional slots</summary>
+          <p style="font-size:12px;color:var(--text-muted);line-height:1.6">Add an embed to a named home, studios, player or body target. The key becomes its stable <code>data-adslot</code> identity; editing or deleting it updates open pages live.</p>
+          <form id="customSlotForm" class="form-grid">
+            <div class="form-group"><label>Slot key</label><input class="form-control" id="customSlotKey" pattern="[a-z0-9][a-z0-9_-]{1,79}" placeholder="home-infeed-1" required></div>
+            <div class="form-group"><label>Target</label><select class="form-control" id="customSlotTarget"><option value="home">Home feed</option><option value="studios">Studios &amp; Industries</option><option value="player">Player</option><option value="body">Page body</option></select></div>
+            <div class="form-group" style="grid-column:1/-1"><label>Embed HTML / script</label><textarea class="form-control" id="customSlotHtml" rows="4" style="font-family:monospace;font-size:11px" required></textarea></div>
+            <div class="form-group"><label>Reserved width (px, optional)</label><input type="number" min="1" max="1200" class="form-control" id="customSlotWidth"></div>
+            <div class="form-group"><label>Reserved height (px, optional)</label><input type="number" min="1" max="1200" class="form-control" id="customSlotHeight"></div>
+            <div style="grid-column:1/-1"><button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Additional Slot</button><button type="button" class="btn" id="customSlotCancelBtn" style="display:none">Cancel Edit</button><span id="customSlotStatus" style="font-size:11px;color:var(--text-muted);margin-left:10px"></span></div>
+          </form>
+          <div id="customSlotList" style="margin-top:12px"></div>
+        </details>
       </div>
     </div>
 
@@ -2955,6 +2998,9 @@ const ADSTERRA_FIELDS = {
   adsterra160x300: 'key160x300',
   adsterra300x250: 'key300x250',
   adsterra728x90: 'key728x90',
+  adsterra970x250: 'key970x250',
+  adsterra300x600: 'key300x600',
+  adsterra336x280: 'key336x280',
   adsterraNative: 'nativeScriptSrc',
   adsterraSocialBar: 'socialBarScriptSrc',
   adsterraSmartlink: 'smartlinkUrl'
@@ -2997,17 +3043,89 @@ document.getElementById('adsterraForm').onsubmit = async (e) => {
 };
 
 // Monetization — Custom AdSense / banner embed slots (separate, optional)
-const AD_SLOT_IDS = ['adSlotHomeTop', 'adSlotHomeMid', 'adSlotPlayer'];
+// Fixed slots remain string values for backwards compatibility. Additional
+// slots live below `custom` as records, so saving one form never erases another.
+const AD_SLOT_IDS = [
+  'adSlotHomeTop', 'adSlotHomeMid', 'adSlotPlayer', 'adSlotStudioHeader',
+  'adSlotHomeFeedInline', 'adSlotPlayerModal', 'adSlotPolicyPage'
+];
+const CUSTOM_SLOT_TARGETS = new Set(['home', 'studios', 'player', 'body']);
+let _customSlotEditing = null;
+
+function _mxAdditionalSlots(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  return raw;
+}
+function _mxRenderAdditionalSlots(raw) {
+  const list = document.getElementById('customSlotList');
+  if (!list) return;
+  const entries = Object.entries(_mxAdditionalSlots(raw));
+  if (!entries.length) {
+    list.innerHTML = '<p style="font-size:12px;color:var(--text-muted)">No additional slots configured.</p>';
+    return;
+  }
+  list.innerHTML = entries.map(([key, value]) => {
+    const rec = value && typeof value === 'object' ? value : { html: String(value || '') };
+    const target = CUSTOM_SLOT_TARGETS.has(rec.target) ? rec.target : 'body';
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:7px;font-size:12px">
+      <span><b>${escapeHtml(key)}</b> · ${escapeHtml(target)} · ${Number(rec.width) || 'auto'}×${Number(rec.height) || 'auto'}</span>
+      <span style="display:flex;gap:6px;flex-shrink:0">
+        <button type="button" class="btn" data-custom-slot-edit="${escapeHtml(key)}">Edit</button>
+        <button type="button" class="btn" data-custom-slot-delete="${escapeHtml(key)}" style="color:#ff6b6b">Remove</button>
+      </span>
+    </div>`;
+  }).join('');
+  list.querySelectorAll('[data-custom-slot-edit]').forEach(btn => btn.addEventListener('click', () => {
+    const key = btn.getAttribute('data-custom-slot-edit');
+    const rec = _mxAdditionalSlots(raw)[key] || {};
+    _customSlotEditing = key;
+    document.getElementById('customSlotKey').value = key;
+    document.getElementById('customSlotKey').disabled = true;
+    document.getElementById('customSlotTarget').value = CUSTOM_SLOT_TARGETS.has(rec.target) ? rec.target : 'body';
+    document.getElementById('customSlotHtml').value = typeof rec === 'string' ? rec : (rec.html || '');
+    document.getElementById('customSlotWidth').value = rec.width || '';
+    document.getElementById('customSlotHeight').value = rec.height || '';
+    document.getElementById('customSlotCancelBtn').style.display = '';
+    document.getElementById('customSlotStatus').textContent = `Editing ${key}`;
+  }));
+  list.querySelectorAll('[data-custom-slot-delete]').forEach(btn => btn.addEventListener('click', async () => {
+    const key = btn.getAttribute('data-custom-slot-delete');
+    if (!confirm(`Remove additional ad slot "${key}"?`)) return;
+    try {
+      await db.ref(`app_config/ad_slots/custom/${key}`).remove();
+      if (_customSlotEditing === key) document.getElementById('customSlotCancelBtn').click();
+      toast('Additional ad slot removed');
+    } catch (err) { toast(`Could not remove slot: ${err.message || err}`, 'error'); }
+  }));
+}
+function _mxResetAdditionalSlotForm() {
+  _customSlotEditing = null;
+  const form = document.getElementById('customSlotForm');
+  if (form) form.reset();
+  document.getElementById('customSlotKey').disabled = false;
+  document.getElementById('customSlotCancelBtn').style.display = 'none';
+  document.getElementById('customSlotStatus').textContent = '';
+}
 
 db.ref('app_config/ad_slots').on('value', snap => {
   const slots = snap.val() || {};
   AD_SLOT_IDS.forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.value = slots[id] || '';
+    // Prefer the canonical key written by this form; case-variant aliases
+    // remain readable for backwards compatibility but cannot mask a save.
+    const key = Object.prototype.hasOwnProperty.call(slots, id) ? id :
+      Object.keys(slots).find(candidate => candidate.toLowerCase() === id.toLowerCase());
+    if (el) el.value = key && typeof slots[key] === 'string' ? slots[key] : '';
   });
-  const activeCount = AD_SLOT_IDS.filter(id => (slots[id] || '').trim()).length;
+  const additional = _mxAdditionalSlots(slots.custom);
+  _mxRenderAdditionalSlots(additional);
+  const activeCount = AD_SLOT_IDS.filter(id => {
+    const key = Object.prototype.hasOwnProperty.call(slots, id) ? id :
+      Object.keys(slots).find(candidate => candidate.toLowerCase() === id.toLowerCase());
+    return key && typeof slots[key] === 'string' && slots[key].trim();
+  }).length + Object.keys(additional).length;
   document.getElementById('customAdSlotsStatus').textContent = activeCount
-    ? `${activeCount} of ${AD_SLOT_IDS.length} custom slots active`
+    ? `${activeCount} custom slot${activeCount === 1 ? '' : 's'} active (${AD_SLOT_IDS.length} fixed + ${Object.keys(additional).length} additional)`
     : 'No custom ad slots configured';
 });
 
@@ -3015,8 +3133,39 @@ document.getElementById('customAdSlotsForm').onsubmit = async (e) => {
   e.preventDefault();
   const payload = {};
   AD_SLOT_IDS.forEach(id => { payload[id] = document.getElementById(id).value.trim(); });
-  await db.ref('app_config/ad_slots').set(payload);
-  toast('Custom Ad Slots Saved — live for all visitors now!');
+  try {
+    // update(), not set(): preserve the `custom` collection and any fields
+    // added by a newer admin version while editing the fixed placement form.
+    await db.ref('app_config/ad_slots').update(payload);
+    toast('Custom Ad Slots Saved — live for all visitors now!');
+  } catch (err) { toast(`Could not save slots: ${err.message || err}`, 'error'); }
+};
+
+document.getElementById('customSlotCancelBtn').addEventListener('click', _mxResetAdditionalSlotForm);
+document.getElementById('customSlotForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const key = String(document.getElementById('customSlotKey').value || _customSlotEditing || '').trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9_-]{1,79}$/.test(key)) { toast('Use a slot key with 2–80 letters, numbers, _ or -', 'error'); return; }
+  if (AD_SLOT_IDS.some(id => id.toLowerCase() === key)) { toast('That key belongs to a fixed slot; use its textarea above', 'error'); return; }
+  const target = document.getElementById('customSlotTarget').value;
+  if (!CUSTOM_SLOT_TARGETS.has(target)) { toast('Choose a valid target', 'error'); return; }
+  const html = document.getElementById('customSlotHtml').value.trim();
+  if (!html) { toast('Embed HTML is required', 'error'); return; }
+  if (html.length > 100000) { toast('Embed HTML is too large (100000 character limit)', 'error'); return; }
+  const widthRaw = document.getElementById('customSlotWidth').value.trim();
+  const heightRaw = document.getElementById('customSlotHeight').value.trim();
+  const width = widthRaw === '' ? 0 : Number(widthRaw);
+  const height = heightRaw === '' ? 0 : Number(heightRaw);
+  if (!Number.isFinite(width) || !Number.isFinite(height) ||
+      width < 0 || width > 1200 || height < 0 || height > 1200) {
+    toast('Slot dimensions must be between 0 and 1200 pixels', 'error'); return;
+  }
+  const record = { html, target, width, height, updatedAt: Date.now() };
+  try {
+    await db.ref(`app_config/ad_slots/custom/${_customSlotEditing || key}`).set(record);
+    toast(`Additional slot "${_customSlotEditing || key}" saved — live now`);
+    _mxResetAdditionalSlotForm();
+  } catch (err) { toast(`Could not save additional slot: ${err.message || err}`, 'error'); }
 };
 
 // ---- Games Manager ----
@@ -5195,54 +5344,129 @@ document.getElementById('reportsRefreshBtn')?.addEventListener('click', async ()
 });
 
 // Studios & Industries — org-added custom companies (app_config/studios_custom)
+let _mxStudioCache = {};
+let _mxStudioEditingSlug = '';
 function _mxSlugifyStudio(name) {
-  return String(name || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'studio';
+  let slug = String(name || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  if (slug.length < 2) slug = `${slug || 'studio'}-studio`.slice(0, 40);
+  return slug;
+}
+let _mxCatalogRevisionLast = 0;
+async function _mxCatalogRevision() {
+  let storedRevision = 0;
+  try { storedRevision = Number(localStorage.getItem('mx_catalog_revision')) || 0; } catch (_) {}
+  // Date.now() alone can collide during rapid add/edit/remove actions.
+  const revision = Math.max(Date.now(), storedRevision + 1, _mxCatalogRevisionLast + 1);
+  _mxCatalogRevisionLast = revision;
+  try { localStorage.setItem('mx_catalog_revision', String(revision)); } catch (_) {}
+  try {
+    // RTDB reaches visitors in other tabs/browsers; localStorage covers tabs
+    // on the same origin that do not have the revision listener yet.
+    await db.ref('app_config/catalog_revision').set({ revision, updatedAt: revision });
+  } catch (_) {
+    // The custom-studio snapshot listener still updates this/admin visitors
+    // if a deployment has not published the revision node's rules yet.
+  }
+}
+function _mxResetStudioForm() {
+  _mxStudioEditingSlug = '';
+  const form = document.getElementById('studioCustomForm');
+  if (form) form.reset();
+  document.getElementById('studioEditSlug').value = '';
+  document.getElementById('studioSubmitBtn').innerHTML = '<i class="fas fa-plus"></i> Add Studio';
+  document.getElementById('studioCancelEditBtn').style.display = 'none';
 }
 function _mxRenderCustomStudios(obj) {
+  _mxStudioCache = obj && typeof obj === 'object' ? obj : {};
   const list = document.getElementById('studioCustomList');
   if (!list) return;
-  const entries = Object.entries(obj || {});
+  const entries = Object.entries(_mxStudioCache);
   if (!entries.length) {
     list.innerHTML = '<p style="font-size:12px;color:var(--text-muted)">No custom studios yet — add one above with a TMDB company/network ID.</p>';
     return;
   }
   list.innerHTML = entries.map(([slug, s]) => {
-    const nm = String((s && s.name) || slug).replace(/[<>&"]/g, '');
+    const nm = String((s && s.name) || slug);
     const id = String((s && s.tmdbId) || '').replace(/[^0-9]/g, '');
     const kind = String((s && s.kind) || 'company');
-    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;font-size:12px"><span><b>${nm}</b> · ${kind} · TMDB ${id} · <span style="color:var(--text-muted)">${slug}</span></span><button type="button" class="btn" data-del-studio="${slug}" style="color:#ff6b6b;border-color:rgba(255,107,107,.4)">Remove</button></div>`;
+    const company = s && s.companyId ? ` · movie company ${escapeHtml(s.companyId)}` : '';
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;font-size:12px"><span><b>${escapeHtml(nm)}</b> · ${escapeHtml(kind)} · TMDB ${escapeHtml(id)}${company} · <span style="color:var(--text-muted)">${escapeHtml(slug)}</span></span><span style="display:flex;gap:6px;flex-shrink:0"><button type="button" class="btn" data-edit-studio="${escapeHtml(slug)}">Edit</button><button type="button" class="btn" data-del-studio="${escapeHtml(slug)}" style="color:#ff6b6b;border-color:rgba(255,107,107,.4)">Remove</button></span></div>`;
   }).join('');
+  list.querySelectorAll('[data-edit-studio]').forEach(b => b.addEventListener('click', () => {
+    const slug = b.getAttribute('data-edit-studio');
+    const s = _mxStudioCache[slug] || {};
+    _mxStudioEditingSlug = slug;
+    document.getElementById('studioEditSlug').value = slug;
+    document.getElementById('studioName').value = s.name || slug;
+    document.getElementById('studioTmdbId').value = s.tmdbId || '';
+    document.getElementById('studioKind').value = s.kind === 'network' ? 'network' : 'company';
+    document.getElementById('studioMedia').value = s.media || (s.kind === 'network' ? 'tv' : 'both');
+    document.getElementById('studioCompanyId').value = s.companyId || '';
+    document.getElementById('studioEmoji').value = s.emoji || '🎬';
+    document.getElementById('studioColor').value = s.color || '#f5c518';
+    document.getElementById('studioTagline').value = s.tagline || '';
+    document.getElementById('studioMinVotes').value = s.minVotes == null ? 0 : s.minVotes;
+    document.getElementById('studioIncludeAdult').checked = s.includeAdult !== false;
+    document.getElementById('studioSubmitBtn').innerHTML = '<i class="fas fa-save"></i> Save Changes';
+    document.getElementById('studioCancelEditBtn').style.display = '';
+    document.getElementById('studioName').focus();
+  }));
   list.querySelectorAll('[data-del-studio]').forEach(b => b.addEventListener('click', async () => {
-    const s = b.getAttribute('data-del-studio');
-    if (!confirm('Remove custom studio "' + s + '"?')) return;
-    await db.ref('app_config/studios_custom/' + s).remove();
-    toast('Custom studio removed');
+    const slug = b.getAttribute('data-del-studio');
+    if (!confirm('Remove custom studio "' + slug + '"? Open visitor pages will update live.')) return;
+    try {
+      await db.ref('app_config/studios_custom/' + slug).remove();
+      await _mxCatalogRevision();
+      if (_mxStudioEditingSlug === slug) _mxResetStudioForm();
+      toast('Custom studio removed — visitor catalogs invalidated');
+    } catch (err) { toast(`Could not remove studio: ${err.message || err}`, 'error'); }
   }));
 }
 db.ref('app_config/studios_custom').on('value', snap => _mxRenderCustomStudios(snap.val() || {}),
   err => console.warn('[admin] studios_custom unavailable (deploy database.rules.json):', err && err.message));
+document.getElementById('studioCancelEditBtn').addEventListener('click', _mxResetStudioForm);
 document.getElementById('studioCustomForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const name = document.getElementById('studioName').value.trim();
+  const name = document.getElementById('studioName').value.trim().slice(0, 60);
   const tmdbId = Number(document.getElementById('studioTmdbId').value);
   if (!name) { toast('Studio name is required', 'error'); return; }
   if (!Number.isInteger(tmdbId) || tmdbId <= 0) { toast('Enter a valid numeric TMDB ID', 'error'); return; }
   const kind = document.getElementById('studioKind').value;
+  if (!['company', 'network'].includes(kind)) { toast('Choose company or TV network', 'error'); return; }
   const companyId = Number(document.getElementById('studioCompanyId').value);
+  if (document.getElementById('studioCompanyId').value.trim() &&
+      (!Number.isInteger(companyId) || companyId <= 0)) {
+    toast('Linked movie company ID must be a positive integer', 'error'); return;
+  }
+  const hasMovieCompany = kind === 'network' && Number.isInteger(companyId) && companyId > 0;
+  let media = document.getElementById('studioMedia').value;
+  if (!['movie', 'tv', 'both'].includes(media)) { toast('Choose a valid media type', 'error'); return; }
+  if (kind === 'network' && !hasMovieCompany) media = 'tv';
+  const minVotes = Math.max(0, Number(document.getElementById('studioMinVotes').value) || 0);
   const payload = {
     name,
     tmdbId,
     kind,
-    media: document.getElementById('studioMedia').value,
-    emoji: document.getElementById('studioEmoji').value.trim() || '🎬',
-    color: document.getElementById('studioColor').value.trim() || '#f5c518',
-    tagline: document.getElementById('studioTagline').value.trim()
+    media,
+    emoji: document.getElementById('studioEmoji').value.trim().slice(0, 4) || '🎬',
+    color: /^#[0-9a-fA-F]{6}$/.test(document.getElementById('studioColor').value.trim())
+      ? document.getElementById('studioColor').value.trim() : '#f5c518',
+    tagline: document.getElementById('studioTagline').value.trim().slice(0, 140),
+    minVotes,
+    includeAdult: document.getElementById('studioIncludeAdult').checked
   };
-  if (kind === 'network' && Number.isInteger(companyId) && companyId > 0) payload.companyId = companyId;
-  const slug = _mxSlugifyStudio(name);
-  await db.ref('app_config/studios_custom/' + slug).set(payload);
-  toast('Studio "' + name + '" added — live in the Studios hub now!');
-  e.target.reset();
+  if (hasMovieCompany) payload.companyId = companyId;
+  const slug = _mxStudioEditingSlug || _mxSlugifyStudio(name);
+  if (!_mxStudioEditingSlug && _mxStudioCache[slug]) {
+    toast('That custom slug already exists — use Edit instead of creating a duplicate', 'error');
+    return;
+  }
+  try {
+    await db.ref('app_config/studios_custom/' + slug).set(payload);
+    await _mxCatalogRevision();
+    toast(`Studio "${name}" ${_mxStudioEditingSlug ? 'updated' : 'added'} — live in the Studios hub now!`);
+    _mxResetStudioForm();
+  } catch (err) { toast(`Could not save studio: ${err.message || err}`, 'error'); }
 });
 
 // Logout button (added to sidebar bottom — see markup) 

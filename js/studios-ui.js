@@ -14,7 +14,7 @@
 (function () {
   'use strict';
 
-  var DATA = {"catalog":[{"slug":"marvel","name":"Marvel Studios","kind":"company","tmdbId":420,"media":"movie","group":"studios","emoji":"🛡️","color":"#e62429","tagline":"The Marvel Cinematic Universe — every phase, start to end.","minVotes":0,"timeline":true},{"slug":"disney","name":"Walt Disney Pictures","kind":"company","tmdbId":2,"media":"both","group":"studios","emoji":"🏰","color":"#4f9cf9","tagline":"Disney classics, animation and live-action magic.","minVotes":5},{"slug":"pixar","name":"Pixar","kind":"company","tmdbId":3,"media":"both","group":"studios","emoji":"💡","color":"#f5c518","tagline":"Pixar Animation Studios.","minVotes":5},{"slug":"fox","name":"20th Century Studios","kind":"company","tmdbId":127928,"media":"both","group":"studios","emoji":"🦊","color":"#f59e0b","tagline":"Formerly 20th Century Fox.","minVotes":5},{"slug":"warner","name":"Warner Bros. Pictures","kind":"company","tmdbId":174,"media":"both","group":"studios","emoji":"🐰","color":"#3b82f6","tagline":"Warner Bros. — DC, Harry Potter and timeless classics.","minVotes":5},{"slug":"universal","name":"Universal Pictures","kind":"company","tmdbId":33,"media":"both","group":"studios","emoji":"🌐","color":"#22c55e","tagline":"Universal Pictures.","minVotes":5},{"slug":"paramount","name":"Paramount Pictures","kind":"company","tmdbId":4,"media":"both","group":"studios","emoji":"⛰️","color":"#38bdf8","tagline":"Paramount Pictures.","minVotes":5},{"slug":"sony","name":"Sony Pictures (Columbia)","kind":"company","tmdbId":5,"media":"both","group":"studios","emoji":"🕷️","color":"#a78bfa","tagline":"Columbia Pictures / Sony — Spider-Verse and more.","minVotes":5},{"slug":"a24","name":"A24","kind":"company","tmdbId":41090,"media":"both","group":"studios","emoji":"🎞️","color":"#e2e8f0","tagline":"A24 films and series.","minVotes":5},{"slug":"dreamworks","name":"DreamWorks","kind":"company","tmdbId":521,"media":"both","group":"studios","emoji":"🎣","color":"#34d399","tagline":"DreamWorks Pictures & Animation.","minVotes":5},{"slug":"ghibli","name":"Studio Ghibli","kind":"company","tmdbId":10342,"media":"movie","group":"studios","emoji":"🌿","color":"#7dd3fc","tagline":"Hayao Miyazaki and Studio Ghibli classics.","minVotes":5},{"slug":"netflix","name":"Netflix","kind":"network","tmdbId":213,"companyId":71362,"media":"both","group":"networks","emoji":"N","color":"#e50914","tagline":"Netflix originals and global hits.","minVotes":5},{"slug":"hulu","name":"Hulu","kind":"network","tmdbId":453,"companyId":330,"media":"both","group":"networks","emoji":"H","color":"#1ce783","tagline":"Hulu originals and series.","minVotes":5},{"slug":"disneyplus","name":"Disney+","kind":"network","tmdbId":2739,"media":"tv","group":"networks","emoji":"✨","color":"#2f6fed","tagline":"Disney+ series.","minVotes":5},{"slug":"hbo","name":"HBO","kind":"network","tmdbId":49,"media":"tv","group":"networks","emoji":"🐉","color":"#94a3b8","tagline":"HBO series.","minVotes":5},{"slug":"primevideo","name":"Prime Video","kind":"network","tmdbId":1024,"companyId":6538,"media":"both","group":"networks","emoji":"📦","color":"#00a8e1","tagline":"Prime Video originals.","minVotes":5},{"slug":"hbomax","name":"HBO Max","kind":"network","tmdbId":3186,"companyId":3268,"media":"both","group":"networks","emoji":"🟣","color":"#b39bff","tagline":"HBO Max originals and blockbuster movies.","minVotes":5,"aliases":["hbo max","max"]},{"slug":"appletv","name":"Apple TV+","kind":"network","tmdbId":2552,"companyId":194232,"media":"both","group":"networks","emoji":"🍎","color":"#cbd5e1","tagline":"Apple TV+ originals and films.","minVotes":5},{"slug":"paramountplus","name":"Paramount+","kind":"network","tmdbId":4330,"companyId":127845,"media":"both","group":"networks","emoji":"⛰️","color":"#0064ff","tagline":"Paramount+ series and films.","minVotes":5},{"slug":"peacock","name":"Peacock","kind":"network","tmdbId":3353,"companyId":254409,"media":"both","group":"networks","emoji":"🦚","color":"#f5c518","tagline":"Peacock originals and NBC library.","minVotes":5},{"slug":"star","name":"Star TV / Disney+ Hotstar","kind":"network","tmdbId":2555,"media":"tv","group":"networks","emoji":"⭐","color":"#f97316","tagline":"Star Plus dramas and Hotstar originals.","minVotes":3,"aliases":["star plus","hotstar","disney hotstar"]},{"slug":"bbc","name":"BBC","kind":"network","tmdbId":4,"media":"tv","group":"networks","emoji":"🇬🇧","color":"#ef4444","tagline":"BBC dramas, documentaries and comedy.","minVotes":5},{"slug":"itv","name":"ITV","kind":"network","tmdbId":9,"media":"tv","group":"networks","emoji":"📺","color":"#60a5fa","tagline":"ITV dramas, soaps and entertainment.","minVotes":5},{"slug":"zee","name":"Zee TV","kind":"network","tmdbId":17344,"media":"tv","group":"networks","emoji":"🟠","color":"#a855f7","tagline":"Zee TV serials and Zee5 originals.","minVotes":3},{"slug":"sonyliv","name":"Sony LIV / SET","kind":"network","tmdbId":3067,"media":"tv","group":"networks","emoji":"▶️","color":"#0ea5e9","tagline":"Sony Entertainment Television and Sony LIV originals.","minVotes":3,"aliases":["set","sony","sony liv"]},{"slug":"geotv","name":"Geo TV","kind":"network","tmdbId":7317,"media":"tv","group":"pakistan","emoji":"🌍","color":"#16a34a","tagline":"Geo Entertainment dramas and Ramazan transmissions.","minVotes":2,"aliases":["geo","geo entertainment","har pal geo"]},{"slug":"ary","name":"ARY Digital","kind":"network","tmdbId":6926,"media":"tv","group":"pakistan","emoji":"🇵🇰","color":"#dc2626","tagline":"ARY Digital dramas and Pakistani shows.","minVotes":2,"aliases":["ary","ary digital","ary digital network"]},{"slug":"greentv","name":"Green TV Entertainment","kind":"network","tmdbId":23352,"media":"tv","group":"pakistan","emoji":"🟩","color":"#22c55e","tagline":"Green TV Pakistani dramas and morning shows.","minVotes":2,"aliases":["green","green tv","green entertainment"]},{"slug":"indian","name":"Indian Cinema","kind":"industry","media":"both","group":"industries","emoji":"🇮🇳","color":"#ff9933","tagline":"Hindi, Tamil, Telugu, Malayalam, Kannada, Punjabi & Bengali cinema.","minVotes":5,"params":{"with_original_language":"hi|te|ta|ml|kn|pa|bn"}},{"slug":"pakistani","name":"Pakistani Cinema","kind":"industry","media":"both","group":"industries","emoji":"🇵🇰","color":"#0a9d58","tagline":"Pakistani films and Urdu dramas.","minVotes":3,"params":{"with_original_language":"ur"}},{"slug":"turkish","name":"Turkish","kind":"industry","media":"both","group":"industries","emoji":"🇹🇷","color":"#e30a17","tagline":"Turkish films and series.","minVotes":5,"params":{"with_original_language":"tr"}},{"slug":"korean","name":"Korean","kind":"industry","media":"both","group":"industries","emoji":"🇰🇷","color":"#5b8def","tagline":"Korean cinema and K-dramas.","minVotes":5,"params":{"with_original_language":"ko"}},{"slug":"anime","name":"Anime","kind":"industry","media":"both","group":"industries","emoji":"🎌","color":"#f472b6","tagline":"Japanese animation — films and series.","minVotes":10,"params":{"with_original_language":"ja","with_genres":"16"}}],"timeline":[{"tmdbId":44,"phase":1},{"tmdbId":1726,"phase":1},{"tmdbId":10138,"phase":1},{"tmdbId":10195,"phase":1},{"tmdbId":24428,"phase":1},{"tmdbId":68721,"phase":2},{"tmdbId":76338,"phase":2},{"tmdbId":10042,"phase":2},{"tmdbId":118340,"phase":2},{"tmdbId":283995,"phase":2},{"tmdbId":99861,"phase":2},{"tmdbId":102899,"phase":2},{"tmdbId":271110,"phase":3},{"tmdbId":497698,"phase":4},{"tmdbId":284052,"phase":3},{"tmdbId":284054,"phase":3},{"tmdbId":315635,"phase":3},{"tmdbId":284053,"phase":3},{"tmdbId":363088,"phase":3},{"tmdbId":299536,"phase":3},{"tmdbId":299534,"phase":3},{"tmdbId":566525,"phase":4},{"tmdbId":524434,"phase":4},{"tmdbId":420818,"phase":3},{"tmdbId":508942,"phase":4},{"tmdbId":505642,"phase":4},{"tmdbId":616037,"phase":4},{"tmdbId":453395,"phase":4},{"tmdbId":640146,"phase":5},{"tmdbId":988300,"phase":5,"special":true},{"tmdbId":447365,"phase":5},{"tmdbId":609681,"phase":5},{"tmdbId":934604,"phase":5,"special":true},{"tmdbId":533535,"phase":5},{"tmdbId":822119,"phase":5},{"tmdbId":986056,"phase":6},{"tmdbId":617126,"phase":6}]};
+  var DATA = {"catalog":[{"slug":"marvel","name":"Marvel Studios","kind":"company","tmdbId":420,"media":"movie","group":"studios","emoji":"🛡️","color":"#e62429","tagline":"The Marvel Cinematic Universe — every phase, start to end.","minVotes":0,"timeline":true},{"slug":"disney","name":"Walt Disney Pictures","kind":"company","tmdbId":2,"media":"both","group":"studios","emoji":"🏰","color":"#4f9cf9","tagline":"Disney classics, animation and live-action magic.","minVotes":5},{"slug":"pixar","name":"Pixar","kind":"company","tmdbId":3,"media":"both","group":"studios","emoji":"💡","color":"#f5c518","tagline":"Pixar Animation Studios.","minVotes":5},{"slug":"fox","name":"20th Century Studios","kind":"company","tmdbId":127928,"media":"both","group":"studios","emoji":"🦊","color":"#f59e0b","tagline":"Formerly 20th Century Fox.","minVotes":5},{"slug":"warner","name":"Warner Bros. Pictures","kind":"company","tmdbId":174,"media":"both","group":"studios","emoji":"🐰","color":"#3b82f6","tagline":"Warner Bros. — DC, Harry Potter and timeless classics.","minVotes":5},{"slug":"universal","name":"Universal Pictures","kind":"company","tmdbId":33,"media":"both","group":"studios","emoji":"🌐","color":"#22c55e","tagline":"Universal Pictures.","minVotes":5},{"slug":"paramount","name":"Paramount Pictures","kind":"company","tmdbId":4,"media":"both","group":"studios","emoji":"⛰️","color":"#38bdf8","tagline":"Paramount Pictures.","minVotes":5},{"slug":"sony","name":"Sony Pictures (Columbia)","kind":"company","tmdbId":5,"media":"both","group":"studios","emoji":"🕷️","color":"#a78bfa","tagline":"Columbia Pictures / Sony — Spider-Verse and more.","minVotes":5},{"slug":"a24","name":"A24","kind":"company","tmdbId":41090,"media":"both","group":"studios","emoji":"🎞️","color":"#e2e8f0","tagline":"A24 films and series.","minVotes":5},{"slug":"dreamworks","name":"DreamWorks","kind":"company","tmdbId":521,"media":"both","group":"studios","emoji":"🎣","color":"#34d399","tagline":"DreamWorks Pictures & Animation.","minVotes":5},{"slug":"ghibli","name":"Studio Ghibli","kind":"company","tmdbId":10342,"media":"movie","group":"studios","emoji":"🌿","color":"#7dd3fc","tagline":"Hayao Miyazaki and Studio Ghibli classics.","minVotes":5},{"slug":"netflix","name":"Netflix","kind":"network","tmdbId":213,"companyId":71362,"media":"both","group":"networks","emoji":"N","color":"#e50914","tagline":"Netflix originals and global hits.","minVotes":5},{"slug":"hulu","name":"Hulu","kind":"network","tmdbId":453,"companyId":330,"media":"both","group":"networks","emoji":"H","color":"#1ce783","tagline":"Hulu originals and series.","minVotes":5},{"slug":"disneyplus","name":"Disney+","kind":"network","tmdbId":2739,"media":"tv","group":"networks","emoji":"✨","color":"#2f6fed","tagline":"Disney+ series.","minVotes":5},{"slug":"hbo","name":"HBO","kind":"network","tmdbId":49,"media":"tv","group":"networks","emoji":"🐉","color":"#94a3b8","tagline":"HBO series.","minVotes":5},{"slug":"primevideo","name":"Prime Video","kind":"network","tmdbId":1024,"companyId":6538,"media":"both","group":"networks","emoji":"📦","color":"#00a8e1","tagline":"Prime Video originals.","minVotes":5},{"slug":"hbomax","name":"HBO Max","kind":"network","tmdbId":3186,"companyId":3268,"media":"both","group":"networks","emoji":"🟣","color":"#b39bff","tagline":"HBO Max originals and blockbuster movies.","minVotes":5,"aliases":["hbo max","max"]},{"slug":"appletv","name":"Apple TV+","kind":"network","tmdbId":2552,"companyId":194232,"media":"both","group":"networks","emoji":"🍎","color":"#cbd5e1","tagline":"Apple TV+ originals and films.","minVotes":5},{"slug":"paramountplus","name":"Paramount+","kind":"network","tmdbId":4330,"companyId":127845,"media":"both","group":"networks","emoji":"⛰️","color":"#0064ff","tagline":"Paramount+ series and films.","minVotes":5},{"slug":"peacock","name":"Peacock","kind":"network","tmdbId":3353,"companyId":254409,"media":"both","group":"networks","emoji":"🦚","color":"#f5c518","tagline":"Peacock originals and NBC library.","minVotes":5},{"slug":"star","name":"Star TV / Disney+ Hotstar","kind":"network","tmdbId":2555,"media":"tv","group":"networks","emoji":"⭐","color":"#f97316","tagline":"Star Plus dramas and Hotstar originals.","minVotes":3,"aliases":["star plus","hotstar","disney hotstar"]},{"slug":"bbc","name":"BBC","kind":"network","tmdbId":4,"media":"tv","group":"networks","emoji":"🇬🇧","color":"#ef4444","tagline":"BBC dramas, documentaries and comedy.","minVotes":5},{"slug":"itv","name":"ITV","kind":"network","tmdbId":9,"media":"tv","group":"networks","emoji":"📺","color":"#60a5fa","tagline":"ITV dramas, soaps and entertainment.","minVotes":5},{"slug":"zee","name":"Zee TV","kind":"network","tmdbId":17344,"media":"tv","group":"networks","emoji":"🟠","color":"#a855f7","tagline":"Zee TV serials and Zee5 originals.","minVotes":3},{"slug":"sonyliv","name":"Sony LIV / SET","kind":"network","tmdbId":3067,"media":"tv","group":"networks","emoji":"▶️","color":"#0ea5e9","tagline":"Sony Entertainment Television and Sony LIV originals.","minVotes":3,"aliases":["set","sony","sony liv"]},{"slug":"geotv","name":"Geo PK","kind":"network","tmdbId":751,"media":"tv","group":"pakistan","emoji":"🌍","color":"#16a34a","tagline":"Geo Entertainment dramas and Ramazan transmissions.","minVotes":0,"includeAdult":true,"aliases":["geo","geo tv","geo pk","geo entertainment","har pal geo"]},{"slug":"ary","name":"ARY Digital","kind":"network","tmdbId":815,"companyId":83223,"media":"both","group":"pakistan","emoji":"🇵🇰","color":"#dc2626","tagline":"ARY Digital series and ARY Films movies.","minVotes":0,"includeAdult":true,"aliases":["ary","ary digital","ary digital network","ary films"]},{"slug":"humtv","name":"Hum TV","kind":"network","tmdbId":1204,"media":"tv","group":"pakistan","emoji":"🇵🇰","color":"#0ea5e9","tagline":"Hum TV Pakistani dramas and entertainment.","minVotes":0,"includeAdult":true,"aliases":["hum","hum tv","hum network"]},{"slug":"greentv","name":"Green PK","kind":"network","tmdbId":7134,"media":"tv","group":"pakistan","emoji":"🟩","color":"#22c55e","tagline":"Green TV Pakistani dramas and morning shows.","minVotes":0,"includeAdult":true,"aliases":["green","green tv","green pk","green entertainment"]},{"slug":"indian","name":"Indian Cinema","kind":"industry","media":"both","group":"industries","emoji":"🇮🇳","color":"#ff9933","tagline":"Hindi, Tamil, Telugu, Malayalam, Kannada, Punjabi & Bengali cinema.","minVotes":5,"params":{"with_original_language":"hi|te|ta|ml|kn|pa|bn"}},{"slug":"pakistani","name":"Pakistani Cinema","kind":"industry","media":"both","group":"industries","emoji":"🇵🇰","color":"#0a9d58","tagline":"Pakistani films, Urdu dramas and Punjabi cinema.","minVotes":0,"includeAdult":true,"params":{"with_original_language":"ur|pa|hi|en"}},{"slug":"turkish","name":"Turkish","kind":"industry","media":"both","group":"industries","emoji":"🇹🇷","color":"#e30a17","tagline":"Turkish films and series.","minVotes":5,"params":{"with_original_language":"tr"}},{"slug":"korean","name":"Korean","kind":"industry","media":"both","group":"industries","emoji":"🇰🇷","color":"#5b8def","tagline":"Korean cinema and K-dramas.","minVotes":5,"params":{"with_original_language":"ko"}},{"slug":"anime","name":"Anime","kind":"industry","media":"both","group":"industries","emoji":"🎌","color":"#f472b6","tagline":"Japanese animation — films and series.","minVotes":10,"params":{"with_original_language":"ja","with_genres":"16"}}],"timeline":[{"tmdbId":44,"phase":1},{"tmdbId":1726,"phase":1},{"tmdbId":10138,"phase":1},{"tmdbId":10195,"phase":1},{"tmdbId":24428,"phase":1},{"tmdbId":68721,"phase":2},{"tmdbId":76338,"phase":2},{"tmdbId":10042,"phase":2},{"tmdbId":118340,"phase":2},{"tmdbId":283995,"phase":2},{"tmdbId":99861,"phase":2},{"tmdbId":102899,"phase":2},{"tmdbId":271110,"phase":3},{"tmdbId":497698,"phase":4},{"tmdbId":284052,"phase":3},{"tmdbId":284054,"phase":3},{"tmdbId":315635,"phase":3},{"tmdbId":284053,"phase":3},{"tmdbId":363088,"phase":3},{"tmdbId":299536,"phase":3},{"tmdbId":299534,"phase":3},{"tmdbId":566525,"phase":4},{"tmdbId":524434,"phase":4},{"tmdbId":420818,"phase":3},{"tmdbId":508942,"phase":4},{"tmdbId":505642,"phase":4},{"tmdbId":616037,"phase":4},{"tmdbId":453395,"phase":4},{"tmdbId":640146,"phase":5},{"tmdbId":988300,"phase":5,"special":true},{"tmdbId":447365,"phase":5},{"tmdbId":609681,"phase":5},{"tmdbId":934604,"phase":5,"special":true},{"tmdbId":533535,"phase":5},{"tmdbId":822119,"phase":5},{"tmdbId":986056,"phase":6},{"tmdbId":617126,"phase":6}]};
   var CATALOG = (DATA && DATA.catalog) || [];
   var TIMELINE = (DATA && DATA.timeline) || [];
 
@@ -31,7 +31,9 @@
      every network (movies AND series), then a featured shelf for each
      remaining studio/industry. There is no separate featured shortlist
      to drift out of sync. */
-  var PREFETCH_MAX_PAGE = 14;
+  // TMDB itself limits discovery to 500 pages. There is deliberately no
+  // application-level page-14 (or any other) prefetch/catalog ceiling.
+  var TMDB_MAX_PAGE = 500;
   var CHUNK = 24;
   var FEED_LIMIT = 14;
 
@@ -50,15 +52,39 @@
     trending: { sortBy: 'popularity.desc' },
     topRated: { sortBy: 'vote_average.desc', minRating: 6 }
   };
+  function normalizeTmdbPage(page) {
+    var value = Math.floor(Number(page));
+    if (!Number.isFinite(value)) return 1;
+    return Math.min(TMDB_MAX_PAGE, Math.max(1, value));
+  }
+  function normalizeTmdbPageMeta(data, requestedPage) {
+    var page = normalizeTmdbPage(requestedPage);
+    var totalResults = Number(data && data.total_results);
+    var rawTotalPages = Number(data && data.total_pages);
+    var totalPages = Number.isFinite(rawTotalPages) && rawTotalPages > 0
+      ? Math.min(TMDB_MAX_PAGE, Math.floor(rawTotalPages)) : 0;
+    return {
+      page: page,
+      totalResults: Number.isFinite(totalResults) && totalResults >= 0 ? Math.floor(totalResults) : 0,
+      totalPages: totalPages,
+      hasMore: page < totalPages
+    };
+  }
   function buildDiscoverParams(entry, media, page, opts) {
     if (!entry) return null;
     var type = media === 'tv' ? 'tv' : 'movie';
+    if (!supportsMedia(entry, type)) return null;
     var sortBy = (opts && opts.sortBy) || 'popularity.desc';
+    var minVotes = (opts && opts.minVotes != null)
+      ? Math.max(0, Number(opts.minVotes) || 0)
+      : (entry.minVotes != null ? Math.max(0, Number(entry.minVotes) || 0) : 0);
+    var includeAdult = (opts && opts.includeAdult != null)
+      ? opts.includeAdult === true : entry.includeAdult === true;
     var params = {
       sort_by: sortBy,
-      page: Math.max(1, Number(page) || 1),
-      'vote_count.gte': (opts && opts.minVotes != null) ? opts.minVotes : (entry.minVotes != null ? entry.minVotes : 5),
-      include_adult: 'false'
+      page: normalizeTmdbPage(page),
+      'vote_count.gte': minVotes,
+      include_adult: includeAdult ? 'true' : 'false'
     };
     if (opts && opts.minRating != null) params['vote_average.gte'] = opts.minRating;
     if (entry.kind === 'company') {
@@ -70,15 +96,15 @@
     } else if (entry.kind === 'industry') {
       var src = entry.params || {};
       Object.keys(src).forEach(function (k) { params[k] = src[k]; });
-    } else if (entry.custom) {
-      if (type === 'tv' && entry.kind === 'network') params.with_networks = entry.tmdbId;
-      else params.with_companies = entry.tmdbId;
+      params.page = normalizeTmdbPage(page);
+      params.include_adult = includeAdult ? 'true' : 'false';
     } else return null;
     return params;
   }
   function supportsMedia(entry, media) {
-    if (!entry) return false;
-    if (entry.media === 'both') return media === 'movie' || media === 'tv';
+    if (!entry || (media !== 'movie' && media !== 'tv')) return false;
+    if (entry.kind === 'network' && media === 'movie' && !entry.companyId) return false;
+    if (entry.media === 'both') return true;
     return entry.media === media;
   }
   function normalizeTitleForSort(title, ignoreArticles) {
@@ -188,17 +214,26 @@
     if (!kind) return null;
     var tmdbId = Number(raw.tmdbId);
     if (!Number.isInteger(tmdbId) || tmdbId <= 0) return null;
+    var companyId = Number(raw.companyId);
+    var hasMovieCompany = kind === 'network' && Number.isInteger(companyId) && companyId > 0;
     var media = (raw.media === 'tv' || raw.media === 'movie') ? raw.media : 'both';
+    if (kind === 'network' && !hasMovieCompany && media === 'movie') return null;
+    if (kind === 'network' && !hasMovieCompany) media = 'tv';
     var entry = {
       slug: slug, name: name, kind: kind, tmdbId: tmdbId, media: media, group: 'custom',
       emoji: String(raw.emoji || '🎬').trim().slice(0, 4) || '🎬',
       color: /^#[0-9a-fA-F]{6}$/.test(String(raw.color || '')) ? raw.color : '#f5c518',
       tagline: String(raw.tagline || '').trim().slice(0, 140),
-      minVotes: Number.isFinite(Number(raw.minVotes)) ? Math.max(0, Number(raw.minVotes)) : 5,
+      minVotes: Number.isFinite(Number(raw.minVotes)) ? Math.max(0, Number(raw.minVotes)) : 0,
+      includeAdult: raw.includeAdult !== false,
       custom: true
     };
-    var companyId = Number(raw.companyId);
-    if (kind === 'network' && Number.isInteger(companyId) && companyId > 0) entry.companyId = companyId;
+    if (hasMovieCompany) entry.companyId = companyId;
+    if (Array.isArray(raw.aliases)) {
+      var aliases = raw.aliases.map(function (a) { return String(a || '').trim().toLowerCase(); })
+        .filter(Boolean).slice(0, 12);
+      if (aliases.length) entry.aliases = aliases;
+    }
     return entry;
   }
   function mergeCustomStudios(base, customObj) {
@@ -325,12 +360,18 @@
     entry: null,
     media: 'movie',
     items: [],
+    pageCache: {},
+    activePage: 0,       // 0 = accumulated Load More pool; n = one TMDB page
+    currentPage: 1,
     nextPage: 1,
     totalPages: 0,
     totalResults: 0,
+    metaLoaded: false,
     loading: false,
+    loadingAll: false,
     prefetched: null,
     prefetchTimer: null,
+    prefetchRequest: 0,
     sort: 'featured',
     timelineMode: null,
     ignoreArticles: true,
@@ -357,27 +398,100 @@
      in localStorage. Industries have no single TMDB logo — they keep the
      styled flag-emoji fallback. Any failure leaves the emoji in place. */
   var LOGO_CACHE_KEY = 'mx_studio_logos_v1';
+  var LOGO_CACHE_VERSION = 3; // invalidates wordmarks cached under old TMDB IDs
   var _logoCache = null;
   var _logoInflight = {};
+  var _logoGeneration = 0;
+  window.addEventListener('mx:catalog-cache-invalidated', function () {
+    _logoGeneration += 1;
+    _logoCache = {};
+    _logoInflight = {};
+    try { localStorage.removeItem(LOGO_CACHE_KEY); } catch (e) {}
+    resetLogoVisualState();
+  });
   function logoCacheLoad() {
     if (_logoCache) return _logoCache;
-    try { _logoCache = JSON.parse(localStorage.getItem(LOGO_CACHE_KEY) || '{}') || {}; }
-    catch (e) { _logoCache = {}; }
+    try {
+      var raw = JSON.parse(localStorage.getItem(LOGO_CACHE_KEY) || 'null');
+      _logoCache = raw && raw.__mxVersion === LOGO_CACHE_VERSION && raw.entries && typeof raw.entries === 'object'
+        ? raw.entries : {};
+    } catch (e) { _logoCache = {}; }
     return _logoCache;
   }
   function logoCacheSave() {
-    try { localStorage.setItem(LOGO_CACHE_KEY, JSON.stringify(_logoCache || {})); } catch (e) {}
+    try {
+      localStorage.setItem(LOGO_CACHE_KEY, JSON.stringify({
+        __mxVersion: LOGO_CACHE_VERSION,
+        entries: _logoCache || {}
+      }));
+    } catch (e) {}
+  }
+  function invalidateCatalogCaches() {
+    // Logo URLs are keyed only by slug, so an ID edit must not reuse an old
+    // wordmark. Clear the in-memory/in-flight entries as well as persistent
+    // cache; the next render fetches the current TMDB company/network record.
+    _logoGeneration += 1;
+    _logoCache = {};
+    _logoInflight = {};
+    try { localStorage.removeItem(LOGO_CACHE_KEY); } catch (e) {}
+    resetLogoVisualState();
+    if (typeof window !== 'undefined' && typeof window.MXInvalidateCatalogCache === 'function') {
+      try { window.MXInvalidateCatalogCache(); } catch (e) {}
+      return;
+    }
+    // Fallback for pages that load this module without the main cache API.
+    try {
+      if (typeof _cache !== 'undefined' && _cache && _cache.clear) _cache.clear();
+      Object.keys(localStorage).filter(function (key) {
+        return key.indexOf('mxc:') === 0 && /themoviedb\.org\/3\/(discover|network|company)/.test(key);
+      }).forEach(function (key) { localStorage.removeItem(key); });
+    } catch (e) {}
+  }
+  function markLogoLoaded(img) {
+    img.classList.remove('mx-logo-failed');
+    img.classList.add('mx-logo-ok');
+    var chip = img.closest('.mx-studio-chip'); if (chip) chip.classList.add('mx-has-logo');
+    var head = img.closest('.mx-studio-cat-head'); if (head) head.classList.add('mx-logo-ok');
+    var fc = img.closest('.mx-feed-row-title'); if (fc) fc.classList.add('mx-has-logo');
+    var net = img.closest('.mx-net-result'); if (net) net.classList.add('mx-logo-ok');
+  }
+  function markLogoFailed(img) {
+    // A logo_path can exist even when its CDN image is unavailable. Do not
+    // leave the emoji hidden behind a broken image in that case.
+    img.classList.remove('mx-logo-ok');
+    img.classList.add('mx-logo-failed');
+    var chip = img.closest('.mx-studio-chip'); if (chip) chip.classList.remove('mx-has-logo');
+    var head = img.closest('.mx-studio-cat-head'); if (head) head.classList.remove('mx-logo-ok');
+    var fc = img.closest('.mx-feed-row-title'); if (fc) fc.classList.remove('mx-has-logo');
+    var net = img.closest('.mx-net-result'); if (net) net.classList.remove('mx-logo-ok');
+  }
+  function resetLogoVisualState() {
+    document.querySelectorAll('img[data-mxlogo]').forEach(function (img) {
+      img.classList.remove('mx-logo-ok', 'mx-logo-failed');
+      delete img.dataset.mxLogoRequested;
+    });
+    document.querySelectorAll('.mx-studio-chip.mx-has-logo, .mx-feed-row-title.mx-has-logo, .mx-net-result.mx-logo-ok, .mx-studio-cat-head.mx-logo-ok').forEach(function (el) {
+      el.classList.remove('mx-has-logo', 'mx-logo-ok');
+    });
   }
   function applyLogoToImgs(slug, url) {
     document.querySelectorAll('img[data-mxlogo="' + slug + '"]').forEach(function (img) {
-      if (!url) return;
+      if (!url || img.classList.contains('mx-logo-failed')) return;
+      img.dataset.mxLogoRequested = url;
       img.src = url;
-      img.classList.add('mx-logo-ok');
-      var chip = img.closest('.mx-studio-chip'); if (chip) chip.classList.add('mx-has-logo');
-      var head = img.closest('.mx-studio-cat-head'); if (head) head.classList.add('mx-logo-ok');
-      var fc = img.closest('.mx-feed-row-title'); if (fc) fc.classList.add('mx-has-logo');
+      markLogoLoaded(img);
     });
   }
+  // Image load/error events do not bubble, so use the capture phase. Ignore
+  // stale events from a previous URL after an ID edit or cache invalidation.
+  function logoEvent(event, failed) {
+    var img = event && event.target;
+    if (!img || img.tagName !== 'IMG' || !img.hasAttribute('data-mxlogo') || !img.getAttribute('src')) return;
+    if (!img.dataset.mxLogoRequested || img.getAttribute('src') !== img.dataset.mxLogoRequested) return;
+    if (failed) markLogoFailed(img); else markLogoLoaded(img);
+  }
+  document.addEventListener('error', function (event) { logoEvent(event, true); }, true);
+  document.addEventListener('load', function (event) { logoEvent(event, false); }, true);
   async function fetchStudioLogo(entry) {
     var cache = logoCacheLoad();
     if (Object.prototype.hasOwnProperty.call(cache, entry.slug)) return cache[entry.slug] || '';
@@ -385,18 +499,27 @@
     if (!tmdbReady()) return null; // retry later once the key hydrates
     if (entry.kind === 'industry' || !entry.tmdbId) { cache[entry.slug] = ''; logoCacheSave(); return ''; }
     var endpoint = entry.kind === 'network' ? 'network' : 'company';
-    _logoInflight[entry.slug] = (async function () {
+    var generation = _logoGeneration;
+    var request;
+    request = (async function () {
       try {
         var url = TMDB_BASE + '/' + endpoint + '/' + entry.tmdbId + '?api_key=' + encodeURIComponent(TMDB_API_KEY);
         var d = await _fetch(url, 1, 2592000000);
+        var current = getBySlug(state.entries, entry.slug);
+        // An ID edit, removal, or TMDB key change invalidates both the cache
+        // and any request already in flight. Never write the old wordmark back.
+        if (generation !== _logoGeneration || !current || current.tmdbId !== entry.tmdbId || current.kind !== entry.kind) return null;
         var logo = d && d.logo_path ? 'https://image.tmdb.org/t/p/w185' + d.logo_path : '';
         cache[entry.slug] = logo;
         logoCacheSave();
         return logo;
       } catch (e) { return null; }
-      finally { delete _logoInflight[entry.slug]; }
+      finally {
+        if (_logoInflight[entry.slug] === request) delete _logoInflight[entry.slug];
+      }
     })();
-    return _logoInflight[entry.slug];
+    _logoInflight[entry.slug] = request;
+    return request;
   }
   async function hydrateLogos(root) {
     try {
@@ -407,7 +530,7 @@
       var slugs = [];
       scope.querySelectorAll('img[data-mxlogo]').forEach(function (img) {
         var slug = img.getAttribute('data-mxlogo');
-        if (slug && slugs.indexOf(slug) === -1 && !img.classList.contains('mx-logo-ok')) slugs.push(slug);
+        if (slug && !img.classList.contains('mx-logo-failed') && slugs.indexOf(slug) === -1 && !img.classList.contains('mx-logo-ok')) slugs.push(slug);
       });
       if (!slugs.length) return;
       var cache = logoCacheLoad();
@@ -500,14 +623,22 @@
       return sanitizeFeedItem(it);
     }).filter(function (i) { return i && i.id; });
   }
-  async function fetchDiscoverItems(entry, media, page, limit, opts) {
-    var params = buildDiscoverParams(entry, media, page, opts);
-    if (!params) return [];
+  async function fetchTmdbDiscoverPage(params, media, limit) {
+    if (!params) return { items: [], totalPages: 0, totalResults: 0, page: normalizeTmdbPage(params && params.page) };
     var type = media === 'tv' ? 'tv' : 'movie';
     var qs = new URLSearchParams(Object.keys(params).map(function (k) { return [k, String(params[k])]; })).toString();
     var url = TMDB_BASE + '/discover/' + type + '?api_key=' + encodeURIComponent(TMDB_API_KEY) + '&' + qs;
     var d = await _fetch(url, 1, 600000);
-    return dedupeById(feedMapResults((d && d.results) || [], media, limit || FEED_LIMIT));
+    return Object.assign({
+      items: dedupeById(feedMapResults((d && d.results) || [], media, limit || FEED_LIMIT))
+    }, normalizeTmdbPageMeta(d, params.page));
+  }
+  async function fetchDiscoverItems(entry, media, page, limit, opts) {
+    if (!supportsMedia(entry, media)) return [];
+    var params = buildDiscoverParams(entry, media, page, opts);
+    if (!params) return [];
+    var data = await fetchTmdbDiscoverPage(params, media, limit);
+    return data.items;
   }
   /* MINEXUS home feed sources a Trending row from /trending/{type}/day and a
      Top Rated row from /{type}/top_rated. The studio feed now uses exactly
@@ -529,30 +660,60 @@
     if (sort === 'topRated') merged = sortCatalog(merged, 'rating');
     return merged.slice(0, limit || FEED_LIMIT);
   }
-  /* Aggregate "all networks" row: real trending/top_rated titles, intersected
-     with the networks the catalog actually carries when TMDB exposes network
-     data on the payload (network_ids on /trending and /discover/tv). Falls
-     back to the raw global list when the payload carries no network info, so
-     the row is never empty just because TMDB omitted the field. */
+  /* Aggregate "all networks" rows use real TMDB discovery, never an
+     unlabelled global trending fallback. TMDB accepts pipe-separated OR
+     values for with_networks/with_companies, so a custom channel is included
+     in the same query as the built-in channels. Two pages are enough for a
+     14-card shelf; detail/View all catalogs use the full paginator above. */
   async function fetchAllNetworkFeed(sort, limit) {
-    var netIds = [];
+    // A single include_adult flag cannot represent a catalog containing both
+    // safe and regional/adult-enabled networks. Keep separate OR groups so
+    // each network retains its own policy and no valid regional title is
+    // filtered out merely because another network uses the safer setting.
+    var groups = {};
+    function groupFor(media, includeAdult) {
+      var key = media + ':' + (includeAdult ? 'regional' : 'safe');
+      if (!groups[key]) groups[key] = { media: media, includeAdult: includeAdult, ids: [] };
+      return groups[key];
+    }
     state.entries.forEach(function (e) {
-      if (e && e.kind === 'network' && Number(e.tmdbId) > 0) netIds.push(Number(e.tmdbId));
+      if (!e || e.kind !== 'network') return;
+      var id = Number(e.tmdbId);
+      var company = Number(e.companyId);
+      var includeAdult = e.includeAdult === true;
+      if (Number.isInteger(id) && id > 0 && supportsMedia(e, 'tv')) {
+        var tvGroup = groupFor('tv', includeAdult);
+        if (tvGroup.ids.indexOf(id) === -1) tvGroup.ids.push(id);
+      }
+      if (Number.isInteger(company) && company > 0 && supportsMedia(e, 'movie')) {
+        var movieGroup = groupFor('movie', includeAdult);
+        if (movieGroup.ids.indexOf(company) === -1) movieGroup.ids.push(company);
+      }
     });
-    var pool = await fetchGlobalFeed(sort, 'both', (limit || FEED_LIMIT) * 2);
-    if (!netIds.length) return pool.slice(0, limit || FEED_LIMIT);
-    var wanted = {};
-    netIds.forEach(function (id) { wanted[id] = 1; });
-    var tagged = pool.filter(function (it) { return Array.isArray(it._networks) && it._networks.length; });
-    if (!tagged.length) return pool.slice(0, limit || FEED_LIMIT); // no network info: show global
-    var onNetwork = tagged.filter(function (it) {
-      return it._networks.some(function (n) { return wanted[Number(n)] === 1; });
-    });
-    // Top up with untagged titles only when the on-network set is thin.
-    var rest = pool.filter(function (it) { return !Array.isArray(it._networks) || !it._networks.length; });
-    var merged = dedupeById(onNetwork.concat(rest));
-    if (sort === 'topRated') merged = sortCatalog(merged, 'rating');
-    else merged = sortCatalog(merged, 'trending');
+    var out = [], succeeded = false, lastError = null;
+    var sortBy = sort === 'topRated' ? 'vote_average.desc' : 'popularity.desc';
+    var groupKeys = Object.keys(groups);
+    for (var g = 0; g < groupKeys.length; g++) {
+      var group = groups[groupKeys[g]];
+      for (var page = 1; page <= 2; page++) {
+        var params = {
+          sort_by: sortBy,
+          page: page,
+          'vote_count.gte': 0,
+          include_adult: group.includeAdult ? 'true' : 'false'
+        };
+        if (group.media === 'tv') params.with_networks = group.ids.join('|');
+        else params.with_companies = group.ids.join('|');
+        try {
+          var data = await fetchTmdbDiscoverPage(params, group.media, (limit || FEED_LIMIT) * 2);
+          succeeded = true;
+          out = out.concat(data.items);
+        } catch (e) { lastError = e; }
+      }
+    }
+    if (!succeeded && lastError) throw lastError;
+    var merged = dedupeById(out);
+    merged = sortCatalog(merged, sort === 'topRated' ? 'rating' : 'trending');
     return merged.slice(0, limit || FEED_LIMIT);
   }
   /* Fallback chain so a shelf is never an empty dead end (the reported
@@ -598,7 +759,7 @@
         '<span class="mx-feed-emoji">' + escHtml((row.emoji) || '🎬') + '</span><span>' + escHtml(row.label) + '</span></button>';
     var seeAll = isAgg
       ? '<button type="button" class="see-all" data-mxfeed-all="' + escHtml(row.sort) + '" data-mxfeed-allmedia="' + escHtml(row.media) + '">View all →</button>'
-      : '<button type="button" class="see-all" data-mxstudio="' + slug + '" data-mxstudio-media="' + escHtml(row.media) + '">View all →</button>';
+      : '<button type="button" class="see-all" data-mxstudio="' + slug + '" data-mxstudio-media="' + escHtml(row.media) + '" data-mxstudio-all="1">View all →</button>';
     return '<div class="mx-feed-row' + (isAgg ? ' mx-feed-row-agg' : '') + '" data-mxfeedkey="' + key + '"' +
       (slug ? ' data-mxfeed="' + slug + '"' : '') +
       ' data-mxfeed-media="' + escHtml(row.media) + '" data-mxfeed-sort="' + escHtml(row.sort) + '" data-mxfeed-state="pending">' +
@@ -764,19 +925,34 @@
      this — a second "View all →" for the same row is impossible because
      existing data-mxfeedkey values are checked first). */
   function renderHomeFeed() {
+    var force = arguments[0] === true;
     var wrap = $('mxHomeStudiosRows');
     if (!wrap) return;
+    var plan = buildHomeFeedPlan(state.entries);
+    state.feedRows = plan;
+    if (force) {
+      // A Firebase custom-studio snapshot is a revision, not an append
+      // operation. Detach old rows so their in-flight loads cannot repopulate
+      // a deleted/edited shelf, and start with a clean, deduplicated plan.
+      _feedQueue.length = 0;
+      clearTimeout(_feedSafetyTimer);
+      _feedSafetyPasses = 0;
+      wrap.innerHTML = '';
+    } else {
+      var plannedKeys = {};
+      plan.forEach(function (row) { plannedKeys[String(row.key).toLowerCase()] = 1; });
+      wrap.querySelectorAll('.mx-feed-row[data-mxfeedkey]').forEach(function (rowEl) {
+        if (!plannedKeys[String(rowEl.getAttribute('data-mxfeedkey')).toLowerCase()]) rowEl.remove();
+      });
+    }
     var existing = {};
     wrap.querySelectorAll('.mx-feed-row[data-mxfeedkey]').forEach(function (r) {
       existing[String(r.getAttribute('data-mxfeedkey')).toLowerCase()] = 1;
     });
-    var plan = buildHomeFeedPlan(state.entries);
-    state.feedRows = plan;
     var missing = plan.filter(function (row) {
       return !existing[String(row.key).toLowerCase()];
     });
     if (!missing.length) return;
-    // Decorate studio rows with the catalog emoji for the logo fallback.
     missing.forEach(function (row) {
       if (!row.slug) return;
       var entry = getBySlug(state.entries, row.slug);
@@ -787,11 +963,6 @@
     missing.forEach(function (row) {
       var rowEl = wrap.querySelector('.mx-feed-row[data-mxfeedkey="' + row.key + '"]');
       if (!rowEl) return;
-      // Rows already inside (or near) the viewport are enqueued RIGHT NOW —
-      // waiting solely on IntersectionObserver meant that in webviews where
-      // the callback is throttled, or on a restored scroll/deep link, every
-      // shelf sat as a skeleton until the 4s safety net. The observer still
-      // owns everything further down the feed.
       if (isNearViewport(rowEl)) enqueueFeedRow(rowEl);
       else observeFeedRow(rowEl);
     });
@@ -884,6 +1055,7 @@
   function networkResultChip(entry) {
     return '<button type="button" class="mx-net-result" data-mxstudio="' + escHtml(entry.slug) + '">' +
       '<span class="mx-net-result-emoji">' + escHtml(entry.emoji || '📺') + '</span>' +
+      '<img class="mx-net-result-logo" data-mxlogo="' + escHtml(entry.slug) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' +
       '<span class="mx-net-result-name">' + escHtml(entry.name) + '</span>' +
       '<span class="mx-net-result-kind">' + escHtml(KIND_LABELS[entry.kind] || 'Network') + '</span></button>';
   }
@@ -978,7 +1150,8 @@
     var catLogo = $('mxStudioCatLogo');
     if (catLogo) {
       catLogo.dataset.mxlogo = entry.slug;
-      catLogo.classList.remove('mx-logo-ok');
+      catLogo.classList.remove('mx-logo-ok', 'mx-logo-failed');
+      delete catLogo.dataset.mxLogoRequested;
       var catHead = catLogo.closest('.mx-studio-cat-head');
       if (catHead) catHead.classList.remove('mx-logo-ok');
     }
@@ -1019,80 +1192,261 @@
     var el = $('mxStudioCount');
     if (!el) return;
     if (!state.entry) { el.textContent = ''; return; }
-    var txt = 'Loaded ' + state.items.length + ' title' + (state.items.length === 1 ? '' : 's');
-    if (state.totalResults) txt += ' · ~' + state.totalResults.toLocaleString('en-US') + ' total';
+    var page = state.activePage || state.currentPage || 1;
+    var pageItems = state.activePage && state.pageCache[state.activePage]
+      ? state.pageCache[state.activePage].items || [] : null;
+    var shownCount = pageItems ? pageItems.length : state.items.length;
+    var txt = state.activePage
+      ? 'Page ' + page + ' · ' + shownCount + ' title' + (shownCount === 1 ? '' : 's') + ' on this page'
+      : 'Loaded ' + state.items.length + ' title' + (state.items.length === 1 ? '' : 's');
+    if (state.metaLoaded) txt += ' · ~' + state.totalResults.toLocaleString('en-US') + ' total';
     if (state.query) txt += ' · ' + state.visibleList.length + ' shown';
-    if (state.nextPage > state.totalPages && state.totalPages) txt += ' · complete catalog loaded';
+    if (state.loadingAll) txt += ' · loading all pages…';
+    var complete = state.totalPages > 0 && Object.keys(state.pageCache).length >= state.totalPages;
+    if (complete && !state.loadingAll) txt += ' · complete catalog loaded';
     el.textContent = txt;
+
+    var hasMore = state.totalPages > 0 && state.nextPage <= state.totalPages;
     var btn = $('mxStudioLoadMoreBtn');
     if (btn) {
-      var hasMore = state.nextPage <= state.totalPages;
-      btn.style.display = hasMore && state.items.length ? '' : 'none';
-      btn.disabled = state.loading;
+      btn.style.display = hasMore && !state.loadingAll ? '' : 'none';
+      btn.disabled = state.loading || state.loadingAll;
       btn.innerHTML = state.loading
         ? '<i class="fas fa-spinner fa-spin"></i> Loading…'
         : '<i class="fas fa-plus"></i> Load more titles';
     }
+    var allBtn = $('mxStudioLoadAllBtn');
+    if (allBtn) {
+      allBtn.style.display = state.totalPages > 1 && !state.loadingAll && !complete ? '' : 'none';
+      allBtn.disabled = state.loading || state.loadingAll;
+      allBtn.innerHTML = state.loadingAll
+        ? '<i class="fas fa-spinner fa-spin"></i> Loading full catalog…'
+        : '<i class="fas fa-layer-group"></i> Load all ' + state.totalPages + ' pages';
+    }
+    var pagination = $('mxStudioPagination');
+    if (pagination) pagination.style.display = state.totalPages > 1 ? 'flex' : 'none';
+    var status = $('mxStudioPageStatus');
+    if (status) status.textContent = 'Page ' + page + ' of ' + (state.totalPages || 1) +
+      (state.activePage ? '' : ' · showing loaded pool');
+    var prev = $('mxStudioPrevPage'), next = $('mxStudioNextPage');
+    if (prev) prev.disabled = state.loading || state.loadingAll || page <= 1;
+    if (next) next.disabled = state.loading || state.loadingAll || !state.totalPages || page >= state.totalPages;
   }
 
-  /* ---------------- fetching (progressive + prefetch) ---------------- */
-  async function requestPage(page) {
-    var entry = state.entry;
-    var params = buildDiscoverParams(entry, state.media, page);
-    if (!params) return { items: [], totalPages: 0, totalResults: 0 };
-    var type = state.media === 'tv' ? 'tv' : 'movie';
+  /* ---------------- fetching (progressive + direct pagination) ---------------- */
+  async function requestPage(page, entryOverride, mediaOverride, opts) {
+    var entry = entryOverride || state.entry;
+    var media = mediaOverride || state.media;
+    var params = buildDiscoverParams(entry, media, page, opts || null);
+    var requested = normalizeTmdbPage(page);
+    if (!params) return Object.assign({ items: [] }, normalizeTmdbPageMeta(null, requested));
+    var type = media === 'tv' ? 'tv' : 'movie';
     var qs = new URLSearchParams(Object.keys(params).map(function (k) { return [k, String(params[k])]; })).toString();
     var url = TMDB_BASE + '/discover/' + type + '?api_key=' + encodeURIComponent(TMDB_API_KEY) + '&' + qs;
-    var d = await _fetch(url, 1, 600000);
+    // Catalog pages are never served from the 12-hour persistent SWR cache.
+    // This keeps total_results truthful after an admin edit as well as on a
+    // normal page turn; unrelated home-feed caches remain intact.
+    var d = await _fetch(url, 1, 0);
     var mapped = ((d && d.results) || []).map(function (m) {
-      var it = (typeof mapTmdb === 'function') ? mapTmdb(m, state.media === 'tv' ? 'series' : 'movie') : null;
+      var it = (typeof mapTmdb === 'function') ? mapTmdb(m, media === 'tv' ? 'series' : 'movie') : null;
       if (!it) return null;
       it._pop = m.popularity || 0;
       it._votes = m.vote_count || 0;
       return it;
     }).filter(Boolean);
-    return { items: mapped, totalPages: (d && d.total_pages) || 0, totalResults: (d && d.total_results) || 0, page: page };
+    return Object.assign({ items: mapped }, normalizeTmdbPageMeta(d, requested));
+  }
+  function firstMissingPage() {
+    if (!state.totalPages) return state.nextPage || 1;
+    for (var p = 1; p <= state.totalPages; p++) {
+      if (!state.pageCache[p]) return p;
+    }
+    return state.totalPages + 1;
+  }
+  function rebuildLoadedPool() {
+    var pages = Object.keys(state.pageCache).map(Number).sort(function (a, b) { return a - b; });
+    var pooled = [];
+    pages.forEach(function (p) { pooled = pooled.concat(state.pageCache[p].items || []); });
+    state.items = dedupeById(pooled);
+    state.nextPage = firstMissingPage();
+  }
+  function applyPageData(pageData) {
+    var page = normalizeTmdbPage(pageData.page);
+    state.pageCache[page] = {
+      page: page,
+      items: dedupeById((pageData.items || []).filter(function (i) { return i && i.id; })),
+      totalPages: pageData.totalPages || 0,
+      totalResults: pageData.totalResults || 0
+    };
+    state.totalPages = pageData.totalPages || 0;
+    // Do not use truthiness here: zero is a valid TMDB total_results value.
+    state.totalResults = pageData.totalResults || 0;
+    state.metaLoaded = true;
+    if (state.totalPages) {
+      Object.keys(state.pageCache).forEach(function (key) {
+        if (Number(key) > state.totalPages) delete state.pageCache[key];
+      });
+    }
+    rebuildLoadedPool();
+  }
+  function prefetchMatches(data, page, slug, media) {
+    return !!(data && data.page === page && data.entrySlug === slug && data.media === media);
+  }
+  function cancelPrefetch() {
+    // Invalidate both the timer and any request already in flight. The
+    // request id prevents an old response from repopulating a newer pool.
+    state.prefetchRequest += 1;
+    clearTimeout(state.prefetchTimer);
+    state.prefetchTimer = null;
+    state.prefetched = null;
   }
   function schedulePrefetch(token) {
     clearTimeout(state.prefetchTimer);
-    if (!state.entry || state.nextPage > state.totalPages || state.nextPage > PREFETCH_MAX_PAGE) return;
+    state.prefetchTimer = null;
+    if (!state.entry || state.loadingAll || !state.totalPages || state.nextPage > state.totalPages) return;
+    var page = state.nextPage;
+    var slug = state.entry.slug, media = state.media;
+    if (!prefetchMatches(state.prefetched, page, slug, media)) state.prefetched = null;
+    if (state.prefetched) return;
+    var requestId = ++state.prefetchRequest;
     state.prefetchTimer = setTimeout(async function () {
-      if (token !== state.token || state.loading || state.prefetched) return;
-      try { state.prefetched = await requestPage(state.nextPage); updateCounts(); } catch (e) { /* silent: Load More will retry */ }
-    }, 1000);
+      if (requestId !== state.prefetchRequest || token !== state.token || state.loading || state.loadingAll) return;
+      state.prefetchTimer = null;
+      try {
+        var data = await requestPage(page);
+        if (requestId !== state.prefetchRequest || token !== state.token ||
+            !state.entry || slug !== state.entry.slug || media !== state.media) return;
+        data.entrySlug = slug;
+        data.media = media;
+        state.prefetched = data;
+        updateCounts();
+      } catch (e) { /* Load More / page controls will retry explicitly. */ }
+    }, 700);
   }
   async function loadNextPage() {
-    if (state.loading || !state.entry) return;
+    if (state.loading || state.loadingAll || !state.entry) return null;
+    if (state.totalPages && state.nextPage > state.totalPages) return null;
     var token = state.token;
+    var page = state.nextPage;
+    var prefetched = state.prefetched;
+    var slug = state.entry.slug, media = state.media;
+    cancelPrefetch();
     state.loading = true;
     updateCounts();
     try {
       var pageData;
-      if (state.prefetched && state.prefetched.page === state.nextPage) {
-        pageData = state.prefetched;
-        state.prefetched = null;
+      if (prefetchMatches(prefetched, page, slug, media)) {
+        pageData = prefetched;
       } else {
-        pageData = await requestPage(state.nextPage);
+        pageData = await requestPage(page);
       }
-      if (token !== state.token) return; // studio changed mid-flight
-      state.items = dedupeById(state.items.concat(pageData.items.filter(function (i) { return i && i.id; })));
-      if (pageData.totalPages) state.totalPages = pageData.totalPages;
-      if (pageData.totalResults) state.totalResults = pageData.totalResults;
-      state.nextPage += 1;
+      if (token !== state.token) return null;
+      applyPageData(pageData);
+      state.activePage = 0;
+      state.currentPage = pageData.page;
       state.loading = false;
       renderAll();
       schedulePrefetch(token);
+      return pageData;
     } catch (e) {
+      if (token === state.token) {
+        state.loading = false;
+        updateCounts();
+        if (typeof toast === 'function') toast('❌ Could not load more titles — check your connection', 'error');
+        if (!state.items.length) renderAll();
+      }
+      return null;
+    }
+  }
+  async function goToPage(page) {
+    if (!state.entry || state.loading || state.loadingAll) return null;
+    var requested = normalizeTmdbPage(page);
+    if (state.totalPages && requested > state.totalPages) return null;
+    if (state.activePage === requested && state.pageCache[requested]) {
+      renderAll();
+      return state.pageCache[requested];
+    }
+    var token = state.token;
+    var prefetched = state.prefetched;
+    var slug = state.entry.slug, media = state.media;
+    cancelPrefetch();
+    state.loading = true;
+    updateCounts();
+    try {
+      var data = state.pageCache[requested];
+      if (!data && prefetchMatches(prefetched, requested, slug, media)) data = prefetched;
+      if (!data) data = await requestPage(requested);
+      if (token !== state.token) return null;
+      if (!state.pageCache[requested]) applyPageData(data);
+      state.activePage = requested;
+      state.currentPage = requested;
       state.loading = false;
-      updateCounts();
-      if (typeof toast === 'function') toast('❌ Could not load more titles — check your connection', 'error');
-      if (!state.items.length) renderAll();
+      renderAll();
+      schedulePrefetch(token);
+      return data;
+    } catch (e) {
+      if (token === state.token) {
+        state.loading = false;
+        updateCounts();
+        if (typeof toast === 'function') toast('❌ Could not load that page — try again', 'error');
+      }
+      return null;
+    }
+  }
+  async function loadAllPages() {
+    if (!state.entry || state.loadingAll || state.loading) return false;
+    cancelPrefetch();
+    if (!state.totalPages) {
+      var first = await loadNextPage();
+      if (!first || !state.totalPages) return false;
+    }
+    // The initial load may have armed a prefetch; full-catalog loading owns
+    // the page queue from this point onward.
+    cancelPrefetch();
+    var token = state.token;
+    state.loadingAll = true;
+    state.loading = true;
+    updateCounts();
+    try {
+      var guard = 0;
+      while (token === state.token) {
+        var page = firstMissingPage();
+        if (page > state.totalPages) break;
+        if (++guard > TMDB_MAX_PAGE) throw new Error('TMDB page guard exceeded');
+        var data = await requestPage(page);
+        if (token !== state.token) return false;
+        applyPageData(data);
+        state.currentPage = data.page;
+        state.activePage = 0;
+        renderAll();
+      }
+      if (token !== state.token) return false;
+      state.activePage = 0;
+      state.currentPage = state.totalPages || 1;
+      state.loadingAll = false;
+      state.loading = false;
+      renderAll();
+      return true;
+    } catch (e) {
+      if (token === state.token && typeof toast === 'function') {
+        toast('❌ Full catalog loading stopped — Load more can retry', 'error');
+      }
+      return false;
+    } finally {
+      if (token === state.token) {
+        cancelPrefetch();
+        state.loadingAll = false;
+        state.loading = false;
+        updateCounts();
+      }
     }
   }
 
   /* ---------------- rendering (chunked, pool-preserving) ---------------- */
   function visibleItems() {
-    var list = sortCatalog(state.items, storeSortMode(), { ignoreArticles: state.ignoreArticles });
+    var source = state.activePage && state.pageCache[state.activePage]
+      ? state.pageCache[state.activePage].items || [] : state.items;
+    var list = sortCatalog(source, storeSortMode(), { ignoreArticles: state.ignoreArticles });
     if (state.query) {
       var q = state.query;
       list = list.filter(function (i) { return normalizeTitleForSort(i.title, false).indexOf(q) !== -1; });
@@ -1158,14 +1512,19 @@
   /* ---------------- selection ---------------- */
   function resetPoolFor(entry, media) {
     state.token += 1;
-    clearTimeout(state.prefetchTimer);
+    cancelPrefetch();
     state.entry = entry;
     state.media = media;
     state.items = [];
+    state.pageCache = {};
+    state.activePage = 0;
+    state.currentPage = 1;
     state.nextPage = 1;
     state.totalPages = 0;
     state.totalResults = 0;
+    state.metaLoaded = false;
     state.loading = false;
+    state.loadingAll = false;
     state.prefetched = null;
     state.query = '';
     state.visibleList = [];
@@ -1176,10 +1535,11 @@
     if (grid) grid.innerHTML = (typeof gridSkeleton === 'function') ? gridSkeleton(12) : '';
     var emptyEl = $('mxStudioEmpty'); if (emptyEl) emptyEl.style.display = 'none';
   }
-  function selectStudio(slug, media) {
+  function selectStudio(slug, media, loadAll) {
     var entry = getBySlug(state.entries, slug);
-    if (!entry) return;
-    var wantMedia = media === 'tv' && supportsMedia(entry, 'tv') ? 'tv' : supportsMedia(entry, 'movie') ? 'movie' : 'tv';
+    if (!entry) return Promise.resolve(null);
+    var wantMedia = media === 'tv' && supportsMedia(entry, 'tv') ? 'tv'
+      : supportsMedia(entry, 'movie') ? 'movie' : 'tv';
     resetPoolFor(entry, wantMedia);
     renderHubChipsActive();
     updateHeader();
@@ -1187,9 +1547,15 @@
       var grid = $('mxStudioGrid');
       if (grid) grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:36px 16px;color:var(--text3)"><p>Studio catalog API is not configured yet.</p></div>';
       updateCounts();
-      return;
+      return Promise.resolve(null);
     }
-    loadNextPage();
+    var first = loadNextPage();
+    if (loadAll) {
+      return Promise.resolve(first).then(function (data) {
+        return data ? loadAllPages() : false;
+      });
+    }
+    return first;
   }
   function renderHubChipsActive() {
     document.querySelectorAll('#mxStudioChips .mx-studio-chip').forEach(function (chip) {
@@ -1198,6 +1564,36 @@
   }
 
   /* ---------------- custom companies (RTDB) ---------------- */
+  function refreshCatalog() {
+    invalidateCatalogCaches();
+    renderHub();
+    renderHomeShelf();
+    renderHomeFeed(true);
+    if (!state.entry) return;
+    var previous = state.entry;
+    var fresh = getBySlug(state.entries, previous.slug);
+    if (!fresh) {
+      state.token += 1;
+      state.entry = null;
+      state.items = [];
+      state.pageCache = {};
+      state.visibleList = [];
+      state.totalPages = 0;
+      state.totalResults = 0;
+      state.metaLoaded = false;
+      var catalog = $('mxStudioCatalog');
+      if (catalog) catalog.hidden = true;
+      var grid = $('mxStudioGrid');
+      if (grid) grid.innerHTML = '';
+      renderHubChipsActive();
+      return;
+    }
+    // A revision is a catalog-wide invalidation, not only an edit to the
+    // currently open entry. Reload the open pool even when another custom
+    // studio changed: its aggregate Home feeds and counts may also have changed.
+    // selectStudio resets pageCache/counts and invalidates in-flight responses.
+    selectStudio(fresh.slug, state.media);
+  }
   function subscribeCustom() {
     if (state.subscribed) return;
     state.subscribed = true;
@@ -1209,13 +1605,7 @@
       ref.on('value', function (snap) {
         state.custom = snap.val() || {};
         state.entries = mergeCustomStudios(CATALOG, state.custom);
-        renderHub();
-        renderHomeShelf();
-        renderHomeFeed(); // appends shelves for new custom studios only
-        if (state.entry) {
-          var fresh = getBySlug(state.entries, state.entry.slug);
-          if (fresh) { state.entry = fresh; updateHeader(); }
-        }
+        refreshCatalog();
       }, function () { /* rules pending: built-ins still work */ });
     } catch (e) { /* built-ins still work */ }
   }
@@ -1255,8 +1645,9 @@
       if (brand) {
         var slug = brand.getAttribute('data-mxstudio');
         var wantMedia = brand.getAttribute('data-mxstudio-media') || undefined;
+        var loadAll = brand.getAttribute('data-mxstudio-all') === '1';
         if (typeof switchView === 'function' && typeof S !== 'undefined' && S && S.view !== 'studios') switchView('studios');
-        selectStudio(slug, wantMedia);
+        selectStudio(slug, wantMedia, loadAll);
         var cat = $('mxStudioCatalog');
         if (cat && !brand.closest('#mxStudioCatalog')) window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
@@ -1298,6 +1689,15 @@
         renderAll();
         return;
       }
+      if (e.target.closest && e.target.closest('#mxStudioPrevPage')) {
+        goToPage((state.activePage || state.currentPage || 1) - 1);
+        return;
+      }
+      if (e.target.closest && e.target.closest('#mxStudioNextPage')) {
+        goToPage((state.activePage || state.currentPage || 1) + 1);
+        return;
+      }
+      if (e.target.closest && e.target.closest('#mxStudioLoadAllBtn')) { loadAllPages(); return; }
       if (e.target.closest && e.target.closest('#mxStudioLoadMoreBtn')) { loadNextPage(); return; }
       if (e.target.closest && e.target.closest('#mxStudioResetBtn')) {
         state.query = '';
@@ -1372,9 +1772,18 @@
   window.MXStudios = {
     init: init,
     selectStudio: selectStudio,
+    refresh: refreshCatalog,
+    loadNextPage: loadNextPage,
+    goToPage: goToPage,
+    loadAllPages: loadAllPages,
+    invalidateCache: invalidateCatalogCaches,
     _state: state,
     _helpers: {
       buildDiscoverParams: buildDiscoverParams,
+      normalizeTmdbPage: normalizeTmdbPage,
+      normalizeTmdbPageMeta: normalizeTmdbPageMeta,
+      requestPage: requestPage,
+      loadAllPages: loadAllPages,
       sortCatalog: sortCatalog,
       dedupeById: dedupeById,
       mergeCustomStudios: mergeCustomStudios,
@@ -1386,6 +1795,7 @@
       buildHomeFeedPlan: buildHomeFeedPlan,
       networkMatchesQuery: networkMatchesQuery,
       searchNetworks: searchNetworks,
+      applyLogoToImgs: applyLogoToImgs,
       renderNetworkStrip: renderNetworkStrip,
       renderNetworkSearchResults: renderNetworkSearchResults,
       searchTitlesAcrossNetworks: searchTitlesAcrossNetworks,

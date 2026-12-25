@@ -30,11 +30,30 @@
   const SLOT_TIMEOUT_MS = 4000;
   const MAX_PROOF_LOGS_PER_SESSION = 15;
   const MAX_ERROR_LOGS_PER_SESSION = 15;
+  const BANNER_FORMATS = {
+    '320x50': { key: 'key320x50', width: 320, height: 50 },
+    '468x60': { key: 'key468x60', width: 468, height: 60 },
+    '160x300': { key: 'key160x300', width: 160, height: 300 },
+    '300x250': { key: 'key300x250', width: 300, height: 250 },
+    '728x90': { key: 'key728x90', width: 728, height: 90 },
+    '970x250': { key: 'key970x250', width: 970, height: 250 },
+    '300x600': { key: 'key300x600', width: 300, height: 600 },
+    '336x280': { key: 'key336x280', width: 336, height: 280 }
+  };
+  const CUSTOM_SLOT_IDS = [
+    'adSlotHomeTop', 'adSlotHomeMid', 'adSlotPlayer', 'adSlotPolicyPage',
+    'adSlotStudioHeader', 'adSlotHomeFeedInline', 'adSlotPlayerModal'
+  ];
+  const CUSTOM_SLOT_KEYS = new Set(CUSTOM_SLOT_IDS.map(id => id.toLowerCase()));
+  const BANNER_CLASS_SELECTOR = '.ad-banner-slot, .ad-banner-slot-160x300, .ad-banner-slot-300x250, .ad-banner-slot-728x90, .ad-banner-slot-970x250, .ad-banner-slot-300x600, .ad-banner-slot-336x280';
+  const NATIVE_CLASS_SELECTOR = '.ad-banner-slot-native';
 
   const AdsEngine = {
     _db: null,
     _adBlockDetected: false,
     _loadedMonetagZones: new Set(),
+    _nativeClaims: new Map(),
+    _nativeOwnerSyncInProgress: false,
     _socialBarLoaded: false,
     _toggles: {},
     _lastBannerKey: null,
@@ -44,6 +63,16 @@
     _last160x300Key: null,
     _last300x250Key: null,
     _last728x90Key: null,
+    _last970x250Key: null,
+    _last300x600Key: null,
+    _last336x280Key: null,
+    _lastSocialBarScriptSrc: null,
+    _lastMonetagConfig: null,
+    _monetagConfigLoaded: false,
+    _monetagSignatures: {},
+    _dynamicCustomSlotIds: new Set(),
+    _dynamicCustomSlotElements: new Map(),
+    _adsterraConfig: {},
     _io: null,
     _activeInlineSlots: new Set(),
     _proofLogsSent: 0,
@@ -78,6 +107,7 @@
       try { return (typeof window !== 'undefined' && window.AdSlotManager) || null; } catch (_) { return null; }
     },
     _managerAllows(el) {
+      if (!el || el.dataset.adDisabled === '1' || !this._slotEnabled(el)) return false;
       const m = this._manager();
       if (!m || typeof m.canMount !== 'function') return true;
       try { return m.canMount(el); } catch (_) { return true; }
@@ -159,40 +189,125 @@
       }
     },
 
+    _releaseNativeClaim(el) {
+      if (!el) return;
+      this._nativeClaims.forEach((owner, src) => {
+        if (owner === el) this._nativeClaims.delete(src);
+      });
+    },
+
+    _onSlotOwnerRemoved(el) {
+      if (this._nativeOwnerSyncInProgress || !el ||
+          (el.id !== 'adsterraSlotNative' && !el.classList.contains('ad-banner-slot-native'))) return;
+      // A fallback may now be eligible to claim the released native unit.
+      // Re-run only the native synchronizer; do not trigger a page-wide ad
+      // refresh or recursively unregister dynamic slots.
+      this._nativeOwnerSyncInProgress = true;
+      try {
+        this._adSlotElements().forEach(other => {
+          if (other === el || !other.isConnected || this._slotFormat(other) !== 'adsterraNative') return;
+          this._syncSlot(other);
+        });
+        // Clearing a mounted fallback does not guarantee a fresh
+        // IntersectionObserver callback. Let the manager re-evaluate idle
+        // slots once; the guard covers disconnected owners during that scan.
+        const manager = this._manager();
+        if (manager && typeof manager.refresh === 'function') manager.refresh();
+      } finally { this._nativeOwnerSyncInProgress = false; }
+    },
+
+    _clearFillMarkers(el) {
+      if (!el || !el.dataset) return;
+      delete el.dataset.bannerKey;
+      delete el.dataset.nativeLoaded;
+      delete el.dataset.adsterraLoaded;
+      delete el.dataset.adQueued;
+      delete el.dataset.customSlotHtml;
+      Object.keys(el.dataset).forEach(key => {
+        if (key.indexOf('bannerKey') === 0) delete el.dataset[key];
+      });
+      el._adHydratedKey = '';
+      el._adHydratedAt = 0;
+    },
+
     _clearSlot(el) {
       if (!el) return;
       this._managerRelease(el);
+      this._activeInlineSlots.delete(el);
+      this._releaseNativeClaim(el);
       this._clearRetryTimer(el);
       el.innerHTML = '';
-      // CLS-safe: do NOT collapse the shell. The fixed-height slot stays
-      // reserved (cinema-grade.css shows the Sponsored placeholder) so a
-      // late fill never shifts cards/footer. Admin toggle-OFF uses the
-      // explicit _hideSlot() below instead.
+      // Recycling keeps the reserved shell for zero CLS. An explicit admin
+      // toggle-off uses _hideSlot(), which also marks the slot disabled.
       el.style.removeProperty('display');
-      el.classList.remove('ad-banner-visible');
+      el.style.removeProperty('visibility');
+      el.classList.remove('ad-banner-visible', 'mx-house-filled', 'ad-observing');
       el.classList.add('ad-empty');
-      delete el.dataset.bannerKey;
-      delete el.dataset.nativeLoaded;
-      delete el.dataset.adsterraLoaded;
-      delete el.dataset.adQueued;
+      this._clearFillMarkers(el);
+    },
+
+    _slotFormat(el) {
+      if (!el) return '';
+      if (el.id === 'adsterraSlotNative' || el.classList.contains('ad-banner-slot-native')) return 'adsterraNative';
+      if ((el.id && el.id.indexOf('adsterraSlot') === 0) || el.classList.contains('ad-banner-slot') ||
+          /^ad-banner-slot-\d+x\d+$/.test(Array.from(el.classList).find(c => /^ad-banner-slot-\d+x\d+$/.test(c)) || '')) return 'adsterraBanners';
+      return 'customSlots';
+    },
+
+    _slotEnabled(el) {
+      return !!el && this._isOn(this._slotFormat(el));
+    },
+
+    _enableSlot(el) {
+      if (!el) return;
+      delete el.dataset.adDisabled;
+      el.style.removeProperty('display');
+      el.classList.remove('mx-ad-watch-capped');
     },
 
     _hideSlot(el) {
-      // Admin toggle OFF: fully remove the shell (deliberate layout change).
+      // Admin toggle OFF: remove executable content and release the manager
+      // slot. The disabled marker prevents its observer from mounting a house
+      // promo or an iframe while the format is switched off.
       if (!el) return;
       this._managerRelease(el);
+      this._releaseNativeClaim(el);
       this._clearRetryTimer(el);
       el.innerHTML = '';
       el.style.display = 'none';
-      el.classList.remove('ad-banner-visible', 'ad-empty');
-      delete el.dataset.bannerKey;
-      delete el.dataset.nativeLoaded;
-      delete el.dataset.adsterraLoaded;
-      delete el.dataset.adQueued;
+      el.style.removeProperty('visibility');
+      el.dataset.adDisabled = '1';
+      el.classList.remove('ad-banner-visible', 'ad-empty', 'mx-house-filled', 'ad-observing');
+      this._clearFillMarkers(el);
+      this._activeInlineSlots.delete(el);
+    },
+
+    _prepareSlotForObservation(el) {
+      if (!el || el.dataset.adDisabled === '1' || !this._slotEnabled(el)) return;
+      const isClassBanner = el.classList.contains('ad-banner-slot') ||
+        el.classList.contains('ad-banner-slot-native') ||
+        Array.from(el.classList).some(name => /^ad-banner-slot-\d+x\d+$/.test(name));
+      if (!isClassBanner) return;
+      const format = this._slotFormat(el);
+      let configured = false;
+      if (format === 'adsterraBanners') {
+        const unit = this._bannerFormatFor(el);
+        configured = !!(unit && unit.key);
+      } else if (format === 'adsterraNative') {
+        configured = !!(this._lastNativeScriptSrc || this._lastBannerKey);
+      } else {
+        configured = !!this._customHtmlForSlot(el);
+      }
+      if (!configured) return;
+      // display:flex + visibility:hidden gives IntersectionObserver a real
+      // layout box without painting an empty/CLS-shifting advertisement.
+      el.classList.add('ad-observing');
+      if (el.style.display === 'none') el.style.removeProperty('display');
     },
 
     _queueSlot(el) {
-      if (!el || !el.isConnected) return;
+      if (!el || !el.isConnected || el.dataset.adDisabled === '1' || !this._slotEnabled(el)) return;
+      this._prepareSlotForObservation(el);
       // Manager present → it registers + lazy-loads via its own observer;
       // never start a parallel engine mount for the same slot.
       const m = this._manager();
@@ -210,12 +325,43 @@
       if (!el || !el.isConnected) return;
       delete el.dataset.adQueued;
 
-      // Skip slots inside hidden tabs/views until that view actually opens
-      if (el.offsetParent === null) {
+      // Skip slots inside hidden tabs/views until that view actually opens.
+      // Fixed-position slots can have a null offsetParent while visible.
+      const hasLayout = el.offsetParent !== null ||
+        (typeof el.getClientRects === 'function' && el.getClientRects().length > 0);
+      if (!hasLayout) {
         if (this._io) {
           el.dataset.adQueued = '1';
           this._io.observe(el);
         }
+        return;
+      }
+
+      // Custom embeds use the same manager lifecycle as banners. This branch
+      // is what restores a dynamic slot after its off-screen recycle.
+      if (this._slotFormat(el) === 'customSlots') {
+        const html = this._customHtmlForSlot(el);
+        if (!html || !html.trim()) { this._hideSlot(el); return; }
+        if (!this._isOn('customSlots')) { this._hideSlot(el); return; }
+        this._applyCustomSlot(el, el.dataset.adslot || el.id, html);
+        return;
+      }
+
+      // Generic size-aware banner path. It covers the original sizes and the
+      // new in-feed/studio/player sizes through one isolated iframe per unit.
+      const bannerUnit = this._bannerFormatFor(el);
+      const isSizedBanner = el.classList.contains('ad-banner-slot') ||
+        Array.from(el.classList).some(c => /^ad-banner-slot-\d+x\d+$/.test(c));
+      if (bannerUnit && isSizedBanner) {
+        if (!this._isOn('adsterraBanners')) { this._hideSlot(el); return; }
+        if (!bannerUnit.key) { this._hideSlot(el); return; }
+        if (el.dataset.bannerKey === bannerUnit.key && el.querySelector('iframe')) return;
+        if (!this._canHydrateInlineSlot(el)) return;
+        this._enableSlot(el);
+        el.dataset.bannerKey = bannerUnit.key;
+        this._activeInlineSlots.add(el);
+        this.renderBanner(el, bannerUnit.key, bannerUnit.width, bannerUnit.height);
+        el.classList.remove('ad-empty'); el.classList.add('ad-banner-visible');
         return;
       }
 
@@ -304,69 +450,216 @@
     },
 
     _reapplyAll() {
-      if (!this._isOn('monetag')) this._hideAllMonetag();
-      if (!this._isOn('adsterraBanners')) {
-        ['adsterraSlot320x50', 'adsterraSlot468x60', 'adsterraSlot160x300'].forEach(id => {
-          const el = document.getElementById(id);
-          if (el) {
-            this._clearRetryTimer(el);
-            el.innerHTML = '';
-            el.style.display = 'none';
-            delete el.dataset.bannerKey320x50;
-            delete el.dataset.bannerKey468x60;
-            delete el.dataset.bannerKey160x300;
-          }
-        });
-        document.querySelectorAll('.ad-banner-slot, .ad-banner-slot-160x300, .ad-banner-slot-300x250, .ad-banner-slot-728x90').forEach(el => {
-          this._hideSlot(el);
-          this._activeInlineSlots.delete(el);
-        });
-      } else {
+      // Every listener funnels through this one synchronization pass. In
+      // particular, do not return early while a format is off: the latest
+      // config must still be cached so switching it back on is instantaneous.
+      this._syncMonetag();
+      // Custom placement is synchronized first so watch-zone priority is
+      // deterministic when custom and legacy player slots coexist.
+      this._syncCustomSlots();
+      this._syncAdsterra();
+      this._syncSocialBar();
+      const manager = this._manager();
+      if (manager && typeof manager.refresh === 'function') {
+        try { manager.refresh(); } catch (_) {}
+      }
+    },
+
+    _adSlotElements() {
+      const found = new Set();
+      document.querySelectorAll(BANNER_CLASS_SELECTOR + ', ' + NATIVE_CLASS_SELECTOR +
+        ', [id^="adsterraSlot"], [id^="adSlot"], [data-adslot]').forEach(el => found.add(el));
+      return Array.from(found);
+    },
+
+    _bannerFormatFor(el) {
+      if (!el) return null;
+      const fixed = {
+        adsterraSlot320x50: '320x50', adsterraSlot468x60: '468x60',
+        adsterraSlot160x300: '160x300'
+      };
+      let size = fixed[el.id] || '';
+      if (!size) {
+        const match = Array.from(el.classList).map(c => c.match(/^ad-banner-slot-(\d+x\d+)$/)).find(Boolean);
+        size = match ? match[1] : (el.classList.contains('ad-banner-slot') ? '320x50' : '');
+      }
+      if (!size && el.dataset.adWidth && el.dataset.adHeight) size = `${el.dataset.adWidth}x${el.dataset.adHeight}`;
+      if (!size) return null;
+      const base = BANNER_FORMATS[size] || BANNER_FORMATS['320x50'];
+      const width = Number(el.dataset.adWidth) || base.width;
+      const height = Number(el.dataset.adHeight) || base.height;
+      const key = el.dataset.adKey || this._adsterraConfig[base.key] ||
+        (size === '320x50' ? this._lastBannerKey : this[`_last${size}Key`]) || null;
+      return { size, key, width, height };
+    },
+
+    _customHtmlForSlot(el) {
+      if (!el) return '';
+      const slots = this._lastCustomSlots || {};
+      const key = el.dataset.adslot || el.id;
+      const identities = [el.id, key].filter(Boolean);
+      // RTDB keys are case-insensitive for the fixed-slot compatibility
+      // aliases, while the canonical Admin IDs remain preferred.
+      let fixedKey = identities.find(id => Object.prototype.hasOwnProperty.call(slots, id));
+      if (!fixedKey) {
+        fixedKey = Object.keys(slots).find(candidate =>
+          identities.some(id => id.toLowerCase() === candidate.toLowerCase()));
+      }
+      if (fixedKey) {
+        const fixed = slots[fixedKey];
+        return typeof fixed === 'string' ? fixed : (fixed && fixed.html) || '';
+      }
+      const custom = slots.custom && typeof slots.custom === 'object' ? slots.custom : {};
+      const customKey = Object.keys(custom).find(candidate =>
+        candidate.toLowerCase() === String(key || '').toLowerCase());
+      const rec = customKey ? custom[customKey] : null;
+      return typeof rec === 'string' ? rec : (rec && rec.html) || '';
+    },
+
+    _queueChangedSlot(el, changed) {
+      const hadContent = !!(el && el.querySelector('iframe, script'));
+      if (changed) this._clearSlot(el);
+      this._queueSlot(el);
+      // Without the manager, an already-visible slot must be retried directly:
+      // observing the same target again need not produce a new callback.
+      if (changed && hadContent && !this._manager()) {
+        const hasLayout = el.offsetParent !== null ||
+          (typeof el.getClientRects === 'function' && el.getClientRects().length > 0);
+        if (hasLayout) this._hydrateSlot(el);
+      }
+    },
+
+    _syncSlot(el) {
+      if (!el || !el.isConnected) return;
+      const format = this._slotFormat(el);
+      if (!this._isOn(format)) { this._hideSlot(el); return; }
+      if (format === 'adsterraBanners') {
+        const unit = this._bannerFormatFor(el);
+        if (!unit || !unit.key) { this._hideSlot(el); return; }
+        this._enableSlot(el);
+        if (el.id && el.id.indexOf('adsterraSlot') === 0) {
+          this._renderBannerIfChanged(el, unit.key, unit.width, unit.height);
+        } else {
+          const classBanner = el.classList.contains('ad-banner-slot') ||
+            Array.from(el.classList).some(name => /^ad-banner-slot-\d+x\d+$/.test(name));
+          const changed = classBanner && !!el.dataset.bannerKey && el.dataset.bannerKey !== unit.key;
+          this._queueChangedSlot(el, changed);
+        }
+        return;
+      }
+      if (format === 'adsterraNative') {
+        const src = this._lastNativeScriptSrc;
+        const fallback = this._lastBannerKey;
+        const currentNative = el.dataset.nativeLoaded || '';
+        const currentBanner = el.dataset.bannerKey || '';
+        if (!src) this._releaseNativeClaim(el);
+        if (!src && !fallback) { this._hideSlot(el); return; }
+        this._enableSlot(el);
+        if (el.id === 'adsterraSlotNative') {
+          if (src) this.renderDirectScript(el, src, 'adsterra-native');
+          else this._renderBannerIfChanged(el, fallback, 320, 50);
+        } else {
+          const nextNative = src || '';
+          const nextBanner = !src && fallback ? fallback : '';
+          const nativeChanged = currentNative !== nextNative;
+          const bannerChanged = (!!currentBanner !== !!nextBanner) ||
+            (!!currentBanner && currentBanner !== nextBanner);
+          const claimOwner = src ? this._nativeClaims.get(src) : null;
+          const canClaimNative = !claimOwner || !claimOwner.isConnected || claimOwner === el;
+          const hasContent = !!(currentNative || currentBanner || el.querySelector('iframe, script'));
+          // Do not evict a working fallback on every snapshot while another
+          // connected slot owns the native unit. Once that owner is gone (or
+          // the native config changes), re-evaluate and hand off cleanly.
+          const replaceNative = nativeChanged && (!src || canClaimNative || !!currentNative);
+          const replaceBanner = !src && bannerChanged && !!(currentBanner || nextBanner);
+          this._queueChangedSlot(el, hasContent && (replaceNative || replaceBanner));
+        }
+        return;
+      }
+      const html = this._customHtmlForSlot(el);
+      if (!html || !html.trim()) { this._hideSlot(el); return; }
+      this._applyCustomSlot(el, el.dataset.adslot || el.id, html);
+    },
+
+    _syncAdsterra() {
+      const cfg = this._adsterraConfig || {};
+      this._lastBannerKey = cfg.key320x50 || null;
+      this._last468x60Key = cfg.key468x60 || null;
+      this._lastNativeScriptSrc = cfg.nativeScriptSrc || null;
+      this._last160x300Key = cfg.key160x300 || null;
+      this._last300x250Key = cfg.key300x250 || null;
+      this._last728x90Key = cfg.key728x90 || null;
+      this._last970x250Key = cfg.key970x250 || null;
+      this._last300x600Key = cfg.key300x600 || null;
+      this._last336x280Key = cfg.key336x280 || null;
+      this._lastSocialBarScriptSrc = cfg.socialBarScriptSrc || null;
+      this._adSlotElements().forEach(el => this._syncSlot(el));
+      // Keep the original fill helpers as the compatibility path for older
+      // placements; the generic synchronizer above also covers new sizes.
+      if (this._isOn('adsterraBanners')) {
         if (this._lastBannerKey) this._fillAllBannerSlots(this._lastBannerKey);
         if (this._last160x300Key) this._fillAll160x300Slots(this._last160x300Key);
         if (this._last300x250Key) this._fillAll300x250Slots(this._last300x250Key);
         if (this._last728x90Key) this._fillAll728x90Slots(this._last728x90Key);
       }
-      if (!this._isOn('adsterraNative')) {
-        const el = document.getElementById('adsterraSlotNative');
-        if (el) {
-          this._clearRetryTimer(el);
-          el.innerHTML = '';
-          el.style.display = 'none';
-          delete el.dataset.adsterraLoaded;
-        }
-        document.querySelectorAll('.ad-banner-slot-native').forEach(el2 => {
-          this._hideSlot(el2);
-          this._activeInlineSlots.delete(el2);
-        });
-      } else if (this._lastNativeScriptSrc || this._lastBannerKey) {
-        this._fillAllNativeSlots(this._lastNativeScriptSrc, this._lastBannerKey);
-      }
-      if (!this._isOn('adsterraSocialBar')) this._removeSocialBar();
-      if (!this._isOn('customSlots')) this._hideCustomSlots();
+      // This legacy selector remains intentionally explicit for policy pages
+      // and older embeds; new sizes are included by BANNER_CLASS_SELECTOR.
+      document.querySelectorAll('.ad-banner-slot, .ad-banner-slot-160x300, .ad-banner-slot-300x250, .ad-banner-slot-728x90').forEach(el => {
+        if (!this._isOn('adsterraBanners')) this._hideSlot(el);
+      });
+    },
+
+    _syncSocialBar() {
+      if (!this._isOn('adsterraSocialBar')) { this._removeSocialBar(); return; }
+      if (this._lastSocialBarScriptSrc) this.loadSocialBar(this._lastSocialBarScriptSrc);
     },
 
     _hideAllMonetag() {
-      document.querySelectorAll('[data-monetag-raw]').forEach(el => el.remove());
-      document.querySelectorAll('script[data-monetag-zone]').forEach(el => el.remove());
+      document.querySelectorAll('[data-monetag-raw], script[data-monetag-zone], script[data-monetag-kind]').forEach(el => el.remove());
       this._loadedMonetagZones.clear();
+      this._monetagSignatures = {};
+    },
+
+    _clearMonetagKind(kind) {
+      document.querySelectorAll(`[data-monetag-raw="${kind}"], script[data-monetag-kind="${kind}"]`).forEach(el => el.remove());
+      Array.from(this._loadedMonetagZones).forEach(key => {
+        if (key.startsWith(`${kind}:`)) this._loadedMonetagZones.delete(key);
+      });
+      delete this._monetagSignatures[kind];
+    },
+
+    _syncMonetag() {
+      if (!this._isOn('monetag')) { this._hideAllMonetag(); return; }
+      if (!this._monetagConfigLoaded) return;
+      const cfg = this._lastMonetagConfig || {};
+      ['vignette', 'ipp'].forEach(kind => {
+        const raw = String(cfg[`${kind}Raw`] || '').trim();
+        const fallbackZone = kind === 'vignette' ? '11656016' : '11656097';
+        const zone = String(cfg[`${kind}Zone`] || (raw ? '' : fallbackZone)).trim();
+        if (cfg[`${kind}Disabled`] === true || (!raw && !zone)) {
+          this._clearMonetagKind(kind);
+          return;
+        }
+        const signature = raw ? `raw:${raw}` : `zone:${zone}`;
+        const existing = raw
+          ? document.querySelector(`[data-monetag-raw="${kind}"]`)
+          : document.querySelector(`script[data-monetag-kind="${kind}"]`);
+        if (this._monetagSignatures[kind] === signature && existing) return;
+        this._clearMonetagKind(kind);
+        if (raw) this._loadMonetagRaw(raw, kind);
+        else this._loadMonetagScript(zone, kind);
+        this._monetagSignatures[kind] = signature;
+      });
     },
 
     _removeSocialBar() {
-      document.querySelectorAll('script[data-adsterra-social-bar]').forEach(el => el.remove());
-      document.querySelectorAll('[id*="social-bar" i], [class*="social-bar" i]').forEach(el => el.remove());
+      document.querySelectorAll('script[data-adsterra-social-bar], [data-adsterra-social-container]').forEach(el => el.remove());
       this._socialBarLoaded = false;
     },
 
     _hideCustomSlots() {
-      ['adSlotHomeTop', 'adSlotHomeMid', 'adSlotPlayer', 'adSlotPolicyPage'].forEach(slotId => {
-        const el = document.getElementById(slotId);
-        if (el) {
-          this._clearRetryTimer(el);
-          el.innerHTML = '';
-          el.style.display = 'none';
-          delete el.dataset.customSlotHtml;
-        }
+      this._adSlotElements().forEach(el => {
+        if (this._slotFormat(el) === 'customSlots') this._hideSlot(el);
       });
     },
 
@@ -435,7 +728,8 @@
       this._clearRetryTimer(container);
       container._adRetryTimer = setTimeout(() => {
         container._adRetryTimer = null;
-        if (!container.isConnected || container.offsetParent === null || this._adBlockDetected) return;
+        if (!container.isConnected || container.offsetParent === null || this._adBlockDetected ||
+            container.dataset.adDisabled === '1' || !this._slotEnabled(container)) return;
 
         const iframe = container.querySelector('iframe');
         let hasContent = false;
@@ -448,7 +742,11 @@
             hasContent = true;
           }
         } else {
-          hasContent = !!(container.querySelector('ins, .native-ad-wrapper') || container.children.length > 0);
+          // A script tag alone is not proof that an ad rendered. Custom HTML
+          // with real elements counts; script-only units wait for injected
+          // content instead of being marked successful forever.
+          hasContent = !!(container.querySelector('ins, .native-ad-wrapper') ||
+            Array.from(container.children).some(child => child.tagName !== 'SCRIPT'));
         }
 
         if (hasContent) {
@@ -463,7 +761,9 @@
           // Final failure (per-slot timeout): purge any blank/empty iframe
           // so no about:blank husk lingers, then hand the SAME reserved box
           // to AdSlotManager for the single house-promo fallback.
-          container.querySelectorAll('iframe').forEach(f => f.remove());
+          container.querySelectorAll('iframe, script').forEach(f => f.remove());
+          this._releaseNativeClaim(container);
+          this._clearFillMarkers(container);
           container.classList.add('ad-fill-failed');
           container.classList.remove('ad-banner-visible');
           try {
@@ -473,17 +773,31 @@
           } catch (_) {}
           this._managerFail(container, 'timeout');
           // Manager absent (policy pages): collapse the failed slot cleanly
-          // rather than leaving an empty reserved box on screen.
-          if (!this._manager() && (container.classList.contains('ad-slot-adsterra') || container.classList.contains('ad-slot'))) {
-            container.style.display = 'none';
-          }
+          // rather than leaving an empty reserved box on screen. Also remove
+          // the hidden-layout observation state so it cannot be stuck invisible.
+          container.classList.remove('ad-observing');
+          if (!this._manager()) container.style.display = 'none';
         }
       }, graceMs);
     },
 
     _forceHttps(url) {
       if (!url || typeof url !== 'string') return '';
-      return url.trim().replace(/^http:\/\//i, 'https://').replace(/^\/\//, 'https://');
+      const value = url.trim().replace(/^http:\/\//i, 'https://').replace(/^\/\//, 'https://');
+      // Only network script URLs are accepted. In particular, never pass a
+      // pasted javascript:/data: value to a script element.
+      return /^https:\/\/[^\s]+$/i.test(value) ? value : '';
+    },
+
+    _safeCustomScriptUrl(value) {
+      const raw = String(value || '').trim();
+      if (!raw) return '';
+      const secure = this._forceHttps(raw);
+      if (secure) return secure;
+      // Admin-authored custom slots may use same-origin relative scripts.
+      // Anything with an explicit non-HTTP scheme is not executable here.
+      if (!/^[a-z][a-z0-9+.-]*:/i.test(raw) && !raw.startsWith('//')) return raw;
+      return '';
     },
 
     /* Admins often paste a whole <script> tag into a URL field — extract
@@ -498,9 +812,10 @@
 
     /* ---- MONETAG ---- */
     _loadMonetagScript(zoneId, kind) {
-      if (!zoneId || this._loadedMonetagZones.has(zoneId)) return;
+      const dedupeKey = `${kind}:${zoneId}`;
+      if (!zoneId || this._loadedMonetagZones.has(dedupeKey)) return;
       try {
-        this._loadedMonetagZones.add(zoneId);
+        this._loadedMonetagZones.add(dedupeKey);
         const script = document.createElement('script');
         script.src = 'https://libtl.com/sdk.js';
         script.async = true;
@@ -508,7 +823,12 @@
         script.dataset.monetagZone = zoneId;
         script.dataset.monetagKind = kind;
         script.setAttribute('data-cfasync', 'false');
-        script.onerror = () => this._logError(`monetag-${kind}`, 'script failed to load');
+        script.onerror = () => {
+          script.remove();
+          this._loadedMonetagZones.delete(dedupeKey);
+          delete this._monetagSignatures[kind];
+          this._logError(`monetag-${kind}`, 'script failed to load');
+        };
         document.body.appendChild(script);
       } catch (e) { this._logError(`monetag-${kind}`, e); }
     },
@@ -523,13 +843,21 @@
         wrapper.innerHTML = html;
         document.body.appendChild(wrapper);
         wrapper.querySelectorAll('script').forEach(oldScript => {
+          if (oldScript.hasAttribute('src') && !this._safeCustomScriptUrl(oldScript.getAttribute('src'))) {
+            oldScript.remove();
+            return;
+          }
           const newScript = document.createElement('script');
           [...oldScript.attributes].forEach(attr => {
-            const val = attr.name.toLowerCase() === 'src' ? this._forceHttps(attr.value) : attr.value;
+            const val = attr.name.toLowerCase() === 'src' ? this._safeCustomScriptUrl(attr.value) : attr.value;
             newScript.setAttribute(attr.name, val);
           });
           newScript.textContent = oldScript.textContent;
-          newScript.onerror = () => this._logError(`monetag-${kind}-raw`, 'raw script failed to load');
+          newScript.onerror = () => {
+            newScript.remove();
+            delete this._monetagSignatures[kind];
+            this._logError(`monetag-${kind}-raw`, 'raw script failed to load');
+          };
           oldScript.replaceWith(newScript);
         });
       } catch (e) { this._logError(`monetag-${kind}-raw`, e); }
@@ -539,14 +867,11 @@
       if (!this._db) return;
       this._db.ref('app_config/monetag').on('value', snap => {
         try {
-          if (!this._isOn('monetag')) return;
-          const cfg = snap.val() || {};
-          const vignetteZone = cfg.vignetteZone || (cfg.vignetteRaw ? '' : '11656016');
-          const ippZone = cfg.ippZone || (cfg.ippRaw ? '' : '11656097');
-          if (cfg.vignetteRaw) this._loadMonetagRaw(cfg.vignetteRaw, 'vignette');
-          else this._loadMonetagScript(vignetteZone, 'vignette');
-          if (cfg.ippRaw) this._loadMonetagRaw(cfg.ippRaw, 'ipp');
-          else this._loadMonetagScript(ippZone, 'ipp');
+          // Cache even while off; _syncMonetag applies the toggle and any
+          // raw-script override without requiring a page refresh.
+          this._lastMonetagConfig = snap.val() || {};
+          this._monetagConfigLoaded = true;
+          this._syncMonetag();
         } catch (e) { this._logError('monetag-config-listener', e); }
       }, err => this._logError('monetag-firebase-read', err));
     },
@@ -554,6 +879,14 @@
     /* ---- ADSTERRA ---- */
     renderBanner(container, key, width, height, isRetry) {
       if (!container || !container.isConnected) return;
+      if (!this._isOn('adsterraBanners')) { this._hideSlot(container); return; }
+      key = String(key || '').trim();
+      if (!/^[a-zA-Z0-9_-]+$/.test(key)) {
+        this._clearRetryTimer(container);
+        this._managerRelease(container);
+        container.style.display = 'none';
+        return;
+      }
       // Never stack nested iframes: a slot with an iframe already mounted
       // is left alone (the _confirmOrRetry path passes isRetry to replace).
       if (!isRetry && container.querySelector('iframe')) return;
@@ -567,15 +900,22 @@
       }
       try {
         const closeTag = '</scr' + 'ipt>';
-        const srcdoc = `<!DOCTYPE html><html><head><style>body{margin:0;display:flex;align-items:center;justify-content:center;background:transparent;overflow:hidden}</style></head><body><script type="text/javascript">atOptions={'key':'${key}','format':'iframe','height':${height},'width':${width},'params':{}};${closeTag}<script type="text/javascript" src="//www.highperformanceformat.com/${key}/invoke.js">${closeTag}</body></html>`;
+        // JSON encoding keeps the key inside this iframe's own atOptions
+        // object; no value can escape into the parent document or another
+        // banner unit. HTTPS also avoids mixed-content console errors.
+        const srcdoc = `<!DOCTYPE html><html><head><style>html,body{margin:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:transparent;overflow:hidden}iframe{max-width:100%}</style></head><body><script type="text/javascript">atOptions={key:${JSON.stringify(key)},format:'iframe',height:${Number(height)},width:${Number(width)},params:{}};${closeTag}<script type="text/javascript" src="https://www.highperformanceformat.com/${encodeURIComponent(key)}/invoke.js">${closeTag}</body></html>`;
         const iframe = document.createElement('iframe');
         iframe.srcdoc = srcdoc;
         iframe.loading = 'lazy';
-        iframe.style.cssText = `width:${width}px;height:${height}px;border:none;overflow:hidden;max-width:100%`;
+        iframe.title = `Advertisement ${width}x${height}`;
+        iframe.referrerPolicy = 'no-referrer';
+        iframe.style.cssText = `display:block;width:100%;max-width:${width}px;height:${height}px;border:none;overflow:hidden;margin:0 auto`;
         iframe.setAttribute('scrolling', 'no');
         iframe.onerror = () => this._logError(`adsterra-${width}x${height}`, 'iframe failed to load');
         container.innerHTML = '';
+        container.classList.remove('mx-house-filled', 'ad-fill-failed');
         container.appendChild(iframe);
+        container.classList.remove('ad-observing');
         this._managerMark(container);
         container.style.display = 'flex';
         container.style.justifyContent = 'center';
@@ -590,8 +930,25 @@
       } catch (e) { this._logError(`adsterra-${width}x${height}`, e); }
     },
 
+    _scriptFailed(container, slotName, script) {
+      if (!container || !container.isConnected) return;
+      if (script) script.remove();
+      delete container.dataset.adsterraLoaded;
+      delete container.dataset.nativeLoaded;
+      if (this._slotFormat(container) === 'customSlots') delete container.dataset.customSlotHtml;
+      this._releaseNativeClaim(container);
+      this._managerRelease(container);
+      container.classList.remove('ad-banner-visible', 'ad-observing');
+      this._logError(slotName, 'script failed to load');
+      if (this._managerFail(container, 'script-error')) return;
+      if (!this._manager() && !container.children.length) container.style.display = 'none';
+    },
+
     renderDirectScript(container, scriptSrc, slotName, isRetry) {
       if (!container || !container.isConnected) return;
+      const requiredToggle = container.id === 'adsterraSlotNative' || container.classList.contains('ad-banner-slot-native')
+        ? 'adsterraNative' : 'customSlots';
+      if (!this._isOn(requiredToggle)) { this._hideSlot(container); return; }
       if (this._inFullscreenOutside(container)) return;
       if (!this._managerAllows(container)) return;
       scriptSrc = this._forceHttps(this._extractScriptSrc(scriptSrc));
@@ -601,18 +958,38 @@
         container.style.display = 'none';
         return;
       }
+      const claimOwner = requiredToggle === 'adsterraNative' ? this._nativeClaims.get(scriptSrc) : null;
+      if (claimOwner && claimOwner !== container && claimOwner.isConnected) {
+        // A native invoke URL represents one unit, not permission to execute
+        // that unit in every rail. Reuse the banner fallback for other rails.
+        this._clearFillMarkers(container);
+        if (this._lastBannerKey && this._isOn('adsterraBanners')) {
+          this.renderBanner(container, this._lastBannerKey, 320, 50);
+        } else this._hideSlot(container);
+        return;
+      }
+      if (requiredToggle === 'adsterraNative') {
+        this._nativeClaims.forEach((owner, src) => {
+          if (owner === container && src !== scriptSrc) this._nativeClaims.delete(src);
+        });
+        this._nativeClaims.set(scriptSrc, container);
+      }
       if (!isRetry && container.dataset.adsterraLoaded === scriptSrc) return;
       try {
-        container.classList.remove('ad-fill-failed');
+        container.classList.remove('ad-fill-failed', 'mx-house-filled');
+        this._clearFillMarkers(container);
         container.innerHTML = '';
         const script = document.createElement('script');
         script.async = true;
         script.setAttribute('data-cfasync', 'false');
         script.src = scriptSrc;
-        script.onerror = () => this._logError(slotName, 'script failed to load');
+        script.setAttribute('data-adsterra-native-script', slotName || 'native');
+        script.onerror = () => this._scriptFailed(container, slotName, script);
         container.appendChild(script);
+        container.classList.remove('ad-observing');
         this._managerMark(container);
         container.dataset.adsterraLoaded = scriptSrc;
+        if (requiredToggle === 'adsterraNative') container.dataset.nativeLoaded = scriptSrc;
         container.style.display = 'block';
         if (!isRetry) {
           this._confirmOrRetry(
@@ -627,21 +1004,26 @@
 
     loadSocialBar(scriptSrc) {
       scriptSrc = this._forceHttps(this._extractScriptSrc(scriptSrc));
-      if (!scriptSrc || this._socialBarLoaded) return;
+      if (scriptSrc) this._lastSocialBarScriptSrc = scriptSrc;
+      if (!this._isOn('adsterraSocialBar')) { this._removeSocialBar(); return; }
+      if (!scriptSrc) { this._removeSocialBar(); return; }
+      const existing = Array.from(document.querySelectorAll('script[data-adsterra-social-bar]'))
+        .find(el => el.dataset.adsterraScriptSrc === scriptSrc);
+      if (existing && this._socialBarLoaded) return;
       try {
-        // Dedupe: drop any older social-bar script so a config refresh can
-        // never stack duplicates.
+        // One social-bar script sitewide. A changed src replaces the old tag;
+        // repeated Firebase snapshots never stack another copy.
         document.querySelectorAll('script[data-adsterra-social-bar]').forEach(el => el.remove());
         this._socialBarLoaded = true;
         const script = document.createElement('script');
         script.async = true;
         script.src = scriptSrc;
+        script.dataset.adsterraScriptSrc = scriptSrc;
         script.setAttribute('data-cfasync', 'false');
         script.setAttribute('data-adsterra-social-bar', 'true');
         script.onload = () => this._logLoadConfirmed('adsterra-social-bar');
         script.onerror = () => {
-          // Reset so a later config refresh can retry — previously the flag
-          // stayed true forever after one failure ("0 ok / 1 err" wedged).
+          script.remove();
           this._socialBarLoaded = false;
           this._logError('adsterra-social-bar', 'script failed to load');
         };
@@ -654,27 +1036,18 @@
       this._db.ref('app_config/adsterra').on('value', snap => {
         try {
           const cfg = snap.val() || {};
+          this._adsterraConfig = cfg;
           this._lastBannerKey = cfg.key320x50 || null;
           this._last468x60Key = cfg.key468x60 || null;
           this._lastNativeScriptSrc = cfg.nativeScriptSrc || null;
           this._last160x300Key = cfg.key160x300 || null;
           this._last300x250Key = cfg.key300x250 || null;
           this._last728x90Key = cfg.key728x90 || null;
-
-          if (this._isOn('adsterraBanners')) {
-            this._renderBannerIfChanged(document.getElementById('adsterraSlot320x50'), cfg.key320x50, 320, 50);
-            this._renderBannerIfChanged(document.getElementById('adsterraSlot468x60'), cfg.key468x60, 468, 60);
-            this._renderBannerIfChanged(document.getElementById('adsterraSlot160x300'), cfg.key160x300, 160, 300);
-            this._fillAllBannerSlots(this._lastBannerKey);
-            this._fillAll160x300Slots(this._last160x300Key);
-            this._fillAll300x250Slots(this._last300x250Key);
-            this._fillAll728x90Slots(this._last728x90Key);
-          }
-          if (this._isOn('adsterraNative')) {
-            this.renderDirectScript(document.getElementById('adsterraSlotNative'), cfg.nativeScriptSrc, 'adsterra-native');
-            this._fillAllNativeSlots(this._lastNativeScriptSrc, this._lastBannerKey);
-          }
-          if (this._isOn('adsterraSocialBar')) this.loadSocialBar(cfg.socialBarScriptSrc);
+          this._last970x250Key = cfg.key970x250 || null;
+          this._last300x600Key = cfg.key300x600 || null;
+          this._last336x280Key = cfg.key336x280 || null;
+          this._lastSocialBarScriptSrc = cfg.socialBarScriptSrc || null;
+          this._reapplyAll();
 
           const supportLink = document.getElementById('supportUsSmartlink');
           if (supportLink) {
@@ -687,6 +1060,7 @@
 
     _renderBannerIfChanged(container, key, width, height) {
       if (!container) return;
+      if (!this._isOn('adsterraBanners')) { this._hideSlot(container); return; }
       if (!this._managerAllows(container)) {
         // Watch-view cap / duplicate: collapse cleanly, show nothing broken.
         container.classList.add('mx-ad-watch-capped');
@@ -694,9 +1068,16 @@
         return;
       }
       const cacheAttr = `bannerKey${width}x${height}`;
-      if (container.dataset[cacheAttr] === (key || '')) return;
-      container.dataset[cacheAttr] = key || '';
-      this.renderBanner(container, key, width, height);
+      const nextKey = key || '';
+      if (container.dataset[cacheAttr] === nextKey && !container.dataset.adDisabled &&
+          container.querySelector('iframe, script')) return;
+      if (container.dataset[cacheAttr] !== nextKey) {
+        this._clearRetryTimer(container);
+        container.innerHTML = '';
+        this._clearFillMarkers(container);
+      }
+      container.dataset[cacheAttr] = nextKey;
+      this.renderBanner(container, nextKey, width, height);
     },
 
     _fillAllBannerSlots(key) {
@@ -748,15 +1129,16 @@
       let debounceTimer = null;
       const pendingNodes = new Set();
       const selector = '.ad-banner-slot, .ad-banner-slot-native, .ad-banner-slot-160x300, .ad-banner-slot-300x250, .ad-banner-slot-728x90';
+      const extendedSelector = selector + ', .ad-banner-slot-970x250, .ad-banner-slot-300x600, .ad-banner-slot-336x280, [data-adslot], [id^="adSlot"]';
 
       const obs = new MutationObserver(mutationList => {
         for (const m of mutationList) {
           for (const node of m.addedNodes) {
             if (node.nodeType !== 1) continue;
-            if (node.matches && node.matches(selector)) {
+            if (node.matches && node.matches(extendedSelector)) {
               pendingNodes.add(node);
             } else if (node.querySelectorAll) {
-              const found = node.querySelectorAll(selector);
+              const found = node.querySelectorAll(extendedSelector);
               for (let i = 0; i < found.length; i++) pendingNodes.add(found[i]);
             }
           }
@@ -780,73 +1162,208 @@
 
     /* ---- CUSTOM AD SLOTS ---- */
     _applyCustomSlot(el, slotId, html) {
-      if (!el || !this._isOn('customSlots')) return;
-      html = html || '';
-      if (el.dataset.customSlotHtml === html) return;
-      el.dataset.customSlotHtml = html;
-      if (html.trim() && !this._managerAllows(el)) {
-        // Another below-player/top slot already owns this zone.
+      if (!el) return;
+      if (!this._isOn('customSlots')) { this._hideSlot(el); return; }
+      html = String(html || '');
+      const wasDisabled = el.dataset.adDisabled === '1';
+      if (wasDisabled) this._enableSlot(el);
+      if (el.dataset.customSlotHtml === html && el.childNodes.length && !wasDisabled &&
+          !el.classList.contains('mx-house-filled') && !el.classList.contains('ad-fill-failed')) {
+        // Do not execute unchanged markup again, but restore the intended
+        // layout after another config/toggle synchronization pass.
+        if (!el.classList.contains('mx-ad-watch-capped')) el.style.display = 'flex';
+        return;
+      }
+      this._clearRetryTimer(el);
+      if (!html.trim()) { this._hideSlot(el); return; }
+      this._enableSlot(el);
+      if (!this._managerAllows(el)) {
         el.classList.add('mx-ad-watch-capped');
         el.style.display = 'none';
         return;
       }
-      if (html.trim()) {
-        this._managerMark(el);
-        el.innerHTML = html;
-        el.style.display = 'flex';
-        el.querySelectorAll('script').forEach(oldScript => {
-          const newScript = document.createElement('script');
-          [...oldScript.attributes].forEach(attr => newScript.setAttribute(attr.name, attr.value));
-          newScript.textContent = oldScript.textContent;
-          newScript.onerror = () => this._logError(slotId, 'custom slot script failed to load');
-          oldScript.replaceWith(newScript);
+      el.dataset.customSlotHtml = html;
+      el.innerHTML = html;
+      el.classList.remove('mx-house-filled', 'ad-fill-failed', 'ad-observing');
+      el.style.display = 'flex';
+      el.querySelectorAll('script').forEach(oldScript => {
+        if (oldScript.hasAttribute('src') && !this._safeCustomScriptUrl(oldScript.getAttribute('src'))) {
+          oldScript.remove();
+          return;
+        }
+        const newScript = document.createElement('script');
+        [...oldScript.attributes].forEach(attr => {
+          const value = attr.name.toLowerCase() === 'src' ? this._safeCustomScriptUrl(attr.value) : attr.value;
+          newScript.setAttribute(attr.name, value);
         });
-        this._confirmOrRetry(el, slotId, null, 0);
-      } else {
-        this._clearRetryTimer(el);
-        this._managerRelease(el); // free the zone for the other below-player slot
-        el.innerHTML = '';
-        el.style.display = 'none';
-      }
+        newScript.textContent = oldScript.textContent;
+        newScript.onerror = () => this._scriptFailed(el, slotId, newScript);
+        oldScript.replaceWith(newScript);
+      });
+      this._managerMark(el);
+      this._confirmOrRetry(el, slotId, null, 0);
     },
 
-    /* Fullscreen exit refill for by-id slots (AdSlotManager unmounted
-       their iframes during fullscreen; class slots remount via its
-       observer lane). Cache markers are cleared first so the normal
-       "already filled" guards let the fresh mount through. */
+    _additionalCustomRecords() {
+      const slots = this._lastCustomSlots || {};
+      const raw = slots.custom;
+      if (!raw || typeof raw !== 'object') return [];
+      const entries = Array.isArray(raw)
+        ? raw.map((rec, i) => [rec && (rec.key || rec.id || rec.slotId) || `custom-${i + 1}`, rec])
+        : Object.entries(raw);
+      return entries.map(([key, value]) => {
+        const rec = value && typeof value === 'object' ? value : { html: String(value || '') };
+        const width = rec.width == null || rec.width === '' ? 0 : Number(rec.width);
+        const height = rec.height == null || rec.height === '' ? 0 : Number(rec.height);
+        if (!Number.isFinite(width) || !Number.isFinite(height) ||
+            width < 0 || width > 1200 || height < 0 || height > 1200) return null;
+        return {
+          key: String(key || '').trim().toLowerCase(),
+          html: String(rec.html || ''),
+          target: ['home', 'studios', 'player', 'body'].includes(rec.target) ? rec.target : 'body',
+          width,
+          height
+        };
+      }).filter(rec => rec && /^[a-z0-9][a-z0-9_-]{1,79}$/.test(rec.key) &&
+        !CUSTOM_SLOT_KEYS.has(rec.key) && rec.html.trim());
+    },
+
+    _customSlotTarget(rec) {
+      const targets = {
+        home: document.getElementById('mxHomeStudiosSection') || document.getElementById('viewHome'),
+        studios: document.getElementById('viewStudios'),
+        player: document.getElementById('viewPlayer'),
+        body: document.body
+      };
+      return targets[rec.target] || document.body || null;
+    },
+
+    _findCustomSlotElement(key) {
+      const wanted = String(key || '').trim().toLowerCase();
+      if (!wanted) return null;
+      const matches = el => {
+        if (!el) return false;
+        const id = String(el.id || '').toLowerCase();
+        const dataKey = String(el.dataset.adslot || '').toLowerCase();
+        const fixedId = CUSTOM_SLOT_IDS.some(fixed => fixed.toLowerCase() === id);
+        // Do not let an arbitrary element with a colliding ID become an ad
+        // container. Dynamic elements always carry data-adslot as well.
+        return (!!dataKey && dataKey === wanted) ||
+          (fixedId && id === wanted) ||
+          (el.dataset.mxDynamicCustom === '1' && id === wanted);
+      };
+      const exact = document.getElementById(key);
+      if (matches(exact)) return exact;
+      // Admin keys are normalized for identity, while older RTDB records and
+      // hand-authored markup may use different casing. Never interpolate a
+      // key into a selector: compare the normalized values instead.
+      const candidates = document.querySelectorAll('[data-adslot], [id]');
+      for (let i = 0; i < candidates.length; i++) {
+        if (matches(candidates[i])) return candidates[i];
+      }
+      return null;
+    },
+
+    _applyCustomSlotLayout(el, rec) {
+      if (!el) return;
+      el.style.width = '100%';
+      el.style.maxWidth = rec.width ? `${rec.width}px` : '100%';
+      el.style.margin = '12px auto';
+      el.style.minHeight = rec.height ? `${rec.height}px` : '66px';
+      if (rec.width && rec.height) el.style.aspectRatio = `${rec.width}/${rec.height}`;
+      else el.style.removeProperty('aspect-ratio');
+      if (rec.width) el.dataset.adWidth = String(rec.width);
+      else delete el.dataset.adWidth;
+      if (rec.height) el.dataset.adHeight = String(rec.height);
+      else delete el.dataset.adHeight;
+    },
+
+    _ensureCustomSlotElement(rec) {
+      const existing = this._findCustomSlotElement(rec.key);
+      const target = this._customSlotTarget(rec);
+      if (existing) {
+        // Fixed/admin-authored markup keeps its original placement. Only an
+        // element created by this engine may be moved when Admin changes the
+        // record's target or dimensions.
+        if (existing.dataset.mxDynamicCustom === '1') {
+          this._dynamicCustomSlotIds.add(rec.key);
+          this._dynamicCustomSlotElements.set(rec.key, existing);
+          if (!target) {
+            this._hideSlot(existing);
+            const manager = this._manager();
+            if (manager && typeof manager.unregister === 'function') {
+              try { manager.unregister(existing); } catch (_) {}
+            }
+            existing.remove();
+            this._dynamicCustomSlotIds.delete(rec.key);
+            this._dynamicCustomSlotElements.delete(rec.key);
+            return null;
+          }
+          if (existing.parentNode !== target) target.appendChild(existing);
+          this._applyCustomSlotLayout(existing, rec);
+        }
+        return existing;
+      }
+      if (!target) return null;
+      const el = document.createElement('div');
+      el.id = rec.key;
+      el.className = 'ad-slot ad-custom-slot';
+      el.dataset.adslot = rec.key;
+      el.dataset.mxDynamicCustom = '1';
+      this._applyCustomSlotLayout(el, rec);
+      target.appendChild(el);
+      this._dynamicCustomSlotIds.add(rec.key);
+      this._dynamicCustomSlotElements.set(rec.key, el);
+      const manager = this._manager();
+      if (manager && typeof manager.register === 'function') {
+        try { manager.register(el); } catch (_) {}
+      }
+      return el;
+    },
+
+    _syncCustomSlots() {
+      if (!this._isOn('customSlots')) { this._hideCustomSlots(); return; }
+      const active = new Set();
+      CUSTOM_SLOT_IDS.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        active.add(id);
+        this._syncSlot(el);
+      });
+      this._additionalCustomRecords().forEach(rec => {
+        active.add(rec.key);
+        const el = this._ensureCustomSlotElement(rec);
+        if (el) this._syncSlot(el);
+      });
+      // Remove only elements created by this engine. Fixed/admin-authored
+      // markup is hidden, never deleted from the page.
+      this._dynamicCustomSlotIds.forEach(key => {
+        if (active.has(key)) return;
+        // Keep the element reference, not just its normalized ID: a key/target
+        // edit must not leave the old node behind or remove a different node
+        // that happens to reuse the ID later.
+        const el = this._dynamicCustomSlotElements.get(key) || this._findCustomSlotElement(key);
+        if (el && el.dataset.mxDynamicCustom === '1') {
+          this._hideSlot(el);
+          const manager = this._manager();
+          if (manager && typeof manager.unregister === 'function') {
+            try { manager.unregister(el); } catch (_) {}
+          }
+          el.remove();
+        }
+        this._dynamicCustomSlotIds.delete(key);
+        this._dynamicCustomSlotElements.delete(key);
+      });
+    },
+
     _resumeAfterFullscreen() {
       try {
         if (document.fullscreenElement || document.webkitFullscreenElement) return;
-        if (this._isOn('adsterraBanners')) {
-          const banners = [
-            ['adsterraSlot320x50', this._lastBannerKey, 320, 50],
-            ['adsterraSlot468x60', this._last468x60Key, 468, 60],
-            ['adsterraSlot160x300', this._last160x300Key, 160, 300]
-          ];
-          banners.forEach(([id, key, w, h]) => {
-            const el = document.getElementById(id);
-            if (!el || !key) return;
-            delete el.dataset[`bannerKey${w}x${h}`];
-            el.classList.remove('mx-ad-watch-capped');
-            this._renderBannerIfChanged(el, key, w, h);
-          });
-        }
-        if (this._isOn('adsterraNative') && this._lastNativeScriptSrc) {
-          const el = document.getElementById('adsterraSlotNative');
-          if (el) {
-            delete el.dataset.adsterraLoaded;
-            this.renderDirectScript(el, this._lastNativeScriptSrc, 'adsterra-native');
-          }
-        }
-        if (this._isOn('customSlots') && this._lastCustomSlots) {
-          ['adSlotHomeTop', 'adSlotHomeMid', 'adSlotPlayer', 'adSlotPolicyPage'].forEach(slotId => {
-            const el = document.getElementById(slotId);
-            if (!el) return;
-            delete el.dataset.customSlotHtml;
-            el.classList.remove('mx-ad-watch-capped');
-            this._applyCustomSlot(el, slotId, this._lastCustomSlots[slotId] || '');
-          });
-        }
+        this._adSlotElements().forEach(el => {
+          this._clearFillMarkers(el);
+          el.classList.remove('mx-ad-watch-capped');
+        });
+        this._reapplyAll();
       } catch (_) {}
     },
 
@@ -854,14 +1371,10 @@
       if (!this._db) return;
       this._db.ref('app_config/ad_slots').on('value', snap => {
         try {
-          if (!this._isOn('customSlots')) return;
-          const slots = snap.val() || {};
-          this._lastCustomSlots = slots;
-          ['adSlotHomeTop', 'adSlotHomeMid', 'adSlotPlayer', 'adSlotPolicyPage'].forEach(slotId => {
-            const el = document.getElementById(slotId);
-            if (!el) return;
-            this._applyCustomSlot(el, slotId, slots[slotId] || '');
-          });
+          // Cache while off as well; toggling Custom Slots back on must use
+          // the latest records rather than waiting for another DB write.
+          this._lastCustomSlots = snap.val() || {};
+          this._reapplyAll();
         } catch (e) { this._logError('custom-slots-listener', e); }
       }, err => this._logError('custom-slots-firebase-read', err));
     }
