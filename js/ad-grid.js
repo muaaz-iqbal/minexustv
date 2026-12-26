@@ -8,6 +8,13 @@
   'use strict';
 
   var BANNER_FORMATS = ['320x50', '468x60', '160x300', '300x250', '728x90', '970x250', '300x600', '336x280'];
+  // Poster-grid cards: only portrait/square units belong in a 2/3 poster
+  // column. A 320x50 or 468x60 strip inside a grid cell changes the row
+  // height and was one of the reasons the grids broke.
+  var GRID_FORMATS = ['160x300', '300x250', '336x280'];
+  // Horizontal-scroll rails never mount an ad: carousel math and the arrow
+  // buttons depend on a uniform card list. Kept for API compatibility and for
+  // explicit callers that still ask for a rail creative.
   var FEED_FORMATS = ['300x250', '336x280', '320x50', '468x60', '160x300'];
   var seq = 0;
 
@@ -22,7 +29,7 @@
     return match ? { width: Number(match[1]), height: Number(match[2]) } : null;
   }
 
-  function formatsFor(placement) {
+  function formatsFor(placement, rail) {
     var name = String(placement || '').toUpperCase();
     if (name.indexOf('PLAYER') >= 0 || name.indexOf('WATCH') >= 0) {
       return ['320x50', '468x60', '300x250', '336x280', '160x300'];
@@ -30,7 +37,7 @@
     if (name.indexOf('STUDIO') >= 0 || name.indexOf('POLICY') >= 0) {
       return ['728x90', '468x60', '320x50', '300x250', '336x280'];
     }
-    return FEED_FORMATS.slice();
+    return (rail ? FEED_FORMATS : GRID_FORMATS).slice();
   }
 
   function fits(format, width) {
@@ -54,23 +61,30 @@
   function cardHtml(placement, format, options) {
     options = options || {};
     placement = String(placement || 'HOME FEED MID').toUpperCase();
-    var allowed = (options.formats && options.formats.length ? options.formats : formatsFor(placement))
+    var rail = !!options.rail;
+    var allowed = (options.formats && options.formats.length ? options.formats : formatsFor(placement, rail))
       .filter(function (item) { return BANNER_FORMATS.indexOf(item) >= 0; });
-    if (!allowed.length) allowed = FEED_FORMATS.slice();
-    format = format || chooseFormat(placement, options.width || win.innerWidth || 300, options.rotation);
+    if (!allowed.length) allowed = (rail ? FEED_FORMATS : GRID_FORMATS).slice();
+    format = format || chooseFormat(placement, options.width || win.innerWidth || 300, options.rotation, allowed);
     if (BANNER_FORMATS.indexOf(format) < 0) format = allowed[0];
     var size = sizeOf(format) || { width: 300, height: 250 };
     var rotation = Number.isFinite(Number(options.rotation)) ? Number(options.rotation) : seq++;
     var id = options.id || ('ad-banner-slot-grid-' + (seq++));
-    var rail = options.rail ? ' ad-grid-rail-card' : '';
     var wrap = options.wrapClass ? ' ' + String(options.wrapClass).replace(/[<>"']/g, '') : '';
     var ratio = size.width + '/' + size.height;
-    return '<div class="ad-grid-card' + rail + wrap + '" data-ad-grid-card="1" data-ad-placement="' + esc(placement) + '"' +
-      ' data-ad-ratio="' + ratio + '" role="complementary" aria-label="Advertisement">' +
+    // A 2D grid slot lives inside an aspect-matched (.mx-grid-ad) frame: the
+    // frame always keeps the poster card's 2/3 ratio, the creative is centred
+    // and scaled to fit inside it, so row heights never change when an ad
+    // loads, collapses or rotates.
+    var frame = rail ? '' : ' mx-grid-ad';
+    return '<div class="ad-grid-card' + (rail ? ' ad-grid-rail-card' : '') + frame + wrap + '" data-ad-grid-card="1" data-ad-placement="' + esc(placement) + '"' +
+      ' data-ad-ratio="' + ratio + '" data-ad-fit="2/3" role="complementary" aria-label="Advertisement">' +
       '<span class="ad-grid-badge" aria-hidden="true">AD</span>' +
+      '<div class="ad-grid-frame">' +
       '<div class="ad-banner-slot ad-banner-slot-' + esc(format) + ' ' + esc(id) + '"' +
       ' data-ad-grid-slot="1" data-ad-formats="' + esc(allowed.join(',')) + '" data-ad-rotation="' + rotation + '"' +
-      ' data-ad-format="' + esc(format) + '"></div></div>';
+      ' data-ad-format="' + esc(format) + '"></div>' +
+      '</div></div>';
   }
 
   function interleaveHtml(pieces, options) {

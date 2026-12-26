@@ -102,6 +102,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/adsterra-slot.css?v=20261225a">
 
 <!-- Hls.js for Live TV Streams — only ever used once a person actually opens
      a Live TV channel (see playLiveChannel()), never during initial load,
@@ -3463,6 +3464,11 @@ html[data-mx-theme="oled"] body{background:#000000}
     <div class="hero-dots" id="heroDots"></div>
   </section>
 
+  <!-- AD: below hero banner -->
+  <div class="mx-adsterra-slot mx-ad-boundary" role="complementary" aria-label="Advertisement" data-mx-adsterra-slot="1" data-mx-azone="below-hero" data-ad-boundary="1">
+    <div class="ad-banner-slot" data-ad-formats="970x250,728x90,468x60,320x50" data-ad-placement="BELOW HERO"></div>
+  </div>
+
   <!-- CONTINUE WATCHING — rendered from localStorage + Firebase history by js/cinema-upgrade.js -->
   <section class="section mx-cw-section" id="continueWatchingSection" style="display:none">
     <div class="section-inner">
@@ -3474,11 +3480,16 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
   </section>
 
-  <!-- AD SLOT: Home Top (below hero, above content — high visibility, non-intrusive) -->
-  <div class="ad-slot" id="adSlotHomeTop" style="display:none"></div>
-  <div class="ad-slot-adsterra" id="adsterraSlot320x50" style="display:none"></div>
-  <div class="mx-ad-rail-slot" id="adSlotHomeFeedInline" data-adslot="home-feed-inline" role="complementary" aria-label="Home advertisement" style="display:none"></div>
-  <div class="ad-banner-slot-970x250" data-adslot="home-banner-970x250" style="display:none"></div>
+  <!-- ===== AD BOUNDARY: HOME TOP =========================================
+       ONE Adsterra unit per boundary. The extra Admin-mapped ids stay in the
+       DOM (so /admin keeps working) but ads-engine's boundary dedupe collapses
+       every non-primary sibling, which is what removes the duplicated
+       ADVERTISEMENT wrappers. The wrapper itself is never display:none — a
+       hidden ancestor would stop the slot from ever mounting. -->
+  <div class="ad-pair mx-ad-boundary" id="mxAdBoundaryHomeTop" data-ad-boundary="1" data-mx-azone="home-top" role="complementary" aria-label="Advertisement">
+    <div class="ad-slot-adsterra" id="adsterraSlot320x50" style="display:none"></div>
+    <div class="ad-slot" id="adSlotHomeTop" style="display:none"></div>
+  </div>
 
   <!-- DIRECT PLAY BAR -->
   <section>
@@ -3515,9 +3526,8 @@ html[data-mx-theme="oled"] body{background:#000000}
   </section>
 
   <!-- AD: below Trending row -->
-  <div class="ad-pair">
-    <div class="ad-banner-slot"></div>
-    <div class="ad-banner-slot-native"></div>
+  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="trending">
+    <div class="ad-banner-slot" data-ad-formats="728x90,970x250,468x60,320x50,300x250" data-ad-placement="TRENDING"></div>
   </div>
 
   <!-- NEW & UPCOMING RELEASES -->
@@ -3537,6 +3547,11 @@ html[data-mx-theme="oled"] body{background:#000000}
       <div class="h-scroll" id="releasesRow"></div>
     </div>
   </section>
+
+  <!-- AD: below New & Upcoming Releases (dedicated rail gap) -->
+  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="new-upcoming">
+    <div class="ad-banner-slot" data-ad-formats="970x250,728x90,468x60,320x50,300x250" data-ad-placement="NEW & UPCOMING"></div>
+  </div>
 
   <!-- TRENDING TRAILERS & CINEMA SHORTS (vertical 9:16 rail, loaded by js/cinema-upgrade.js) -->
   <section class="section" id="mxShortsSection" style="display:none">
@@ -3569,11 +3584,20 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
   </section>
 
-  <!-- AD SLOT: Between Home Rows (natural scroll-break placement) -->
-  <div class="ad-slot" id="adSlotHomeMid" style="display:none"></div>
-  <div class="ad-slot-adsterra" id="adsterraSlot160x300" style="display:none;min-height:300px"></div>
-  <div class="ad-slot-adsterra" id="adsterraSlotNative" style="display:none;margin:16px 14px"></div>
-  <div class="ad-banner-slot-970x250 mx-ad-home-wide" data-adslot="home-between-rows-970x250" style="display:none"></div>
+  <!-- ===== AD BOUNDARY: HOME MID (native block between sections) ========
+       Native banner is the only unit here. The 160x300 portrait unit moved to
+       the Studios sponsored boundary and the 970x250 to the home bottom
+       boundary, so no boundary stacks two creatives. -->
+  <div class="ad-pair mx-ad-boundary" id="mxAdBoundaryHomeMid" data-ad-boundary="1" data-mx-azone="between-rows" role="complementary" aria-label="Advertisement">
+    <div class="ad-slot-adsterra" id="adsterraSlotNative" style="display:none"></div>
+    <div class="ad-slot" id="adSlotHomeMid" style="display:none"></div>
+  </div>
+
+  <!-- ===== AD BOUNDARY: HOME WIDE (bottom banner, before Live TV) ======== -->
+  <div class="ad-pair mx-ad-boundary" id="mxAdBoundaryHomeWide" data-ad-boundary="1" data-mx-azone="between-rows" role="complementary" aria-label="Advertisement">
+    <div class="ad-banner-slot-970x250" data-adslot="home-between-rows-970x250" style="display:none" data-ad-formats="970x250,728x90,468x60,320x50"></div>
+    <div class="mx-ad-rail-slot" id="adSlotHomeFeedInline" data-adslot="home-feed-inline" style="display:none"></div>
+  </div>
 
   <!-- PAKISTANI CINEMA -->
   <section class="section">
@@ -3609,9 +3633,8 @@ html[data-mx-theme="oled"] body{background:#000000}
   </section>
 
   <!-- AD: below Bollywood/Desi Cinema row -->
-  <div class="ad-pair">
-    <div class="ad-banner-slot"></div>
-    <div class="ad-banner-slot-native"></div>
+  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="bollywood">
+    <div class="ad-banner-slot" data-ad-formats="728x90,970x250,468x60,320x50,300x250" data-ad-placement="BOLLYWOOD"></div>
   </div>
 
   <!-- TOP WEB SERIES -->
@@ -3626,9 +3649,8 @@ html[data-mx-theme="oled"] body{background:#000000}
   </section>
 
   <!-- AD: between Top Web Series and Live Channels rows -->
-  <div class="ad-pair">
-    <div class="ad-banner-slot"></div>
-    <div class="ad-banner-slot-native"></div>
+  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="web-series">
+    <div class="ad-banner-slot" data-ad-formats="970x250,728x90,468x60,320x50,300x250" data-ad-placement="WEB SERIES"></div>
   </div>
 
   <!-- STUDIOS / INDUSTRIES SHELF (filled by js/studios-ui.js) -->
@@ -3645,7 +3667,7 @@ html[data-mx-theme="oled"] body{background:#000000}
            live inside a poster rail or attached to a studio logo/header. -->
       <div class="mx-studio-sponsored" role="complementary" aria-label="Advertisement">
         <span class="mx-studio-sponsored-label" aria-hidden="true">Advertisement</span>
-        <div class="ad-banner-slot mx-studio-sponsored-slot"></div>
+        <div class="ad-banner-slot mx-studio-sponsored-slot" data-ad-formats="300x250,336x280,728x90,468x60,320x50,160x300"></div>
       </div>
     </div>
   </section>
@@ -3662,9 +3684,8 @@ html[data-mx-theme="oled"] body{background:#000000}
   </section>
 
   <!-- AD: below Live Channels row -->
-  <div class="ad-pair">
-    <div class="ad-banner-slot"></div>
-    <div class="ad-banner-slot-native"></div>
+  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="live-tv">
+    <div class="ad-banner-slot" data-ad-formats="728x90,970x250,468x60,320x50,300x250" data-ad-placement="LIVE TV"></div>
   </div>
 
   <!-- MUSIC PREVIEW (v6 — Home now surfaces Music alongside Movies/Series/Live TV) -->
@@ -3679,12 +3700,11 @@ html[data-mx-theme="oled"] body{background:#000000}
   </section>
 
   <!-- AD: premium 300x250 box above the footer pair -->
-  <div class="ad-banner-slot-300x250"></div>
+  <div class="ad-banner-slot-300x250" data-mx-azone="before-footer" data-ad-formats="300x250,336x280" data-ad-placement="FOOTER"></div>
 
   <!-- AD: below Music row, just before the footer -->
-  <div class="ad-pair">
-    <div class="ad-banner-slot"></div>
-    <div class="ad-banner-slot-native"></div>
+  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="music">
+    <div class="ad-banner-slot" data-ad-formats="970x250,728x90,468x60,320x50,300x250" data-ad-placement="MUSIC"></div>
   </div>
 
   <footer class="footer" id="homeFooter">
@@ -3759,9 +3779,8 @@ html[data-mx-theme="oled"] body{background:#000000}
       <div id="moviesSearchNote" class="tab-search-note" hidden></div>
       <div class="grid" id="moviesGrid"></div>
       <!-- AD: below Movies grid -->
-      <div class="ad-pair">
+      <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
         <div class="ad-banner-slot"></div>
-        <div class="ad-banner-slot-native"></div>
       </div>
       <div class="load-more-wrap" id="moviesLoadMoreWrap" style="text-align:center;padding:16px">
         <button class="btn btn-secondary" id="moviesLoadMoreBtn"><i class="fas fa-plus"></i> Load More</button>
@@ -3803,9 +3822,8 @@ html[data-mx-theme="oled"] body{background:#000000}
       <div id="seriesSearchNote" class="tab-search-note" hidden></div>
       <div class="grid" id="seriesGrid"></div>
       <!-- AD: below Series grid -->
-      <div class="ad-pair">
+      <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
         <div class="ad-banner-slot"></div>
-        <div class="ad-banner-slot-native"></div>
       </div>
       <div class="load-more-wrap" id="seriesLoadMoreWrap" style="text-align:center;padding:16px">
         <button class="btn btn-secondary" id="seriesLoadMoreBtn"><i class="fas fa-plus"></i> Load More</button>
@@ -3821,9 +3839,8 @@ html[data-mx-theme="oled"] body{background:#000000}
     <p class="live-sub">Live Sports, News & World Broadcasts</p>
   </div>
   <!-- AD: Live TV header pair -->
-  <div class="ad-pair">
+  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
     <div class="ad-banner-slot"></div>
-    <div class="ad-banner-slot-native"></div>
   </div>
   <div class="country-tabs" id="countryTabs">
     <button class="country-tab active" data-country="PK">🇵🇰 Pakistan</button>
@@ -3842,9 +3859,8 @@ html[data-mx-theme="oled"] body{background:#000000}
   </div>
   <div id="channelsGrid" class="channels-grid"></div>
   <!-- AD: below Live TV channels grid -->
-  <div class="ad-pair">
+  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
     <div class="ad-banner-slot"></div>
-    <div class="ad-banner-slot-native"></div>
   </div>
 </div>
 
@@ -3870,9 +3886,8 @@ html[data-mx-theme="oled"] body{background:#000000}
       <div style="text-align:center;padding:30px;color:var(--text3)">Loading...</div>
     </div>
     <!-- AD: below Calendar & News content -->
-    <div class="ad-pair">
+    <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
       <div class="ad-banner-slot"></div>
-      <div class="ad-banner-slot-native"></div>
     </div>
   </div>
 </div>
@@ -3912,9 +3927,8 @@ html[data-mx-theme="oled"] body{background:#000000}
       <div class="section-header"><h2 class="section-title"><span class="accent">📰</span> Actors News</h2></div>
       <div id="actorsNewsGrid"><div class="mc-cal-loading">Loading casting news…</div></div>
     </section>
-    <div class="ad-pair">
+    <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
       <div class="ad-banner-slot"></div>
-      <div class="ad-banner-slot-native"></div>
     </div>
   </div>
 </div>
@@ -3948,9 +3962,8 @@ html[data-mx-theme="oled"] body{background:#000000}
       <div style="text-align:center;padding:20px;color:var(--text3)">Loading leaderboard...</div>
     </div>
     <!-- AD: below Leaderboard list -->
-    <div class="ad-pair">
+    <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
       <div class="ad-banner-slot"></div>
-      <div class="ad-banner-slot-native"></div>
     </div>
   </div>
 </div>
@@ -4044,9 +4057,8 @@ html[data-mx-theme="oled"] body{background:#000000}
         </div>
       </div>
       <!-- AD: below Studios catalog -->
-      <div class="ad-pair">
+      <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
         <div class="ad-banner-slot"></div>
-        <div class="ad-banner-slot-native"></div>
       </div>
     </div>
   </div>
@@ -4169,9 +4181,8 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
 
     <!-- AD: on the Developer/About page -->
-    <div class="ad-pair">
+    <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
       <div class="ad-banner-slot"></div>
-      <div class="ad-banner-slot-native"></div>
     </div>
 
     <div class="dev-footer-note">
@@ -4226,9 +4237,8 @@ html[data-mx-theme="oled"] body{background:#000000}
     <div id="accTabContent" class="acc-list-grid"></div>
 
     <!-- AD: below Account history/watchlist/likes grid -->
-    <div class="ad-pair">
+    <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
       <div class="ad-banner-slot"></div>
-      <div class="ad-banner-slot-native"></div>
     </div>
 
     <div style="margin-top:20px">
@@ -4553,9 +4563,8 @@ html[data-mx-theme="oled"] body{background:#000000}
     <div class="music-list" id="musicResultsList"></div>
 
     <!-- AD: below Music list (Trending/Liked/Downloaded/History all render into musicResultsList above, so this one slot covers all of them) -->
-    <div class="ad-pair">
+    <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
       <div class="ad-banner-slot"></div>
-      <div class="ad-banner-slot-native"></div>
     </div>
   </div>
 </div>
@@ -4677,9 +4686,8 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
     <p class="actors-sub">YouTube-only feed — trailers, cinema shorts, interviews &amp; entertainment news. Everything plays in the MINEXUS theater (Shorts open in the 9:16 modal).</p>
     <!-- AD: Media header pair -->
-    <div class="ad-pair">
+    <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
       <div class="ad-banner-slot"></div>
-      <div class="ad-banner-slot-native"></div>
     </div>
     <div class="cmdbar" data-cmdbar="media" style="max-width:640px">
       <i class="fas fa-magnifying-glass cmdbar-icon"></i>
@@ -4698,9 +4706,8 @@ html[data-mx-theme="oled"] body{background:#000000}
       <button type="button" class="mdv-chip" data-mcat="later" role="tab" aria-selected="false"><i class="far fa-clock"></i> Watch Later <span id="mediaLaterCount"></span></button>
     </div>
     <div id="mediaFeed" class="media-feed" data-mode=""><div class="mc-cal-loading"><i class="fas fa-spinner fa-spin"></i> Loading media feed…</div></div>
-    <div class="ad-pair">
+    <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
       <div class="ad-banner-slot"></div>
-      <div class="ad-banner-slot-native"></div>
     </div>
   </div>
 </div>
@@ -4787,10 +4794,11 @@ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(err => {
   console.warn('[MINEXUS] Could not set LOCAL auth persistence, using default:', err);
 });
 </script>
-<script src="/js/player-core.js?v=20261225c"></script>
-<script src="/js/ad-grid.js?v=20261225c"></script>
-<script src="/ads-engine.js?v=20261225c"></script>
-<script src="/js/ad-slot-manager.js?v=20261225c"></script>
+<script src="/js/player-core.js?v=20261225f"></script>
+<script src="/js/ad-grid.js?v=20261225f"></script>
+<script src="/ads-engine.js?v=20261225g"></script>
+<script src="/js/ad-slot-manager.js?v=20261225f"></script>
+<script src="/js/adsterra-slot.js?v=20261225a"></script>
 <script>
 // Wire up the shared ads engine (see ads-engine.js) now that Firebase is
 // ready — this replaces the old inline Monetag/Adsterra loading logic
@@ -6462,90 +6470,125 @@ function switchView(name) {
 
 const _fallbackPosterSvg = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450"><rect width="300" height="450" fill="%23151822"/><text x="150" y="225" font-family="sans-serif" font-size="16" fill="%235d637a" text-anchor="middle">No Poster</text></svg>')}`;
 
-/* Builds a grid's full HTML by interleaving a native ad card after every
-   N real cards (Muaaz asked for one ad card every 4 items in Movies/
-   Series/Music grids — feed-style, like an Instagram/Facebook native ad
-   between posts). Reuses the SAME .ad-banner-slot class/mechanism as
-   every other ad placement in the app, so it's picked up automatically by
-   ads-engine.js's MutationObserver (see ads-engine.js) — no separate
-   wiring needed per grid. A stable per-position class
-   (ad-banner-slot-grid-N) is added purely so, combined with the
-   MutationObserver already re-scanning on DOM changes, freshly inserted
-   ad cards on "Load More"/infinite scroll get filled the same way the
-   very first batch does. */
+/* ---- SAFE AD PLACEMENT (zero layout disturbance) ----------------------
+   Two distinct placements, two distinct rules:
+
+   1. 2D grids (#moviesGrid, #seriesGrid, studios/search grids) — one ad card
+      after every N poster cards. The card is emitted by js/ad-grid.js inside
+      an aspect-matched `.mx-grid-ad` frame that keeps the poster card's 2/3
+      ratio, so the surrounding rows keep their uniform height. Only portrait
+      formats (160x300 / 300x250 / 336x280) are offered, never a 320x50 or
+      468x60 strip that would change the row height.
+
+   2. Horizontal carousel rails (.h-scroll: Trending, Releases, Netflix, Hulu,
+      Disney+, HBO, Prime Video, Apple TV+, Paramount+, Peacock, Sony LIV,
+      Geo PK, Live TV, Music…) — NEVER receive an injected ad. The previous
+      behaviour inserted raw ad divs between the flex items, which changed
+      every card's position, broke the scroll math and disabled the arrow
+      buttons. Ads live at section boundaries instead (the .ad-pair /
+      .mx-ad-boundary blocks in the markup) plus the native block between
+      sections, so the carousel stays a clean, uniform track.
+   ---------------------------------------------------------------------- */
 let _gridAdSeq = 0;
-function buildGridWithAds(items, size, everyN = 4) {
-  const pieces = items.map(item => buildCard(item, size));
+function buildGridWithAds(items, size, everyN) {
+  // Cadence comes from the admin placement config (app_config/adPlacement →
+  // gridInterval); falls back to every 4th card when the module is absent.
+  if (!everyN) {
+    try { everyN = window.AdsterraSlot.getPlacementConfig().gridInterval || 4; } catch (_) { everyN = 4; }
+  }
+  const pieces = (items || []).map(item => buildCard(item, size));
   if (window.AdGrid && typeof window.AdGrid.interleaveHtml === 'function') {
     return window.AdGrid.interleaveHtml(pieces, {
       placement: 'MOVIES / SERIES GRID',
       every: everyN,
-      wrapClass: `ad-grid-grid-${size || 'standard'}`,
+      rail: false,
+      wrapClass: 'mx-grid-ad-' + (size || 'standard'),
       width: window.innerWidth || 300
     });
   }
   // Compatibility fallback for a page that embedded only the inline helpers.
+  // Same aspect-matched wrapper, same "never after the last card" rule.
   let html = '';
   pieces.forEach((piece, i) => {
     html += piece;
-    // Never append an ad after the LAST item — a trailing slot is an
-    // empty iframe shell with nothing after it (duplicate/empty ad bug).
-    if ((i + 1) % everyN === 0 && i < items.length - 1) {
-      const cls = (_gridAdSeq % 2 === 0) ? 'ad-banner-slot' : 'ad-banner-slot-native';
-      html += `<div class="${cls} ad-banner-slot-grid-${_gridAdSeq++}" data-ad-formats="300x250,336x280,320x50,468x60,160x300"></div>`;
+    if ((i + 1) % everyN === 0 && i < pieces.length - 1) {
+      const format = (window.innerWidth || 300) >= 300 ? '300x250' : '160x300';
+      html += `<div class="ad-grid-card mx-grid-ad" data-ad-grid-card="1" data-ad-placement="MOVIES / SERIES GRID" data-ad-fit="2/3" role="complementary" aria-label="Advertisement">
+        <span class="ad-grid-badge" aria-hidden="true">AD</span>
+        <div class="ad-grid-frame"><div class="ad-banner-slot ad-banner-slot-${format} ad-banner-slot-grid-${_gridAdSeq++}" data-ad-grid-slot="1" data-ad-formats="160x300,300x250,336x280"></div></div>
+      </div>`;
     }
   });
   return html;
 }
 
-function buildRowWithAds(items, size, everyN = 4) {
-  const pieces = items.map(item => buildCard(item, size));
-  if (window.AdGrid && typeof window.AdGrid.interleaveHtml === 'function') {
-    return window.AdGrid.interleaveHtml(pieces, {
-      placement: 'HOME FEED ROW',
-      every: everyN,
-      wrapClass: `card-ad-inline ${size || 'standard'}`,
-      rail: true,
-      maxAds: 3,
-      width: window.innerWidth || 300
-    });
-  }
-  let html = '';
-  let rowAds = 0;
-  pieces.forEach((piece, i) => {
-    html += piece;
-    if ((i + 1) % everyN === 0 && rowAds < 3 && i < items.length - 1) {
-      rowAds++;
-      const cls = (_gridAdSeq % 2 === 0) ? 'ad-banner-slot' : 'ad-banner-slot-native';
-      html += `<div class="card-ad-inline ${size}"><div class="${cls} ad-banner-slot-grid-${_gridAdSeq++}" data-ad-formats="300x250,336x280,320x50,468x60,160x300"></div></div>`;
-    }
-  });
-  return html;
+/* Carousel rows are intentionally clean: same uniform card list as before
+   any ad code existed. Kept as a named helper because many call sites (and
+   js/studios-ui.js) already use it — the contract is "cards only". */
+function buildRowWithAds(items, size) {
+  return (items || []).map(item => buildCard(item, size)).join('');
 }
 
-function interleaveAdCards(htmlPieces, wrapClass, everyN = 4) {
-  if (window.AdGrid && typeof window.AdGrid.interleaveHtml === 'function') {
-    return window.AdGrid.interleaveHtml(htmlPieces, {
-      placement: 'HOME FEED ROW',
-      every: everyN,
-      wrapClass,
-      rail: true,
-      maxAds: 3,
-      width: window.innerWidth || 300
-    });
-  }
-  let html = '';
-  let rowAds = 0;
-  htmlPieces.forEach((piece, i) => {
-    html += piece;
-    if ((i + 1) % everyN === 0 && rowAds < 3 && i < htmlPieces.length - 1) {
-      rowAds++;
-      const cls = (_gridAdSeq % 2 === 0) ? 'ad-banner-slot' : 'ad-banner-slot-native';
-      html += `<div class="${wrapClass}"><div class="${cls} ad-banner-slot-grid-${_gridAdSeq++}" data-ad-formats="300x250,336x280,320x50,468x60,160x300"></div></div>`;
-    }
-  });
-  return html;
+/* Legacy rail interleaver kept for callers that still pass pre-rendered
+   pieces. It no longer injects anything into the rail: a horizontal track
+   must stay a single uniform list so scroll-snap, arrow buttons and flex
+   maths keep working. Ads are the boundary slots in the markup. */
+function interleaveAdCards(htmlPieces) {
+  return (htmlPieces || []).join('');
 }
+
+/* ---- AD SLOT INSPECTOR (?addebug=1) ------------------------------------
+   Read-only diagnostic. Visit any page with ?addebug=1 to see every ad slot
+   the engine knows about: the size it asked for, the size it actually
+   mounted, the (masked) Adsterra key, and why it is empty
+   (empty / observing / pending / duplicate / unconfigured).
+   Example: https://minexustv.vercel.app/?addebug=1
+   It never creates an ad, never changes a toggle and is not loaded at all
+   unless the query parameter is present. */
+function mxAdSlotInspector() {
+  let enabled = false;
+  try { enabled = new URLSearchParams(location.search).get('addebug') === '1'; } catch (_) {}
+  if (!enabled) return;
+  const panel = document.createElement('div');
+  panel.id = 'mxAdSlotInspector';
+  panel.style.cssText = 'position:fixed;right:8px;bottom:calc(var(--bottom-h,64px) + 8px);z-index:99998;max-width:min(420px,92vw);max-height:46vh;overflow:auto;background:rgba(9,11,18,.96);color:#cfd4e6;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;font:11px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;box-shadow:0 16px 44px rgba(0,0,0,.55)';
+  const render = () => {
+    const engine = window.MinexusAdsEngine;
+    if (!engine || typeof engine.slotReport !== 'function') {
+      panel.innerHTML = '<b>MINEXUS ad slots</b><br>engine not loaded yet…';
+      return;
+    }
+    const rows = engine.slotReport();
+    const provider = typeof engine.providerReport === 'function' ? engine.providerReport() : {};
+    const counts = {};
+    rows.forEach(r => { const k = r.size || r.requestedSize || '?'; counts[k] = (counts[k] || 0) + 1; });
+    const summary = Object.keys(counts).sort().map(k => `${k}×${counts[k]}`).join(' · ');
+    const filled = rows.filter(r => r.state === 'filled' || r.state === 'house').length;
+    const color = (state) => (state === 'filled' || state === 'house') ? '#4ade80'
+      : (state === 'pending' || state === 'observing') ? '#fbbf24'
+      : state === 'empty' ? '#f87171' : '#94a3b8';
+    panel.innerHTML = `
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px">
+        <b style="color:#fff">MINEXUS · ${rows.length} slots · ${filled} filled</b>
+        <button type="button" data-addebug-refresh style="background:#1c2130;color:#cfd4e6;border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:2px 7px;font:11px ui-monospace,monospace;cursor:pointer">↻</button>
+      </div>
+      <div style="color:#8b93ab;margin-bottom:6px">provider: <b style="color:${provider.primary === 'adsterra' ? '#4ade80' : '#fbbf24'}">${provider.primary || '?'}</b> · monetag: ${provider.monetag ? 'ON' : 'off'} · custom: ${provider.customSlots ? 'ON' : 'off'}</div>
+      <div style="color:#8b93ab;margin-bottom:8px">${summary || 'no slots on this view'}</div>
+      ${rows.map(r => `<div style="display:flex;gap:6px;align-items:baseline;border-top:1px solid rgba(255,255,255,.07);padding:3px 0">
+        <span style="color:${color(r.state)};min-width:62px">${r.state}</span>
+        <span style="color:#fff;min-width:58px">${r.size || r.requestedSize || '—'}</span>
+        <span style="color:#8b93ab;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${(r.placement || '').replace(/[<>&]/g, '').slice(0, 46)}</span>
+        <span style="color:#6b7280">${r.key || (r.duplicate ? 'dup' : '—')}</span>
+      </div>`).join('')}`;
+    const btn = panel.querySelector('[data-addebug-refresh]');
+    if (btn) btn.addEventListener('click', render);
+  };
+  document.body.appendChild(panel);
+  render();
+  setInterval(render, 3000);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mxAdSlotInspector);
+else mxAdSlotInspector();
 
 /* ---- FLAGSHIP: release countdown badges + Remind-Me state + skeletons ----
    mxReleaseCountdown() computes the honest pill copy for a release card:
@@ -6802,7 +6845,7 @@ function _renderHomeRowList(id, list) {
   if (!el) return;
   const items = withValidIds(list).slice(0, 12);
   if (items.length) {
-    el.innerHTML = buildRowWithAds(items, 'featured', 4);
+    el.innerHTML = buildRowWithAds(items, 'featured');
   } else {
     el.innerHTML = `<div style="padding:16px;color:var(--text3);font-size:12px">Couldn't load — <a href="#" onclick="loadRows();return false;" style="color:var(--accent)">tap to retry</a></div>`;
   }
@@ -6896,7 +6939,7 @@ function renderHomeLivePreview() {
       </div>
     `;
     });
-    liveRow.innerHTML = interleaveAdCards(pieces, 'channel-card-ad', 4);
+    liveRow.innerHTML = interleaveAdCards(pieces); // clean rail — ads live at section boundaries
     liveRow.querySelectorAll('[data-home-live-key]').forEach(el => {
       el.addEventListener('click', () => {
         const ch = getRegisteredItem(el.dataset.homeLiveKey);
@@ -6935,7 +6978,7 @@ async function loadHomeMusicPreview() {
           <div class="music-card-artist">${esc(s.artist)}</div>
         </div>
       `);
-      musicRow.innerHTML = interleaveAdCards(pieces, 'music-card-ad', 4);
+      musicRow.innerHTML = interleaveAdCards(pieces); // clean rail — ads live at section boundaries
       musicRow.querySelectorAll('[data-home-music-idx]').forEach(el => {
         el.addEventListener('click', () => {
           switchView('music');
@@ -9765,6 +9808,66 @@ async function playStream(isAutoFallback, noResolver) {
    sync through the existing saveWatchProgress/selectEp paths untouched.
    ========================================================================== */
 const MX_YT_OVERRIDE_KEY = 'mx_yt_override_v1';
+/* Verified per-episode cache: "imdbId:season:episode:networkId" -> the upload
+   that actually PLAYED for that exact coordinate. Tier 1 of the lookup order,
+   so a verified episode never re-searches YouTube (and can never drift onto a
+   different episode such as E195 when E1 was requested). */
+const MX_YT_VERIFIED_KEY = 'mx_yt_verified_v2';
+const MX_YT_VERIFIED_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+function mxYtVerifiedKey(item) {
+  const ctx = mxYtContext(item);
+  const imdb = String(ctx.imdbId || (ctx.id && /^tt\d{5,12}$/i.test(ctx.id) ? ctx.id : '')).trim().toLowerCase();
+  if (!imdb) return '';
+  const isSeries = ctx.type === 'series';
+  const season = isSeries ? (Number(ctx.season) || 1) : 1;
+  const episode = isSeries ? (Number(ctx.episode) || 1) : 1;
+  const networkId = Number(ctx.networkId) || 0;
+  // Exactly the documented coordinate: imdbId:season:episode:networkId
+  return `${imdb}:${season}:${episode}:${networkId}`;
+}
+function mxYtVerifiedReadAll() {
+  try { return JSON.parse(localStorage.getItem(MX_YT_VERIFIED_KEY) || '{}') || {}; } catch (_) { return {}; }
+}
+function mxYtVerifiedGet(item) {
+  const key = mxYtVerifiedKey(item);
+  if (!key) return null;
+  const rec = mxYtVerifiedReadAll()[key];
+  if (!rec || !rec.videoId) return null;
+  if (rec.verifiedAt && Date.now() - rec.verifiedAt > MX_YT_VERIFIED_TTL_MS) return null;
+  if (!window.MXPlayerCore.extractYouTubeId(rec.videoId)) return null;
+  return rec;
+}
+function mxYtVerifiedSet(item, candidate) {
+  const key = mxYtVerifiedKey(item);
+  const videoId = window.MXPlayerCore.extractYouTubeId((candidate && candidate.videoId) || '');
+  if (!key || !videoId) return;
+  try {
+    const map = mxYtVerifiedReadAll();
+    map[key] = {
+      videoId,
+      channel: String((candidate && candidate.channel) || '').slice(0, 120),
+      title: String((candidate && candidate.title) || '').slice(0, 200),
+      verifiedAt: Date.now()
+    };
+    const keys = Object.keys(map);
+    if (keys.length > 400) {
+      keys.sort((a, b) => (map[a].verifiedAt || 0) - (map[b].verifiedAt || 0))
+        .slice(0, keys.length - 400).forEach(k => { delete map[k]; });
+    }
+    localStorage.setItem(MX_YT_VERIFIED_KEY, JSON.stringify(map));
+  } catch (_) {}
+}
+function mxYtVerifiedForget(item, videoId) {
+  const key = mxYtVerifiedKey(item);
+  if (!key) return;
+  try {
+    const map = mxYtVerifiedReadAll();
+    if (map[key] && (!videoId || map[key].videoId === videoId)) {
+      delete map[key];
+      localStorage.setItem(MX_YT_VERIFIED_KEY, JSON.stringify(map));
+    }
+  } catch (_) {}
+}
 function mxYtContext(item) {
   const current = typeof window.mxCurrentPlayerItem === 'function' ? window.mxCurrentPlayerItem(item) : null;
   const base = { ...(current || item || {}) };
@@ -9775,7 +9878,13 @@ function mxYtContext(item) {
     base.episode = base.episode || 1;
   }
   base.networkId = base.networkId || base.network_id || base.tmdbNetworkId || 0;
-  base.networkName = base.networkName || base.officialChannel || base.network || base.channel || '';
+  // ONLY a real broadcaster identity may lock the channel. A generic `channel`
+  // field (live-TV rows, media cards, provider metadata) used to leak in here,
+  // which made every YouTube result a "channel conflict" and produced the
+  // permanent "no match found" wall.
+  const officialName = base.networkName || base.officialChannel || base.officialNetwork ||
+    base.network || base.broadcaster || base.network_name || '';
+  base.networkName = String(officialName || '').trim();
   if (window.MXPlayerCore && typeof window.MXPlayerCore.episodeIdentity === 'function') {
     const identity = window.MXPlayerCore.episodeIdentity(base, base.season, base.episode);
     base.imdbId = base.imdbId || identity.imdbId || '';
@@ -9783,10 +9892,23 @@ function mxYtContext(item) {
   }
   return base;
 }
+/* Ranking options. Channel identity is a RANKING signal (bonus for a matching
+   official upload, soft penalty otherwise) and only becomes a hard filter when
+   Admin supplies an explicit allowlist (mx_yt_channel_allow_v1). Requiring an
+   exact channel match by default filtered out every real upload — YouTube
+   broadcaster channels are named "HUM TV HD", "ARY Digital Official" etc.,
+   never the exact TMDB network name. */
+function mxYtChannelAllowlist() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('mx_yt_channel_allow_v1') || '[]');
+    return Array.isArray(raw) ? raw.map(v => String(v || '').trim()).filter(Boolean) : [];
+  } catch (_) { return []; }
+}
 function mxYtCandidateOptions(item) {
   const ctx = mxYtContext(item);
   const isSeries = ctx.type === 'series';
   const lock = window.MXPlayerCore.channelLockFrom(ctx);
+  const allowlist = mxYtChannelAllowlist();
   return {
     strict: true,
     type: ctx.type,
@@ -9795,10 +9917,11 @@ function mxYtCandidateOptions(item) {
     networkId: ctx.networkId || 0,
     networkName: ctx.networkName || '',
     officialChannel: ctx.networkName || ctx.officialChannel || '',
-    // The browser must apply the same lock as the server. In particular, an
-    // unknown channel is not silently accepted when a network was requested.
-    allowedChannels: lock.names,
-    requireChannelMatch: lock.active,
+    allowedChannels: allowlist.length ? allowlist : lock.names,
+    // Hard channel filtering only with an explicit Admin allowlist.
+    requireChannelMatch: allowlist.length > 0,
+    // Exact-episode matching is always enforced for series: this is what stops
+    // an "Episode 195" upload from being served for E1.
     requireExactEpisode: isSeries
   };
 }
@@ -9866,39 +9989,71 @@ function mxPrefetchYtCandidates(item) {
   } catch (_) {}
 }
 
+/* MINEXUS YT lookup order (strict — never guesses):
+     1. saved / verified per-episode override or cache
+        (imdbId:season:episode:networkId)
+     2. channel-parameterised exact-episode search
+        (title + official network + SxxExx / "Season s Episode e"),
+        filtering promos / shorts / review bait / mismatched episode numbers
+     3. one relaxed exact-episode pass WITHOUT the channel parameter (still
+        exact SxxExx / Episode N), which is what a drama uploaded by a fan
+        archive channel needs
+   An empty result is a normal, fast answer — the caller fails over to
+   MINEXUS PRO / MINEXUS 1 instead of hanging on "no match found". */
 async function mxFetchYtCandidates(item) {
   const ctx = mxYtContext(item);
+  const options = mxYtCandidateOptions(item);
+  const verified = mxYtVerifiedGet(item);
+  if (verified) {
+    // Tier 1: exactly what played for this coordinate before.
+    return [{
+      videoId: verified.videoId,
+      title: verified.title || `${item.title || 'Episode'} (verified)`,
+      channel: verified.channel || '',
+      verified: true,
+      watchUrl: `https://www.youtube.com/watch?v=${verified.videoId}`,
+      thumb: `https://i.ytimg.com/vi/${verified.videoId}/mqdefault.jpg`
+    }];
+  }
   const cacheKey = mxYtCandKey(item);
   const cached = cacheKey ? mxYtCandCacheGet(cacheKey) : null;
   if (cached && cached.length) return cached.slice();
   const base = (window.MX_API || (p => p));
   const isSeries = ctx.type === 'series';
-  const lock = window.MXPlayerCore.channelLockFrom(ctx);
-  const channelName = ctx.networkName || ctx.officialChannel || ctx.network || ctx.channel || lock.names[0] || '';
-  const params = new URLSearchParams({
-    q: item.title || '',
-    kind: isSeries ? 'episode' : 'movie',
-    type: ctx.type,
-    limit: '12',
-    year: ctx.year || '',
-    language: ctx.language || '',
-    imdbId: ctx.imdbId || (ctx.id && /^tt\d{5,12}$/i.test(ctx.id) ? ctx.id : ''),
-    tmdbId: ctx.tmdbId || '',
-    networkId: ctx.networkId || '',
-    network: channelName,
-    networkName: channelName,
-    allowedChannels: lock.names.join(','),
-    requireChannel: lock.active ? '1' : '0'
-  });
-  if (isSeries) {
-    params.set('season', ctx.season || 1);
-    params.set('episode', ctx.episode || 1);
-  } else {
-    params.set('tab', 'full');
+  const channelName = ctx.networkName || '';
+  const requestOnce = async (withChannel) => {
+    const params = new URLSearchParams({
+      q: item.title || '',
+      kind: isSeries ? 'episode' : 'movie',
+      type: ctx.type,
+      limit: '12',
+      year: ctx.year || '',
+      language: ctx.language || '',
+      imdbId: ctx.imdbId || (ctx.id && /^tt\d{5,12}$/i.test(ctx.id) ? ctx.id : ''),
+      tmdbId: ctx.tmdbId || '',
+      networkId: ctx.networkId || '',
+      network: withChannel ? channelName : '',
+      networkName: withChannel ? channelName : '',
+      allowedChannels: options.allowedChannels.join(','),
+      requireChannel: options.requireChannelMatch ? '1' : '0'
+    });
+    if (isSeries) {
+      params.set('season', ctx.season || 1);
+      params.set('episode', ctx.episode || 1);
+    } else {
+      params.set('tab', 'full');
+    }
+    const data = await _fetch(base(`/api/youtube?${params.toString()}`), 1, 300000);
+    const vids = (data && Array.isArray(data.videos)) ? data.videos : [];
+    return window.MXPlayerCore.rankYouTubeCandidates(vids, options);
+  };
+  // Tier 2: channel-locked query (official broadcaster name in the query).
+  let sorted = [];
+  try { sorted = await requestOnce(Boolean(channelName)); } catch (_) { sorted = []; }
+  // Tier 3: same exact-episode rules, channel dropped from the query.
+  if (!sorted.length && channelName) {
+    try { sorted = await requestOnce(false); } catch (_) { sorted = []; }
   }
-  const data = await _fetch(base(`/api/youtube?${params.toString()}`), 1, 300000);
-  const vids = (data && Array.isArray(data.videos)) ? data.videos : [];
-  const sorted = window.MXPlayerCore.rankYouTubeCandidates(vids, mxYtCandidateOptions(item));
   if (cacheKey && sorted.length) mxYtCandCacheSet(cacheKey, sorted);
   return sorted;
 }
@@ -9933,7 +10088,7 @@ function mxYtClearOverride() {
   toast('Saved YouTube link removed — auto-search will run again', 'info');
   if (S.activeServer === 'minexus_yt') playStream(false);
 }
-function mxMountYtIframe(videoId, token, item, onFail) {
+function mxMountYtIframe(videoId, token, item, onFail, onPlay) {
   const loader = document.getElementById('playerLoader');
   const oldFrame = document.getElementById('cinemaFrame');
   if (!oldFrame) { if (typeof onFail === 'function') onFail('player-missing'); return; }
@@ -9976,6 +10131,10 @@ function mxMountYtIframe(videoId, token, item, onFail) {
     setPlayerStatus(true, 'HD Live • MINEXUS YT');
     recordServerSuccess(item, 'minexus_yt'); // marks MINEXUS YT 'playing', clears 10s deadline
     if (typeof S !== 'undefined') S._autoCascadeActive = false;
+    // Tier-1 cache: this upload really played for this exact
+    // imdbId:season:episode:networkId coordinate — reuse it next time
+    // instead of searching again (and never drift to another episode).
+    if (typeof onPlay === 'function') { try { onPlay(videoId); } catch (_) {} }
   };
   // CRITICAL: YouTube only starts reporting events (onReady / onStateChange)
   // after the parent posts the `listening` handshake (same pattern MXFX
@@ -10132,10 +10291,15 @@ async function playYouTubeAutoServer(item, token) {
   S._ytCands = candidates;
   S._ytCandItem = item;
   if (!candidates.length) {
+    // No exact match is a normal, fast outcome: never a terminal
+    // "no match found" wall. Say what happened and hand the SAME cascade to
+    // MINEXUS PRO → MINEXUS 1 → the clean direct-YouTube card.
+    S._ytLastEmpty = { key: mxYtVerifiedKey(item), at: Date.now() };
     mxServerSetState('minexus_yt', 'error', 'source-offline');
     mxClearServerTimeout();
-    // No results is a failed MINEXUS YT stage, not a terminal player state.
-    // Let the same ordered cascade try the next provider or direct YouTube.
+    try {
+      setPlayerStatus(false, `MINEXUS YT has no exact ${isSeries ? `S${season}E${episode}` : 'full-title'} upload — switching server…`);
+    } catch (_) {}
     autoAdvanceServer(item, 'source-offline');
     return;
   }
@@ -10181,8 +10345,11 @@ async function playYouTubeAutoServer(item, token) {
     mxMountYtIframe(c.videoId, token, item, (why) => {
       if (/yt-error-(101|150|153|100)/.test(String(why || '')) && chanKeyOf(c)) S._ytBlockedChannels.add(chanKeyOf(c));
       { const _m = String(why || '').match(/yt-error-(\d+)/); if (_m) logAnalyticsEvent('yt_embed_error', { code: _m[1], title: String(item.title || '').slice(0, 80) }); }
+      // A dead verified link must not be retried forever: drop it and let the
+      // next candidate (or the PRO/1 failover) take over.
+      try { mxYtVerifiedForget(item, c.videoId); } catch (_) {}
       tryNext(why);
-    });
+    }, () => mxYtVerifiedSet(item, c));
   };
   const tryNext = (why) => {
     if (S.playToken !== token || S.activeItem !== item) return;
@@ -10229,9 +10396,10 @@ function mxYtPlayCandidate(i) {
     }
     { const _m = String(why || '').match(/yt-error-(\d+)/); if (_m) logAnalyticsEvent('yt_embed_error', { code: _m[1], title: String(item.title || '').slice(0, 80) }); }
     mxClearServerTimeout();
+    try { mxYtVerifiedForget(item, c.videoId); } catch (_) {}
     showLoader(`<span style="color:#ffb648">Embed Blocked — that pick was blocked too — try another top match:</span>${(typeof S !== 'undefined' && S._ytPicksHtml) || ''}`);
     toast('YouTube blocked that embed — pick another match', 'error');
-  });
+  }, () => { try { mxYtVerifiedSet(item, c); } catch (_) {} });
 }
 /* ---- Player meta chips (runtime / age / language / year / rating) ---- */
 function mxRenderPlayerMetaChips(item) {
@@ -11339,7 +11507,7 @@ function renderSongRow(s, i) {
 function renderMusicList(songs) {
   const list = document.getElementById('musicResultsList');
   const pieces = songs.map((s, i) => renderSongRow(s, i));
-  list.innerHTML = interleaveAdCards(pieces, 'ad-banner-slot-list-wrap', 4);
+  list.innerHTML = interleaveAdCards(pieces); // vertical list stays a pure list
   attachSongRowHandlers(list, songs);
 }
 
@@ -12773,7 +12941,7 @@ async function openActor(tmdbId) {
         <div class="ax-grid">${films.map((f, i) => filmCard(f, i + known.length, f.character || f.job || '')).join('')}</div>` : ''}
       ${crew.length ? `<h3 class="ax-h"><i class="fas fa-video"></i> Directing credits</h3>
         <div class="ax-chips" style="margin-bottom:14px">${crew.map(c => `<span class="ax-chip">${esc(c.title)}${c.release_date ? ` (${esc(String(c.release_date).slice(0, 4))})` : ''}</span>`).join('')}</div>` : ''}
-      <div class="ad-pair"><div class="ad-banner-slot"></div><div class="ad-banner-slot-native"></div></div>`;
+      <div class="ad-pair mx-ad-boundary" data-ad-boundary="1"><div class="ad-banner-slot"></div></div>`;
 
     // Wire actions (indices point into _axItems.known / _axItems.films)
     const _followBtn = document.getElementById('axFollowBtn');
@@ -15148,7 +15316,7 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
        Theater + floating mini dock, ambient dominant-color glow, carousel
        arrows, shorts rail, music pills, Live TV fallback, Continue Watching,
        local Watchlist + Firebase sync hooks, countdown/remind wiring. -->
-<link rel="stylesheet" href="/css/cinema-grade.css?v=20261225a">
+<link rel="stylesheet" href="/css/cinema-grade.css?v=20261225f">
 <script>
 /* ================= ANIMATION ENGINE (intro upgrade) =====================
    1. Scroll reveal: [data-mx-reveal] elements fade/rise in once visible.
@@ -15355,6 +15523,6 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
 </script>
 <script src="/js/watch-layout.js?v=20261225b"></script>
 <script src="/js/cinema-upgrade.js?v=20261225c"></script>
-<script src="/js/studios-ui.js?v=20261225c"></script>
+<script src="/js/studios-ui.js?v=20261225f"></script>
 </body>
 </html>

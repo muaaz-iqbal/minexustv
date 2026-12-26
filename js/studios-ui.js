@@ -39,6 +39,10 @@
   var TMDB_MAX_PAGE = 500;
   var CHUNK = 24;
   var FEED_LIMIT = 14;
+  // Minimum cards for a home-feed shelf to stay visible. A 0- or 1-result
+  // network shelf (Sony LIV / SET, niche regional channels) is collapsed
+  // instead of rendering an empty or single-card rail.
+  var FEED_MIN_ITEMS = 2;
 
   /* ---------------- pure helpers (mirror lib/studios.js) ---------------- */
   function marvelSagaForPhase(phase) {
@@ -836,7 +840,11 @@
       else if (meta.sort === 'featured') items = await fetchHomeFeedItems(entry, meta.media, 'featured');
       else items = await fetchHomeFeedItems(entry, meta.media, meta.sort);
       if (!rowEl.isConnected) return; // section rebuilt mid-flight
-      if (items.length) {
+      // A shelf with a single card looks broken (one lonely poster under a
+      // network logo, arrows disabled). Sony LIV / SET was the reported case.
+      // Two titles is the minimum a horizontal shelf can look intentional, so
+      // a 0- or 1-result response collapses the whole row instead.
+      if (items.length >= FEED_MIN_ITEMS) {
         if (!target) target = ensureFeedRail(rowEl);
         if (target) {
           // Plain title cards only — no ad interleaving inside studio rails.
@@ -846,12 +854,15 @@
             : '';
         }
         rowEl.setAttribute('data-mxfeed-state', 'loaded');
+        rowEl.setAttribute('data-mxfeed-count', String(items.length));
         rowEl.style.display = '';
         syncFeedNav(rowEl);
       } else {
-        // Every fallback genuinely answered empty: collapse the shelf
-        // instead of rendering a dead "fetched nothing" header + note.
+        // Every fallback genuinely answered empty (or single): collapse the
+        // shelf instead of rendering a dead header + note or a one-card row.
         rowEl.setAttribute('data-mxfeed-state', 'empty');
+        rowEl.setAttribute('data-mxfeed-count', String(items.length || 0));
+        if (target) target.innerHTML = '';
         rowEl.style.display = 'none';
       }
     } catch (e) {
@@ -886,7 +897,10 @@
       var rowEl = _feedQueue.shift();
       if (!rowEl.isConnected) continue;
       var st = rowEl.getAttribute('data-mxfeed-state');
-      if (st === 'loaded' || st === 'loading' || st === 'empty') continue;
+      // 'loaded' rows may hold a single card from an older render; re-check
+      // them once against the two-item minimum instead of skipping forever.
+      if (st === 'loading' || st === 'empty') continue;
+      if (st === 'loaded' && Number(rowEl.getAttribute('data-mxfeed-count') || 0) >= FEED_MIN_ITEMS) continue;
       _feedActive++;
       loadHomeFeedRow(rowEl).then(function () {
         _feedActive--; pumpFeedQueue();

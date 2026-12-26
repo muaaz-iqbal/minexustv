@@ -22,9 +22,13 @@ const sliceBetween = (start, end) => {
 };
 
 test('engine handles 300x250 + 728x90 formats end-to-end', () => {
-  // keys read from config
-  assert.ok(engine.includes('cfg.key300x250 || null'));
-  assert.ok(engine.includes('cfg.key728x90 || null'));
+  // Keys are resolved through the duplicate-key pruner, which returns exactly
+  // one size per Adsterra key before invoke.js is invoked.
+  assert.ok(engine.includes('_resolveAdsterraUnits(cfg)'));
+  assert.ok(engine.includes("const order = ['320x50', '468x60', '300x250', '336x280', '160x300', '728x90', '970x250', '300x600']"));
+  assert.ok(engine.includes('_adsterraDroppedUnits'));
+  assert.ok(engine.includes("units['300x250']") || engine.includes('_last300x250Key = resolved[\'300x250\']'));
+  assert.ok(engine.includes('_last728x90Key = resolved[\'728x90\']'));
   // hydrate branches render the right sizes
   assert.ok(engine.includes("classList.contains('ad-banner-slot-300x250')"));
   assert.ok(engine.includes("classList.contains('ad-banner-slot-728x90')"));
@@ -77,12 +81,20 @@ test('index: fixed-ID adsterra slots stay unique (no duplicate ids)', () => {
   assert.equal(new Set(ids).size, ids.length, `duplicate ids: ${ids.join(',')}`);
 });
 
-test('index: in-row density uses the reusable every-four cadence (max 3 per row)', () => {
-  assert.ok(index.includes("buildRowWithAds(items, 'featured', 4)"));
-  assert.ok(index.includes("interleaveAdCards(pieces, 'channel-card-ad', 4)"));
-  assert.ok(index.includes("interleaveAdCards(pieces, 'music-card-ad', 4)"));
-  assert.equal(count(index, 'rowAds < 3'), 2, 'both row builders capped at 3');
-  assert.ok(!index.includes('rowAds < 2'), 'old cap gone');
+test('index: carousels stay clean, 2D grids keep the every-four cadence', () => {
+  // Horizontal rails never receive an injected ad card (that was what broke
+  // the flex/grid math and the arrow buttons).
+  assert.ok(index.includes('function buildRowWithAds(items, size) {'));
+  assert.ok(index.includes("return (items || []).map(item => buildCard(item, size)).join('');"));
+  assert.ok(index.includes('function interleaveAdCards(htmlPieces) {'));
+  assert.ok(index.includes("return (htmlPieces || []).join('');"));
+  assert.ok(!index.includes('rowAds < 3'), 'rail ad cap removed with the rail ads');
+  assert.ok(!index.includes("'channel-card-ad', 4"), 'live rail receives no ad card');
+  assert.ok(!index.includes("'music-card-ad', 4"), 'music rail receives no ad card');
+  // 2D grids still interleave one aspect-matched ad card every four posters.
+  assert.ok(index.includes("placement: 'MOVIES / SERIES GRID'"));
+  assert.ok(index.includes("every: everyN"));
+  assert.ok(index.includes("rail: false"));
 });
 
 test('cinema-upgrade: visible cap cut to policy-safe 6 incl. new formats; theater slot present', () => {

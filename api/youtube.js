@@ -302,14 +302,14 @@ export default async function handler(req, res) {
       // The client auto-plays `videos[0]` and fails over through the rest,
       // then to a direct "Watch on YouTube" link (see playYouTubeAutoServer
       // in index.html).
-      const queries = buildYouTubeQueries({ title: q, year, type: 'series', season, episode, language, network: networkName });
-      const results = await Promise.all(
-        queries.slice(0, 2).map((cq) =>
-          searchYouTubeRaw(cq, { maxVideos: limit, maxShorts: 2 }).catch(() => ({ videos: [], shorts: [] }))
-        )
-      );
-      const merged = results.flatMap((r) => r.videos || []);
-      videos = rankYouTubeCandidates(merged, {
+      // Pass 1 — channel-parameterised exact-episode query
+      //          "{title} Season s Episode e {network}" / "{title} SxxExx".
+      // Pass 2 — only when pass 1 produced nothing: the SAME exact-episode
+      //          rules without the broadcaster name in the query, because a
+      //          drama episode is usually uploaded by an archive/fan channel.
+      // Both passes keep requireExactEpisode, so an "Episode 195" upload can
+      // never be returned for E1 and promos/shorts/review bait stay out.
+      const rankEpisode = (merged) => rankYouTubeCandidates(merged, {
         strict: strictFilter,
         type: 'series',
         season,
@@ -321,6 +321,24 @@ export default async function handler(req, res) {
         requireExactEpisode: true,
         requireChannelMatch: requireChannel
       }).map(withBadge);
+      const runQueries = async (list) => {
+        const results = await Promise.all(
+          list.slice(0, 2).map((cq) =>
+            searchYouTubeRaw(cq, { maxVideos: limit, maxShorts: 2 }).catch(() => ({ videos: [], shorts: [] }))
+          )
+        );
+        return results.flatMap((r) => r.videos || []);
+      };
+      const queries = buildYouTubeQueries({ title: q, year, type: 'series', season, episode, language, network: networkName });
+      videos = rankEpisode(await runQueries(queries));
+      if (!videos.length && networkName) {
+        const relaxedQueries = buildYouTubeQueries({ title: q, year, type: 'series', season, episode, language });
+        const relaxed = rankEpisode(await runQueries(relaxedQueries));
+        if (relaxed.length) {
+          queries.push(...relaxedQueries);
+          videos = relaxed;
+        }
+      }
       shorts = [];
       const payload = {
         success: true,

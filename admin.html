@@ -698,6 +698,31 @@ tr:hover td{background:var(--bg-card-hover)}
                 <input type="checkbox" id="adDebugToggle" style="width:15px;height:15px;accent-color:var(--cyan)">
                 <span><strong style="color:var(--text)">Ad Slot Debug</strong> (minexus.admin) — slot status, load time &amp; fallback reason on watch pages</span>
               </label>
+              <div id="adPlacementPanel" style="margin-top:14px;padding:12px;border:1px solid var(--border);border-radius:10px">
+                <div style="font-size:12px;font-weight:700;margin-bottom:8px"><i class="fas fa-sliders"></i> Placement zones (minexus.admin)</div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 12px">
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="home-top" style="accent-color:var(--cyan)"> Top leaderboard</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="below-hero" style="accent-color:var(--cyan)"> Below hero</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="continue-watching" style="accent-color:var(--cyan)"> Between Continue Watching & Trending</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="trending" style="accent-color:var(--cyan)"> Below Trending</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="new-upcoming" style="accent-color:var(--cyan)"> Below New & Upcoming</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="bollywood" style="accent-color:var(--cyan)"> Below Bollywood</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="web-series" style="accent-color:var(--cyan)"> Between Web Series & Live TV</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="studios" style="accent-color:var(--cyan)"> Studios sponsored</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="live-tv" style="accent-color:var(--cyan)"> Below Live TV</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="music" style="accent-color:var(--cyan)"> Before footer (Music)</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="between-rows" style="accent-color:var(--cyan)"> Generic between-rows</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="in-grid" style="accent-color:var(--cyan)"> In-grid cards (every Nth)</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="card-ribbon" style="accent-color:var(--cyan)"> Poster-card ribbon (off by default)</label>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:11.5px;color:var(--text-muted)">
+                  <label>Max ads / viewport <input type="number" id="adPlaceMax" min="1" max="10" value="6" class="form-control" style="width:72px;padding:4px 6px;font-size:12px"></label>
+                  <label>Grid interval (every N cards) <input type="number" id="adPlaceGrid" min="1" max="50" value="4" class="form-control" style="width:72px;padding:4px 6px;font-size:12px"></label>
+                  <label>Card ribbon interval (0 = off) <input type="number" id="adPlaceRibbon" min="0" max="50" value="0" class="form-control" style="width:72px;padding:4px 6px;font-size:12px"></label>
+                </div>
+                <button type="button" class="btn" id="adPlaceSaveBtn" style="margin-top:10px;background:var(--cyan);color:#000;padding:6px 14px;font-size:11.5px;font-weight:700"><i class="fas fa-floppy-disk"></i> Save placement</button>
+                <div style="font-size:10.5px;color:var(--text-muted);margin-top:6px">Writes app_config/adPlacement. Zone toggles collapse that placement on the live site; interval values apply to new grid renders.</div>
+              </div>
               <div id="adRotationPreview" style="margin-top:10px"></div>
             </div>
           </div>
@@ -1247,7 +1272,16 @@ tr:hover td{background:var(--bg-card-hover)}
             <span><strong>Custom Slots</strong><br><span style="font-size:11px;color:var(--text-muted)">Home, feed, studio/catalog, player and configurable embeds</span></span>
             <input type="checkbox" class="ad-toggle-switch" id="toggle-customSlots" checked>
           </label>
+          <label class="ad-toggle-row">
+            <span><strong>Allow non-Adsterra providers</strong><br><span style="font-size:11px;color:var(--text-muted)">OFF = Adsterra is the only ad provider (Monetag + Custom Slots are bypassed even if their switches above are on). ON = you deliberately want a second provider running.</span></span>
+            <input type="checkbox" class="ad-toggle-switch" id="toggle-allowMultiProvider">
+          </label>
+          <label class="ad-toggle-row">
+            <span><strong>In-house “SPONSORED” promo</strong><br><span style="font-size:11px;color:var(--text-muted)">OFF = a failed slot auto-collapses (no empty ADVERTISEMENT box, no mismatched creative). ON = the MINEXUS promo card may fill a failed slot.</span></span>
+            <input type="checkbox" class="ad-toggle-switch" id="toggle-housePromos">
+          </label>
         </div>
+        <p id="adProviderSummary" role="status" style="margin-top:12px;font-size:11.5px;color:var(--text-muted);line-height:1.6"></p>
         <div style="margin-top:14px">
           <span id="adTogglesStatus" style="font-size:11px;color:var(--text-muted)"></span>
         </div>
@@ -2179,9 +2213,9 @@ function escapeHtml(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 }
 </script>
-<script src="/js/player-core.js?v=20261225c"></script>
-<script src="/js/ad-slot-manager.js?v=20261225e"></script>
-<script src="/ads-engine.js?v=20261225c"></script>
+<script src="/js/player-core.js?v=20261225f"></script>
+<script src="/js/ad-slot-manager.js?v=20261225f"></script>
+<script src="/ads-engine.js?v=20261225g"></script>
 <script>
 // Loads the same shared ads engine used across index.html and the
 // standalone Privacy/Terms pages, so the .ad-banner-slot placed at the
@@ -2936,20 +2970,36 @@ db.ref('custom_servers').on('value', snap => {
 // rendering each ad format (see _isOn() in ads-engine.js) — flipping a
 // switch here takes effect live for everyone already on the site, no
 // redeploy needed, since ads-engine.js listens to this same path.
-const AD_TOGGLE_KEYS = ['monetag', 'adsterraBanners', 'adsterraNative', 'adsterraSocialBar', 'customSlots'];
+const AD_TOGGLE_KEYS = ['monetag', 'adsterraBanners', 'adsterraNative', 'adsterraSocialBar', 'customSlots', 'allowMultiProvider', 'housePromos'];
+// Legacy format switches default ON (unless explicitly saved as false).
+// The two policy switches are OPT-IN: unset means "Adsterra only, collapse on
+// failure", which is the enforced production default.
+const AD_TOGGLE_DEFAULT_OFF = ['allowMultiProvider', 'housePromos'];
 let _adTogglesSuppressChange = false;
 db.ref('app_config/adToggles').on('value', snap => {
   const toggles = snap.val() || {};
   _adTogglesSuppressChange = true;
   AD_TOGGLE_KEYS.forEach(key => {
     const el = document.getElementById(`toggle-${key}`);
-    if (el) el.checked = toggles[key] !== false; // default ON unless explicitly saved as false
+    if (!el) return;
+    el.checked = AD_TOGGLE_DEFAULT_OFF.includes(key)
+      ? toggles[key] === true
+      : toggles[key] !== false; // default ON unless explicitly saved as false
   });
   _adTogglesSuppressChange = false;
+  const adsterraOn = toggles.adsterraBanners !== false;
+  const multi = toggles.allowMultiProvider === true;
+  const exclusive = adsterraOn && !multi;
   const offCount = AD_TOGGLE_KEYS.filter(k => toggles[k] === false).length;
   document.getElementById('adTogglesStatus').textContent = offCount
     ? `${offCount} of ${AD_TOGGLE_KEYS.length} formats currently switched off`
     : 'All ad formats currently on';
+  const summary = document.getElementById('adProviderSummary');
+  if (summary) {
+    summary.innerHTML = exclusive
+      ? '✅ <b>Sole-provider mode:</b> Adsterra banners/native/social bar are the only ads served. Monetag vignette/IPP, custom third-party slots and the in-house SPONSORED promo are bypassed, duplicate Adsterra keys are pruned to one size each, and any unit that misses its 4s fill window auto-collapses (no empty ADVERTISEMENT box).'
+      : '⚠️ <b>Multi-provider mode:</b> Adsterra is ON but a second provider is deliberately allowed — Monetag and custom slots follow their own switches above. Turn “Allow non-Adsterra providers” off to return to Adsterra-only.';
+  }
 });
 AD_TOGGLE_KEYS.forEach(key => {
   const el = document.getElementById(`toggle-${key}`);
@@ -3040,8 +3090,8 @@ db.ref('app_config/adsterra').on('value', snap => {
   const duplicateGroups = _adsterraDuplicateGroups(cfg);
   if (duplicateStatus) {
     duplicateStatus.textContent = duplicateGroups.length
-      ? 'Shared key detected: ' + duplicateGroups.map(sizes => sizes.join(' + ')).join('; ') +
-        '. Only one live owner is mounted for a shared key; use separate keys if these units should run together.'
+      ? 'Shared key pruned: ' + duplicateGroups.map(sizes => sizes.join(' + ')).join('; ') +
+        '. The same Adsterra key can only render one size, so the FIRST size keeps it and the others are disabled until you paste a separate key for each unit (prevents two invoke.js units overwriting each other’s atOptions).'
       : '';
   }
 });
@@ -4202,6 +4252,33 @@ if (_adDensitySelect) {
     localStorage.setItem('mx_ad_density', v);
     try { await db.ref('app_config/adDensity').set(v); toast('Ad density updated: ' + v); }
     catch (e) { toast('Saved locally — Firebase write failed', 'info'); }
+  });
+}
+
+/* ---- Placement zones + grid/ribbon cadence (app_config/adPlacement) ---- */
+const _adPlaceSave = document.getElementById('adPlaceSaveBtn');
+if (_adPlaceSave) {
+  const _zoneBoxes = [...document.querySelectorAll('#adPlacementPanel [data-azone]')];
+  const _num = (id, d) => { const n = parseInt(document.getElementById(id).value, 10); return Number.isFinite(n) ? n : d; };
+  db.ref('app_config/adPlacement').once('value').then(snap => {
+    const v = snap.val() || {};
+    const z = v.zones || {};
+    _zoneBoxes.forEach(b => { b.checked = z[b.dataset.azone] !== undefined ? !!z[b.dataset.azone] : b.dataset.azone !== 'card-ribbon'; });
+    if (v.maxAdsPerViewport != null) document.getElementById('adPlaceMax').value = v.maxAdsPerViewport;
+    if (v.gridInterval != null) document.getElementById('adPlaceGrid').value = v.gridInterval;
+    if (v.ribbonInterval != null) document.getElementById('adPlaceRibbon').value = v.ribbonInterval;
+  }).catch(() => {});
+  _adPlaceSave.addEventListener('click', async () => {
+    const zones = {};
+    _zoneBoxes.forEach(b => { zones[b.dataset.azone] = b.checked; });
+    const payload = {
+      maxAdsPerViewport: Math.min(10, Math.max(1, _num('adPlaceMax', 6))),
+      gridInterval: Math.max(1, _num('adPlaceGrid', 4)),
+      ribbonInterval: Math.max(0, _num('adPlaceRibbon', 0)),
+      zones
+    };
+    try { await db.ref('app_config/adPlacement').update(payload); toast('Ad placement saved'); }
+    catch (e) { toast('Ad placement save failed', 'info'); }
   });
 }
 const _adRotationBtn = document.getElementById('adRotationTestBtn');

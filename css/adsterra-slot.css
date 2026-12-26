@@ -1,0 +1,120 @@
+/* ============================================================================
+   AdsterraSlot — layout-safe Adsterra placement styles (MINEXUS CINEMA)
+   Loaded after cinema-grade.css so these rules win where they need to.
+   Goals:
+   - Reserve each slot's real height (no collapsed 0px boxes, no CLS).
+   - Cap every slot to 100% of its container (zero horizontal overflow).
+   - Collapse empty/disabled slots cleanly (no dead white boxes).
+   - Compact, collapsible failure fallback instead of a broken iframe.
+   - Full-width grid "ribbon" that never breaks grid alignment.
+   - Keep the "Install MINEXUS CINEMA" PWA nudge clear of the bottom ad.
+   ============================================================================ */
+
+/* Wrapper carries the slot; inner .ad-banner-slot-* carries the size. */
+.mx-adsterra-slot {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: min(970px, calc(100% - 28px));
+  margin: 14px auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;            /* clip any creative that overruns */
+  contain: layout paint;
+}
+
+/* The inner node already has an aspect-ratio per format in cinema-grade.css.
+   Guarantee it can never exceed its container width. */
+.mx-adsterra-slot .ad-banner-slot,
+.mx-adsterra-slot .ad-banner-slot-native,
+.mx-adsterra-slot .ad-banner-slot-160x300,
+.mx-adsterra-slot .ad-banner-slot-300x250,
+.mx-adsterra-slot .ad-banner-slot-728x90,
+.mx-adsterra-slot .ad-banner-slot-970x250,
+.mx-adsterra-slot .ad-banner-slot-300x600,
+.mx-adsterra-slot .ad-banner-slot-336x280 {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Disabled zones: collapse immediately without waiting for the engine. */
+.mx-adsterra-slot[data-ad-disabled="1"] {
+  display: none !important;
+}
+
+/* ---- Compact, collapsible failure fallback (never a dead iframe) ---------- */
+.mx-ad-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  font-size: 11px;
+  color: var(--text3, #8b93a7);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+  border-radius: 8px;
+  padding: 4px 8px;
+}
+.mx-ad-fallback-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 2px 0;
+}
+.mx-ad-fallback-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold, #e3b341);
+  display: inline-block;
+}
+.mx-ad-fallback-body {
+  margin-top: 2px;
+  font-size: 10.5px;
+  opacity: 0.85;
+}
+
+/* ---- Full-width grid ribbon (injected per Nth card) ---------------------- */
+.mx-ad-ribbon {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  grid-column: 1 / -1;          /* span the full row — never breaks alignment */
+  justify-self: center;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  margin: 10px 0;
+  contain: layout paint;
+}
+.mx-ad-ribbon .ad-banner-slot,
+.mx-ad-ribbon .ad-banner-slot-728x90,
+.mx-ad-ribbon .ad-banner-slot-970x250,
+.mx-ad-ribbon .ad-banner-slot-468x60,
+.mx-ad-ribbon .ad-banner-slot-320x50 {
+  width: 100%;
+  max-width: 100%;
+}
+
+/* ---- Keep the "Install MINEXUS CINEMA" PWA nudge clear of the ad zone ----
+   .pwa-nudge is fixed bottom-right (index.html). While it is expanded, give the
+   last in-page ad boundary bottom room so the nudge never covers the creative. */
+body:has(.pwa-nudge:not(.is-collapsed)) .mx-adsterra-slot[data-mx-azone="music"],
+body:has(.pwa-nudge:not(.is-collapsed)) .mx-ad-ribbon {
+  margin-bottom: 88px;
+}
+
+/* ---- Mobile: drop desktop-only leaderboards, keep everything centered ----- */
+@media (max-width: 767px) {
+  .mx-adsterra-slot { max-width: calc(100% - 24px); margin: 12px auto; }
+  .mx-adsterra-slot .ad-banner-slot-728x90,
+  .mx-adsterra-slot .ad-banner-slot-970x250 { display: none !important; }
+}

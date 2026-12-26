@@ -27,7 +27,9 @@ test('leaderboard: below-list ad pair is still intact', () => {
   const viewStart = html.indexOf('id="viewLeaderboard"');
   const view = html.slice(viewStart, viewStart + 4000);
   assert.ok(view.includes('<!-- AD: below Leaderboard list -->'));
-  assert.ok(view.includes('ad-banner-slot-native'));
+  // One Adsterra unit per boundary (no duplicated native + banner wrappers).
+  assert.ok(view.includes('class="ad-pair mx-ad-boundary"'));
+  assert.ok(view.includes('data-ad-boundary="1"'));
 });
 
 test('CSS beauty pass: centered standalone slots, tight pairs, label chip', () => {
@@ -41,5 +43,8 @@ test('CSS beauty pass: centered standalone slots, tight pairs, label chip', () =
 test('engine contract: slot classes unchanged', () => {
   const stripCount = (html.match(/class="ad-banner-slot"/g) || []).length;
   assert.ok(stripCount >= 10, `expected many .ad-banner-slot placements, got ${stripCount}`);
-  assert.ok(html.includes('class="ad-pair"'));
+  assert.ok(html.includes('class="ad-pair mx-ad-boundary"'));
+  // Adsterra-only policy: never a native + banner pair stacked in one
+  // boundary (the duplicated ADVERTISEMENT wrapper bug).
+  assert.equal((html.match(/ad-pair[^"]*">\s*<div class="ad-banner-slot"><\/div>\s*<div class="ad-banner-slot-native">/g) || []).length, 0);
 });

@@ -55,9 +55,16 @@ test('ad engine isolates banners, deduplicates scripts, and cleans off/on immedi
     assert.match(frames[1].srcdoc, /banner-b/);
     assert.notEqual(frames[0].srcdoc, frames[1].srcdoc);
     const initialSources = scriptSources();
-    for (const source of ['https://cdn.test/native.js', 'https://cdn.test/social.js', 'https://cdn.test/custom.js', 'https://cdn.test/ipp.js', 'https://libtl.com/sdk.js']) {
+    // Adsterra is the SOLE provider here (its units are configured and no
+    // second provider was opted into), so the Monetag IPP/sdk and the
+    // third-party custom slot never execute — that was the non-Adsterra bleed.
+    for (const source of ['https://cdn.test/native.js', 'https://cdn.test/social.js']) {
       assert.equal(initialSources.filter(value => value === source).length, 1, source);
     }
+    for (const source of ['https://cdn.test/custom.js', 'https://cdn.test/ipp.js', 'https://libtl.com/sdk.js']) {
+      assert.equal(initialSources.filter(value => value === source).length, 0, source + ' must not load in Adsterra-only mode');
+    }
+    assert.equal(document.getElementById('adSlotHomeTop').style.display, 'none');
 
     // Repeated Firebase snapshots must not stack any executable tags.
     emit('app_config/adsterra', {
@@ -82,7 +89,9 @@ test('ad engine isolates banners, deduplicates scripts, and cleans off/on immedi
     assert.ok(!scriptSources().includes('https://cdn.test/native.js'));
     assert.ok(!scriptSources().includes('https://cdn.test/social.js'));
 
-    // Unsafe custom script URLs are removed rather than becoming empty src tags.
+    // An explicit multi-provider opt-in restores the custom slot, and unsafe
+    // script URLs are still removed rather than becoming empty src tags.
+    emit('app_config/adToggles', { allowMultiProvider: true });
     emit('app_config/ad_slots', {
       adSlotHomeTop: '<div>custom</div><script src="https://cdn.test/custom-safe.js"></script><script src="javascript:alert(1)"></script>'
     });
@@ -98,12 +107,19 @@ test('ad engine isolates banners, deduplicates scripts, and cleans off/on immedi
     assert.equal(document.getElementById('adSlotHomeTop').innerHTML, '');
     assert.equal(document.getElementById('adSlotHomeTop').style.display, 'none');
 
-    emit('app_config/adToggles', {});
+    emit('app_config/adToggles', { allowMultiProvider: true });
     assert.equal(document.querySelectorAll('iframe').length, 2, 'toggle on restores both banners');
     assert.equal(scripts().filter(script => script.getAttribute('src') === 'https://cdn.test/custom-safe.js').length, 1);
     assert.equal(scripts().filter(script => script.getAttribute('src') === 'https://cdn.test/native-new.js').length, 1);
     assert.equal(scripts().filter(script => script.getAttribute('src') === 'https://cdn.test/social-new.js').length, 1);
     assert.equal(document.getElementById('adSlotHomeTop').style.display, 'flex');
+
+    // Back to the enforced default: the custom slot is purged again while the
+    // Adsterra units keep running.
+    emit('app_config/adToggles', {});
+    assert.ok(!scriptSources().includes('https://cdn.test/custom-safe.js'));
+    assert.equal(document.getElementById('adSlotHomeTop').style.display, 'none');
+    assert.equal(document.querySelectorAll('iframe').length, 2);
   } finally {
     window.close();
   }
@@ -142,16 +158,23 @@ test('ad formats and Monetag kinds fail closed without cross-format side effects
     engine._adsterraConfig = { key320x50: 'banner-a', nativeScriptSrc: 'https://cdn.test/native.js' };
     engine._lastNativeScriptSrc = 'https://cdn.test/native.js';
     engine._lastCustomSlots = { adSlotHomeTop: '<span>custom</span>' };
+    // Adsterra-only by default: the custom slot is bypassed...
     engine._toggles = { adsterraNative: false };
     engine._syncAdsterra();
     engine._syncCustomSlots();
     assert.equal(document.getElementById('adsterraSlotNative').innerHTML, '');
     assert.equal(document.getElementById('adsterraSlot320x50').querySelectorAll('iframe').length, 1,
       'native off does not disable banners');
-    assert.equal(document.querySelector('#adSlotHomeTop span').textContent, 'custom',
-      'native off does not disable custom slots');
+    assert.equal(document.querySelector('#adSlotHomeTop span'), null,
+      'third-party slot is bypassed while Adsterra is the sole provider');
 
-    engine._toggles = { adsterraNative: false, adsterraBanners: false, customSlots: false };
+    // ...and returns only when the Admin opts into a second provider.
+    engine._toggles = { adsterraNative: false, allowMultiProvider: true };
+    engine._syncCustomSlots();
+    assert.equal(document.querySelector('#adSlotHomeTop span').textContent, 'custom',
+      'opt-in multi-provider mode restores custom slots');
+
+    engine._toggles = { adsterraNative: false, adsterraBanners: false, customSlots: false, allowMultiProvider: true };
     engine._syncAdsterra();
     engine._syncCustomSlots();
     assert.equal(document.querySelectorAll('iframe').length, 0);
