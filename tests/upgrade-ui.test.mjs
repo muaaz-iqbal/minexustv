@@ -574,3 +574,47 @@ test('local sync migrates the raw legacy cloud key and preserves watched episode
     assert.deepEqual(Array.from(migrated.watchedEps['1']), [1]);
   } finally { w.close(); }
 });
+
+test('Theater Shorts label and measured stage fit preserve both aspect ratios', async (t) => {
+  if (!JSDOM) { t.skip('jsdom not installed'); return; }
+  const dom = makeHarness();
+  const w = dom.window;
+  const d = w.document;
+  try {
+    await new Promise((res) => {
+      if (d.readyState !== 'loading') res();
+      else d.addEventListener('DOMContentLoaded', () => res(), { once: true });
+    });
+    await waitFor(() => w.MXFX && w.MXFX._state.initialized);
+    const overlay = d.getElementById('mxTheaterOverlay');
+    const theater = d.getElementById('mxTheater');
+    const stage = d.getElementById('mxTheaterStage');
+    const head = theater.querySelector('.mx-theater-head');
+    const foot = theater.querySelector('.mx-theater-foot');
+    const ad = theater.querySelector('.mx-theater-ad');
+    const geometry = (el, values) => Object.defineProperties(el, Object.fromEntries(
+      Object.entries(values).map(([key, value]) => [key, { configurable: true, value }])
+    ));
+    geometry(overlay, { clientWidth: 1000, clientHeight: 800 });
+    geometry(theater, { offsetWidth: 1000, clientWidth: 998, offsetHeight: 700, clientHeight: 698 });
+    geometry(head, { offsetHeight: 60 });
+    geometry(foot, { offsetHeight: 30 });
+    geometry(ad, { offsetHeight: 0 });
+
+    w.MXFX.openTheater({ videoId: 'dQw4w9WgXcQ', title: 'Test Short', aspect: '9:16', autoplay: false });
+    await waitFor(() => stage.style.width && stage.style.height);
+    assert.equal(d.getElementById('mxTheaterAspectLabel').textContent, '9:16 adaptive');
+    assert.ok(theater.classList.contains('is-vertical'));
+    let width = Number.parseFloat(stage.style.width);
+    let height = Number.parseFloat(stage.style.height);
+    assert.ok(width > 0 && height > 0, 'vertical stage must not collapse to zero');
+    assert.ok(Math.abs(height - width * 16 / 9) < 0.01, 'vertical stage keeps 9:16 ratio');
+
+    w.MXFX.openTheater({ videoId: 'dQw4w9WgXcQ', title: 'Test Long Video', aspect: '16:9', autoplay: false });
+    await waitFor(() => Math.abs(Number.parseFloat(stage.style.height) - Number.parseFloat(stage.style.width) * 9 / 16) < 0.01);
+    width = Number.parseFloat(stage.style.width);
+    height = Number.parseFloat(stage.style.height);
+    assert.ok(width > 0 && height > 0, 'landscape stage must remain visible');
+    assert.equal(d.getElementById('mxTheaterAspectLabel').textContent, '16:9 adaptive');
+  } finally { w.close(); }
+});

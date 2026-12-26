@@ -78,7 +78,7 @@ test('signed-in resume paths cover player/direct/live/music/theater', () => {
 });
 
 test('cinema-upgrade cache-busted for the theater gate', () => {
-  assert.ok(index.includes('/js/cinema-upgrade.js?v=20261224e'));
+  assert.ok(index.includes('/js/cinema-upgrade.js?v=20261225c'));
 });
 
 test('upgrade js stays syntactically valid', () => {

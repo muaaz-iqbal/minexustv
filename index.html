@@ -3723,6 +3723,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       <a href="/privacy-policy.html" style="color:var(--text2);text-decoration:underline">Privacy Policy</a>
       <a href="/terms-of-service.html" style="color:var(--text2);text-decoration:underline">Terms of Service</a>
       <a href="/contact" style="color:var(--text2);text-decoration:underline">Contact</a>
+      <a href="https://t.me/minexuscinema" target="_blank" rel="noopener" style="color:var(--text2);text-decoration:underline"><i class="fas fa-brands fa-telegram"></i> Telegram @minexuscinema</a>
       <a href="/disclaimer" style="color:var(--text2);text-decoration:underline">Disclaimer</a>
       <a href="/dmca" style="color:var(--text2);text-decoration:underline">DMCA</a>
     </nav>
@@ -4365,7 +4366,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <!-- Movie Details & Interactive Buttons -->
   <div class="player-meta">
     <div class="player-meta-grid">
-      <img class="player-poster" id="playerPoster" src="" alt=""
+      <img class="player-poster" id="playerPoster" alt=""
         onerror="posterFallback(this, this.dataset.altPoster)">
       <div class="player-details">
         <h2 class="player-title-big" id="playerTitleBig">—</h2>
@@ -4643,6 +4644,7 @@ html[data-mx-theme="oled"] body{background:#000000}
         <button type="button" class="player-pro-btn" id="ytRelPrevBtn" onclick="navYtRelModal(-1)"><i class="fas fa-backward-step"></i> Prev</button>
         <button type="button" class="player-pro-btn" id="ytRelNextBtn" onclick="navYtRelModal(1)">Next <i class="fas fa-forward-step"></i></button>
         <a id="ytRelExtLink" href="#" target="_blank" rel="noopener" class="player-pro-btn"><i class="fab fa-youtube" style="color:#ff3b5c"></i> Open YT</a>
+        <button type="button" class="player-pro-btn" id="ytRelShareBtn" onclick="shareCurrentYtVideo()" aria-label="Share this video"><i class="fas fa-share-nodes"></i> Share</button>
       </div>
     </div>
   </div>
@@ -5058,8 +5060,8 @@ window.addEventListener('beforeinstallprompt', e => {
   if (pwaDismissed && pwaBanner) pwaBanner.remove();
   else if (pwaBanner) {
     pwaBanner.classList.add('show');
-    // Reserve bottom safe-space while the banner is visible so it can NEVER
-    // overlap cards, the footer, or the mobile tab bar (see cinema-grade.css).
+    // Phones place this prompt in the active view's normal flow; desktop and
+    // player views use the measured floating-bar clearance (watch-layout.js).
     document.body.classList.add('pwa-visible');
   }
   // A real one-tap install is now possible — reveal the nudge (if it was
@@ -5831,7 +5833,7 @@ const API = {
     const st = it.status || it.statusCode || '';
     const isUnreleased = st === 'upcoming' || st === 'tba' || st === 'delayed' || st === 'cancelled';
     const isEpisode = it.type === 'episode';
-    const rawIdMatch = String(it.id || '').match(/^tmdb-(?:tv-)?(\d+)(?:-|$)/i);
+    const rawIdMatch = String(it.id || '').match(/^tmdb-(?:(?:tv|movie)-)?(\d+)(?:-|$)/i);
     const tmdbId = it.tmdbId || (rawIdMatch ? Number(rawIdMatch[1]) : null);
     const codeMatch = String(it.episodeCode || it.id || '').match(/S0*(\d{1,2})E0*(\d{1,4})/i);
     const season = isEpisode ? Number(it.season || it.season_number || (codeMatch && codeMatch[1]) || 1) : undefined;
@@ -6000,7 +6002,7 @@ const API = {
         const tmdbType = type === 'series' ? 'tv' : 'movie';
         let tmdbNumericId = knownTmdbId || null;
         if (!tmdbNumericId) {
-          const tmdbMatch = String(id || '').match(/^tmdb-(?:tv-)?(\d+)(?:-|$)/i);
+          const tmdbMatch = String(id || '').match(/^tmdb-(?:(?:tv|movie)-)?(\d+)(?:-|$)/i);
           if (tmdbMatch) tmdbNumericId = Number(tmdbMatch[1]);
         }
         if (!tmdbNumericId && isRealImdbId(id)) {
@@ -7458,17 +7460,16 @@ function openLivePlayer(ch) {
 
 async function shareLiveChannel(ch) {
   if (!ch) return;
-  const origin = (window.MX_DOMAIN && window.MX_DOMAIN.shareOrigin()) || window.location.origin;
-  const url = `${origin}/?live=${encodeURIComponent(ch.name)}&country=${encodeURIComponent(ch.country || '')}`;
+  const target = `/?live=${encodeURIComponent(ch.name)}&country=${encodeURIComponent(ch.country || '')}`;
+  const id = String(ch.id || ch.name || 'channel').replace(/[^a-zA-Z0-9_.:-]/g, '-').slice(0, 120) || 'channel';
+  const url = buildGenericShareUrl('live', id, {
+    title: ch.name,
+    image: ch.logo || '',
+    description: `${ch.country || 'Live TV'} — live channel on MINEXUS CINEMA.`,
+    target
+  });
   const text = `📡 ${ch.name} — Watch Live on MINEXUS TV 👇`;
-  try {
-    if (navigator.share) { await navigator.share({ title: ch.name, text, url }); return; }
-    await navigator.clipboard.writeText(`${text}\n${url}`);
-    toast('🔗 Channel link copied!', 'success');
-  } catch (e) {
-    if (e && e.name === 'AbortError') return;
-    try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('🔗 Channel link copied!', 'success'); } catch (e2) { toast('Could not share', 'error'); }
-  }
+  return sharePreviewLink({ title: ch.name, text, url, successMessage: '🔗 Channel link copied!' });
 }
 
 /* ---- LIVE TV: Next / Previous channel switching ----
@@ -8505,9 +8506,29 @@ function mxAppendEpisodeShareParams(url, item) {
   if (!coordinates.season && !coordinates.episode) return url;
   return `${url}&season=${coordinates.season || 1}&episode=${coordinates.episode || 1}`;
 }
+function mxPreviewShareOrigin() {
+  const domain = window.MX_DOMAIN;
+  if (domain && typeof domain.previewShareOrigin === 'function') return domain.previewShareOrigin();
+  if (domain && typeof domain.shareOrigin === 'function') return domain.shareOrigin();
+  return window.location.origin;
+}
+function mxAppendFallbackShareMeta(url, item) {
+  // IMDb metadata is fetched by api/watch.js. TMDB-native cards may not have
+  // an IMDb id yet, so carry their public title/artwork as a crawler fallback
+  // instead of letting the preview fall back to the generic app card.
+  if (/^tt\d{5,12}$/i.test(String(item && item.id || ''))) return url;
+  const title = String(item && item.title || '').trim().slice(0, 160);
+  const image = String(item && (item.backdrop || item.poster || item.image) || '').trim();
+  const description = String(item && (item.synopsis || item.overview) || '').trim().slice(0, 300);
+  if (title) url += `&title=${encodeURIComponent(title)}`;
+  if (description) url += `&description=${encodeURIComponent(description)}`;
+  if (image) url += `&image=${encodeURIComponent(image)}`;
+  return url;
+}
 function updateShareableUrl(item) {
   if (!item || !item.id) return;
   const url = new URL(window.location.href);
+  const incomingRef = url.searchParams.get('ref');
   url.search = '';
   url.searchParams.set('watch', item.id);
   const isSeries = mxIsSeriesItem(item);
@@ -8519,27 +8540,30 @@ function updateShareableUrl(item) {
       url.searchParams.set('episode', String(coordinates.episode || 1));
     }
   }
+  if (incomingRef) url.searchParams.set('ref', incomingRef);
   window.history.replaceState({ watch: item.id }, '', url.toString());
   updateShareMeta(item);
 }
 
+function mxSetShareMeta(selector, attr, value) {
+  let el = document.querySelector(selector);
+  if (!el) {
+    el = document.createElement('meta');
+    const [, key, val] = selector.match(/\[(\w+)=["']([^"']+)["']\]/) || [];
+    if (key) el.setAttribute(key, val);
+    document.head.appendChild(el);
+  }
+  el.setAttribute(attr, value);
+}
+
 function updateShareMeta(item) {
-  const title = `${item.title} (${item.year || ''}) — Watch on MINEXUS TV`;
-  const desc = (item.synopsis || 'Stream in full HD on MINEXUS TV.').slice(0, 200);
-  const image = item.backdrop || item.poster || '';
+  const yearPart = item.year ? ` (${item.year})` : '';
+  const title = `${item.title}${yearPart} — Watch on MINEXUS TV`;
+  const desc = String(item.synopsis || item.overview || 'Stream in full HD on MINEXUS TV.').slice(0, 200);
+  const image = item.backdrop || item.poster || item.image || '';
   document.title = title;
 
-  const setMeta = (selector, attr, value) => {
-    let el = document.querySelector(selector);
-    if (!el) {
-      el = document.createElement('meta');
-      const [, key, val] = selector.match(/\[(\w+)=["']([^"']+)["']\]/) || [];
-      if (key) el.setAttribute(key, val);
-      document.head.appendChild(el);
-    }
-    el.setAttribute(attr, value);
-  };
-
+  const setMeta = mxSetShareMeta;
   setMeta('meta[property="og:title"]', 'content', title);
   setMeta('meta[property="og:description"]', 'content', desc);
   if (image) setMeta('meta[property="og:image"]', 'content', image);
@@ -8553,19 +8577,115 @@ function updateShareMeta(item) {
 }
 
 function resetShareMeta() {
-  document.title = 'MINEXUS CINEMA — Movies, Series, Release Calendar & Live TV';
+  const title = 'MINEXUS CINEMA — Movies, Web Series, Release Calendar & Live TV';
+  const description = 'Explore Pakistani, Indian, Punjabi & international movies, web series, verified release dates & episodes calendar, Live TV and Music on MINEXUS CINEMA.';
+  const image = 'https://i.ibb.co/0yqS66nD/Chat-GPT-Image-Aug-17-2026-04-45-52-AM.png';
+  document.title = title;
   const url = new URL(window.location.href);
+  const incomingRef = url.searchParams.get('ref');
   url.search = '';
+  if (incomingRef) url.searchParams.set('ref', incomingRef);
   window.history.replaceState({}, '', url.toString());
+  mxSetShareMeta('meta[property="og:title"]', 'content', title);
+  mxSetShareMeta('meta[property="og:description"]', 'content', description);
+  mxSetShareMeta('meta[property="og:image"]', 'content', image);
+  mxSetShareMeta('meta[property="og:type"]', 'content', 'website');
+  mxSetShareMeta('meta[property="og:url"]', 'content', url.toString());
+  mxSetShareMeta('meta[name="twitter:title"]', 'content', title);
+  mxSetShareMeta('meta[name="twitter:description"]', 'content', description);
+  mxSetShareMeta('meta[name="twitter:image"]', 'content', image);
+  mxSetShareMeta('meta[name="description"]', 'content', description);
+}
+
+async function shareVideo(video) {
+  if (!video || !video.videoId) return;
+  const id = String(video.videoId).replace(/[^a-zA-Z0-9_:-]/g, '').slice(0, 120);
+  if (!id) return;
+  const title = String(video.title || 'YouTube video');
+  const image = video.thumbHq || video.thumb || `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`;
+  const url = buildGenericShareUrl('video', id, {
+    title,
+    image,
+    description: `${title}${video.channel ? ` — ${video.channel}` : ''} on MINEXUS Theater.`,
+    target: video.watchUrl || `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`
+  });
+  return sharePreviewLink({ title, text: `▶ ${title} — Watch on MINEXUS Theater 👇`, url, successMessage: '🔗 Video link copied!' });
+}
+
+function shareCurrentYtVideo() {
+  return shareVideo(_ytRelModalList[_ytRelModalIdx]);
+}
+
+async function shareAyat(ref) {
+  const title = `Quran ${ref}`;
+  const url = buildGenericShareUrl('ayat', ref, {
+    title,
+    description: `Read and listen to Quran ${ref} on MINEXUS CINEMA.`,
+    target: `/islamic?ayat=${encodeURIComponent(ref)}`
+  });
+  return sharePreviewLink({ title, text: `${title} — MINEXUS CINEMA 👇`, url, successMessage: '🔗 Ayat link copied!' });
+}
+
+function buildActorShareUrl(person) {
+  const id = person && (person.id ?? person.tmdbId);
+  if (!id) return '';
+  const params = new URLSearchParams();
+  const name = String(person.name || '').trim().slice(0, 160);
+  const profilePath = String(person.profile_path || person.profilePath || '').trim();
+  const image = String(person.photo || person.profile || person.image || (profilePath ? `https://image.tmdb.org/t/p/w500${profilePath}` : '')).trim();
+  const description = String(person.biography || person.description || '').trim().slice(0, 300);
+  if (name) params.set('name', name);
+  if (image) params.set('image', image);
+  if (description) params.set('description', description);
+  const query = params.toString();
+  return `${mxPreviewShareOrigin()}/actor/${encodeURIComponent(id)}${query ? `?${query}` : ''}`;
+}
+
+async function shareActor(person) {
+  const url = buildActorShareUrl(person);
+  if (!url) return;
+  const name = String(person.name || 'Actor');
+  const text = `${name} — cast, crew and filmography on MINEXUS CINEMA 👇`;
+  return sharePreviewLink({ title: name, text, url, successMessage: '🔗 Actor profile link copied!' });
+}
+
+function buildGenericShareUrl(kind, id, meta = {}) {
+  const params = new URLSearchParams();
+  for (const key of ['title', 'image', 'description', 'target']) {
+    if (meta[key]) params.set(key, String(meta[key]));
+  }
+  const query = params.toString();
+  return `${mxPreviewShareOrigin()}/share/${encodeURIComponent(kind)}/${encodeURIComponent(id)}${query ? `?${query}` : ''}`;
+}
+
+async function sharePreviewLink({ title, text, url, successMessage }) {
+  const copy = async () => {
+    const payload = `${text}\n${url}`;
+    if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(payload);
+    else if (typeof copyToClipboard === 'function') copyToClipboard(payload);
+    else throw new Error('clipboard unavailable');
+    toast(successMessage, 'success');
+  };
+  try {
+    if (navigator.share) {
+      await navigator.share({ title, text, url });
+      return true;
+    }
+    await copy();
+    return true;
+  } catch (error) {
+    if (error && error.name === 'AbortError') return false;
+    try { await copy(); return true; } catch (_) { toast('Could not share', 'error'); return false; }
+  }
 }
 
 function buildShareUrl(item) {
   const type = mxIsSeriesItem(item) ? 'series' : 'movie';
-  const origin = (window.MX_DOMAIN && window.MX_DOMAIN.shareOrigin()) || window.location.origin;
+  const origin = mxPreviewShareOrigin();
   let url = `${origin}/watch/${encodeURIComponent(item.id)}?type=${type}`;
   url = mxAppendEpisodeShareParams(url, item);
   if (S.user) url += `&ref=${encodeURIComponent(S.user.uid.slice(0, 8))}`;
-  return url;
+  return mxAppendFallbackShareMeta(url, item);
 }
 
 async function copyShareLink(item) {
@@ -8676,6 +8796,7 @@ async function loadCastSection(meta) {
 
 /* ---- FULL CAST & CREW DETAIL PROFILE MODAL ---- */
 let _activeCastProfile = null;
+let _activeCastFallback = null;
 let _activeCastFilter = 'all';
 
 function _calcAge(birthday, deathday) {
@@ -8694,6 +8815,18 @@ function closeCastProfile() {
   const m = document.getElementById('castProfileModal');
   if (m) m.classList.remove('open');
   document.body.classList.remove('no-scroll');
+}
+
+function shareCastProfile() {
+  const person = _activeCastProfile || _activeCastFallback;
+  if (!person) return;
+  return shareActor({
+    id: person.id || (_activeCastFallback && _activeCastFallback.id),
+    name: person.name || (_activeCastFallback && _activeCastFallback.name),
+    photo: person.photo || person.profile || (_activeCastFallback && _activeCastFallback.photo),
+    biography: person.biography,
+    knownFor: person.knownFor || person.known_for
+  });
 }
 
 function renderCastFilmography(filter) {
@@ -8737,6 +8870,8 @@ async function openCastProfile(personId, fallbackName, fallbackPhoto) {
   const modal = document.getElementById('castProfileModal');
   const box = document.getElementById('castProfileContent');
   if (!modal || !box) return;
+  _activeCastProfile = null;
+  _activeCastFallback = { id: personId, name: fallbackName, photo: fallbackPhoto };
   modal.classList.add('open');
   document.body.classList.add('no-scroll');
   box.innerHTML = `
@@ -8747,6 +8882,7 @@ async function openCastProfile(personId, fallbackName, fallbackPhoto) {
         <div style="display:flex;align-items:center;gap:10px;margin-top:12px;color:var(--text2);font-size:13px">
           <div class="spinner" style="width:20px;height:20px;border-width:2px"></div> Loading biography &amp; filmography...
         </div>
+        <button type="button" class="cast-social-btn" style="margin-top:12px" onclick="shareCastProfile()"><i class="fas fa-share-nodes"></i> Share profile</button>
       </div>
     </div>
   `;
@@ -8784,6 +8920,7 @@ async function openCastProfile(personId, fallbackName, fallbackPhoto) {
     if (ex.instagram_id) socials.push(`<a class="cast-social-btn" href="https://instagram.com/${encodeURIComponent(ex.instagram_id)}" target="_blank" rel="noopener"><i class="fab fa-instagram" style="color:#f472b6"></i> Instagram</a>`);
     if (ex.twitter_id) socials.push(`<a class="cast-social-btn" href="https://x.com/${encodeURIComponent(ex.twitter_id)}" target="_blank" rel="noopener"><i class="fab fa-x-twitter"></i> X</a>`);
     socials.push(`<a class="cast-social-btn" href="https://www.youtube.com/results?search_query=${encodeURIComponent(p.name + ' interviews movies')}" target="_blank" rel="noopener"><i class="fab fa-youtube" style="color:#ff3b5c"></i> YouTube</a>`);
+    socials.push(`<button type="button" class="cast-social-btn" onclick="shareCastProfile()"><i class="fas fa-share-nodes"></i> Share profile</button>`);
 
     box.innerHTML = `
       <div class="cast-profile-hero">
@@ -9479,7 +9616,7 @@ document.addEventListener('webkitfullscreenchange', syncFullscreenIcon);
 async function ensureIdForServer(item, srv) {
   const needsTmdb = srv.idType === 'tmdb';
   if (!item.tmdbId) {
-    const tmdbMatch = String(item.id || '').match(/^tmdb-(?:tv-)?(\d+)(?:-|$)/i);
+    const tmdbMatch = String(item.id || '').match(/^tmdb-(?:(?:tv|movie)-)?(\d+)(?:-|$)/i);
     if (tmdbMatch) item.tmdbId = Number(tmdbMatch[1]);
   }
   const imdbId = isRealImdbId(item.id) ? item.id : (isRealImdbId(item.imdbId) ? item.imdbId : '');
@@ -11739,16 +11876,18 @@ function syncMiniPlayerPlayIcon() {
 }
 
 async function shareSong(song) {
+  if (!song) return;
   const text = `🎵 ${song.title} — ${song.artist}\nListen on MINEXUS Music 👇`;
-  const url = song.permaUrl || window.location.origin;
-  try {
-    if (navigator.share) { await navigator.share({ title: song.title, text, url }); return; }
-    await navigator.clipboard.writeText(`${text}\n${url}`);
-    toast('🔗 Song link copied!', 'success');
-  } catch (e) {
-    if (e && e.name === 'AbortError') return;
-    try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('🔗 Song link copied!', 'success'); } catch (e2) { toast('Could not share', 'error'); }
-  }
+  const id = String(song.id || song.videoId || song.title || 'song').replace(/[^a-zA-Z0-9_.:-]/g, '-').slice(0, 120) || 'song';
+  const videoId = String(song.videoId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+  const artwork = song.image || (videoId ? `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/hqdefault.jpg` : '');
+  const url = buildGenericShareUrl('music', id, {
+    title: `${song.title}${song.artist ? ` — ${song.artist}` : ''}`,
+    image: artwork,
+    description: `Listen to ${song.title}${song.artist ? ` by ${song.artist}` : ''} on MINEXUS Music.`,
+    target: song.permaUrl || '/music'
+  });
+  return sharePreviewLink({ title: song.title, text, url, successMessage: '🔗 Song link copied!' });
 }
 
 (function setupMusicUI() {
@@ -12788,6 +12927,7 @@ async function openActor(tmdbId) {
             ${imdbId ? `<a class="ax-link" href="https://www.imdb.com/name/${esc(imdbId)}/" target="_blank" rel="noopener"><i class="fab fa-imdb"></i> IMDb</a>` : ''}
             <a class="ax-link" href="https://www.themoviedb.org/person/${tmdbId}" target="_blank" rel="noopener"><i class="fas fa-database"></i> TMDB</a>
             <button type="button" class="ax-link ax-follow-btn${mxIsActorFollowed(tmdbId) ? ' active' : ''}" id="axFollowBtn" aria-pressed="${mxIsActorFollowed(tmdbId)}"><i class="fas ${mxIsActorFollowed(tmdbId) ? 'fa-user-check' : 'fa-user-plus'}"></i> ${mxIsActorFollowed(tmdbId) ? 'Following' : 'Follow'}</button>
+            <button type="button" class="ax-link" id="axShareBtn" aria-label="Share ${esc(person.name)}"><i class="fas fa-share-nodes"></i> Share</button>
             <span class="ax-link ax-link-plain"><i class="fas fa-film"></i> ${films.length} credits</span>
           </div>
           ${altNames.length ? `<div class="ax-chips">${altNames.map(n => `<span class="ax-chip">${esc(n)}</span>`).join('')}</div>` : ''}
@@ -12806,6 +12946,14 @@ async function openActor(tmdbId) {
     // Wire actions (indices point into _axItems.known / _axItems.films)
     const _followBtn = document.getElementById('axFollowBtn');
     if (_followBtn) _followBtn.addEventListener('click', () => mxToggleActorFollow(tmdbId, _followBtn));
+    const _shareBtn = document.getElementById('axShareBtn');
+    if (_shareBtn) _shareBtn.addEventListener('click', () => shareActor({
+      id: tmdbId,
+      name: person.name,
+      photo: profile,
+      biography: bio,
+      knownFor: person.known_for_department || 'Actor'
+    }));
     el.querySelectorAll('[data-ax-watch]').forEach(b => b.addEventListener('click', () => axWatch(+b.dataset.axWatch)));
     el.querySelectorAll('[data-ax-trailer]').forEach(b => b.addEventListener('click', () => axTrailer(+b.dataset.axTrailer)));
     const back = document.getElementById('axBackBtn');
@@ -12976,6 +13124,7 @@ function renderDeveloperPage() {
   const DEFAULT_CONTACTS = [
     { type: 'email', label: 'muaaziqbal.vip@gmail.com', url: 'muaaziqbal.vip@gmail.com' },
     { type: 'whatsapp', label: 'WhatsApp: +92 306 2015326', url: '923062015326' },
+    { type: 'telegram', label: 'Telegram: @minexuscinema', url: 'https://t.me/minexuscinema' },
     { type: 'website', label: 'Official Bio: minexustvs.web.app/blog/muaaz-iqbal', url: 'https://minexustvs.web.app/blog/muaaz-iqbal' }
   ];
 
@@ -13020,12 +13169,16 @@ function renderDeveloperPage() {
   }[type] || 'fa-link');
 
   document.getElementById('devContactLinks').innerHTML = contacts.length
-    ? contacts.map((c, i) => `
-        <button type="button" class="dev-contact-link" data-copy-idx="${i}" title="Tap to copy">
+    ? contacts.map((c, i) => c.type === 'telegram' && /^https:\/\/t\.me\//i.test(c.url || '')
+      ? `<a class="dev-contact-link" href="${esc(c.url)}" target="_blank" rel="noopener" title="Open MINEXUS CINEMA on Telegram">
+          <i class="fas ${iconFor(c.type)}"></i> <span>${esc(c.label || c.url || '')}</span>
+          <i class="fas fa-arrow-up-right-from-square dev-contact-copy-icon"></i>
+        </a>`
+      : `<button type="button" class="dev-contact-link" data-copy-idx="${i}" title="Tap to copy">
           <i class="fas ${iconFor(c.type)}"></i> <span>${esc(c.label || c.url || '')}</span>
           <i class="fas fa-copy dev-contact-copy-icon"></i>
-        </button>
-      `).join('')
+        </button>`
+    ).join('')
     : '<div style="font-size:12px;color:var(--text3)">No contact info added yet.</div>';
 
   document.querySelectorAll('#devContactLinks [data-copy-idx]').forEach(btn => {
@@ -13569,9 +13722,10 @@ function buildMoviePosterInviteLink(code) {
   const item = S.activeItem || (S.history && Object.values(S.history).sort((a, b) => (b.watchedAt || 0) - (a.watchedAt || 0))[0]);
   if (!item || !item.id) return null;
   const type = mxIsSeriesItem(item) ? 'series' : 'movie';
-  let url = `${window.location.origin}/watch/${encodeURIComponent(item.id)}?type=${type}`;
+  let url = `${mxPreviewShareOrigin()}/watch/${encodeURIComponent(item.id)}?type=${type}`;
   url = mxAppendEpisodeShareParams(url, item);
   url += `&ref=${encodeURIComponent(code)}`;
+  url = mxAppendFallbackShareMeta(url, item);
   return { url, title: item.title || '' };
 }
 
@@ -14850,7 +15004,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // /actor/{tmdbId} deep link (sitemap-actors.xml + internal blog links)
   const actorPathMatch = window.location.pathname.match(/^\/actor\/(\d{1,10})/);
+  const actorQueryId = new URLSearchParams(window.location.search).get('actor');
   if (actorPathMatch) openActor(+actorPathMatch[1]);
+  else if (actorQueryId && /^\d{1,10}$/.test(actorQueryId)) openActor(+actorQueryId);
 
   // ---- DEEP LINK: supports BOTH "?watch=tt..." AND clean Firebase Hosting paths
   // "/movie/tt1234567-slug", "/series/tt1234567-slug", "/watch/tt1234567" ----
@@ -14871,7 +15027,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (kindSeg === 'series') watchType = 'series';
       const rawSeg = decodeURIComponent(pathMatch[2]);
       const ttM = rawSeg.match(/(tt\d{5,12})/i);
-      const tmdbM = rawSeg.match(/^(tmdb-(?:tv-)?\d+(?:-S0*\d{1,2}\s*[:\-_ ]?\s*E0*\d{1,4})?)/i);
+      const tmdbM = rawSeg.match(/^(tmdb-(?:(?:tv|movie)-)?\d+(?:-S0*\d{1,2}\s*[:\-_ ]?\s*E0*\d{1,4})?)/i);
       watchId = (ttM && ttM[1].toLowerCase()) || (tmdbM && tmdbM[1].toLowerCase()) || rawSeg.split('-')[0];
       const codeMatch = rawSeg.match(/\bS0*(\d{1,2})\s*[:\-_ ]?\s*E0*(\d{1,4})\b/i);
       if (codeMatch) {
@@ -15117,9 +15273,7 @@ function mxIslBindCardActions() {
     }
     const sh = ev.target.closest('[data-isl-share]');
     if (sh) {
-      const ref = sh.dataset.islShare;
-      if (navigator.share) navigator.share({ title: 'Quran ' + ref, text: 'Quran ' + ref + ' — MINEXUS CINEMA', url: location.origin + '/islamic' }).catch(() => {});
-      else if (typeof copyToClipboard === 'function') copyToClipboard(location.origin + '/islamic');
+      shareAyat(sh.dataset.islShare);
       return;
     }
     const au = ev.target.closest('[data-isl-audio]');
@@ -15367,8 +15521,8 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
   else window.addEventListener('mx-splash-done', scheduleGuide, { once: true });
 })();
 </script>
-<script src="/js/watch-layout.js?v=20261225d"></script>
-<script src="/js/cinema-upgrade.js?v=20261224e"></script>
+<script src="/js/watch-layout.js?v=20261225b"></script>
+<script src="/js/cinema-upgrade.js?v=20261225c"></script>
 <script src="/js/studios-ui.js?v=20261225f"></script>
 </body>
 </html>

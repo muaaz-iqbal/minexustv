@@ -523,7 +523,7 @@ export default async function handler(req, res) {
     let tmdbId = null;
 
     if (/^\d+$/.test(rawId)) tmdbId = Number(rawId);
-    else if (/^tmdb-(?:tv-)?(\d+)$/.test(rawId)) tmdbId = Number(rawId.match(/(\d+)$/)[1]);
+    else if (/^tmdb-(?:(?:tv|movie)-)?(\d+)$/.test(rawId)) tmdbId = Number(rawId.match(/(\d+)$/)[1]);
     else if (/^tt\d+$/.test(rawId)) {
       const find = await fetchJson(`${TMDB_BASE}/find/${encodeURIComponent(rawId)}?api_key=${apiKey}&external_source=imdb_id`, 3500);
       const list = type === 'series' ? find?.tv_results : find?.movie_results;

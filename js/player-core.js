@@ -107,7 +107,7 @@
     const rawId = imdbId || rawItemId || explicitImdb;
     let tmdbId = positiveInt(item.tmdbId);
     if (!tmdbId) {
-      const m = String(item.id || '').match(/^tmdb-(?:tv-)?(\d+)(?:-|$)/i);
+      const m = String(item.id || '').match(/^tmdb-(?:(?:tv|movie)-)?(\d+)(?:-|$)/i);
       if (m) tmdbId = Number(m[1]);
     }
     return { imdbId, tmdbId, rawId };
@@ -119,7 +119,7 @@
     // Keep legacy non-IMDb ids stable (some archived records use short ids),
     // while preferring a canonical TMDB id when the raw id is just numeric.
     const raw = ids.rawId;
-    const rawIsTmdb = /^tmdb-(?:tv-)?\d+(?:-|$)/i.test(raw);
+    const rawIsTmdb = /^tmdb-(?:(?:tv|movie)-)?\d+(?:-|$)/i.test(raw);
     const base = ids.imdbId || ((raw && !/^\d+$/.test(raw) && !rawIsTmdb) ? raw : (ids.tmdbId ? `tmdb-${ids.tmdbId}` : raw)) ||
       `t:${titleKey(item.title)}:${item.year || ''}`;
     if (item.type === 'series' || item._kind === 'series' || item.type === 'episode') {

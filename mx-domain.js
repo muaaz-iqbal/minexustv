@@ -106,6 +106,17 @@
     return win.location.origin || state.primaryDomain;
   }
 
+  /* Social crawlers need the serverless HTML preview, not the static Firebase
+     SPA shell. Keep ordinary navigation and canonical URLs per-host, but use
+     the metadata-capable backend for newly generated share links. The path,
+     query string, episode coordinates and referral code are unchanged. */
+  function previewShareOrigin() {
+    if ((isPrimaryHost() || isProductionVercelHost()) && state.backendOrigin) {
+      return state.backendOrigin;
+    }
+    return shareOrigin();
+  }
+
   function shouldBridgeToPrimary() {
     // DISABLED: never bounce visitors off minexustv.vercel.app — both
     // domains work standalone (web.app stays reachable for those who can
@@ -203,6 +214,7 @@
     api: apiUrl,
     publicOrigin: publicOrigin,
     shareOrigin: shareOrigin,
+    previewShareOrigin: previewShareOrigin,
     applyRuntimeConfig: applyRuntimeConfig,
     syncHeadCanonical: syncHeadCanonical
   };

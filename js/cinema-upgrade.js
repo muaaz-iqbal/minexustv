@@ -1011,7 +1011,7 @@
         <div class="mx-theater-stage" id="mxTheaterStage"></div>
         <div class="ad-banner-slot mx-theater-ad"></div>
         <div class="mx-theater-foot">
-          <span><i class="fas fa-shield-halved" style="color:var(--cyan);margin-right:5px"></i> Private youtube-nocookie.com embed • 16:9 adaptive</span>
+          <span><i class="fas fa-shield-halved" style="color:var(--cyan);margin-right:5px"></i> Private youtube-nocookie.com embed • <span id="mxTheaterAspectLabel">16:9 adaptive</span></span>
           <span><kbd>Esc</kbd> close <kbd>M</kbd> minimize</span>
         </div>
       </div>
@@ -1041,9 +1041,77 @@
     const stage = $('mxTheaterStage');
     const dock = $('mxFloatingDock');
     const dockFrame = $('mxDockFrame');
+    const theaterHead = theater.querySelector('.mx-theater-head');
+    const theaterFoot = theater.querySelector('.mx-theater-foot');
+    const theaterAd = theater.querySelector('.mx-theater-ad');
     const T = MXFX._state.theater;
 
     T.autoplay = lsGet(LS.theaterAutoplay, true) !== false;
+
+    /* A column flex item with width:auto and a max-height can resolve to a
+       zero-width stage (and then a 0×0 iframe), especially in landscape.
+       Measure the chrome instead of guessing a viewport-only height. The
+       stage gets an explicit aspect-ratio box; header, footer, borders and
+       any confirmed/house ad retain their own space. */
+    let theaterFitFrame = 0;
+    function fitTheaterStage() {
+      theaterFitFrame = 0;
+      if (!T.open || T.docked || overlay.hidden || !overlay.clientWidth || !overlay.clientHeight) return;
+      const overlayStyle = window.getComputedStyle(overlay);
+      const px = value => Number.parseFloat(value) || 0;
+      const availableWidth = Math.max(0, overlay.clientWidth - px(overlayStyle.paddingLeft) - px(overlayStyle.paddingRight));
+      const availableHeight = Math.max(0, overlay.clientHeight - px(overlayStyle.paddingTop) - px(overlayStyle.paddingBottom));
+      const cssMaxHeight = px(window.getComputedStyle(theater).maxHeight);
+      const heightBudget = Math.max(0, Math.min(availableHeight, cssMaxHeight || availableHeight));
+      const vertical = T.aspect === '9:16';
+      const ratio = vertical ? 9 / 16 : 16 / 9;
+      const shortLandscape = window.matchMedia && window.matchMedia('(max-height: 520px) and (orientation: landscape)').matches;
+      let theaterWidth = Math.min(vertical ? 460 : 1120, availableWidth);
+      // In a short landscape the compact header/footer need only ~82px.
+      // Let the whole dialog shrink to the video instead of leaving a wide,
+      // mostly empty card around a small stage.
+      if (shortLandscape && !vertical) {
+        theaterWidth = Math.min(theaterWidth, Math.max(280, (heightBudget - 82) * ratio + 2));
+      }
+      theater.style.width = `${theaterWidth}px`;
+      theater.style.maxWidth = 'none';
+      // Reading these after setting the width is intentional: narrow headers
+      // and footers can wrap, and their real height belongs in the budget.
+      const borderX = Math.max(0, theater.offsetWidth - theater.clientWidth);
+      const borderY = Math.max(0, theater.offsetHeight - theater.clientHeight);
+      let adHeight = 0;
+      if (theaterAd) {
+        const adStyle = window.getComputedStyle(theaterAd);
+        if (adStyle.display !== 'none' && theaterAd.offsetHeight > 0) {
+          adHeight = theaterAd.offsetHeight + px(adStyle.marginTop) + px(adStyle.marginBottom);
+        }
+      }
+      const chromeHeight = theaterHead.offsetHeight + theaterFoot.offsetHeight + borderY + adHeight;
+      const stageHeight = Math.max(0, heightBudget - chromeHeight);
+      const stageWidth = Math.max(0, Math.min(theaterWidth - borderX, stageHeight * ratio));
+      stage.style.width = `${stageWidth}px`;
+      stage.style.height = `${stageWidth / ratio}px`;
+      stage.style.maxHeight = 'none';
+    }
+    function scheduleTheaterFit() {
+      if (theaterFitFrame || typeof window.requestAnimationFrame !== 'function') return;
+      theaterFitFrame = window.requestAnimationFrame(fitTheaterStage);
+    }
+    window.addEventListener('resize', scheduleTheaterFit, { passive: true });
+    window.addEventListener('orientationchange', scheduleTheaterFit, { passive: true });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', scheduleTheaterFit, { passive: true });
+    }
+    if (typeof window.ResizeObserver === 'function') {
+      const theaterResizeObserver = new window.ResizeObserver(scheduleTheaterFit);
+      [theaterHead, theaterFoot, theaterAd].forEach(el => { if (el) theaterResizeObserver.observe(el); });
+    }
+    if (typeof window.MutationObserver === 'function' && theaterAd) {
+      const theaterAdObserver = new window.MutationObserver(scheduleTheaterFit);
+      theaterAdObserver.observe(theaterAd, {
+        attributes: true, attributeFilter: ['class', 'style', 'hidden'], childList: true, subtree: true
+      });
+    }
 
     function embedUrl(videoId) {
       const auto = T.autoplay ? 1 : 0;
@@ -1297,6 +1365,8 @@
 
       $('mxTheaterTitle').textContent = T.title;
       $('mxTheaterSub').textContent = opts.sub || (T.aspect === '9:16' ? 'Vertical • YouTube Shorts' : 'YouTube • Cinema Theater');
+      const aspectLabel = $('mxTheaterAspectLabel');
+      if (aspectLabel) aspectLabel.textContent = `${T.aspect} adaptive`;
       const yt = $('mxTheaterYtLink');
       if (yt) yt.href = `https://www.youtube.com/watch?v=${encodeURIComponent(vid)}`;
 
@@ -1334,6 +1404,7 @@
       overlay.hidden = false;
       void overlay.offsetWidth;
       T.open = true;
+      scheduleTheaterFit();
       _theaterFallbackShown = false;
       document.body.classList.add('no-scroll');
       document.body.classList.remove('mx-lights-out');
@@ -1392,6 +1463,7 @@
       overlay.hidden = false;
       T.docked = false;
       T.open = true;
+      scheduleTheaterFit();
       document.body.classList.add('no-scroll');
       setTimeout(() => $('mxTheaterCloseBtn') && $('mxTheaterCloseBtn').focus(), 40);
     }
@@ -2762,7 +2834,18 @@
           const ids = Object.keys((typeof S !== 'undefined' && S.watchlist) || {});
           if (!ids.length) { toast('Your watchlist is empty \u2014 add some titles first', 'info'); return; }
           const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(ids))));
-          const url = `${location.origin}${location.pathname}#wl=${b64}`;
+          const targetPath = `${location.pathname}#wl=${b64}`;
+          const target = targetPath;
+          const first = S.watchlist && S.watchlist[ids[0]];
+          const title = ids.length === 1 && first && first.title ? first.title : `My MINEXUS Watchlist (${ids.length} titles)`;
+          const url = typeof buildGenericShareUrl === 'function' && target.length <= 900
+            ? buildGenericShareUrl('watchlist', 'list', {
+                title,
+                image: first && (first.backdrop || first.poster || first.image) || '',
+                description: ids.length === 1 ? `Watch ${title} on MINEXUS CINEMA.` : `A shared MINEXUS watchlist with ${ids.length} titles.`,
+                target
+              })
+            : `${location.origin}${targetPath}`;
           try { if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(url); } catch (_) {}
           history.replaceState(null, '', `#wl=${b64}`);
           toast(`Watchlist link copied \u2014 ${ids.length} title${ids.length === 1 ? '' : 's'} shared`, 'success');
@@ -2894,10 +2977,9 @@
       window.addEventListener('appinstalled', () => lsSet(LS.pwaDismissed, { v: 2, installed: true, ts: Date.now() }), { once: true });
     } catch (_) {}
 
-    // Dynamic footer clearance: body.mx-pwa-bar-visible tracks the REAL
-    // banner state (shown/hidden/removed by any code path) and reserves
-    // 96px under the footer only while the Install pill is on screen —
-    // padding disappears automatically the moment it is dismissed.
+    // Track the REAL banner state for the floating desktop/player clearance.
+    // On phones watch-layout.js places the prompt in normal flow instead;
+    // this class is removed automatically when the banner is dismissed.
     const syncPwaBarClass = () => {
       try {
         const b = $('pwaBanner');
@@ -3053,7 +3135,7 @@
     const explicitImdb = (current && current.imdbId) || item.imdbId || '';
     const imdbCandidate = /^tt\d{5,12}$/i.test(String(rawId)) ? rawId : explicitImdb;
     const tmdbCandidate = (current && current.tmdbId) || item.tmdbId || null;
-    const tmdbMatch = String(rawId || '').match(/^tmdb-(?:tv-)?(\d+)(?:-|$)/i);
+    const tmdbMatch = String(rawId || '').match(/^tmdb-(?:(?:tv|movie)-)?(\d+)(?:-|$)/i);
     const ids = {
       imdb: /^tt\d{5,12}$/i.test(String(imdbCandidate || '')) ? imdbCandidate : null,
       tmdb: tmdbCandidate || (tmdbMatch ? Number(tmdbMatch[1]) : null)
