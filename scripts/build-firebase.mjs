@@ -89,7 +89,7 @@ async function main() {
     fetchTextSafe(`${BACKEND}/api/sitemap?type=movies&domain=${encodeURIComponent(PRIMARY)}`),
     fetchTextSafe(`${BACKEND}/api/sitemap?type=actors&domain=${encodeURIComponent(PRIMARY)}`),
     fetchTextSafe(`${BACKEND}/api/sitemap?type=blog&domain=${encodeURIComponent(PRIMARY)}`),
-    fetchTextSafe(`${BACKEND}/api/feed?domain=${encodeURIComponent(PRIMARY)}`),
+    fetchTextSafe(`${BACKEND}/api/sitemap?endpoint=feed&domain=${encodeURIComponent(PRIMARY)}`),
     fetchTextSafe(`${RTDB}/app_config/seo.json`)
   ]);
 

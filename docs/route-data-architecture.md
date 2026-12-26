@@ -19,8 +19,9 @@ player Download)._
 
 Rules that keep GSC happy:
 
-- One canonical origin for every URL emitted by `api/sitemap.js`, `api/feed.js`,
-  blog posts and meta tags — **no mixed origins between sitemap and canonical**.
+- One canonical origin for every URL emitted by `api/sitemap.js` (including
+  its combined RSS feed handler), blog posts and meta tags — **no mixed origins
+  between sitemap and canonical**.
 - Sitemaps answer `200`, `Content-Type: application/xml; charset=utf-8`, with no
   auth, no redirect, no `noindex` (see §5 checklist).
 - `robots.txt` lists every sitemap file with absolute canonical URLs.
@@ -94,7 +95,10 @@ untouched by the full-screen page.
   `/sitemap-movies.xml`, `/sitemap-actors.xml`, `/sitemap-blog.xml` →
   `/api/sitemap[?type=…]` — static files in `dist/` win when present, so the
   build-time copies act as fast/primary and these rewrites as the fallback.
-- `/api/*` → serverless functions in `api/`.
+- `/api/*` → serverless functions in `api/`. The RSS endpoints
+  `/api/feed`, `/feed.xml` and `/rss.xml` rewrite to
+  `/api/sitemap?endpoint=feed`, so feed and sitemap share one function and the
+  project stays within Vercel's 12-function Hobby limit.
 
 ### Firebase Hosting (`firebase.json` → `hosting`)
 
