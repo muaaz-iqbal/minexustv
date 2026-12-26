@@ -196,6 +196,14 @@
       "destination": "/api/watch?id=:id"
     },
     {
+      "source": "/share/:kind/:id",
+      "destination": "/api/share?kind=:kind&id=:id"
+    },
+    {
+      "source": "/actor/:id(\\d+)",
+      "destination": "/api/actor?id=:id"
+    },
+    {
       "source": "/about",
       "destination": "/about.html"
     },

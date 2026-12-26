@@ -21,8 +21,19 @@ remove either:
   origin when the page is served from a non-Vercel, non-local host; on both
   production hosts, relative `/api/*` URLs are used as-is.
 - `shouldBridgeToPrimary()` in `lib/domain.js` is intentionally hard-`false`:
-  a visitor on either production host stays on that host (bookmarks, PWA
-  installs, and shares keep working per-install).
+  ordinary navigation on either production host stays on that host (bookmarks
+  and PWA installs keep working per-install). Social preview links are the
+  explicit metadata exception described below.
+- New social-share URLs use `MX_DOMAIN.previewShareOrigin()`: on the two
+  production hosts this selects the Vercel metadata backend so Telegram and
+  WhatsApp receive server-rendered OG/Twitter tags instead of the static
+  Firebase SPA shell. The existing `/watch/:id`, `/movie/:id`, `/series/:id`,
+  episode query parameters and referral codes are preserved. Preview redirects
+  remain same-host/relative; there is no automatic Vercel ↔ Firebase bounce.
+- Firebase Hosting remains the static SPA for legacy clean paths. It cannot
+  proxy an arbitrary external rewrite destination, so do not replace its
+  `/watch`, `/movie`, `/series`, or `/actor` SPA rewrites with an external
+  URL; newly generated social links use the Vercel metadata URLs above.
 
 ## Canonical URLs (per-target)
 
