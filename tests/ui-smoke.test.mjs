@@ -37,7 +37,6 @@ test('all API, lib, client js, and script modules pass node --check', () => {
     'api/youtube.js',
     'api/sitemap.js',
     'api/seo-verify.js',
-    'api/feed.js',
     'api/title-page.js',
     'api/watch.js',
     'api/actor.js',
