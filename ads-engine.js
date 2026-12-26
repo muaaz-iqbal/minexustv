@@ -1830,7 +1830,10 @@
         // loading prevents a hidden 1px probe from deadlocking the handshake.
         iframe.loading = 'eager';
         iframe.title = `Advertisement ${width}x${height}`;
-        iframe.referrerPolicy = 'no-referrer';
+        // Send the page URL as referrer (no-referrer-when-downgrade). Adsterra
+        // selects and fills creatives per publisher domain; a stripped referrer
+        // is a known cause of empty banners. Sandbox stays WITHOUT allow-same-origin.
+        iframe.referrerPolicy = 'no-referrer-when-downgrade';
         iframe.dataset.adUnitId = unitId;
         iframe.setAttribute('data-adsterra-unit', unitId);
         // No allow-same-origin: ad code gets an opaque origin and cannot read
