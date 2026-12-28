@@ -116,6 +116,22 @@ test('calendar failed first page remains explicitly retryable', async (t) => {
   assert.deepEqual(result.items, []);
 });
 
+test('calendar pagination keeps contiguous successful pages before a failed batch page', async (t) => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const page = Number(new URL(url).searchParams.get('page'));
+    if (page === 3) return { ok: false, status: 503, json: async () => ({}) };
+    return { ok: true, json: async () => ({ page, total_pages: 5, total_results: 100, results: [{ id: page }] }) };
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+  const result = await fetchCalendarTmdbPages('discover/movie', 'test-key', {}, { maxPages: 5 });
+  assert.deepEqual(result.items.map((item) => item.id), [1, 2]);
+  assert.equal(result.pagination.fetchedPages, 2);
+  assert.equal(result.pagination.nextPage, 3);
+  assert.equal(result.pagination.requestComplete, false);
+  assert.equal(result.pagination.complete, false);
+});
+
 test('calendar search uses the requested bounded page and preserves its next-page contract', async (t) => {
   const originalFetch = globalThis.fetch;
   const originalKey = process.env.TMDB_API_KEY;
@@ -157,6 +173,7 @@ test('calendar search uses the requested bounded page and preserves its next-pag
   assert.equal(res.statusCode, 200);
   assert.deepEqual(requested.map((url) => Number(url.searchParams.get('page'))), [2]);
   assert.equal(res.data.items.length, 1);
+  assert.equal(res.data.items[0].region, 'GLOBAL', 'ALL must not be truncated to Albania (AL)');
   assert.equal(res.data.pagination.page, 2);
   assert.equal(res.data.pagination.nextPage, 3);
   assert.equal(res.data.pagination.requestComplete, true);
