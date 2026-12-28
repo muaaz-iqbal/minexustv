@@ -190,7 +190,7 @@ input,select{font-family:inherit}
 
 /* ===== PWA INSTALL BANNER / OVERLAY ===== */
 .pwa-install-banner{
-  position:fixed;right:20px;bottom:16px;left:auto;z-index:501;
+  position:fixed;right:20px;bottom:calc(var(--footer-h, 28px) + 12px + env(safe-area-inset-bottom, 0px));left:auto;z-index:501;
   background:rgba(16,18,29,.94);
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   border:1px solid rgba(0,210,255,0.38);border-radius:999px;
@@ -201,7 +201,7 @@ input,select{font-family:inherit}
 @media(max-width:768px){
   .pwa-install-banner{
     left:12px;right:12px;max-width:none;
-    bottom:calc(var(--bottom-h, 56px) + 8px + env(safe-area-inset-bottom, 0px));
+    bottom:calc(var(--bottom-h, 56px) + var(--footer-h, 28px) + 10px + env(safe-area-inset-bottom, 0px));
   }
 }
 .pwa-install-banner.show{display:flex}
@@ -301,9 +301,12 @@ input,select{font-family:inherit}
 body.cinema-lights-off{background:#020305 !important}
 body.cinema-lights-off .navbar,body.cinema-lights-off .bottom-bar,body.cinema-lights-off .server-section,
 body.cinema-lights-off .player-info,body.cinema-lights-off .episodes-section,body.cinema-lights-off .ad-slot,
-body.cinema-lights-off .ad-slot-adsterra,body.cinema-lights-off .ad-pair{opacity:.14;transition:opacity .28s}
+body.cinema-lights-off .ad-slot-adsterra,body.cinema-lights-off .ad-pair,
+body.cinema-lights-off .mx-adsterra-slot,body.cinema-lights-off .ad-banner-slot,
+body.cinema-lights-off .pwa-install-banner,body.cinema-lights-off .pwa-nudge,
+body.cinema-lights-off .toast,body.cinema-lights-off .mx-ad-cinema-dock{opacity:.08;pointer-events:none;transition:opacity .28s}
 body.cinema-lights-off .navbar:hover,body.cinema-lights-off .server-section:hover,
-body.cinema-lights-off .player-pro-bar{opacity:1}
+body.cinema-lights-off .player-pro-bar{opacity:1;pointer-events:auto}
 body.cinema-lights-off .player-frame-wrap{
   box-shadow:0 0 0 100vmax rgba(0,0,0,.78),0 20px 60px rgba(0,0,0,.9);
   position:relative;z-index:150;
@@ -3185,7 +3188,10 @@ html[data-mx-theme="oled"] body{background:#000000}
      manually" even when a real install was one tap away. This was the
      "Install button only helps, never actually installs" bug. */
   (function() {
-    if (window.__MINEXUS_PWA_OK__ || sessionStorage.getItem('pwaNudgeDismissed') || localStorage.getItem('minexus_pwa_installed')) return;
+    var dismissedUntil = 0;
+    try { dismissedUntil = Number(localStorage.getItem('mx_pwa_dismissed_until') || 0); } catch (_) {}
+    var inCooldown = dismissedUntil > Date.now();
+    if (window.__MINEXUS_PWA_OK__ || inCooldown || sessionStorage.getItem('pwaNudgeDismissed') || localStorage.getItem('minexus_pwa_installed')) return;
     const ua = navigator.userAgent || '';
     const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
     if (isIOS) {
@@ -3194,7 +3200,9 @@ html[data-mx-theme="oled"] body{background:#000000}
     } else {
       window.__MINEXUS_PWA_WAIT__ = true; // main script reveals it on beforeinstallprompt, or after the grace timeout below
       setTimeout(() => {
-        if (!window.__MINEXUS_PWA_OK__ && !sessionStorage.getItem('pwaNudgeDismissed') && !localStorage.getItem('minexus_pwa_installed')) {
+        var cd = 0;
+        try { cd = Number(localStorage.getItem('mx_pwa_dismissed_until') || 0); } catch (_) {}
+        if (!window.__MINEXUS_PWA_OK__ && cd <= Date.now() && !sessionStorage.getItem('pwaNudgeDismissed') && !localStorage.getItem('minexus_pwa_installed')) {
           document.getElementById('pwaInstallNudge').style.display = 'flex';
           document.body.classList.add('pwa-nudge-visible');
         }
@@ -5081,6 +5089,14 @@ window.addEventListener('beforeinstallprompt', e => {
   }
 });
 
+document.getElementById('pwaBannerCloseBtn')?.addEventListener('click', () => {
+  const pb = document.getElementById('pwaBanner');
+  if (pb) { pb.style.display = 'none'; pb.classList.remove('show'); }
+  document.body.classList.remove('pwa-visible');
+  try { localStorage.setItem('mx_pwa_dismissed_until', String(Date.now() + 24 * 60 * 60 * 1000)); } catch (_) {}
+  try { sessionStorage.setItem('pwaNudgeDismissed', '1'); } catch (_) {}
+});
+
 document.getElementById('btnPwaInstall')?.addEventListener('click', async () => {
   if (deferredPrompt) {
     deferredPrompt.prompt();
@@ -5137,6 +5153,7 @@ document.getElementById('btnPwaInstall')?.addEventListener('click', async () => 
     closeBtn.addEventListener('click', () => {
       if (nudge) nudge.style.display = 'none';
       document.body.classList.remove('pwa-nudge-visible');
+      try { localStorage.setItem('mx_pwa_dismissed_until', String(Date.now() + 24 * 60 * 60 * 1000)); } catch (_) {}
       sessionStorage.setItem('pwaNudgeDismissed', '1');
     });
     const collapseBtn = document.getElementById('pwaNudgeCollapseBtn');
