@@ -46,10 +46,11 @@ p{color:#c4c8d6;margin-bottom:12px}
 .credits li span{color:#5d637a;font-size:12px;margin-left:8px}
 .ad-banner-slot{margin:22px 0;border-radius:12px;overflow:hidden;background:#141724;border:1px solid rgba(255,255,255,.08);min-height:66px;display:none;align-items:center;justify-content:center;position:relative;padding-top:16px}
 .ad-banner-slot.ad-banner-visible{display:flex}
-.ad-banner-slot::before{content:'Sponsored';position:absolute;top:5px;left:10px;font-size:9px;font-weight:800;color:#5d637a;letter-spacing:.6px;text-transform:uppercase;opacity:.65;pointer-events:none}
+.ad-banner-slot::before{content:'Advertisement';position:absolute;top:5px;left:10px;font-size:9px;font-weight:800;color:#5d637a;letter-spacing:.6px;text-transform:uppercase;opacity:.65;pointer-events:none}
 .related{margin-top:30px;padding-top:20px;border-top:1px solid rgba(255,255,255,.08)}
 .related a{color:#00d2ff;display:block;margin-bottom:8px;font-size:13.5px;text-decoration:none}
 </style>
+<link rel="stylesheet" href="/css/ad-slot-states.css?v=20261228d">
 <script src="/mx-domain.js"></script>
 </head>
 <body>
@@ -96,7 +97,7 @@ p{color:#c4c8d6;margin-bottom:12px}
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="/ads-engine.js?v=20261228b"></script>
+<script src="/js/ad-controller.js?v=20261228c"></script>
 <script>
 firebase.initializeApp({
   apiKey: "AIzaSyAgjxJcPAhqtT2AlmE4xSyfzzA1f9b7IcY",
@@ -108,7 +109,7 @@ firebase.initializeApp({
   appId: "1:525018595285:web:d2c443e2734a66e357475c",
   measurementId: "G-TY14QWHQDJ"
 });
-if (window.MinexusAdsEngine) window.MinexusAdsEngine.init(firebase.database());
+if (window.MinexusAdController) window.MinexusAdController.init(firebase.database());
 </script>
 </body>
 </html>

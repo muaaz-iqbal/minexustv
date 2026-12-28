@@ -1113,7 +1113,7 @@
       box.innerHTML = '<div class="mx-shelf-title"><i class="fas fa-film"></i> Titles on Networks — “' + escHtml(q) + '”</div>' +
         '<div class="mx-net-titles-grid">' +
         ((typeof buildGridWithAds === 'function')
-          ? buildGridWithAds(items, 'standard', 4)
+          ? buildGridWithAds(items, 'standard')
           : (typeof buildCard === 'function') ? items.map(function (x) { return buildCard(x, 'standard'); }).join('') : '') +
         '</div>';
     } catch (e) {
@@ -1501,7 +1501,7 @@
     if (!grid || start >= list.length) { updateCounts(); return; }
     var slice = list.slice(start, start + CHUNK);
     var html;
-    if (typeof buildGridWithAds === 'function') html = buildGridWithAds(slice, 'big', 4);
+    if (typeof buildGridWithAds === 'function') html = buildGridWithAds(slice, 'big');
     else if (typeof buildCard === 'function') html = slice.map(function (i) { return buildCard(i, 'big'); }).join('');
     else html = '';
     grid.insertAdjacentHTML('beforeend', html);

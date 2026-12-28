@@ -3081,33 +3081,9 @@
     try { MXFX.applySpotlightSchedule(cfg.spotlight_schedule); } catch (_) {}
   };
 
-  /* ---- Ad density cap: policy-safe set of at most 6 VISIBLE sponsored
-     slots per page (mirrors ads-engine.js MAX_ACTIVE_INLINE_ADS) --------- */
-  function initAdCaps() {
-    const MAX = 6;
-    let t = null;
-    const apply = () => {
-      try {
-        // Watch view: AdSlotManager is the single registry (1 top + 1
-        // below-player). Belt-and-braces guard so two below-player units
-        // can never both stay visible even if mounted out of order.
-        const below = ['adSlotPlayer', 'adsterraSlot468x60']
-          .map((id) => document.getElementById(id))
-          .filter((el) => el && el.classList.contains('ad-banner-visible'));
-        if (below.length > 1) {
-          const keep = below.find((el) => el.querySelector('iframe, script, .mx-house-ad')) || below[0];
-          below.forEach((el) => el.classList.toggle('mx-ad-capped', el !== keep));
-        }
-        const slots = Array.from(document.querySelectorAll('.ad-banner-slot.ad-banner-visible, .ad-banner-slot-native.ad-banner-visible, .ad-banner-slot-160x300.ad-banner-visible, .ad-banner-slot-300x250.ad-banner-visible, .ad-banner-slot-728x90.ad-banner-visible'));
-        slots.forEach((el, i) => el.classList.toggle('mx-ad-capped', i >= MAX));
-      } catch (_) {}
-    };
-    try {
-      new MutationObserver(() => { clearTimeout(t); t = setTimeout(apply, 150); })
-        .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
-    } catch (_) {}
-    setTimeout(apply, 2500);
-  }
+  /* Ad density and watch/boundary caps belong to js/ad-controller.js.
+     A second MutationObserver here could hide a frame after the controller
+     has confirmed it, so this module deliberately does not cap ad slots. */
 
 
   /* ==========================================================================
@@ -3531,7 +3507,6 @@
     try { initLiveHub(); } catch (e) { console.warn('[MXFX] live hub failed', e); }
     try { initHomeFeeds(); } catch (e) { console.warn('[MXFX] home feeds failed', e); }
     try { initAccountBackup(); } catch (e) { console.warn('[MXFX] account backup failed', e); }
-    try { initAdCaps(); } catch (e) { console.warn('[MXFX] ad caps failed', e); }
 
     // Ambient glow follows hero slides even if renderHero ran before this
     // module booted (it can't — but belt-and-braces costs nothing).

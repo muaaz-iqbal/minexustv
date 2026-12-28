@@ -118,7 +118,7 @@ input,select,textarea{font-family:inherit;border:none;outline:none}
 .status-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
 
 .content-body{padding:28px;max-width:1300px}
-/* Repeatable ad banner slot — filled by ads-engine.js from the same
+/* Repeatable ad banner slot — filled by js/ad-controller.js from the same
    Adsterra 320x50 key used across the main app (see index.html), so
    Admin Panel picks up Monetization config automatically too. */
 .ad-banner-slot{
@@ -129,7 +129,7 @@ input,select,textarea{font-family:inherit;border:none;outline:none}
 }
 .ad-banner-slot.ad-banner-visible{display:flex}
 .ad-banner-slot::before{
-  content:'Sponsored';position:absolute;top:5px;left:10px;font-size:9px;
+  content:'Advertisement';position:absolute;top:5px;left:10px;font-size:9px;
   font-weight:800;color:var(--text-muted);letter-spacing:.6px;
   text-transform:uppercase;opacity:.65;pointer-events:none;
 }
@@ -142,7 +142,7 @@ input,select,textarea{font-family:inherit;border:none;outline:none}
 }
 .ad-banner-slot-native.ad-banner-visible{display:flex}
 .ad-banner-slot-native::before{
-  content:'Sponsored';position:absolute;top:5px;left:10px;font-size:9px;
+  content:'Advertisement';position:absolute;top:5px;left:10px;font-size:9px;
   font-weight:800;color:var(--text-muted);letter-spacing:.6px;
   text-transform:uppercase;opacity:.65;pointer-events:none;
 }
@@ -652,7 +652,7 @@ tr:hover td{background:var(--bg-card-hover)}
             <button type="button" class="btn btn-danger" id="clearAdLogsBtn" style="padding:5px 10px;font-size:11px"><i class="fas fa-broom"></i> Prune Ad Logs</button>
           </div>
         </div>
-        <p style="padding:0 16px;font-size:11.5px;color:var(--text-muted)">Every ad slot (Monetag, Adsterra, custom AdSense) is monitored by ads-engine.js — a "load" is counted only after real ad content renders. Fill Rate and Estimated Earnings update live from your confirmed impressions &amp; eCPM setting.</p>
+        <p style="padding:0 16px;font-size:11.5px;color:var(--text-muted)">Banner slots are monitored by js/ad-controller.js — a load is counted only after the correlated frame confirms real content. Legacy Monetag, native, social-bar and custom-HTML loaders are retired. Fill Rate and Estimated Earnings update from confirmed impressions &amp; eCPM setting.</p>
         <div class="stats-grid" style="padding:0 16px 16px">
           <div class="stat-card">
             <div class="stat-icon" style="color:var(--green)"><i class="fas fa-circle-check"></i></div>
@@ -677,16 +677,7 @@ tr:hover td{background:var(--bg-card-hover)}
           <div class="stat-card">
             <div class="stat-icon" style="color:var(--green)"><i class="fas fa-layer-group"></i></div>
             <div>
-              <div class="stat-label" style="margin-bottom:4px">Ad Density (mounted slots, max 6)</div>
-              <style>
-.mx-house-ad{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 14px;box-sizing:border-box;position:relative;background:linear-gradient(120deg,rgba(229,9,20,.14),rgba(10,10,14,.92) 55%);border:1px solid rgba(255,107,107,.35);border-radius:12px;color:#fff}
-.mx-house-badge{position:absolute;top:6px;right:8px;font-size:8px;font-weight:900;letter-spacing:.18em;color:var(--text-muted)}
-.mx-house-icon{font-size:22px;color:#ff6b6b;flex:0 0 auto}
-.mx-house-text{display:flex;flex-direction:column;min-width:0;flex:1}
-.mx-house-text strong{font-size:13.5px}
-.mx-house-text small{font-size:11px;color:var(--text-muted)}
-.mx-house-cta{flex:0 0 auto;background:#e50914;color:#fff;font-weight:800;font-size:12px;padding:8px 14px;border-radius:999px}
-</style>
+              <div class="stat-label" style="margin-bottom:4px">Ad Density (mounted banner slots)</div>
               <select id="adDensitySelect" class="form-control" style="width:auto;padding:6px 10px;font-size:12px">
                 <option value="low">Low — 2 slots</option>
                 <option value="balanced">Balanced — 4 slots</option>
@@ -694,7 +685,7 @@ tr:hover td{background:var(--bg-card-hover)}
                 <option value="cinemasafe">Cinema-Safe — 3 slots</option>
               </select>
               <button type="button" class="btn" id="adRotationTestBtn" style="margin-top:8px;background:var(--bg-card);border:1px solid var(--border);color:var(--cyan);padding:6px 12px;font-size:11.5px"><i class="fas fa-rotate"></i> Test Slot Rotation</button>
-              <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11.5px;color:var(--text-muted);cursor:pointer" title="Shows the AdSlotManager debug panel (slot status, load time, fallback reason) on MINEXUS CINEMA watch pages. Stored as localStorage minexus.admin">
+              <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11.5px;color:var(--text-muted);cursor:pointer" title="Shows the MinexusAdController debug panel (slot status, load time, fallback reason) on MINEXUS CINEMA watch pages. Stored as localStorage minexus.admin">
                 <input type="checkbox" id="adDebugToggle" style="width:15px;height:15px;accent-color:var(--cyan)">
                 <span><strong style="color:var(--text)">Ad Slot Debug</strong> (minexus.admin) — slot status, load time &amp; fallback reason on watch pages</span>
               </label>
@@ -714,6 +705,20 @@ tr:hover td{background:var(--bg-card-hover)}
                 <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="between-rows" style="accent-color:var(--cyan)"> Generic between-rows</label>
                 <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="in-grid" style="accent-color:var(--cyan)"> In-grid cards (every Nth)</label>
                 <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="card-ribbon" style="accent-color:var(--cyan)"> Poster-card ribbon (off by default)</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="before-footer" style="accent-color:var(--cyan)"> Premium box above footer</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="movies" style="accent-color:var(--cyan)"> Movies grid</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="series" style="accent-color:var(--cyan)"> Series grid</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="calendar" style="accent-color:var(--cyan)"> Release calendar</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="actors" style="accent-color:var(--cyan)"> Actors hub</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="leaderboard" style="accent-color:var(--cyan)"> Leaderboard</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="search" style="accent-color:var(--cyan)"> Search results</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="islamic" style="accent-color:var(--cyan)"> Islamic content</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="developer" style="accent-color:var(--cyan)"> Developer / About</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="account" style="accent-color:var(--cyan)"> Account history</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="player" style="accent-color:var(--cyan)"> Movie player</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="live-player" style="accent-color:var(--cyan)"> Live player</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="music-view" style="accent-color:var(--cyan)"> Music library</label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer"><input type="checkbox" data-azone="media" style="accent-color:var(--cyan)"> Media hub</label>
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:11.5px;color:var(--text-muted)">
                   <label>Max ads / viewport <input type="number" id="adPlaceMax" min="1" max="10" value="6" class="form-control" style="width:72px;padding:4px 6px;font-size:12px"></label>
@@ -1243,42 +1248,17 @@ tr:hover td{background:var(--bg-card-hover)}
     <div class="tab-content" id="tab-monetization">
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title"><i class="fas fa-toggle-on" style="color:var(--green)"></i> Ad Controls — Turn Formats On/Off</h2>
+          <h2 class="card-title"><i class="fas fa-toggle-on" style="color:var(--green)"></i> Ad Controls — Adsterra banners</h2>
         </div>
         <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px;line-height:1.7">
-          Switch any ad format off instantly, without touching keys or deleting anything below — useful for isolating
-          which specific placement is causing a problem, or pausing a network entirely if something's misbehaving.
-          Takes effect live for everyone already on the site, no redeploy needed. Flip it back on any time — your
-          saved keys underneath are untouched either way.
+          The new controller loads only Adsterra banner units. Use the banner switch to pause them live without touching keys.
+          Monetag, native, social-bar, custom-HTML and house-promo loaders are retired. Their saved values remain only in
+          the backup/export and cannot start the legacy system again.
         </p>
         <div id="adTogglesGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
           <label class="ad-toggle-row">
-            <span><strong>Monetag</strong><br><span style="font-size:11px;color:var(--text-muted)">Vignette + In-Page Push</span></span>
-            <input type="checkbox" class="ad-toggle-switch" id="toggle-monetag" checked>
-          </label>
-          <label class="ad-toggle-row">
-            <span><strong>Adsterra Banners</strong><br><span style="font-size:11px;color:var(--text-muted)">All banner sizes, in-feed, studio/catalog and player-adjacent units</span></span>
+            <span><strong>Adsterra Banners</strong><br><span style="font-size:11px;color:var(--text-muted)">All configured banner sizes, in-feed, studio/catalog and player-adjacent units</span></span>
             <input type="checkbox" class="ad-toggle-switch" id="toggle-adsterraBanners" checked>
-          </label>
-          <label class="ad-toggle-row">
-            <span><strong>Adsterra Native</strong><br><span style="font-size:11px;color:var(--text-muted)">In-feed native banner</span></span>
-            <input type="checkbox" class="ad-toggle-switch" id="toggle-adsterraNative" checked>
-          </label>
-          <label class="ad-toggle-row">
-            <span><strong>Adsterra Social Bar</strong><br><span style="font-size:11px;color:var(--text-muted)">One sitewide script; off immediately removes it</span></span>
-            <input type="checkbox" class="ad-toggle-switch" id="toggle-adsterraSocialBar" checked>
-          </label>
-          <label class="ad-toggle-row">
-            <span><strong>Custom Slots</strong><br><span style="font-size:11px;color:var(--text-muted)">Home, feed, studio/catalog, player and configurable embeds</span></span>
-            <input type="checkbox" class="ad-toggle-switch" id="toggle-customSlots" checked>
-          </label>
-          <label class="ad-toggle-row">
-            <span><strong>Allow non-Adsterra providers</strong><br><span style="font-size:11px;color:var(--text-muted)">OFF = Adsterra is the only ad provider (Monetag + Custom Slots are bypassed even if their switches above are on). ON = you deliberately want a second provider running.</span></span>
-            <input type="checkbox" class="ad-toggle-switch" id="toggle-allowMultiProvider">
-          </label>
-          <label class="ad-toggle-row">
-            <span><strong>In-house “SPONSORED” promo</strong><br><span style="font-size:11px;color:var(--text-muted)">OFF = a failed slot auto-collapses (no empty ADVERTISEMENT box, no mismatched creative). ON = the MINEXUS promo card may fill a failed slot.</span></span>
-            <input type="checkbox" class="ad-toggle-switch" id="toggle-housePromos">
           </label>
         </div>
         <p id="adProviderSummary" role="status" style="margin-top:12px;font-size:11.5px;color:var(--text-muted);line-height:1.6"></p>
@@ -1289,89 +1269,44 @@ tr:hover td{background:var(--bg-card-hover)}
 
       <div class="card" style="margin-top:16px">
         <div class="card-header">
-          <h2 class="card-title"><i class="fas fa-dollar-sign" style="color:var(--gold)"></i> Monetag — Vignette & In-Page Push</h2>
+          <h2 class="card-title"><i class="fas fa-dollar-sign" style="color:var(--gold)"></i> Monetag — retired backup</h2>
         </div>
-        <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px;line-height:1.7">
-          Enter your Monetag <b>Zone IDs</b> below — just the number from your Monetag dashboard for each format, not
-          the full script. The app builds and loads the correct tag for you, styled to blend with the app's own dark
-          theme wherever Monetag allows customization, and only loads each script once sitewide (never duplicated
-          across pages, which is a common cause of ads that don't fire correctly). Leave a field blank to disable
-          that format completely.
-          <br><br>
-          <b>Vignette Banner</b> — a native-style banner that appears at natural transition points (e.g. moving
-          between tabs); closable, doesn't cover content, works on every platform.
-          <br>
-          <b>In-Page Push (IPP)</b> — a small notification-style banner that sits within the page itself rather than
-          as a browser-level popup; works on iOS too, unlike classic push notifications.
-          <br><br>
-          <b style="color:#ff6b6b">⚠️ Safety note:</b> only ever use Zone IDs from your own verified Monetag account.
-          <br><br>
-          <b style="color:var(--green)">ℹ️ No implicit fallback:</b> nothing is loaded until you save a non-empty
-          Zone ID or raw script for a format. The Monetag master switch and each format's empty state are respected;
-          leaving both fields blank keeps that format off.
-        </p>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px;line-height:1.7">Monetag loaders are retired. The saved Zone IDs and raw snippets below are read-only backup data; they are not executed by the site.</p>
 
-        <form id="adSlotsForm" class="form-grid">
+        <div class="form-grid" aria-label="Monetag backup values">
           <div class="form-group">
             <label>🎬 Vignette Banner — Zone ID</label>
-            <input type="text" class="form-control" id="monetagVignetteZone" placeholder="e.g. 11656016" inputmode="numeric">
+            <input type="text" class="form-control" id="monetagVignetteZone" placeholder="e.g. 11656016" inputmode="numeric" readonly>
           </div>
           <div class="form-group">
             <label>📌 In-Page Push — Zone ID</label>
-            <input type="text" class="form-control" id="monetagIppZone" placeholder="e.g. 11656097" inputmode="numeric">
+            <input type="text" class="form-control" id="monetagIppZone" placeholder="e.g. 11656097" inputmode="numeric" readonly>
           </div>
-          <div style="grid-column:1/-1">
-            <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Monetag Zones</button>
-            <span id="adSlotsStatus" style="font-size:11px;color:var(--text-muted);margin-left:10px"></span>
-          </div>
-        </form>
+          <div style="grid-column:1/-1"><span id="adSlotsStatus" style="font-size:11px;color:var(--text-muted);margin-left:10px"></span></div>
+        </div>
 
         <details style="margin-top:16px">
-          <summary style="cursor:pointer;font-size:12px;color:var(--text-muted);font-weight:700">Advanced: paste the raw Monetag script instead (if Zone ID alone doesn't work for your account)</summary>
+          <summary style="cursor:pointer;font-size:12px;color:var(--text-muted);font-weight:700">Saved raw Monetag snippets (backup only)</summary>
           <p style="font-size:11.5px;color:var(--text-muted);margin:10px 0;line-height:1.6">
-            Some Monetag accounts issue a slightly different tag shape. If ads don't appear after saving a Zone ID
-            above, copy the exact <code>&lt;script&gt;</code> snippet from your Monetag dashboard (Sites → your zone
-            → Get tag) and paste it here instead — it's inserted exactly as given, once, sitewide.
+            These raw snippets are preserved only in the backup/export. Monetag is retired; nothing in this panel is executed or editable.
           </p>
           <div class="form-group">
-            <label>Vignette — raw script (optional override)</label>
-            <textarea class="form-control" id="monetagVignetteRaw" rows="3" placeholder="<!-- Paste exact Monetag Vignette script here if needed -->" style="font-family:monospace;font-size:11px"></textarea>
+            <label>Vignette — saved raw script (backup)</label>
+            <textarea class="form-control" id="monetagVignetteRaw" rows="3" placeholder="No saved raw snippet" readonly style="font-family:monospace;font-size:11px"></textarea>
           </div>
           <div class="form-group">
-            <label>In-Page Push — raw script (optional override)</label>
-            <textarea class="form-control" id="monetagIppRaw" rows="3" placeholder="<!-- Paste exact Monetag IPP script here if needed -->" style="font-family:monospace;font-size:11px"></textarea>
+            <label>In-Page Push — saved raw script (backup)</label>
+            <textarea class="form-control" id="monetagIppRaw" rows="3" placeholder="No saved raw snippet" readonly style="font-family:monospace;font-size:11px"></textarea>
           </div>
         </details>
       </div>
 
       <div class="card" style="margin-top:16px">
         <div class="card-header">
-          <h2 class="card-title"><i class="fas fa-chart-line" style="color:#00d9ff"></i> Adsterra — Banner, Native & Social Bar</h2>
+          <h2 class="card-title"><i class="fas fa-chart-line" style="color:#00d9ff"></i> Adsterra — banner keys + retired backup</h2>
         </div>
-        <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px;line-height:1.7">
-          Enter the <b>Key</b> for each sized Banner unit — this is the value inside <code>atOptions.key</code>
-          in the script Adsterra gives you (Adsterra dashboard → your zone → e.g. "468x60" → copy the value after
-          <code>'key':</code>). Each banner is rendered inside its own isolated iframe automatically, which matters
-          because Adsterra's banner script uses one shared global variable (<code>atOptions</code>) — without
-          isolation, placing more than one banner size on the same page makes them silently overwrite each other and
-          only the last one loads. This app gives every unit its own iframe and `atOptions` instance, so every size can
-          run together safely. If the same key is accidentally reused, the engine prevents duplicate mounts and the
-          warning below identifies the affected sizes. Blank sizes stay hidden and never reserve a broken embed.
-          <br><br>
-          For <b>Native Banner</b> and <b>Social Bar</b>, paste the <b>entire <code>&lt;script src="..."&gt;</code>
-          tag's URL</b> instead — these two formats use a different domain (<code>revenuecpmgate.com</code>) and a
-          full unique path per your account rather than a short key, so copy the whole <code>src="..."</code> value
-          from the script Adsterra gives you for each.
-          <br><br>
-          <b>Recommended placement</b> (balances real earnings against not overwhelming the page):
-          <br>• <b>320x50</b> → Home Top (mobile-width banner, fits naturally under the hero)
-          <br>• <b>468x60</b> → Player page (below the server picker, highest engagement moment)
-          <br>• <b>160x300</b> → Home Middle (works well in a scroll-break, skip on very narrow phones)
-          <br>• <b>Native Banner</b> → blends into the Home feed like a content card — least intrusive, strong CPM
-          <br>• <b>Social Bar</b> → a small floating bar; one is plenty — a second copy anywhere else just competes with itself
-          <br><br>
-          Leave any field blank to disable that unit completely.
-        </p>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px;line-height:1.7">Edit only the eight sized Adsterra banner keys. Each unit runs in its own real <code>/ad-frame.html</code> document. Native, Social Bar and SmartLink values are read-only backup data and are not loaded.</p>
+
         <form id="adsterraForm" class="form-grid">
           <div class="form-group">
             <label>320x50 Banner — Key</label>
@@ -1406,19 +1341,19 @@ tr:hover td{background:var(--bg-card-hover)}
             <input type="text" class="form-control" id="adsterra336x280" placeholder="In-feed / mid-content unit">
           </div>
           <div class="form-group" style="grid-column:1/-1">
-            <label>Native Banner — full script URL (from the <code>src="..."</code> Adsterra gives you)</label>
-            <input type="text" class="form-control" id="adsterraNative" placeholder="//pl12345678.revenuecpmgate.com/xx/xx/xx/invoke.js">
+            <label>Native Banner — retired backup URL</label>
+            <input type="text" class="form-control" id="adsterraNative" placeholder="//pl12345678.revenuecpmgate.com/xx/xx/xx/invoke.js" readonly>
           </div>
           <div class="form-group" style="grid-column:1/-1">
-            <label>Social Bar — full script URL (from the <code>src="..."</code> Adsterra gives you)</label>
-            <input type="text" class="form-control" id="adsterraSocialBar" placeholder="//pl12345678.revenuecpmgate.com/xx/xx/xx/invoke.js">
+            <label>Social Bar — retired backup URL</label>
+            <input type="text" class="form-control" id="adsterraSocialBar" placeholder="//pl12345678.revenuecpmgate.com/xx/xx/xx/invoke.js" readonly>
           </div>
           <div class="form-group" style="grid-column:1/-1">
-            <label>Direct Link / SmartLink — full URL (optional, used on a "Support Us" button rather than auto-shown)</label>
-            <input type="text" class="form-control" id="adsterraSmartlink" placeholder="https://...">
+            <label>Direct Link / SmartLink — retired backup URL</label>
+            <input type="text" class="form-control" id="adsterraSmartlink" placeholder="https://..." readonly>
           </div>
           <div style="grid-column:1/-1">
-            <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Adsterra Units</button>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save banner keys</button>
             <span id="adsterraStatus" style="font-size:11px;color:var(--text-muted);margin-left:10px"></span>
           </div>
           <div id="adsterraDuplicateStatus" role="status" style="grid-column:1/-1;font-size:11px;color:var(--gold);line-height:1.5"></div>
@@ -1491,59 +1426,42 @@ tr:hover td{background:var(--bg-card-hover)}
 
       <div class="card" style="margin-top:16px">
         <div class="card-header">
-          <h2 class="card-title"><i class="fas fa-rectangle-ad" style="color:var(--cyan)"></i> Custom AdSense / Banner Slots</h2>
+          <h2 class="card-title"><i class="fas fa-rectangle-ad" style="color:var(--cyan)"></i> Custom Ad Slots — retired backup</h2>
         </div>
-        <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px;line-height:1.7">
-          Optional — paste embed code from Google AdSense or another verified network for a specific in-page banner
-          placement. Leave empty to hide.
-        </p>
-        <form id="customAdSlotsForm" class="form-grid">
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px;line-height:1.7">Custom HTML/AdSense loaders are retired. Saved embeds are read-only backup data and are never executed by the advertising controller.</p>
+
+        <div class="form-grid" aria-label="Custom advertising backup values">
           <div class="form-group" style="grid-column:1/-1">
             <label>🏠 Home Top (below the hero banner — most visible slot)</label>
-            <textarea class="form-control" id="adSlotHomeTop" rows="3" placeholder="<!-- Paste AdSense or other verified ad embed code here -->" style="font-family:monospace;font-size:11px"></textarea>
+            <textarea class="form-control" id="adSlotHomeTop" rows="3" placeholder="No saved custom embed" readonly style="font-family:monospace;font-size:11px"></textarea>
           </div>
           <div class="form-group" style="grid-column:1/-1">
             <label>📜 Home Middle (between content rows — natural scroll break)</label>
-            <textarea class="form-control" id="adSlotHomeMid" rows="3" placeholder="<!-- Paste ad embed code here -->" style="font-family:monospace;font-size:11px"></textarea>
+            <textarea class="form-control" id="adSlotHomeMid" rows="3" placeholder="No saved custom embed" readonly style="font-family:monospace;font-size:11px"></textarea>
           </div>
           <div class="form-group" style="grid-column:1/-1">
             <label>▶️ Player (below the server picker — highest engagement, never covers the video)</label>
-            <textarea class="form-control" id="adSlotPlayer" rows="3" placeholder="<!-- Paste ad embed code here -->" style="font-family:monospace;font-size:11px"></textarea>
+            <textarea class="form-control" id="adSlotPlayer" rows="3" placeholder="No saved custom embed" readonly style="font-family:monospace;font-size:11px"></textarea>
           </div>
           <div class="form-group" style="grid-column:1/-1">
             <label>🏛️ Studios &amp; Industries header / inline catalog slot</label>
-            <textarea class="form-control" id="adSlotStudioHeader" rows="3" placeholder="Studio/catalog inline embed" style="font-family:monospace;font-size:11px"></textarea>
+            <textarea class="form-control" id="adSlotStudioHeader" rows="3" placeholder="Studio/catalog inline embed" style="font-family:monospace;font-size:11px" readonly></textarea>
           </div>
           <div class="form-group" style="grid-column:1/-1">
             <label>📰 Home feed mid-content slot</label>
-            <textarea class="form-control" id="adSlotHomeFeedInline" rows="3" placeholder="In-feed embed" style="font-family:monospace;font-size:11px"></textarea>
+            <textarea class="form-control" id="adSlotHomeFeedInline" rows="3" placeholder="In-feed embed" style="font-family:monospace;font-size:11px" readonly></textarea>
           </div>
           <div class="form-group" style="grid-column:1/-1">
             <label>🎬 Player modal / player-adjacent slot</label>
-            <textarea class="form-control" id="adSlotPlayerModal" rows="3" placeholder="Never overlays video controls" style="font-family:monospace;font-size:11px"></textarea>
+            <textarea class="form-control" id="adSlotPlayerModal" rows="3" placeholder="Never overlays video controls" style="font-family:monospace;font-size:11px" readonly></textarea>
           </div>
           <div class="form-group" style="grid-column:1/-1">
             <label>📄 Policy pages</label>
-            <textarea class="form-control" id="adSlotPolicyPage" rows="3" placeholder="Policy-page embed" style="font-family:monospace;font-size:11px"></textarea>
+            <textarea class="form-control" id="adSlotPolicyPage" rows="3" placeholder="Policy-page embed" style="font-family:monospace;font-size:11px" readonly></textarea>
           </div>
-          <div style="grid-column:1/-1">
-            <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Custom Ad Slots</button>
-            <span id="customAdSlotsStatus" style="font-size:11px;color:var(--text-muted);margin-left:10px"></span>
-          </div>
-        </form>
-        <details style="margin-top:16px">
-          <summary style="cursor:pointer;font-weight:700">Configurable additional slots</summary>
-          <p style="font-size:12px;color:var(--text-muted);line-height:1.6">Add an embed to a named home, studios, player or body target. The key becomes its stable <code>data-adslot</code> identity; editing or deleting it updates open pages live.</p>
-          <form id="customSlotForm" class="form-grid">
-            <div class="form-group"><label>Slot key</label><input class="form-control" id="customSlotKey" pattern="[a-z0-9][a-z0-9_-]{1,79}" placeholder="home-infeed-1" required></div>
-            <div class="form-group"><label>Target</label><select class="form-control" id="customSlotTarget"><option value="home">Home feed</option><option value="studios">Studios &amp; Industries</option><option value="player">Player</option><option value="body">Page body</option></select></div>
-            <div class="form-group" style="grid-column:1/-1"><label>Embed HTML / script</label><textarea class="form-control" id="customSlotHtml" rows="4" style="font-family:monospace;font-size:11px" required></textarea></div>
-            <div class="form-group"><label>Reserved width (px, optional)</label><input type="number" min="1" max="1200" class="form-control" id="customSlotWidth"></div>
-            <div class="form-group"><label>Reserved height (px, optional)</label><input type="number" min="1" max="1200" class="form-control" id="customSlotHeight"></div>
-            <div style="grid-column:1/-1"><button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Additional Slot</button><button type="button" class="btn" id="customSlotCancelBtn" style="display:none">Cancel Edit</button><span id="customSlotStatus" style="font-size:11px;color:var(--text-muted);margin-left:10px"></span></div>
-          </form>
-          <div id="customSlotList" style="margin-top:12px"></div>
-        </details>
+          <div style="grid-column:1/-1"><span id="customAdSlotsStatus" style="font-size:11px;color:var(--text-muted);margin-left:10px"></span></div>
+        </div>
+        <div id="customSlotList" style="margin-top:12px" aria-label="Additional custom backup records"></div>
       </div>
     </div>
 
@@ -2152,7 +2070,6 @@ tr:hover td{background:var(--bg-card-hover)}
        every single tab-content block). -->
   <div class="ad-pair" style="margin:20px 28px">
     <div class="ad-banner-slot"></div>
-    <div class="ad-banner-slot-native"></div>
   </div>
 </main>
 
@@ -2214,14 +2131,13 @@ function escapeHtml(s) {
 }
 </script>
 <script src="/js/player-core.js?v=20261225f"></script>
-<script src="/js/ad-slot-manager.js?v=20261225f"></script>
-<script src="/ads-engine.js?v=20261228b"></script>
+<script src="/js/ad-controller.js?v=20261228c"></script>
 <script>
-// Loads the same shared ads engine used across index.html and the
+// Loads the same frame controller used across index.html and the
 // standalone Privacy/Terms pages, so the .ad-banner-slot placed at the
 // bottom of the Admin Panel (see the markup above) picks up whatever
 // Adsterra key is configured in Monetization, same as everywhere else.
-if (window.MinexusAdsEngine) window.MinexusAdsEngine.init(db);
+if (window.MinexusAdController) window.MinexusAdController.init(db);
 </script>
 <script>
 
@@ -2965,53 +2881,39 @@ db.ref('custom_servers').on('value', snap => {
   renderCustomServerList();
 });
 
-// ---- Ad Controls (per-format on/off toggles) ----
-// Reads/writes app_config/adToggles, which ads-engine.js checks before
-// rendering each ad format (see _isOn() in ads-engine.js) — flipping a
-// switch here takes effect live for everyone already on the site, no
-// redeploy needed, since ads-engine.js listens to this same path.
-const AD_TOGGLE_KEYS = ['monetag', 'adsterraBanners', 'adsterraNative', 'adsterraSocialBar', 'customSlots', 'allowMultiProvider', 'housePromos'];
-// Legacy format switches default ON (unless explicitly saved as false).
-// The two policy switches are OPT-IN: unset means "Adsterra only, collapse on
-// failure", which is the enforced production default.
-const AD_TOGGLE_DEFAULT_OFF = ['allowMultiProvider', 'housePromos'];
+// ---- Ad Controls (banner switch + retired-format notices) ----
+// The new controller listens to app_config/adToggles and app_config/adsterra.
+// Only adsterraBanners is writable here; retired switches are disabled and
+// their old values remain untouched in RTDB for backup/reference.
+const AD_TOGGLE_KEYS = ['adsterraBanners'];
 let _adTogglesSuppressChange = false;
 db.ref('app_config/adToggles').on('value', snap => {
   const toggles = snap.val() || {};
   _adTogglesSuppressChange = true;
   AD_TOGGLE_KEYS.forEach(key => {
     const el = document.getElementById(`toggle-${key}`);
-    if (!el) return;
-    el.checked = AD_TOGGLE_DEFAULT_OFF.includes(key)
-      ? toggles[key] === true
-      : toggles[key] !== false; // default ON unless explicitly saved as false
+    if (el) el.checked = toggles[key] !== false;
   });
   _adTogglesSuppressChange = false;
-  const adsterraOn = toggles.adsterraBanners !== false;
-  const multi = toggles.allowMultiProvider === true;
-  const exclusive = adsterraOn && !multi;
-  const offCount = AD_TOGGLE_KEYS.filter(k => toggles[k] === false).length;
-  document.getElementById('adTogglesStatus').textContent = offCount
-    ? `${offCount} of ${AD_TOGGLE_KEYS.length} formats currently switched off`
-    : 'All ad formats currently on';
+  document.getElementById('adTogglesStatus').textContent = toggles.adsterraBanners === false
+    ? 'Adsterra banners are switched off'
+    : 'Adsterra banners are on — new frame controller active';
   const summary = document.getElementById('adProviderSummary');
   if (summary) {
-    summary.innerHTML = exclusive
-      ? '✅ <b>Sole-provider mode:</b> Adsterra banners/native/social bar are the only ads served. Monetag vignette/IPP, custom third-party slots and the in-house SPONSORED promo are bypassed, duplicate Adsterra keys are pruned to one size each, and any unit that misses its 4s fill window auto-collapses (no empty ADVERTISEMENT box).'
-      : '⚠️ <b>Multi-provider mode:</b> Adsterra is ON but a second provider is deliberately allowed — Monetag and custom slots follow their own switches above. Turn “Allow non-Adsterra providers” off to return to Adsterra-only.';
+    summary.innerHTML = '✅ <b>New frame system active:</b> only configured Adsterra banner units are loaded through /ad-frame.html. Legacy Monetag, native, social-bar, custom-HTML and house-promo loaders are retired and cannot run from these switches.';
   }
 });
 AD_TOGGLE_KEYS.forEach(key => {
   const el = document.getElementById(`toggle-${key}`);
   if (!el) return;
   el.addEventListener('change', async () => {
-    if (_adTogglesSuppressChange) return; // ignore the programmatic set above firing its own 'change'
+    if (_adTogglesSuppressChange) return;
     try {
       await db.ref(`app_config/adToggles/${key}`).set(el.checked);
       toast(`${key} ${el.checked ? 'enabled' : 'disabled'} — live now`);
     } catch (e) {
       toast('Could not save toggle — try again', 'error');
-      el.checked = !el.checked; // revert the visual state since the save failed
+      el.checked = !el.checked;
     }
   });
 });
@@ -3029,25 +2931,11 @@ db.ref('app_config/monetag').on('value', snap => {
   if (iRawEl) iRawEl.value = cfg.ippRaw || '';
   const activeCount = [cfg.vignetteZone || cfg.vignetteRaw, cfg.ippZone || cfg.ippRaw].filter(Boolean).length;
   document.getElementById('adSlotsStatus').textContent = activeCount
-    ? `${activeCount} of 2 Monetag formats active`
-    : 'No Monetag zones configured yet';
+    ? `${activeCount} saved Monetag backup record(s) — loader retired`
+    : 'No Monetag backup values configured';
 });
 
-document.getElementById('adSlotsForm').onsubmit = async (e) => {
-  e.preventDefault();
-  const vignetteZone = document.getElementById('monetagVignetteZone').value.trim();
-  const ippZone = document.getElementById('monetagIppZone').value.trim();
-  const vignetteRaw = document.getElementById('monetagVignetteRaw').value.trim();
-  const ippRaw = document.getElementById('monetagIppRaw').value.trim();
-  // Basic sanity check — Monetag zone IDs are always numeric. Catches a
-  // pasted-in full script tag by mistake before it gets saved as garbage.
-  if (vignetteZone && !/^\d+$/.test(vignetteZone)) { toast('Vignette Zone ID should be numbers only', 'error'); return; }
-  if (ippZone && !/^\d+$/.test(ippZone)) { toast('In-Page Push Zone ID should be numbers only', 'error'); return; }
-  await db.ref('app_config/monetag').set({ vignetteZone, ippZone, vignetteRaw, ippRaw });
-  toast('Monetag Zones Saved — live for all visitors now!');
-};
-
-// Monetization — Adsterra ad units (Banner sizes, Native, Social Bar, SmartLink)
+// Monetization — Adsterra banner keys plus read-only legacy backup fields.
 const ADSTERRA_FIELDS = {
   adsterra320x50: 'key320x50',
   adsterra468x60: 'key468x60',
@@ -3061,6 +2949,15 @@ const ADSTERRA_FIELDS = {
   adsterraSocialBar: 'socialBarScriptSrc',
   adsterraSmartlink: 'smartlinkUrl'
 };
+const ADSTERRA_BANNER_FIELDS = Object.fromEntries(
+  Object.entries(ADSTERRA_FIELDS).filter(([, cfgKey]) => /^key\d+x\d+$/.test(cfgKey))
+);
+// These values remain visible for backup/export, but the frame controller
+// never reads them and the banner form cannot overwrite them.
+['adsterraNative', 'adsterraSocialBar', 'adsterraSmartlink'].forEach((id) => {
+  const el = document.getElementById(id);
+  if (el) el.readOnly = true;
+});
 
 function _adsterraDuplicateGroups(cfg) {
   const groups = new Map();
@@ -3081,17 +2978,19 @@ db.ref('app_config/adsterra').on('value', snap => {
   Object.entries(ADSTERRA_FIELDS).forEach(([elId, cfgKey]) => {
     const el = document.getElementById(elId);
     if (el) el.value = cfg[cfgKey] || '';
-    if ((cfg[cfgKey] || '').trim()) activeCount++;
+  });
+  Object.entries(ADSTERRA_BANNER_FIELDS).forEach(([, cfgKey]) => {
+    if (String(cfg[cfgKey] || '').trim()) activeCount++;
   });
   document.getElementById('adsterraStatus').textContent = activeCount
-    ? `${activeCount} of ${Object.keys(ADSTERRA_FIELDS).length} Adsterra units active`
-    : 'No Adsterra units configured yet';
+    ? `${activeCount} of ${Object.keys(ADSTERRA_BANNER_FIELDS).length} banner keys configured`
+    : 'No Adsterra banner keys configured yet';
   const duplicateStatus = document.getElementById('adsterraDuplicateStatus');
   const duplicateGroups = _adsterraDuplicateGroups(cfg);
   if (duplicateStatus) {
     duplicateStatus.textContent = duplicateGroups.length
       ? 'Shared key pruned: ' + duplicateGroups.map(sizes => sizes.join(' + ')).join('; ') +
-        '. The same Adsterra key can only render one size, so the FIRST size keeps it and the others are disabled until you paste a separate key for each unit (prevents two invoke.js units overwriting each other’s atOptions).'
+        '. The controller prefers a unique key and limits shared-key embeds; use a separate key for each size if you want every unit available.'
       : '';
   }
 });
@@ -3099,7 +2998,7 @@ db.ref('app_config/adsterra').on('value', snap => {
 document.getElementById('adsterraForm').onsubmit = async (e) => {
   e.preventDefault();
   const payload = {};
-  Object.entries(ADSTERRA_FIELDS).forEach(([elId, cfgKey]) => {
+  Object.entries(ADSTERRA_BANNER_FIELDS).forEach(([elId, cfgKey]) => {
     payload[cfgKey] = document.getElementById(elId).value.trim();
   });
   // Uses update() instead of set() — set() replaces the ENTIRE
@@ -3116,19 +3015,16 @@ document.getElementById('adsterraForm').onsubmit = async (e) => {
   // the field that's actually blank, never accidentally erase a sibling
   // key it never should have touched.
   await db.ref('app_config/adsterra').update(payload);
-  toast('Adsterra Units Saved — live for all visitors now!');
+  toast('Adsterra banner keys saved — legacy backup fields were not changed');
 };
 
-// Monetization — Custom AdSense / banner embed slots (separate, optional)
-// Fixed slots remain string values for backwards compatibility. Additional
-// slots live below `custom` as records, so saving one form never erases another.
+// Monetization — retired custom HTML slots are backup data only.
+// Keep the saved values visible for export/restore, but do not expose edit,
+// delete, or submit handlers that could turn them back into live embeds.
 const AD_SLOT_IDS = [
   'adSlotHomeTop', 'adSlotHomeMid', 'adSlotPlayer', 'adSlotStudioHeader',
   'adSlotHomeFeedInline', 'adSlotPlayerModal', 'adSlotPolicyPage'
 ];
-const CUSTOM_SLOT_TARGETS = new Set(['home', 'studios', 'player', 'body']);
-let _customSlotEditing = null;
-
 function _mxAdditionalSlots(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   return raw;
@@ -3137,59 +3033,20 @@ function _mxRenderAdditionalSlots(raw) {
   const list = document.getElementById('customSlotList');
   if (!list) return;
   const entries = Object.entries(_mxAdditionalSlots(raw));
-  if (!entries.length) {
-    list.innerHTML = '<p style="font-size:12px;color:var(--text-muted)">No additional slots configured.</p>';
-    return;
-  }
-  list.innerHTML = entries.map(([key, value]) => {
-    const rec = value && typeof value === 'object' ? value : { html: String(value || '') };
-    const target = CUSTOM_SLOT_TARGETS.has(rec.target) ? rec.target : 'body';
-    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:7px;font-size:12px">
-      <span><b>${escapeHtml(key)}</b> · ${escapeHtml(target)} · ${Number(rec.width) || 'auto'}×${Number(rec.height) || 'auto'}</span>
-      <span style="display:flex;gap:6px;flex-shrink:0">
-        <button type="button" class="btn" data-custom-slot-edit="${escapeHtml(key)}">Edit</button>
-        <button type="button" class="btn" data-custom-slot-delete="${escapeHtml(key)}" style="color:#ff6b6b">Remove</button>
-      </span>
-    </div>`;
-  }).join('');
-  list.querySelectorAll('[data-custom-slot-edit]').forEach(btn => btn.addEventListener('click', () => {
-    const key = btn.getAttribute('data-custom-slot-edit');
-    const rec = _mxAdditionalSlots(raw)[key] || {};
-    _customSlotEditing = key;
-    document.getElementById('customSlotKey').value = key;
-    document.getElementById('customSlotKey').disabled = true;
-    document.getElementById('customSlotTarget').value = CUSTOM_SLOT_TARGETS.has(rec.target) ? rec.target : 'body';
-    document.getElementById('customSlotHtml').value = typeof rec === 'string' ? rec : (rec.html || '');
-    document.getElementById('customSlotWidth').value = rec.width || '';
-    document.getElementById('customSlotHeight').value = rec.height || '';
-    document.getElementById('customSlotCancelBtn').style.display = '';
-    document.getElementById('customSlotStatus').textContent = `Editing ${key}`;
-  }));
-  list.querySelectorAll('[data-custom-slot-delete]').forEach(btn => btn.addEventListener('click', async () => {
-    const key = btn.getAttribute('data-custom-slot-delete');
-    if (!confirm(`Remove additional ad slot "${key}"?`)) return;
-    try {
-      await db.ref(`app_config/ad_slots/custom/${key}`).remove();
-      if (_customSlotEditing === key) document.getElementById('customSlotCancelBtn').click();
-      toast('Additional ad slot removed');
-    } catch (err) { toast(`Could not remove slot: ${err.message || err}`, 'error'); }
-  }));
-}
-function _mxResetAdditionalSlotForm() {
-  _customSlotEditing = null;
-  const form = document.getElementById('customSlotForm');
-  if (form) form.reset();
-  document.getElementById('customSlotKey').disabled = false;
-  document.getElementById('customSlotCancelBtn').style.display = 'none';
-  document.getElementById('customSlotStatus').textContent = '';
+  list.innerHTML = entries.length
+    ? entries.map(([key, value]) => {
+        const rec = value && typeof value === 'object' ? value : { html: String(value || '') };
+        return `<div style="padding:9px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:7px;font-size:12px">
+          <b>${escapeHtml(key)}</b> · backup only · ${Number(rec.width) || 'auto'}×${Number(rec.height) || 'auto'}
+        </div>`;
+      }).join('')
+    : '<p style="font-size:12px;color:var(--text-muted)">No additional backup slots configured.</p>';
 }
 
 db.ref('app_config/ad_slots').on('value', snap => {
   const slots = snap.val() || {};
   AD_SLOT_IDS.forEach(id => {
     const el = document.getElementById(id);
-    // Prefer the canonical key written by this form; case-variant aliases
-    // remain readable for backwards compatibility but cannot mask a save.
     const key = Object.prototype.hasOwnProperty.call(slots, id) ? id :
       Object.keys(slots).find(candidate => candidate.toLowerCase() === id.toLowerCase());
     if (el) el.value = key && typeof slots[key] === 'string' ? slots[key] : '';
@@ -3202,48 +3059,9 @@ db.ref('app_config/ad_slots').on('value', snap => {
     return key && typeof slots[key] === 'string' && slots[key].trim();
   }).length + Object.keys(additional).length;
   document.getElementById('customAdSlotsStatus').textContent = activeCount
-    ? `${activeCount} custom slot${activeCount === 1 ? '' : 's'} active (${AD_SLOT_IDS.length} fixed + ${Object.keys(additional).length} additional)`
-    : 'No custom ad slots configured';
+    ? `${activeCount} saved custom record(s) — loader retired; backup only`
+    : 'No custom backup records configured';
 });
-
-document.getElementById('customAdSlotsForm').onsubmit = async (e) => {
-  e.preventDefault();
-  const payload = {};
-  AD_SLOT_IDS.forEach(id => { payload[id] = document.getElementById(id).value.trim(); });
-  try {
-    // update(), not set(): preserve the `custom` collection and any fields
-    // added by a newer admin version while editing the fixed placement form.
-    await db.ref('app_config/ad_slots').update(payload);
-    toast('Custom Ad Slots Saved — live for all visitors now!');
-  } catch (err) { toast(`Could not save slots: ${err.message || err}`, 'error'); }
-};
-
-document.getElementById('customSlotCancelBtn').addEventListener('click', _mxResetAdditionalSlotForm);
-document.getElementById('customSlotForm').onsubmit = async (e) => {
-  e.preventDefault();
-  const key = String(document.getElementById('customSlotKey').value || _customSlotEditing || '').trim().toLowerCase();
-  if (!/^[a-z0-9][a-z0-9_-]{1,79}$/.test(key)) { toast('Use a slot key with 2–80 letters, numbers, _ or -', 'error'); return; }
-  if (AD_SLOT_IDS.some(id => id.toLowerCase() === key)) { toast('That key belongs to a fixed slot; use its textarea above', 'error'); return; }
-  const target = document.getElementById('customSlotTarget').value;
-  if (!CUSTOM_SLOT_TARGETS.has(target)) { toast('Choose a valid target', 'error'); return; }
-  const html = document.getElementById('customSlotHtml').value.trim();
-  if (!html) { toast('Embed HTML is required', 'error'); return; }
-  if (html.length > 100000) { toast('Embed HTML is too large (100000 character limit)', 'error'); return; }
-  const widthRaw = document.getElementById('customSlotWidth').value.trim();
-  const heightRaw = document.getElementById('customSlotHeight').value.trim();
-  const width = widthRaw === '' ? 0 : Number(widthRaw);
-  const height = heightRaw === '' ? 0 : Number(heightRaw);
-  if (!Number.isFinite(width) || !Number.isFinite(height) ||
-      width < 0 || width > 1200 || height < 0 || height > 1200) {
-    toast('Slot dimensions must be between 0 and 1200 pixels', 'error'); return;
-  }
-  const record = { html, target, width, height, updatedAt: Date.now() };
-  try {
-    await db.ref(`app_config/ad_slots/custom/${_customSlotEditing || key}`).set(record);
-    toast(`Additional slot "${_customSlotEditing || key}" saved — live now`);
-    _mxResetAdditionalSlotForm();
-  } catch (err) { toast(`Could not save additional slot: ${err.message || err}`, 'error'); }
-};
 
 // ---- Games Manager ----
 // Renders every game currently stored at app_config/custom_games as a row
@@ -4025,8 +3843,8 @@ async function loadStreamErrorLogs() {
 }
 
 /* Reads the last 7 days' worth of ad load-confirmations and errors from
-   adAnalytics (written by ads-engine.js — see that file's _confirmOrRetry
-   and _logError). This is deliberately a bounded, recent-only read
+   adAnalytics (written by js/ad-controller.js through _logLoad and _logError).
+   This is deliberately a bounded, recent-only read
    (limitToLast) rather than scanning the whole node forever, since every
    page view across every ad slot on every page (including Privacy Policy
    and Terms of Service) writes here continuously. */
@@ -4060,7 +3878,18 @@ if (_clearAdLogsBtn) {
   _clearAdLogsBtn.addEventListener('click', async () => {
     if (!confirm('Clear old adAnalytics/loads and adAnalytics/errors logs?')) return;
     try {
-      await db.ref('adAnalytics').remove();
+      // Entry rules allow authenticated visitors to append analytics but only
+      // admins to delete. Remove the entries individually so a parent write
+      // rule cannot accidentally weaken the append-only child policy.
+      const collections = ['loads', 'errors'];
+      const snapshots = await Promise.all(collections.map((name) => db.ref('adAnalytics/' + name).once('value')));
+      const removals = [];
+      snapshots.forEach((snap, index) => {
+        Object.keys(snap.val() || {}).forEach((id) => {
+          removals.push(db.ref('adAnalytics/' + collections[index] + '/' + id).remove());
+        });
+      });
+      await Promise.all(removals);
       toast('Ad logs cleared!');
       loadAdReliability();
     } catch (e) {
@@ -4239,7 +4068,7 @@ if (_exportJsonBtn) {
   });
 }
 
-/* ---- Ad density + rotation tester (AdSlotManager control) ---- */
+/* ---- Ad density + rotation tester (MinexusAdController control) ---- */
 const _adDensitySelect = document.getElementById('adDensitySelect');
 if (_adDensitySelect) {
   db.ref('app_config/adDensity').once('value').then(snap => {
@@ -4283,25 +4112,18 @@ if (_adPlaceSave) {
 }
 const _adRotationBtn = document.getElementById('adRotationTestBtn');
 if (_adRotationBtn) {
-  const _promoCycle = [
-    { icon: 'fa-solid fa-download', title: 'Install MINEXUS App', sub: 'Faster cinema, offline-ready' },
-    { icon: 'fa-solid fa-clapperboard', title: 'Join Mizanora Org', sub: 'One app — movies, TV, music & more' },
-    { icon: 'fa-solid fa-calendar-days', title: 'Explore Release Calendar', sub: 'Every upcoming premiere, tracked' }
-  ];
-  let _promoIdx = 0;
+  let rotation = 0;
   _adRotationBtn.addEventListener('click', () => {
     const box = document.getElementById('adRotationPreview');
-    if (!box) return;
-    const p = _promoCycle[_promoIdx % _promoCycle.length];
-    _promoIdx++;
-    box.innerHTML = `<div class="mx-house-ad" style="min-height:64px"><span class="mx-house-badge">SPONSORED</span><span class="mx-house-icon"><i class="${p.icon}"></i></span><span class="mx-house-text"><strong>${p.title}</strong><small>${p.sub} · rotation #${_promoIdx}</small></span><span class="mx-house-cta">Preview</span></div>`;
-    if (window.AdSlotManager) { try { window.AdSlotManager.testRotation(); } catch (_) {} }
+    rotation += 1;
+    if (box) box.innerHTML = `<div style="min-height:64px;padding:12px;border:1px solid var(--border);border-radius:10px;color:var(--text-muted)">Frame rotation test #${rotation} — live banner slots were recycled by the new controller.</div>`;
+    if (window.MinexusAdController) { try { window.MinexusAdController.testRotation(); } catch (_) {} }
   });
 }
 
 /* ---- Ad slot debug toggle (minexus.admin) ----
    Stored in localStorage as `minexus.admin` = '1'/'0' (same origin as the
-   watch pages). AdSlotManager reads it and shows per-slot state, load
+   watch pages). MinexusAdController reads it and shows per-slot state, load
    time and fallback reason in a small debug panel; normal viewers never
    see it unless an admin turned this on in this browser. */
 const _adDebugToggle = document.getElementById('adDebugToggle');
@@ -4310,8 +4132,8 @@ if (_adDebugToggle) {
   _adDebugToggle.addEventListener('change', () => {
     localStorage.setItem('minexus.admin', _adDebugToggle.checked ? '1' : '0');
     try { window.__MX_AD_DEBUG__ = _adDebugToggle.checked; } catch (_) {}
-    if (window.AdSlotManager && typeof window.AdSlotManager.renderDebug === 'function') {
-      try { window.AdSlotManager.renderDebug(); } catch (_) {}
+    if (window.MinexusAdController && typeof window.MinexusAdController.renderDebug === 'function') {
+      try { window.MinexusAdController.renderDebug(); } catch (_) {}
     }
     toast(_adDebugToggle.checked ? 'Ad slot debug ON — open a watch page to see slot status' : 'Ad slot debug OFF');
   });

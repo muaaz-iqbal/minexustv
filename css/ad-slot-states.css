@@ -1,74 +1,39 @@
-/* Shared empty/observing/pending/filled states for Admin and standalone pages.
-   The main app keeps its equivalent rules in cinema-grade.css. */
-.ad-slot:empty,
-.ad-slot-adsterra:empty,
-.mx-ad-rail-slot:empty,
-.ad-slot-policy:empty:not(.ad-observing):not(.ad-pending):not(.mx-house-filled):not(.mx-ad-custom-loaded):not(.ad-banner-visible),
-.ad-banner-slot:empty,
-.ad-banner-slot-native:empty,
-.ad-banner-slot-160x300:empty,
-.ad-banner-slot-300x250:empty,
-.ad-banner-slot-728x90:empty,
-.ad-banner-slot-970x250:empty,
-.ad-banner-slot-300x600:empty,
-.ad-banner-slot-336x280:empty,
-.ad-slot.ad-empty,
-.ad-slot-adsterra.ad-empty,
-.mx-ad-rail-slot.ad-empty,
-.ad-slot-policy.ad-empty,
+/* Shared Adsterra banner lifecycle states.
+   Load this after the page layout styles. The controller owns the classes;
+   CSS only makes unconfirmed shells invisible and keeps the intersection
+   probe measurable without reserving a creative-sized blank box. */
+
+/* Retired mount points are never advertising inventory. These selectors also
+   protect visitors who still have an old cached HTML document. */
+div.ad-slot,
+div.mx-ad-rail-slot,
+div.ad-banner-slot-native,
+#adsterraSlotNative {
+  display: none !important;
+}
+
+/* Idle, disabled, empty and failed shells collapse completely. */
+.ad-banner-slot:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending),
+.ad-slot-adsterra:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending),
+.ad-slot-policy:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending),
 .ad-banner-slot.ad-empty,
-.ad-banner-slot-native.ad-empty,
-.ad-banner-slot-160x300.ad-empty,
-.ad-banner-slot-300x250.ad-empty,
-.ad-banner-slot-728x90.ad-empty,
-.ad-banner-slot-970x250.ad-empty,
-.ad-banner-slot-300x600.ad-empty,
-.ad-banner-slot-336x280.ad-empty {
+.ad-slot-adsterra.ad-empty,
+.ad-slot-policy.ad-empty,
+.ad-banner-slot.ad-fill-failed,
+.ad-slot-adsterra.ad-fill-failed,
+.ad-slot-policy.ad-fill-failed {
   display: none !important;
 }
 
-.ad-banner-slot:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled),
-.ad-banner-slot-native:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled),
-.ad-banner-slot-160x300:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled),
-.ad-banner-slot-300x250:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled),
-.ad-banner-slot-728x90:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled),
-.ad-banner-slot-970x250:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled),
-.ad-banner-slot-300x600:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled),
-.ad-banner-slot-336x280:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled) {
-  display: none !important;
-}
-
-.ad-slot:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled):not(.mx-ad-custom-loaded),
-.ad-slot-adsterra:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled),
-.mx-ad-rail-slot:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled):not(.mx-ad-custom-loaded),
-.ad-slot-policy:not(.ad-banner-visible):not(.ad-observing):not(.ad-pending):not(.mx-house-filled):not(.mx-ad-custom-loaded) {
-  display: none !important;
-}
-
-.ad-slot.ad-observing,
-.ad-slot.ad-pending,
-.mx-ad-rail-slot.ad-observing,
-.mx-ad-rail-slot.ad-pending,
+/* A one-pixel, invisible probe lets IntersectionObserver see a slot that
+   starts with display:none. The inline probe styles in the controller are a
+   fallback for pages that do not load this file. */
+.ad-banner-slot.ad-observing,
+.ad-banner-slot.ad-pending,
 .ad-slot-adsterra.ad-observing,
 .ad-slot-adsterra.ad-pending,
 .ad-slot-policy.ad-observing,
-.ad-slot-policy.ad-pending,
-.ad-banner-slot.ad-observing,
-.ad-banner-slot.ad-pending,
-.ad-banner-slot-native.ad-observing,
-.ad-banner-slot-native.ad-pending,
-.ad-banner-slot-160x300.ad-observing,
-.ad-banner-slot-160x300.ad-pending,
-.ad-banner-slot-300x250.ad-observing,
-.ad-banner-slot-300x250.ad-pending,
-.ad-banner-slot-728x90.ad-observing,
-.ad-banner-slot-728x90.ad-pending,
-.ad-banner-slot-970x250.ad-observing,
-.ad-banner-slot-970x250.ad-pending,
-.ad-banner-slot-300x600.ad-observing,
-.ad-banner-slot-300x600.ad-pending,
-.ad-banner-slot-336x280.ad-observing,
-.ad-banner-slot-336x280.ad-pending {
+.ad-slot-policy.ad-pending {
   display: flex !important;
   visibility: hidden !important;
   pointer-events: none !important;
@@ -78,73 +43,89 @@
   margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
+  overflow: hidden !important;
 }
 
-.ad-slot.mx-ad-custom-loaded,
-.mx-ad-rail-slot.mx-ad-custom-loaded,
-.ad-slot-policy.mx-ad-custom-loaded,
-.ad-slot-adsterra.ad-banner-visible,
-.ad-slot-policy.ad-banner-visible,
+/* The frame is mounted before the provider confirms a creative. Keep that
+   frame measurable while loading; only the correlated confirmation changes
+   data-ad-state to filled. */
 .ad-banner-slot.ad-banner-visible,
-.ad-banner-slot-native.ad-banner-visible,
-.ad-banner-slot-160x300.ad-banner-visible,
-.ad-banner-slot-300x250.ad-banner-visible,
-.ad-banner-slot-728x90.ad-banner-visible,
-.ad-banner-slot-970x250.ad-banner-visible,
-.ad-banner-slot-300x600.ad-banner-visible,
-.ad-banner-slot-336x280.ad-banner-visible,
-.ad-slot.mx-house-filled,
-.mx-ad-rail-slot.mx-house-filled,
-.ad-slot-adsterra.mx-house-filled,
-.ad-slot-policy.mx-house-filled,
-.ad-banner-slot.mx-house-filled,
-.ad-banner-slot-native.mx-house-filled,
-.ad-banner-slot-160x300.mx-house-filled,
-.ad-banner-slot-300x250.mx-house-filled,
-.ad-banner-slot-728x90.mx-house-filled,
-.ad-banner-slot-970x250.mx-house-filled,
-.ad-banner-slot-300x600.mx-house-filled,
-.ad-banner-slot-336x280.mx-house-filled {
+.ad-slot-adsterra.ad-banner-visible,
+.ad-slot-policy.ad-banner-visible {
   display: flex !important;
   visibility: visible !important;
 }
 
-body.cinema-lights-off .mx-house-filled,
-body.mx-lights-out .mx-house-filled {
-  opacity: 1 !important;
-  pointer-events: auto !important;
+/* Do not let old Sponsored/custom-HTML labels leak into the new UI. */
+.ad-banner-slot::before,
+.ad-banner-slot::after,
+.ad-slot-adsterra::before,
+.ad-slot-adsterra::after,
+.ad-slot-policy::before,
+.ad-slot-policy::after {
+  content: none;
 }
-body.cinema-lights-off .ad-pair:has(.mx-house-filled),
-body.mx-lights-out .ad-pair:has(.mx-house-filled) { opacity: 1 !important; }
+.ad-banner-slot.ad-banner-visible::before,
+.ad-slot-adsterra.ad-banner-visible::before,
+.ad-slot-policy.ad-banner-visible::before {
+  content: 'Advertisement';
+  display: block;
+}
 
-.ad-pair:not(:has(.ad-banner-visible)):not(:has(.mx-house-filled)):not(:has(.mx-ad-custom-loaded)):not(:has(.ad-observing)):not(:has(.ad-pending)) {
+/* Wrapper elements follow the same lifecycle as their child slot. */
+.ad-pair:not(:has(.ad-banner-visible)):not(:has(.ad-observing)):not(:has(.ad-pending)),
+.ad-grid-card:not(:has(.ad-banner-visible)):not(:has(.ad-observing)):not(:has(.ad-pending)),
+.mx-studio-sponsored:not(:has(.ad-banner-visible)):not(:has(.ad-observing)):not(:has(.ad-pending)),
+.mx-adsterra-slot:not(:has(.ad-banner-visible)):not(:has(.ad-observing)):not(:has(.ad-pending)),
+.mx-ad-ribbon:not(:has(.ad-banner-visible)):not(:has(.ad-observing)):not(:has(.ad-pending)) {
   display: none !important;
 }
 .ad-pair:has(.ad-observing),
-.ad-pair:has(.ad-pending) {
-  display: flex !important;
+.ad-pair:has(.ad-pending),
+.ad-grid-card:has(.ad-observing),
+.ad-grid-card:has(.ad-pending),
+.mx-studio-sponsored:has(.ad-observing),
+.mx-studio-sponsored:has(.ad-pending),
+.mx-adsterra-slot:has(.ad-observing),
+.mx-adsterra-slot:has(.ad-pending),
+.mx-ad-ribbon:has(.ad-observing),
+.mx-ad-ribbon:has(.ad-pending) {
+  display: block !important;
   height: 1px !important;
   min-height: 0 !important;
+  max-height: 1px !important;
   margin: 0 !important;
   padding: 0 !important;
   overflow: hidden !important;
 }
 .ad-pair:has(.ad-banner-visible),
-.ad-pair:has(.mx-house-filled),
-.ad-pair:has(.mx-ad-custom-loaded) {
-  display: flex !important;
+.ad-grid-card:has(.ad-banner-visible),
+.mx-studio-sponsored:has(.ad-banner-visible),
+.mx-adsterra-slot:has(.ad-banner-visible),
+.mx-ad-ribbon:has(.ad-banner-visible) {
+  display: block !important;
   height: auto !important;
   min-height: 0 !important;
   overflow: visible !important;
 }
-.ad-pair::before,
-.ad-pair::after,
-.ad-banner-slot::before,
-.ad-banner-slot-native::before,
-.ad-slot-policy::before { content: none; }
-.ad-slot.mx-ad-custom-loaded::before,
-.mx-ad-rail-slot.mx-ad-custom-loaded::before,
-.ad-slot-policy.mx-ad-custom-loaded::before,
-.ad-slot-policy.ad-banner-visible::before,
-.ad-banner-slot.ad-banner-visible::before,
-.ad-banner-slot-native.ad-banner-visible::before { content: 'Advertisement'; }
+.ad-pair:has(.ad-banner-visible) {
+  display: grid !important;
+}
+.mx-adsterra-slot:has(.ad-banner-visible),
+.mx-ad-ribbon:has(.ad-banner-visible) {
+  display: flex !important;
+}
+.ad-grid-badge,
+.mx-studio-sponsored-label {
+  display: none;
+}
+.ad-grid-card:has(.ad-banner-visible) .ad-grid-badge,
+.mx-studio-sponsored:has(.ad-banner-visible) .mx-studio-sponsored-label {
+  display: block;
+}
+
+/* A loaded banner is third-party content, not an accessible house fallback. */
+body.cinema-lights-off .ad-banner-visible,
+body.mx-lights-out .ad-banner-visible {
+  opacity: 1 !important;
+}

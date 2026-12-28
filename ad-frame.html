@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>MINEXUS advertisement frame</title>
+  <style>
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
+    body{display:flex;align-items:center;justify-content:center}
+    iframe{max-width:100%;border:0}
+  </style>
+</head>
+<body>
+<script>
+/* A real same-origin document is intentional. The old srcdoc loader did not
+   give Adsterra a normal publisher request context. The embedding controller
+   uses allow-same-origin for this first-party bootstrap so its provider requests
+   retain the publisher origin; the provider's creative remains a nested frame. */
+(function () {
+  'use strict';
+  var params = new URLSearchParams(location.search);
+  var key = String(params.get('key') || '').trim();
+  var unit = String(params.get('unit') || '').trim().slice(0, 120);
+  var token = String(params.get('token') || '').trim().slice(0, 160);
+  var width = Math.max(1, Math.min(2000, Number(params.get('width')) || 320));
+  var height = Math.max(1, Math.min(2000, Number(params.get('height')) || 50));
+  if (!/^[a-zA-Z0-9_-]+$/.test(key) || !unit) return;
+
+  function memoryStorage() {
+    var values = Object.create(null);
+    return {
+      getItem: function (k) { return Object.prototype.hasOwnProperty.call(values, k) ? values[k] : null; },
+      setItem: function (k, v) { values[String(k)] = String(v); },
+      removeItem: function (k) { delete values[k]; },
+      clear: function () { values = Object.create(null); },
+      key: function (i) { return Object.keys(values)[i] || null; },
+      get length() { return Object.keys(values).length; }
+    };
+  }
+  ['localStorage', 'sessionStorage'].forEach(function (name) {
+    try { window[name].getItem('__mx_ad_frame_probe__'); }
+    catch (_) {
+      try { Object.defineProperty(window, name, { configurable: true, value: memoryStorage() }); }
+      catch (_) {}
+    }
+  });
+
+  var sent = false;
+  var observer = null;
+  var poller = null;
+  function send(type, extra) {
+    if (type === 'filled' && sent) return;
+    if (type === 'filled') sent = true;
+    var message = { source: 'minexus-adsterra-v2', unitId: unit, token: token, type: type };
+    if (extra) Object.keys(extra).forEach(function (k) { message[k] = extra[k]; });
+    try { if (window.parent && window.parent !== window) window.parent.postMessage(message, '*'); }
+    catch (_) {}
+    if (sent && observer) { observer.disconnect(); observer = null; }
+    if (sent && poller) { clearInterval(poller); poller = null; }
+  }
+  function diagnostic(state) { send('diagnostic', { state: state }); }
+  window.__mxAdFrameDiagnostic = diagnostic;
+
+  function placeholder(value) {
+    var text = String(value || '').trim();
+    return /^(?:advertisements?|ads?|sponsored|loading(?:\s+ad(?:vertisement)?)?|ad\s+loading|ad\s+space|your\s+ad(?:vertisement)?\s+here|advertise\s+here|ad\s+goes\s+here)$/i.test(text);
+  }
+  function meaningful(el) {
+    if (!el || el.nodeType !== 1 || /^(SCRIPT|STYLE|LINK|META|NOSCRIPT|TEMPLATE)$/.test(el.tagName)) return false;
+    var loaded = el.getAttribute('data-ad-loaded') === '1' || el.getAttribute('data-mx-loaded') === '1';
+    if (el.getAttribute('data-ad-content') === '1') return true;
+    if (el.tagName === 'IFRAME') {
+      var src = el.getAttribute('src') || '';
+      var srcdoc = el.getAttribute('srcdoc') || '';
+      if (!loaded) return false;
+      if (src && src !== 'about:blank') return true;
+      if (!srcdoc) return false;
+      // A srcdoc wrapper is not proof by itself: provider error/placeholder
+      // documents must not confirm a fill. Accept only actual media, a real
+      // outbound link, or non-placeholder text inside the srcdoc document.
+      try {
+        var creativeDoc = new DOMParser().parseFromString(srcdoc, 'text/html');
+        if (creativeDoc.querySelector('img,iframe,video,audio,object,embed,canvas,a[href]')) return true;
+        var text = String(creativeDoc.body && creativeDoc.body.textContent || '').trim();
+        return !!text && !placeholder(text);
+      } catch (_) { return false; }
+    }
+    if (el.tagName === 'IMG') return loaded || (el.complete && el.naturalWidth > 0);
+    if (el.tagName === 'VIDEO' || el.tagName === 'AUDIO') return loaded || Number(el.readyState) >= 2;
+    if (el.tagName === 'CANVAS') return loaded || (Number(el.width) > 0 && Number(el.height) > 0);
+    if (el.tagName === 'OBJECT' || el.tagName === 'EMBED') return loaded || !!(el.getAttribute('data') || el.getAttribute('src'));
+    var direct = false;
+    for (var i = 0; i < el.childNodes.length; i++) {
+      var child = el.childNodes[i];
+      if (child.nodeType === 3) {
+        var text = String(child.textContent || '').trim();
+        if (text && !placeholder(text)) { direct = true; break; }
+      }
+    }
+    // A text-only provider error is not a creative. Accept direct text only
+    // on a real outbound link; banner confirmations otherwise require a loaded
+    // media/iframe node (or an explicit data-ad-content marker).
+    if (direct && el.tagName === 'A' && el.getAttribute('href')) return true;
+    for (var j = 0; j < el.children.length; j++) if (meaningful(el.children[j])) return true;
+    return false;
+  }
+  function notify() {
+    if (sent || !document.body) return;
+    var nodes = document.body.querySelectorAll('*');
+    for (var i = 0; i < nodes.length; i++) if (meaningful(nodes[i])) { send('filled', { confirmed: true }); return; }
+  }
+  function watch(node) {
+    if (!node || node.nodeType !== 1) return;
+    if (/^(IFRAME|IMG|VIDEO|AUDIO|OBJECT|EMBED)$/.test(node.tagName) && !node._mxAdLoadArmed) {
+      node._mxAdLoadArmed = true;
+      node.addEventListener('load', function () {
+        if (node.tagName === 'IFRAME') node.setAttribute('data-mx-loaded', '1');
+        else node.setAttribute('data-ad-loaded', '1');
+        notify();
+      }, { once: true });
+      if (node.tagName === 'VIDEO' || node.tagName === 'AUDIO') {
+        node.addEventListener('loadeddata', function () { node.setAttribute('data-ad-loaded', '1'); notify(); }, { once: true });
+        node.addEventListener('canplay', function () { node.setAttribute('data-ad-loaded', '1'); notify(); }, { once: true });
+      }
+    }
+    if (node.querySelectorAll) Array.prototype.forEach.call(node.querySelectorAll('iframe,img,video,audio,object,embed'), watch);
+  }
+
+  /* Capture is installed before the provider script. It also catches a nested
+     cross-origin creative whose load fired before a MutationObserver callback. */
+  document.addEventListener('load', function (event) {
+    var node = event.target;
+    if (!node || node.nodeType !== 1) return;
+    if (node.tagName === 'SCRIPT' && node.src.indexOf('bancadeltempoidea.org') >= 0) {
+      diagnostic('provider-loaded');
+      return;
+    }
+    if (node.tagName === 'IFRAME') node.setAttribute('data-mx-loaded', '1');
+    else if (/^(IMG|VIDEO|AUDIO|OBJECT|EMBED)$/.test(node.tagName)) node.setAttribute('data-ad-loaded', '1');
+    else return;
+    notify();
+  }, true);
+  document.addEventListener('error', function (event) {
+    var node = event.target;
+    if (node && node.tagName === 'SCRIPT' && node.src.indexOf('bancadeltempoidea.org') >= 0) diagnostic('provider-error');
+  }, true);
+  if (window.MutationObserver) {
+    observer = new MutationObserver(function (mutations) {
+      mutations.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, watch); });
+      notify();
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('iframe,img,video,audio,object,embed'), watch);
+  window.__mxAdsterraNotify = notify;
+  notify();
+  poller = setInterval(notify, 500);
+  setTimeout(notify, 1000);
+  setTimeout(notify, 2500);
+
+  window.__mxAdFrameOptions = { key: key, format: 'iframe', height: height, width: width, params: {} };
+})();
+</script>
+<script>
+/* Keep this as a parser-inserted classic script, just like Adsterra GET CODE.
+   Some iframe-sync providers use document.write while they execute; a script
+   appended after page load would be too late for that contract. */
+var atOptions = window.__mxAdFrameOptions;
+window.atOptions = atOptions;
+if (atOptions && atOptions.key) {
+  document.write('<script src="https://bancadeltempoidea.org/22/' + encodeURIComponent(atOptions.key) + '" data-cfasync="false" data-mx-ad-provider="adsterra"><\/script>');
+}
+</script>
+</body>
+</html>

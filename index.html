@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="google-adsense-account" content="ca-pub-7970000335953988">
 <meta name="google-site-verification" content="bJFbUSPs5VPj5iVETz4oBDzYyh3POfunnxqI-UOJ8NI">
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
@@ -85,24 +84,15 @@
   }
 }
 </script>
-<!-- REAL BUG FIXED HERE: two hardcoded Monetag loader scripts used to
-     live directly in the HTML head, completely bypassing ads-engine.js
-     and the Admin Panel Ad Controls on/off toggles entirely. That's
-     exactly why switching "Monetag" off in Admin never actually stopped
-     Monetag from loading — those two lines ran on every single page load
-     regardless of what any toggle said, since they never went through the
-     toggle-check code path at all (they weren't part of the
-     ads-engine.js system to begin with). Removed from here; the same
-     two zone IDs (11656016 = vignette, 11656097 = in-page push) should be
-     entered in Admin Panel → Monetization → Monetag Zone IDs instead,
-     where they'll be loaded through ads-engine.js and correctly respect
-     the Ad Controls toggle from now on. -->
+<!-- Legacy hardcoded Monetag loaders were removed. All active advertising
+     now goes through js/ad-controller.js and the isolated /ad-frame.html
+     banner document; retired provider values remain backup data only. -->
 <!-- Fonts & Icons -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="/css/adsterra-slot.css?v=20261225a">
+<link rel="stylesheet" href="/css/adsterra-slot.css?v=20261228c">
 
 <!-- Hls.js for Live TV Streams — only ever used once a person actually opens
      a Live TV channel (see playLiveChannel()), never during initial load,
@@ -579,7 +569,7 @@ body.cinema-lights-off .player-frame-wrap{
    aspect ratio, same width classes) so a native ad sits naturally inside
    a horizontal-scroll row between real title cards, instead of looking
    like a foreign banner interrupting the carousel. Filled the same way as
-   every other .ad-banner-slot by ads-engine.js; the inner wrapper just
+   every other .ad-banner-slot by js/ad-controller.js; the inner wrapper just
    gives it the right proportions and a centered placeholder look before
    (and in case) an ad actually loads into it. */
 .card-ad-inline{
@@ -591,7 +581,7 @@ body.cinema-lights-off .player-frame-wrap{
 .card-ad-inline.featured{width:200px}
 .card-ad-inline.big{width:165px}
 .card-ad-inline::before{
-  content:'Sponsored';position:absolute;top:6px;left:8px;font-size:8px;
+  content:'Advertisement';position:absolute;top:6px;left:8px;font-size:8px;
   font-weight:800;color:var(--text3);letter-spacing:.5px;
   text-transform:uppercase;opacity:.65;pointer-events:none;z-index:1;
 }
@@ -1077,7 +1067,7 @@ body.cinema-lights-off .player-frame-wrap{
   display:flex;align-items:center;justify-content:center;
 }
 .channel-card-ad::before{
-  content:'Sponsored';position:absolute;top:5px;left:8px;font-size:8px;
+  content:'Advertisement';position:absolute;top:5px;left:8px;font-size:8px;
   font-weight:800;color:var(--text3);letter-spacing:.5px;
   text-transform:uppercase;opacity:.65;pointer-events:none;z-index:1;
 }
@@ -1088,7 +1078,7 @@ body.cinema-lights-off .player-frame-wrap{
   display:flex;align-items:center;justify-content:center;
 }
 .music-card-ad::before{
-  content:'Sponsored';position:absolute;top:5px;left:6px;font-size:7px;
+  content:'Advertisement';position:absolute;top:5px;left:6px;font-size:7px;
   font-weight:800;color:var(--text3);letter-spacing:.4px;
   text-transform:uppercase;opacity:.65;pointer-events:none;z-index:1;
 }
@@ -1357,10 +1347,9 @@ body.cinema-lights-off .player-frame-wrap{
    Account, Leaderboard, Calendar, even the standalone Admin/Privacy/Terms
    pages) — not just the 3 spots that existed before. Rather than needing a
    unique element id + a unique Admin config field for every single one of
-   those (which would mean editing ads-engine.js AND admin.html every time
-   a new placement is wanted), every element with class="ad-banner-slot"
-   gets filled automatically from the SAME 320x50 Adsterra key already
-   configured once in Admin → Monetization. Drop as many of these divs
+   those (which would mean editing js/ad-controller.js AND admin.html every time
+   a new placement is wanted), banner mount points are discovered automatically and filled from the
+   configured Adsterra banner keys in Admin → Monetization. Drop as many of these divs
    anywhere in the markup as wanted; no JS or Admin changes needed per spot.
    Styled as a clean, rounded "Sponsored" card — matches the app's existing
    dark card look instead of a plain ad-network box, so it reads as a
@@ -1375,7 +1364,7 @@ body.cinema-lights-off .player-frame-wrap{
 }
 .ad-banner-slot.ad-banner-visible{ display:flex; }
 .ad-banner-slot::before{
-  content:'Sponsored';
+  content:'Advertisement';
   position:absolute;top:5px;left:10px;font-size:9px;font-weight:800;
   color:var(--text3);letter-spacing:.6px;text-transform:uppercase;
   opacity:.65;pointer-events:none;
@@ -1402,7 +1391,7 @@ body.cinema-lights-off .player-frame-wrap{
 }
 .ad-banner-slot-native.ad-banner-visible{ display:flex; }
 .ad-banner-slot-native::before{
-  content:'Sponsored';
+  content:'Advertisement';
   position:absolute;top:5px;left:10px;font-size:9px;font-weight:800;
   color:var(--text3);letter-spacing:.6px;text-transform:uppercase;
   opacity:.65;pointer-events:none;
@@ -1419,7 +1408,7 @@ body.cinema-lights-off .player-frame-wrap{
 }
 .ad-banner-slot-160x300.ad-banner-visible{ display:flex; }
 .ad-banner-slot-160x300::before{
-  content:'Sponsored';
+  content:'Advertisement';
   position:absolute;top:5px;left:10px;font-size:9px;font-weight:800;
   color:var(--text3);letter-spacing:.6px;text-transform:uppercase;
   opacity:.65;pointer-events:none;
@@ -1440,7 +1429,7 @@ body.cinema-lights-off .player-frame-wrap{
 }
 .ad-banner-slot-300x250.ad-banner-visible{ display:flex; }
 .ad-banner-slot-300x250::before{
-  content:'Sponsored';
+  content:'Advertisement';
   position:absolute;top:5px;left:10px;font-size:9px;font-weight:800;
   color:var(--text3);letter-spacing:.6px;text-transform:uppercase;
   opacity:.65;pointer-events:none;
@@ -1457,7 +1446,7 @@ body.cinema-lights-off .player-frame-wrap{
 }
 .ad-banner-slot-728x90.ad-banner-visible{ display:flex; }
 .ad-banner-slot-728x90::before{
-  content:'Sponsored';
+  content:'Advertisement';
   position:absolute;top:5px;left:10px;font-size:9px;font-weight:800;
   color:var(--text3);letter-spacing:.6px;text-transform:uppercase;
   opacity:.65;pointer-events:none;
@@ -3488,15 +3477,16 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
   </section>
 
+  <!-- AD: between Continue Watching and Trending (only when that rail exists) -->
+  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="continue-watching" role="complementary" aria-label="Advertisement">
+    <div class="ad-banner-slot" data-ad-formats="728x90,468x60,320x50" data-ad-placement="CONTINUE WATCHING"></div>
+  </div>
+
   <!-- ===== AD BOUNDARY: HOME TOP =========================================
-       ONE Adsterra unit per boundary. The extra Admin-mapped ids stay in the
-       DOM (so /admin keeps working) but ads-engine's boundary dedupe collapses
-       every non-primary sibling, which is what removes the duplicated
-       ADVERTISEMENT wrappers. The wrapper itself is never display:none — a
-       hidden ancestor would stop the slot from ever mounting. -->
+       One Adsterra banner per boundary. The controller keeps an observing
+       probe measurable; a hidden ancestor would prevent intersection. -->
   <div class="ad-pair mx-ad-boundary" id="mxAdBoundaryHomeTop" data-ad-boundary="1" data-mx-azone="home-top" role="complementary" aria-label="Advertisement">
     <div class="ad-slot-adsterra" id="adsterraSlot320x50" style="display:none"></div>
-    <div class="ad-slot" id="adSlotHomeTop" style="display:none"></div>
   </div>
 
   <!-- DIRECT PLAY BAR -->
@@ -3592,19 +3582,10 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
   </section>
 
-  <!-- ===== AD BOUNDARY: HOME MID (native block between sections) ========
-       Native banner is the only unit here. The 160x300 portrait unit moved to
-       the Studios sponsored boundary and the 970x250 to the home bottom
-       boundary, so no boundary stacks two creatives. -->
-  <div class="ad-pair mx-ad-boundary" id="mxAdBoundaryHomeMid" data-ad-boundary="1" data-mx-azone="between-rows" role="complementary" aria-label="Advertisement">
-    <div class="ad-slot-adsterra" id="adsterraSlotNative" style="display:none"></div>
-    <div class="ad-slot" id="adSlotHomeMid" style="display:none"></div>
-  </div>
 
   <!-- ===== AD BOUNDARY: HOME WIDE (bottom banner, before Live TV) ======== -->
   <div class="ad-pair mx-ad-boundary" id="mxAdBoundaryHomeWide" data-ad-boundary="1" data-mx-azone="between-rows" role="complementary" aria-label="Advertisement">
     <div class="ad-banner-slot-970x250" data-adslot="home-between-rows-970x250" style="display:none" data-ad-formats="970x250,728x90,468x60,320x50"></div>
-    <div class="mx-ad-rail-slot" id="adSlotHomeFeedInline" data-adslot="home-feed-inline" style="display:none"></div>
   </div>
 
   <!-- PAKISTANI CINEMA -->
@@ -3673,7 +3654,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       <!-- Dedicated sponsored slot: the ONLY ad inside the studios section,
            clearly marked + fixed-height (CLS-safe). Sponsored items never
            live inside a poster rail or attached to a studio logo/header. -->
-      <div class="mx-studio-sponsored" role="complementary" aria-label="Advertisement">
+      <div class="mx-studio-sponsored" role="complementary" aria-label="Advertisement" data-mx-azone="studios">
         <span class="mx-studio-sponsored-label" aria-hidden="true">Advertisement</span>
         <div class="ad-banner-slot mx-studio-sponsored-slot" data-ad-formats="300x250,336x280,728x90,468x60,320x50,160x300"></div>
       </div>
@@ -3723,8 +3704,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     <p class="footer-desc">MINEXUS CINEMA — Movies, Pakistani &amp; Indian Web Series, Verified Release Calendar, Live TV &amp; Music on <strong>minexustvs.web.app</strong>.</p>
     <!-- Real <a> links (not JS-only handlers) for clear, crawlable site
          navigation — visible and functional even without JavaScript,
-         which is what Google's AdSense review and the AdSense Program
-         policies ("Site navigation issues") specifically look for. -->
+         which keeps navigation usable for visitors and search engines. -->
     <nav class="footer-links" style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:14px 0;font-size:11.5px">
       <a href="/about" style="color:var(--text2);text-decoration:underline">About Us</a>
       <a href="/blog" style="color:var(--text2);text-decoration:underline">Blog</a>
@@ -3782,13 +3762,13 @@ html[data-mx-theme="oled"] body{background:#000000}
       <button class="filter-pill" data-filter="sci-fi">Sci-Fi</button>
     </div>
     <!-- AD: desktop leaderboard above Movies grid (phones never see it) -->
-    <div class="ad-banner-slot-728x90"></div>
+    <div class="ad-banner-slot-728x90" data-mx-azone="movies"></div>
     <div class="section-inner" style="margin-top:16px">
       <div id="moviesSearchNote" class="tab-search-note" hidden></div>
       <div class="grid" id="moviesGrid"></div>
       <!-- AD: below Movies grid -->
       <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-        <div class="ad-banner-slot"></div>
+        <div class="ad-banner-slot" data-mx-azone="movies"></div>
       </div>
       <div class="load-more-wrap" id="moviesLoadMoreWrap" style="text-align:center;padding:16px">
         <button class="btn btn-secondary" id="moviesLoadMoreBtn"><i class="fas fa-plus"></i> Load More</button>
@@ -3825,13 +3805,13 @@ html[data-mx-theme="oled"] body{background:#000000}
       <button class="filter-pill" data-filter="sci-fi">Sci-Fi</button>
     </div>
     <!-- AD: desktop leaderboard above Series grid (phones never see it) -->
-    <div class="ad-banner-slot-728x90"></div>
+    <div class="ad-banner-slot-728x90" data-mx-azone="series"></div>
     <div class="section-inner" style="margin-top:16px">
       <div id="seriesSearchNote" class="tab-search-note" hidden></div>
       <div class="grid" id="seriesGrid"></div>
       <!-- AD: below Series grid -->
       <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-        <div class="ad-banner-slot"></div>
+        <div class="ad-banner-slot" data-mx-azone="series"></div>
       </div>
       <div class="load-more-wrap" id="seriesLoadMoreWrap" style="text-align:center;padding:16px">
         <button class="btn btn-secondary" id="seriesLoadMoreBtn"><i class="fas fa-plus"></i> Load More</button>
@@ -3848,7 +3828,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   </div>
   <!-- AD: Live TV header pair -->
   <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-    <div class="ad-banner-slot"></div>
+    <div class="ad-banner-slot" data-mx-azone="live-tv"></div>
   </div>
   <div class="country-tabs" id="countryTabs">
     <button class="country-tab active" data-country="PK">🇵🇰 Pakistan</button>
@@ -3868,7 +3848,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <div id="channelsGrid" class="channels-grid"></div>
   <!-- AD: below Live TV channels grid -->
   <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-    <div class="ad-banner-slot"></div>
+    <div class="ad-banner-slot" data-mx-azone="live-tv"></div>
   </div>
 </div>
 
@@ -3881,7 +3861,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
 
     <!-- AD: Calendar strip -->
-    <div class="ad-banner-slot"></div>
+    <div class="ad-banner-slot" data-mx-azone="calendar"></div>
 
     <div class="calendar-tabs" id="calendarTabs">
       <button class="cal-tab active" data-cal="all"><i class="fas fa-calendar-days"></i> All Releases</button>
@@ -3895,7 +3875,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
     <!-- AD: below Calendar & News content -->
     <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-      <div class="ad-banner-slot"></div>
+      <div class="ad-banner-slot" data-mx-azone="calendar"></div>
     </div>
   </div>
 </div>
@@ -3908,7 +3888,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
     <p class="actors-sub">Top actors, trending cast updates, regional &amp; global talent, and industry news</p>
     <!-- AD: Actors Hub strip -->
-    <div class="ad-banner-slot"></div>
+    <div class="ad-banner-slot" data-mx-azone="actors"></div>
     <div class="cmdbar" data-cmdbar="actor" style="max-width:640px">
       <i class="fas fa-magnifying-glass cmdbar-icon"></i>
       <input type="search" id="actorsSearchInput" class="cmdbar-input" placeholder="Search actors by name… (e.g. Fawad Khan)" aria-label="Search actors in the Actors tab" autocomplete="off">
@@ -3936,7 +3916,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       <div id="actorsNewsGrid"><div class="mc-cal-loading">Loading casting news…</div></div>
     </section>
     <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-      <div class="ad-banner-slot"></div>
+      <div class="ad-banner-slot" data-mx-azone="actors"></div>
     </div>
   </div>
 </div>
@@ -3962,7 +3942,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       <div class="mx-leader-breakdown" id="leaderBreakdown" aria-live="polite"></div>
       <div class="leader-podium" id="leaderPodium"></div>
       <!-- AD: Leaderboard strip (below podium so Top-3 stays the hero) -->
-      <div class="ad-banner-slot"></div>
+      <div class="ad-banner-slot" data-mx-azone="leaderboard"></div>
     </div>
 
     <h3 style="font-size:14px;font-weight:800;margin-bottom:10px"><i class="fas fa-ranking-star" style="color:var(--cyan)"></i> Global Rankings</h3>
@@ -3971,7 +3951,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
     <!-- AD: below Leaderboard list -->
     <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-      <div class="ad-banner-slot"></div>
+      <div class="ad-banner-slot" data-mx-azone="leaderboard"></div>
     </div>
   </div>
 </div>
@@ -4002,7 +3982,6 @@ html[data-mx-theme="oled"] body{background:#000000}
     <div id="mxNetworkSearchResults" class="mx-net-search-block" hidden></div>
     <div id="mxNetworkTitleResults" class="mx-net-search-block" hidden></div>
     <div id="mxStudioShelves"></div>
-    <div class="mx-ad-rail-slot" id="adSlotStudioHeader" data-adslot="studios-header" role="complementary" aria-label="Studios header advertisement" style="display:none"></div>
     <div class="mx-studio-chips-label">All companies:</div>
     <div id="mxStudioChips" class="mx-studio-chips"></div>
 
@@ -4018,7 +3997,7 @@ html[data-mx-theme="oled"] body{background:#000000}
         </div>
       </div>
       <div class="mx-studio-count" id="mxStudioCount" aria-live="polite"></div>
-      <div class="ad-banner-slot-336x280 mx-studio-cat-ad" data-adslot="studio-catalog-336x280" role="complementary" aria-label="Studio catalog advertisement" style="display:none"></div>
+      <div class="ad-banner-slot-336x280 mx-studio-cat-ad" data-adslot="studio-catalog-336x280" role="complementary" aria-label="Studio catalog advertisement" style="display:none" data-mx-azone="studios"></div>
 
       <div class="mx-studio-toolbar">
         <div class="mx-seg" id="mxStudioMediaBar" role="tablist" aria-label="Media type">
@@ -4066,7 +4045,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       </div>
       <!-- AD: below Studios catalog -->
       <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-        <div class="ad-banner-slot"></div>
+        <div class="ad-banner-slot" data-mx-azone="studios"></div>
       </div>
     </div>
   </div>
@@ -4094,7 +4073,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
 
     <!-- AD: Search strip (lazy — only fills when results are on screen) -->
-    <div class="ad-banner-slot"></div>
+    <div class="ad-banner-slot" data-mx-azone="search"></div>
 
     <div class="search-page-results" id="searchPageResults">
       <div style="text-align:center;padding:40px 20px;color:var(--text3)">
@@ -4110,7 +4089,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <div class="isl-wrap">
     <div class="isl-hero"><small><i class="fas fa-moon"></i> Ayat of the Day</small><div id="islDaily"><div class="spinner" style="margin:20px auto"></div></div></div>
     <!-- AD: single subtle banner in Islamic section (kept minimal & respectful) -->
-    <div class="ad-banner-slot"></div>
+    <div class="ad-banner-slot" data-mx-azone="islamic"></div>
     <div class="mx-isl-controls" aria-label="Ayat display controls">
       <label class="mx-isl-toggle"><input type="checkbox" id="islTglAr" checked onchange="mxIslToggleScript('ar')"> Arabic</label>
       <label class="mx-isl-toggle"><input type="checkbox" id="islTglUr" checked onchange="mxIslToggleScript('ur')"> Urdu</label>
@@ -4190,7 +4169,7 @@ html[data-mx-theme="oled"] body{background:#000000}
 
     <!-- AD: on the Developer/About page -->
     <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-      <div class="ad-banner-slot"></div>
+      <div class="ad-banner-slot" data-mx-azone="developer"></div>
     </div>
 
     <div class="dev-footer-note">
@@ -4246,7 +4225,7 @@ html[data-mx-theme="oled"] body{background:#000000}
 
     <!-- AD: below Account history/watchlist/likes grid -->
     <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-      <div class="ad-banner-slot"></div>
+      <div class="ad-banner-slot" data-mx-azone="account"></div>
     </div>
 
     <div style="margin-top:20px">
@@ -4348,13 +4327,10 @@ html[data-mx-theme="oled"] body{background:#000000}
   </div>
 
   <!-- AD SLOT: Player (below server picker, never covers the video — highest natural engagement zone).
-       Watch-view ad caps (AdSlotManager): exactly ONE below-player slot may mount
-       (custom OR adsterra468), plus the single top Cinema Dock slot — the other
-       renders nothing instead of stacking broken/duplicate boxes. -->
-  <div class="ad-slot mx-ad-slot-watch mx-ad-fixed" id="adSlotPlayer" data-adslot="watch-below-custom" style="display:none"></div>
-  <div class="ad-slot-adsterra mx-ad-slot-watch mx-ad-fixed" id="adsterraSlot468x60" data-adslot="watch-below-adsterra" style="display:none;min-height:60px"></div>
-  <div class="ad-banner-slot-300x600 mx-ad-slot-watch" data-adslot="watch-skyscraper-300x600" role="complementary" aria-label="Player adjacent advertisement" style="display:none"></div>
-  <div class="mx-ad-rail-slot" id="adSlotPlayerModal" data-adslot="player-modal" role="complementary" aria-label="Player modal advertisement" style="display:none"></div>
+       Watch-view ad caps (MinexusAdController): exactly ONE below-player slot may mount
+       (one Adsterra banner per player zone) instead of stacking broken/duplicate boxes. -->
+  <div class="ad-slot-adsterra mx-ad-slot-watch mx-ad-fixed" id="adsterraSlot468x60" data-adslot="watch-below-adsterra" style="display:none;min-height:60px" data-mx-azone="player"></div>
+  <div class="ad-banner-slot-300x600 mx-ad-slot-watch" data-adslot="watch-skyscraper-300x600" role="complementary" aria-label="Player adjacent advertisement" style="display:none" data-mx-azone="player"></div>
 
   <!-- Series Episode Bar -->
   <div class="episodes-section" id="episodesSection" style="display:none">
@@ -4453,7 +4429,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   </div>
 
   <!-- AD: below the live video frame, above the controls (never covers video) -->
-  <div class="ad-banner-slot"></div>
+  <div class="ad-banner-slot" data-mx-azone="live-player"></div>
 
   <!-- Live TV Pro Controls Bar -->
   <div class="live-pro-bar">
@@ -4519,7 +4495,6 @@ html[data-mx-theme="oled"] body{background:#000000}
   </div>
 
   <!-- AD: Music native strip -->
-  <div class="ad-banner-slot-native"></div>
 
   <!-- MUSIC CATEGORY PILLS — wired by js/cinema-upgrade.js -->
   <div class="mx-music-pills" id="mxMusicPills" role="tablist" aria-label="Music categories">
@@ -4572,7 +4547,7 @@ html[data-mx-theme="oled"] body{background:#000000}
 
     <!-- AD: below Music list (Trending/Liked/Downloaded/History all render into musicResultsList above, so this one slot covers all of them) -->
     <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-      <div class="ad-banner-slot"></div>
+      <div class="ad-banner-slot" data-mx-azone="music-view"></div>
     </div>
   </div>
 </div>
@@ -4695,7 +4670,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     <p class="actors-sub">YouTube-only feed — trailers, cinema shorts, interviews &amp; entertainment news. Everything plays in the MINEXUS theater (Shorts open in the 9:16 modal).</p>
     <!-- AD: Media header pair -->
     <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-      <div class="ad-banner-slot"></div>
+      <div class="ad-banner-slot" data-mx-azone="media"></div>
     </div>
     <div class="cmdbar" data-cmdbar="media" style="max-width:640px">
       <i class="fas fa-magnifying-glass cmdbar-icon"></i>
@@ -4715,7 +4690,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
     <div id="mediaFeed" class="media-feed" data-mode=""><div class="mc-cal-loading"><i class="fas fa-spinner fa-spin"></i> Loading media feed…</div></div>
     <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-      <div class="ad-banner-slot"></div>
+      <div class="ad-banner-slot" data-mx-azone="media"></div>
     </div>
   </div>
 </div>
@@ -4803,18 +4778,16 @@ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(err => {
 });
 </script>
 <script src="/js/player-core.js?v=20261225f"></script>
-<script src="/js/ad-grid.js?v=20261225f"></script>
-<script src="/ads-engine.js?v=20261228b"></script>
-<script src="/js/ad-slot-manager.js?v=20261225f"></script>
-<script src="/js/adsterra-slot.js?v=20261225a"></script>
+<script src="/js/ad-grid.js?v=20261228c"></script>
+<script src="/js/ad-controller.js?v=20261228c"></script>
 <script>
-// Wire up the shared ads engine (see ads-engine.js) now that Firebase is
+// Wire up the shared frame controller (see js/ad-controller.js) now that Firebase is
 // ready — this replaces the old inline Monetag/Adsterra loading logic
 // that used to live directly in this file, so Privacy Policy and Terms of
-// Service (which load the same ads-engine.js) stay in sync automatically
+// Service (which load the same js/ad-controller.js) stay in sync automatically
 // whenever ad logic is updated, instead of three separate copies drifting
 // apart over time.
-if (window.MinexusAdsEngine) window.MinexusAdsEngine.init(db);
+if (window.MinexusAdController) window.MinexusAdController.init(db);
 </script>
 <script>
 'use strict';
@@ -6511,7 +6484,7 @@ function buildGridWithAds(items, size, everyN) {
   // Cadence comes from the admin placement config (app_config/adPlacement →
   // gridInterval); falls back to every 4th card when the module is absent.
   if (!everyN) {
-    try { everyN = window.AdsterraSlot.getPlacementConfig().gridInterval || 4; } catch (_) { everyN = 4; }
+    try { everyN = window.MinexusAdController.getPlacementConfig().gridInterval || 4; } catch (_) { everyN = 4; }
   }
   const pieces = (items || []).map(item => buildCard(item, size));
   if (window.AdGrid && typeof window.AdGrid.interleaveHtml === 'function') {
@@ -6532,7 +6505,7 @@ function buildGridWithAds(items, size, everyN) {
       const format = (window.innerWidth || 300) >= 300 ? '300x250' : '160x300';
       html += `<div class="ad-grid-card mx-grid-ad" data-ad-grid-card="1" data-ad-placement="MOVIES / SERIES GRID" data-ad-fit="2/3" role="complementary" aria-label="Advertisement">
         <span class="ad-grid-badge" aria-hidden="true">AD</span>
-        <div class="ad-grid-frame"><div class="ad-banner-slot ad-banner-slot-${format} ad-banner-slot-grid-${_gridAdSeq++}" data-ad-grid-slot="1" data-ad-formats="160x300,300x250,336x280"></div></div>
+        <div class="ad-grid-frame"><div class="ad-banner-slot ad-banner-slot-${format} ad-banner-slot-grid-${_gridAdSeq++}" data-ad-grid-slot="1" data-ad-formats="160x300,300x250,336x280" data-mx-azone="media"></div></div>
       </div>`;
     }
   });
@@ -6556,9 +6529,9 @@ function interleaveAdCards(htmlPieces) {
 
 /* ---- AD SLOT INSPECTOR (?addebug=1) ------------------------------------
    Read-only diagnostic. Visit any page with ?addebug=1 to see every ad slot
-   the engine knows about: the size it asked for, the size it actually
+   the controller knows about: the size it asked for, the size it actually
    mounted, the (masked) Adsterra key, and why it is empty
-   (empty / observing / pending / duplicate / unconfigured).
+   (idle / observing / loading / filled / empty / duplicate / disabled).
    Example: https://minexustv.vercel.app/?addebug=1
    It never creates an ad, never changes a toggle and is not loaded at all
    unless the query parameter is present. */
@@ -6566,11 +6539,14 @@ function mxAdSlotInspector() {
   let enabled = false;
   try { enabled = new URLSearchParams(location.search).get('addebug') === '1'; } catch (_) {}
   if (!enabled) return;
+  // The shared controller owns the query-param debug panel on every page.
+  // Keep this fallback for a missing controller, but never show two panels.
+  if (window.MinexusAdController && document.getElementById('mxAdControllerDebug')) return;
   const panel = document.createElement('div');
   panel.id = 'mxAdSlotInspector';
   panel.style.cssText = 'position:fixed;right:8px;bottom:calc(var(--bottom-h,64px) + 8px);z-index:99998;max-width:min(420px,92vw);max-height:46vh;overflow:auto;background:rgba(9,11,18,.96);color:#cfd4e6;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;font:11px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;box-shadow:0 16px 44px rgba(0,0,0,.55)';
   const render = () => {
-    const engine = window.MinexusAdsEngine;
+    const engine = window.MinexusAdController;
     if (!engine || typeof engine.slotReport !== 'function') {
       panel.innerHTML = '<b>MINEXUS ad slots</b><br>engine not loaded yet…';
       return;
@@ -6580,8 +6556,8 @@ function mxAdSlotInspector() {
     const counts = {};
     rows.forEach(r => { const k = r.size || r.requestedSize || '?'; counts[k] = (counts[k] || 0) + 1; });
     const summary = Object.keys(counts).sort().map(k => `${k}×${counts[k]}`).join(' · ');
-    const filled = rows.filter(r => r.state === 'filled' || r.state === 'house').length;
-    const color = (state) => (state === 'filled' || state === 'house') ? '#4ade80'
+    const filled = rows.filter(r => r.state === 'filled').length;
+    const color = (state) => state === 'filled' ? '#4ade80'
       : (state === 'pending' || state === 'observing') ? '#fbbf24'
       : state === 'empty' ? '#f87171' : '#94a3b8';
     panel.innerHTML = `
@@ -6589,7 +6565,7 @@ function mxAdSlotInspector() {
         <b style="color:#fff">MINEXUS · ${rows.length} slots · ${filled} filled</b>
         <button type="button" data-addebug-refresh style="background:#1c2130;color:#cfd4e6;border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:2px 7px;font:11px ui-monospace,monospace;cursor:pointer">↻</button>
       </div>
-      <div style="color:#8b93ab;margin-bottom:6px">provider: <b style="color:${provider.primary === 'adsterra' ? '#4ade80' : '#fbbf24'}">${provider.primary || '?'}</b> · monetag: ${provider.monetag ? 'ON' : 'off'} · custom: ${provider.customSlots ? 'ON' : 'off'}</div>
+      <div style="color:#8b93ab;margin-bottom:6px">provider: <b style="color:${provider.primary === 'adsterra' ? '#4ade80' : '#fbbf24'}">${provider.primary || '?'}</b> · Adsterra banners only</div>
       <div style="color:#8b93ab;margin-bottom:8px">${summary || 'no slots on this view'}</div>
       ${rows.map(r => `<div style="display:flex;gap:6px;align-items:baseline;border-top:1px solid rgba(255,255,255,.07);padding:3px 0">
         <span style="color:${color(r.state)};min-width:62px">${r.state}</span>
@@ -7058,7 +7034,7 @@ async function loadMoviesGrid(append = false) {
       </div>`;
       return;
     }
-    grid.insertAdjacentHTML('beforeend', buildGridWithAds(items, 'big', 4));
+    grid.insertAdjacentHTML('beforeend', buildGridWithAds(items, 'big'));
     S.moviesSkip += 20;
     document.getElementById('moviesLoadMoreWrap').style.display = items.length >= 5 ? 'block' : 'none';
   } catch (e) {
@@ -7095,7 +7071,7 @@ async function loadSeriesGrid(append = false) {
     items.forEach(i => S.seriesSeenIds.add(i.id));
 
     if (!append) grid.innerHTML = '';
-    grid.insertAdjacentHTML('beforeend', buildGridWithAds(items, 'big', 4));
+    grid.insertAdjacentHTML('beforeend', buildGridWithAds(items, 'big'));
     S.seriesSkip += 20;
     document.getElementById('seriesLoadMoreWrap').style.display = items.length >= 5 ? 'block' : 'none';
   } catch (e) {
@@ -7702,7 +7678,7 @@ async function runTabSearch(kind, rawQ) {
       });
     }
     grid.innerHTML = items.length
-      ? buildGridWithAds(items, 'big', 4)
+      ? buildGridWithAds(items, 'big')
       : `<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text3)">Nothing found for “${esc(q)}”.</div>`;
   } catch (_) {
     grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text3)">Search failed — check your connection.</div>`;
@@ -12562,7 +12538,7 @@ function renderSearchPageResults() {
     if (titles.length) {
       const label = f === 'movie' ? 'Movies' : f === 'series' ? 'Series' : 'Movies &amp; Series';
       parts.push(`<div class="sx-group-head"><i class="fas fa-film"></i> ${label} <span>${titles.length}</span></div>`);
-      parts.push(buildGridWithAds(titles, 'standard', 4));
+      parts.push(buildGridWithAds(titles, 'standard'));
     }
   }
 
@@ -12958,7 +12934,7 @@ async function openActor(tmdbId) {
         <div class="ax-grid">${films.map((f, i) => filmCard(f, i + known.length, f.character || f.job || '')).join('')}</div>` : ''}
       ${crew.length ? `<h3 class="ax-h"><i class="fas fa-video"></i> Directing credits</h3>
         <div class="ax-chips" style="margin-bottom:14px">${crew.map(c => `<span class="ax-chip">${esc(c.title)}${c.release_date ? ` (${esc(String(c.release_date).slice(0, 4))})` : ''}</span>`).join('')}</div>` : ''}
-      <div class="ad-pair mx-ad-boundary" data-ad-boundary="1"><div class="ad-banner-slot"></div></div>`;
+      <div class="ad-pair mx-ad-boundary" data-ad-boundary="1"><div class="ad-banner-slot" data-mx-azone="media"></div></div>`;
 
     // Wire actions (indices point into _axItems.known / _axItems.films)
     const _followBtn = document.getElementById('axFollowBtn');
@@ -14434,8 +14410,8 @@ db.ref('stream_fixes').on('value', snap => {
 }, err => console.warn('[MINEXUS] stream fixes unavailable:', err && err.message));
 
 /* ---- ADS ----
-   All Monetag/Adsterra/custom-slot loading now lives in the shared
-   ads-engine.js (see MinexusAdsEngine.init(db) call above, right after
+   All active Adsterra banner loading lives in the shared
+   js/ad-controller.js (see MinexusAdController.init(db) call above, right after
    Firebase initializes) instead of duplicated inline here — this is what
    lets Privacy Policy and Terms of Service load real, live ads too,
    from the exact same Admin-configured Zone IDs, without copy-pasting
@@ -15333,7 +15309,8 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
        Theater + floating mini dock, ambient dominant-color glow, carousel
        arrows, shorts rail, music pills, Live TV fallback, Continue Watching,
        local Watchlist + Firebase sync hooks, countdown/remind wiring. -->
-<link rel="stylesheet" href="/css/cinema-grade.css?v=20261225f">
+<link rel="stylesheet" href="/css/cinema-grade.css?v=20261228c">
+<link rel="stylesheet" href="/css/ad-slot-states.css?v=20261228d">
 <script>
 /* ================= ANIMATION ENGINE (intro upgrade) =====================
    1. Scroll reveal: [data-mx-reveal] elements fade/rise in once visible.

@@ -1,6 +1,6 @@
 // Slot error-free pass — regression guards for the reported glitches:
 //  1. .ad-pair broken on desktop (narrow box + clipped fragment)
-//  2. double "SPONSORED" labels (slot chip + house badge) & clipped house ad
+//  2. double "SPONSORED" labels and clipped advertisement shells
 //  3. empty shells printing half-overflowed text
 //  4. card hover drawer covering the Released pill
 //  5. native white title tooltips ("Minimize"/"Close" boxes)
@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'css/cinema-grade.css'), 'utf8');
+const stateCss = fs.readFileSync(path.join(root, 'css/ad-slot-states.css'), 'utf8');
 const upgrade = fs.readFileSync(path.join(root, 'js/cinema-upgrade.js'), 'utf8');
 
 test('ad pair: explicit full-width grid, items always stretch', () => {
@@ -24,11 +25,11 @@ test('ad pair: explicit full-width grid, items always stretch', () => {
   assert.ok(css.includes('.view .ad-pair .ad-banner-slot { height: 74px; }'));
 });
 
-test('slots: silent empty shells, single label on house promos', () => {
-  assert.ok(css.includes(':not(.mx-house-filled)::after'), 'shell text suppressed');
-  assert.ok(css.includes('content: none'), 'no empty-shell text');
-  assert.ok(css.includes('.ad-banner-slot.mx-house-filled::before'), 'house chip hidden');
-  assert.ok(css.includes('.mx-house-filled { padding-top: 0; height: auto; }') || css.includes('padding-top: 0; height: auto'));
+test('slots: silent empty shells and no active house-promo loader', () => {
+  assert.ok(stateCss.includes('content: none'), 'shared state CSS has no empty-shell text');
+  const controller = fs.readFileSync('js/ad-controller.js', 'utf8');
+  assert.ok(!controller.includes('mx-house-filled'), 'controller never marks a house fallback');
+  assert.ok(!controller.includes('mx-house-ad'), 'controller never renders a house promo');
 });
 
 test('leaderboard order preserved (podium before strip ad)', () => {

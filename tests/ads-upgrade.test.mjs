@@ -1,18 +1,13 @@
-// Ads upgrade (v10): more Adsterra placements + new 300x250 / 728x90
-// formats, polished shells, but never disturbing — engine lazy-loads
-// near-viewport slots only, inactive formats (no key configured) stay
-// fully hidden, the Islamic view keeps a single subtle strip, and the
-// visible-per-page cap in cinema-upgrade.js bounds total density.
+// Placement and layout regression coverage for the new ad controller.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const engine = fs.readFileSync('ads-engine.js', 'utf8');
 const index = fs.readFileSync('index.html', 'utf8');
 const cinema = fs.readFileSync('js/cinema-upgrade.js', 'utf8');
 const gradeCss = fs.readFileSync('css/cinema-grade.css', 'utf8');
 const admin = fs.readFileSync('admin.html', 'utf8');
-
+const controller = fs.readFileSync('js/ad-controller.js', 'utf8');
 const count = (hay, needle) => hay.split(needle).length - 1;
 const sliceBetween = (start, end) => {
   const a = index.indexOf(start);
@@ -20,34 +15,6 @@ const sliceBetween = (start, end) => {
   assert.ok(a > -1 && b > a, `slice ${start}..${end} not found`);
   return index.slice(a, b);
 };
-
-test('engine handles 300x250 + 728x90 formats end-to-end', () => {
-  // Keys are resolved through the duplicate-key pruner, which returns exactly
-  // one size per Adsterra key before invoke.js is invoked.
-  assert.ok(engine.includes('_resolveAdsterraUnits(cfg)'));
-  assert.ok(engine.includes("const order = ['320x50', '468x60', '300x250', '336x280', '160x300', '728x90', '970x250', '300x600']"));
-  assert.ok(engine.includes('_adsterraDroppedUnits'));
-  assert.ok(engine.includes("units['300x250']") || engine.includes('_last300x250Key = resolved[\'300x250\']'));
-  assert.ok(engine.includes('_last728x90Key = resolved[\'728x90\']'));
-  // hydrate branches render the right sizes
-  assert.ok(engine.includes("classList.contains('ad-banner-slot-300x250')"));
-  assert.ok(engine.includes("classList.contains('ad-banner-slot-728x90')"));
-  assert.ok(engine.includes('this.renderBanner(el, this._last300x250Key, 300, 250)'));
-  assert.ok(engine.includes('this.renderBanner(el, this._last728x90Key, 728, 90)'));
-  // fill-all helpers exist and are wired into config watch + toggle reapply
-  for (const fn of ['_fillAll300x250Slots', '_fillAll728x90Slots']) {
-    assert.ok(engine.includes(`${fn}(key)`), `${fn} definition`);
-    assert.ok(engine.includes(`${fn}(this._last`), `${fn} call`);
-  }
-  // toggle-off hides the new slots too; mutation observer discovers them
-  assert.ok(engine.includes("'.ad-banner-slot, .ad-banner-slot-160x300, .ad-banner-slot-300x250, .ad-banner-slot-728x90'"));
-  assert.ok(engine.includes("'.ad-banner-slot, .ad-banner-slot-native, .ad-banner-slot-160x300, .ad-banner-slot-300x250, .ad-banner-slot-728x90'"));
-});
-
-test('engine + cinema-upgrade remain syntactically valid', () => {
-  assert.doesNotThrow(() => new Function(engine));
-  assert.doesNotThrow(() => new Function(cinema));
-});
 
 test('index: new premium formats placed (300x250 box, 728x90 leaderboards)', () => {
   assert.ok(count(index, 'class="ad-banner-slot-300x250"') >= 1, '300x250 slot');
@@ -97,10 +64,10 @@ test('index: carousels stay clean, 2D grids keep the every-four cadence', () => 
   assert.ok(index.includes("rail: false"));
 });
 
-test('cinema-upgrade: visible cap cut to policy-safe 6 incl. new formats; theater slot present', () => {
-  assert.ok(cinema.includes('const MAX = 6;'));
-  assert.ok(cinema.includes('.ad-banner-slot-300x250.ad-banner-visible'));
-  assert.ok(cinema.includes('.ad-banner-slot-728x90.ad-banner-visible'));
+test('cinema-upgrade leaves density ownership to the controller; theater slot remains', () => {
+  assert.ok(!cinema.includes('function initAdCaps'), 'no competing cap observer');
+  assert.ok(!cinema.includes('.mx-house-ad'), 'no house-promo fallback in the cap module');
+  assert.ok(controller.includes('_cap()'), 'controller owns density caps');
   assert.ok(cinema.includes('class="ad-banner-slot mx-theater-ad"'), 'theater banner under video');
 });
 

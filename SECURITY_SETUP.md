@@ -72,7 +72,7 @@ Currently in live RTDB, `app_config/tmdb_api_key` is publicly readable because `
 | `users/$uid/stats/referralCount` | Any authenticated user could overwrite any other user's referral count | Admin-only write |
 | `leaderboard/$uid` | Any user could write arbitrary fake `points` or PII (`email`) | Bounded `points` (0..1000000), monotonic increase, `email`/`phone` explicitly rejected |
 | `analytics/daily/$day/summary` & `analytics/totals` | Any signed-in/anonymous user could overwrite/delete global aggregates | Admin-only write; authenticated clients can append write-once `events/$eventId` |
-| `adAnalytics/(loads|errors)` | Unauthenticated write flood | Authenticated write-once entries with payload size bounds |
+| `adAnalytics/(loads|errors)` | Unauthenticated write flood | Authenticated append-only entries with payload bounds; admin-only reads and entry deletes |
 | `serverHealth/$id` | Any user could wipe or fake server health stats | Incremental `ok`/`fail` counters (`+1` only), admin-only delete |
 | `private_config` | N/A | Admin-only read/write for sensitive configuration |
 | `release_overrides`, `seasonal_events` | N/A | Public read, strict schema-validated admin-only write |
