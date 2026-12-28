@@ -45,9 +45,22 @@ test('analytics aggregates and private_config are strictly admin-only', () => {
   assert.ok(R.private_config['.write'].includes('admins'));
 });
 
-test('adAnalytics requires authentication and is write-once (prevents unauthenticated flood)', () => {
-  assert.ok(R.adAnalytics.loads.$entryId['.write'].includes('auth !== null && !data.exists()'));
-  assert.ok(R.adAnalytics.errors.$entryId['.write'].includes('auth !== null && !data.exists()'));
+test('adAnalytics allows authenticated append-only entries and admin-only reads/deletes', () => {
+  // A parent .write rule would override these child grants in RTDB. Keep the
+  // parent read-only for visitors and authorize each append/delete at its entry.
+  assert.equal(R.adAnalytics['.write'], undefined);
+  for (const name of ['loads', 'errors']) {
+    const write = R.adAnalytics[name].$entryId['.write'];
+    assert.ok(write.includes('auth !== null'));
+    assert.ok(write.includes('!data.exists() && newData.exists()'), 'users may only create new entries');
+    assert.ok(write.includes("root.child('admins')"), 'admins may prune entries');
+    assert.ok(R.adAnalytics[name].$entryId['.validate'].startsWith('!newData.exists() ||'), 'admin deletes remain valid');
+  }
+  assert.ok(R.adAnalytics.loads.$entryId['.validate'].includes("hasChildren(['slot', 'ts'])"));
+  const errorValidation = R.adAnalytics.errors.$entryId['.validate'];
+  assert.ok(errorValidation.includes("newData.hasChild('context')"));
+  assert.ok(errorValidation.includes("newData.hasChild('message')"));
+  assert.ok(errorValidation.includes("newData.hasChild('slot')"), 'old backup events remain valid');
 });
 
 test('admin_audit_logs is strictly append-only and non-deletable for admins', () => {
@@ -77,23 +90,8 @@ test('release_overrides, seasonal_events, and custom_channels validate schemas a
   assert.ok(R.custom_channels.$channelId['.validate'].includes('https?'));
 });
 
-test('studio and ad configuration nodes have bounded nested validation', () => {
+test('studio configuration keeps bounded nested validation', () => {
   const config = R.app_config;
-  const fixedIds = ['adSlotHomeTop', 'adSlotHomeMid', 'adSlotPlayer', 'adSlotStudioHeader',
-    'adSlotHomeFeedInline', 'adSlotPlayerModal', 'adSlotPolicyPage'];
-  for (const id of fixedIds) {
-    const validate = config.ad_slots[id]['.validate'];
-    assert.ok(validate.includes('newData.isString()'), `${id} remains backward-compatible string HTML`);
-    assert.ok(validate.includes('length <= 100000'), `${id} has a payload bound`);
-  }
-  const custom = config.ad_slots.custom.$slotKey['.validate'];
-  for (const required of ['html', 'target', 'newData.isString()', 'length <= 100000']) {
-    assert.ok(custom.includes(required), `custom slot validates ${required}`);
-  }
-  assert.ok(custom.includes("'home'") && custom.includes("'studios'") && custom.includes("'player'") && custom.includes("'body'"));
-  assert.ok(custom.includes("child('width').val() >= 0") && custom.includes("child('width').val() <= 1200"));
-  assert.ok(custom.includes("child('height').val() >= 0") && custom.includes("child('height').val() <= 1200"));
-
   const studio = config.studios_custom.$studioSlug['.validate'];
   for (const required of ['name', 'tmdbId', 'kind', 'companyId', 'minVotes', 'includeAdult']) {
     assert.ok(studio.includes(required), `custom studio validates ${required}`);
@@ -103,4 +101,11 @@ test('studio and ad configuration nodes have bounded nested validation', () => {
   const revision = config.catalog_revision['.validate'];
   assert.ok(revision.includes("hasChildren(['revision', 'updatedAt'])"));
   assert.ok(revision.includes("child('revision').isNumber()") && revision.includes("child('updatedAt').isNumber()"));
+});
+
+test('retired custom-HTML advertising schema is removed without deleting saved config', () => {
+  assert.equal(R.app_config.ad_slots, undefined, 'legacy custom-slot validation must not remain');
+  const admin = fs.readFileSync('admin.html', 'utf8');
+  assert.ok(!admin.includes("db.ref('app_config/ad_slots').set"), 'no legacy custom-slot writer');
+  assert.ok(admin.includes('backup only'), 'saved values remain available as backup data');
 });

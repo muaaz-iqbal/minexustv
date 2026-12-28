@@ -1,8 +1,8 @@
 /* MINEXUS CINEMA — feed advertisement card markup.
    This file deliberately does NOT observe the document, fetch Firebase, or
-   mount an iframe. The existing AdSlotManager/AdsEngine own those jobs. A
-   grid emits one marked slot after every four content cards and supplies the
-   allowed formats; the engine chooses a configured format that fits the
+   mount an iframe. The MinexusAdController owns those jobs. A grid emits one
+   marked slot after every four content cards and supplies the allowed formats;
+   the controller chooses a configured format that fits the
    actual container when it hydrates the slot. */
 (function (win, doc) {
   'use strict';
@@ -44,7 +44,7 @@
     var size = sizeOf(format);
     if (!size) return false;
     var available = Number(width) > 0 ? Number(width) : (Number(win.innerWidth) || 300);
-    // Do not crop a creative to make it fit. The engine can still scale the
+    // Do not crop a creative to make it fit. The frame layout can still scale the
     // completed iframe down, but never selects a format wider than its box.
     return available >= size.width || size.width <= 160 && available >= 120;
   }
@@ -77,19 +77,21 @@
     // and scaled to fit inside it, so row heights never change when an ad
     // loads, collapses or rotates.
     var frame = rail ? '' : ' mx-grid-ad';
-    return '<div class="ad-grid-card' + (rail ? ' ad-grid-rail-card' : '') + frame + wrap + '" data-ad-grid-card="1" data-ad-placement="' + esc(placement) + '"' +
+    return '<div class="ad-grid-card' + (rail ? ' ad-grid-rail-card' : '') + frame + wrap + '" data-ad-grid-card="1" data-mx-azone="in-grid" data-ad-placement="' + esc(placement) + '"' +
       ' data-ad-ratio="' + ratio + '" data-ad-fit="2/3" role="complementary" aria-label="Advertisement">' +
       '<span class="ad-grid-badge" aria-hidden="true">AD</span>' +
       '<div class="ad-grid-frame">' +
       '<div class="ad-banner-slot ad-banner-slot-' + esc(format) + ' ' + esc(id) + '"' +
-      ' data-ad-grid-slot="1" data-ad-formats="' + esc(allowed.join(',')) + '" data-ad-rotation="' + rotation + '"' +
-      ' data-ad-format="' + esc(format) + '"></div>' +
+      ' data-ad-grid-slot="1" data-ad-formats="' + esc(allowed.join(',')) + '" data-ad-rotation="' + rotation + '"></div>' +
       '</div></div>';
   }
 
   function interleaveHtml(pieces, options) {
     options = options || {};
-    var every = Math.max(1, Math.floor(Number(options.every) || 4)); // default policy: four content cards
+    if (options.rail) return (pieces || []).join('');
+    var configuredEvery = 0;
+    try { configuredEvery = Number(win.MinexusAdController && win.MinexusAdController.getPlacementConfig().gridInterval) || 0; } catch (_) {}
+    var every = Math.max(1, Math.floor(Number(options.every) || configuredEvery || 4)); // default policy: four content cards
     var maxAds = Number.isFinite(Number(options.maxAds)) ? Math.max(0, Math.floor(Number(options.maxAds))) : 0;
     var ads = 0;
     var html = '';
@@ -118,7 +120,7 @@
     if (!scope || !scope.querySelectorAll) return 0;
     var selector = options.selector || '.card[data-key]';
     var cards = Array.from(scope.querySelectorAll(selector)).filter(function (card) {
-      return card.parentElement && !card.closest('.ad-grid-card');
+      return card.parentElement && !card.closest('.ad-grid-card, .h-scroll');
     });
     var inserted = 0;
     var parents = new Map();
@@ -127,8 +129,12 @@
       if (!parents.has(card.parentElement)) parents.set(card.parentElement, []);
       parents.get(card.parentElement).push(card);
     });
-    var every = Math.max(1, Math.floor(Number(options.every) || 4));
+    var configuredEvery = 0;
+    try { configuredEvery = Number(win.MinexusAdController && win.MinexusAdController.getPlacementConfig().gridInterval) || 0; } catch (_) {}
+    var every = Math.max(1, Math.floor(Number(options.every) || configuredEvery || 4));
     parents.forEach(function (group, parent) {
+      // Never turn a horizontal content rail into an ad track.
+      if (options.rail || parent.classList.contains('h-scroll')) return;
       // Recalculate the complete sequence on every pass. Existing ad cards
       // are skipped by the next-sibling guard, so this is idempotent while
       // still allowing newly appended content to participate in the cadence.
@@ -151,10 +157,10 @@
         inserted++;
       });
     });
-    // Only the manager scans; if it is absent the engine's existing observer
+    // Only the controller scans; if it is absent the document observer
     // discovers the inserted nodes. Never invoke both discovery paths here.
-    if (inserted && win.AdSlotManager && typeof win.AdSlotManager.scan === 'function') {
-      try { win.AdSlotManager.scan(scope); } catch (_) {}
+    if (inserted && win.MinexusAdController && typeof win.MinexusAdController.scan === 'function') {
+      try { win.MinexusAdController.scan(scope); } catch (_) {}
     }
     return inserted;
   }

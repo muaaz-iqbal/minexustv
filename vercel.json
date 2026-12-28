@@ -136,7 +136,16 @@
       ]
     },
     {
-      "source": "/(mx-domain|ads-engine)\\.js",
+      "source": "/mx-domain.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/ad-frame.html",
       "headers": [
         {
           "key": "Cache-Control",
