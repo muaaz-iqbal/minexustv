@@ -80,7 +80,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
               '</body></html>';
           }
           document.getElementById('host').appendChild(frame);
-        }, { variant, key: KEY, origin });
+        }, { variant, key, origin });
       } catch (error) { navigation = clean(String(error)).slice(0, 500); }
       await sleep(6000);
       const frames = [];
