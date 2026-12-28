@@ -68,7 +68,8 @@ test('two live embeds per key, then the slot falls back to the next configured s
     // Each iframe carries its OWN atOptions (no shared page-global state).
     const srcdocs = frames.map(frame => frame.getAttribute('srcdoc') || '');
     assert.equal(new Set(srcdocs).size, 6);
-    assert.ok(srcdocs.every(src => /var atOptions=/.test(src)), 'each unit declares atOptions inside its own document');
+    assert.ok(srcdocs.every(src => /window\.atOptions=/.test(src)), 'each unit declares atOptions inside its own document');
+    assert.ok(srcdocs.every(src => src.includes('https://bancadeltempoidea.org/22/')), 'each unit uses the current Adsterra GET CODE endpoint');
     assert.ok(srcdocs.every((src, i) => src.includes(`height:${[50, 50, 60, 60, 300, 300][i]}`)));
 
     // A third embed of the same key is refused.

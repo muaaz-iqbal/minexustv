@@ -111,6 +111,44 @@ test('banner producer ignores placeholders and empty wrappers but confirms real 
   }
 });
 
+test('banner producer confirms a late iframe after its load event', async t => {
+  const context = await boot(t, '<body><div id="adsterraSlot320x50"></div></body>');
+  if (!context) return;
+  const { document, emit } = context;
+  let producerDom;
+  const { JSDOM } = await import('jsdom');
+  try {
+    emit('app_config/adToggles', {});
+    emit('app_config/adsterra', { key320x50: 'late-iframe-key' });
+    const frame = document.querySelector('iframe[data-ad-unit-id]');
+    const sourceDom = new JSDOM(frame.srcdoc);
+    const producer = Array.from(sourceDom.window.document.scripts)
+      .find(script => script.textContent.includes('function meaningful')).textContent;
+    sourceDom.window.close();
+
+    producerDom = new JSDOM('<body></body>', { url: 'https://producer.test/', runScripts: 'outside-only' });
+    const messages = [];
+    producerDom.window.parent = { postMessage: data => messages.push(data) };
+    producerDom.window.eval(producer);
+    const nested = producerDom.window.document.createElement('iframe');
+    nested.setAttribute('src', 'https://creative.test/');
+    producerDom.window.document.body.appendChild(nested);
+    // Fire before the MutationObserver callback installs its target listener.
+    // This is the late-insertion race: only a document-level capture listener
+    // can still observe the load and confirm the cross-origin creative.
+    nested.dispatchEvent(new producerDom.window.Event('load'));
+    assert.equal(messages.length, 1, 'the load must be captured without reading frame content');
+    await new Promise(resolve => setTimeout(resolve, 20));
+    producerDom.window.__mxAdsterraNotify();
+    assert.equal(nested.getAttribute('data-mx-loaded'), '1');
+    assert.equal(messages.length, 1, 'the late frame load must not lose the confirmation');
+    assert.equal(messages[0].unitId, frame.dataset.adUnitId);
+  } finally {
+    if (producerDom) producerDom.window.close();
+    cleanup(context);
+  }
+});
+
 test('script-only custom slots stay pending until meaningful content arrives', async t => {
   const context = await boot(t, '<body><div id="adSlotHomeTop"></div></body>');
   if (!context) return;
@@ -296,11 +334,14 @@ test('banner srcdoc installs the storage compatibility shim before Adsterra', as
     sourceDom = new JSDOM(frame.srcdoc);
     const scripts = Array.from(sourceDom.window.document.scripts);
     const shimIndex = scripts.findIndex(script => script.textContent.includes('__mxAdStorageShimInstalled'));
-    const optionsIndex = scripts.findIndex(script => script.textContent.includes('var atOptions='));
-    const invokeIndex = scripts.findIndex(script => (script.getAttribute('src') || '').includes('highperformanceformat.com'));
+    const optionsIndex = scripts.findIndex(script => script.textContent.includes('window.atOptions='));
+    const invokeIndex = scripts.findIndex(script => (script.getAttribute('src') || '').includes('bancadeltempoidea.org/22/'));
     assert.ok(shimIndex >= 0, 'the compatibility shim is present');
     assert.ok(optionsIndex > shimIndex, 'storage is ready before atOptions');
     assert.ok(invokeIndex > optionsIndex, 'the provider loader remains last');
+    assert.equal(scripts[invokeIndex].getAttribute('src'), 'https://bancadeltempoidea.org/22/shim-key');
+    assert.equal(scripts[invokeIndex].getAttribute('data-cfasync'), 'false');
+    assert.ok(!scripts[optionsIndex].textContent.includes('var atOptions='), 'the provider receives an assignable window property');
     assert.ok(!frame.getAttribute('sandbox').includes('allow-same-origin'));
   } finally {
     if (sourceDom) sourceDom.window.close();

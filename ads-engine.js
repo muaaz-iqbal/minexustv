@@ -37,6 +37,10 @@
   // is handed to AdSlotManager.failSlot() (single house promo / clean
   // collapse) instead of keeping a broken/empty iframe alive.
   const SLOT_TIMEOUT_MS = 4000;
+  // Current Adsterra GET CODE for this publisher uses /22/<key> on its
+  // delivery host. Keep the complete current URL shape; do not use the legacy
+  // highperformanceformat.com/.../invoke.js endpoint for this site.
+  const ADSTERRA_BANNER_SCRIPT_BASE = 'https://bancadeltempoidea.org/22/';
   const MAX_PROOF_LOGS_PER_SESSION = 15;
   const MAX_ERROR_LOGS_PER_SESSION = 15;
   const BANNER_FORMATS = {
@@ -2052,6 +2056,18 @@
             }
             if(node.querySelectorAll)Array.prototype.forEach.call(node.querySelectorAll('iframe,img,video,audio,object,embed'),watch);
           }
+          // Capture nested creative loads at the document, before Adsterra
+          // inserts them. A target listener installed by a later MutationObserver
+          // callback can miss an already-fired load and leave this banner pending.
+          // Capture works for cross-origin frames too; no content inspection needed.
+          document.addEventListener('load',function(event){
+            var node=event.target;
+            if(!node||node.nodeType!==1)return;
+            if(node.tagName==='IFRAME')node.setAttribute('data-mx-loaded','1');
+            else if(/^(IMG|VIDEO|AUDIO|OBJECT|EMBED)$/.test(node.tagName))node.setAttribute('data-ad-loaded','1');
+            else return;
+            notify();
+          },true);
           if(window.MutationObserver){
             new MutationObserver(function(mutations){mutations.forEach(function(m){Array.prototype.forEach.call(m.addedNodes,watch);});notify();}).observe(document.documentElement,{childList:true,subtree:true});
           }
@@ -2060,7 +2076,7 @@
         })();`;
         // JSON encoding keeps the key inside this iframe's own atOptions
         // object; no value can escape into the parent or another banner unit.
-        const srcdoc = `<!DOCTYPE html><html><head><style>html,body{margin:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:transparent;overflow:hidden}iframe{max-width:100%}</style><script type="text/javascript">${storageCompat}${closeTag}</head><body><script type="text/javascript">var atOptions={key:${JSON.stringify(key)},format:'iframe',height:${height},width:${width},params:{}};window.atOptions=atOptions;${closeTag}<script type="text/javascript">${producer}${closeTag}<script type="text/javascript" src="https://www.highperformanceformat.com/${encodeURIComponent(key)}/invoke.js">${closeTag}<script type="text/javascript">window.__mxAdsterraNotify&&window.__mxAdsterraNotify();${closeTag}</body></html>`;
+        const srcdoc = `<!DOCTYPE html><html><head><style>html,body{margin:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:transparent;overflow:hidden}iframe{max-width:100%}</style><script type="text/javascript">${storageCompat}${closeTag}</head><body><script type="text/javascript">window.atOptions={key:${JSON.stringify(key)},format:'iframe',height:${height},width:${width},params:{}};${closeTag}<script type="text/javascript">${producer}${closeTag}<script type="text/javascript" data-cfasync="false" src="${ADSTERRA_BANNER_SCRIPT_BASE}${encodeURIComponent(key)}">${closeTag}<script type="text/javascript">window.__mxAdsterraNotify&&window.__mxAdsterraNotify();${closeTag}</body></html>`;
         const iframe = document.createElement('iframe');
         iframe.srcdoc = srcdoc;
         // The manager's observer owns lazy mounting. Once mounted, eager
