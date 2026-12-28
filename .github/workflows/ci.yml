@@ -42,3 +42,18 @@ jobs:
 
       - name: Firebase hosting build check
         run: npm run build:firebase
+
+      # Temporary production diagnostic; removed after the network capture.
+      - name: Install temporary browser probe client
+        run: npm install --no-save --package-lock=false --no-audit --no-fund puppeteer-core@24.31.0
+      - name: Run temporary production ad probe
+        run: node scripts/ad-production-diagnostic.cjs
+      - name: Save temporary production ad evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ad-production-probe
+          path: |
+            ad-probe-results.json
+            ad-probe-*.png
+          if-no-files-found: warn
