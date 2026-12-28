@@ -1,267 +1,127 @@
 [
   {
     "origin": "https://minexustvs.web.app",
+    "keyIndex": 0,
     "name": "current-src-strict",
-    "navigation": "ok",
+    "navigation": "ReferenceError: KEY is not defined",
     "events": [
       {
         "kind": "console",
         "text": "Failed to load resource: the server responded with a status of 404 ()"
-      },
-      {
-        "kind": "console",
-        "text": "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing."
-      },
-      {
-        "kind": "request",
-        "id": "3061.4",
-        "url": "https://bancadeltempoidea.org/22/[redacted]",
-        "headers": {
-          "sec-ch-ua-platform": "\"Linux\"",
-          "Referer": "https://minexustvs.web.app/",
-          "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
-          "sec-ch-ua": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
-          "sec-ch-ua-mobile": "?0"
-        }
-      },
-      {
-        "kind": "request-headers",
-        "id": "3061.4",
-        "url": "https://bancadeltempoidea.org/22/[redacted]",
-        "headers": {
-          ":authority": "bancadeltempoidea.org",
-          ":method": "GET",
-          ":path": "/22/b31223d548aa6672f72c2733179792f6",
-          ":scheme": "https",
-          "accept": "*/*",
-          "accept-encoding": "gzip, deflate, br, zstd",
-          "accept-language": "en-US,en;q=0.9",
-          "priority": "u=1",
-          "referer": "https://minexustvs.web.app/",
-          "sec-ch-ua": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
-          "sec-ch-ua-mobile": "?0",
-          "sec-ch-ua-platform": "\"Linux\"",
-          "sec-fetch-dest": "script",
-          "sec-fetch-mode": "no-cors",
-          "sec-fetch-site": "cross-site",
-          "sec-fetch-storage-access": "active",
-          "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
-        }
-      },
-      {
-        "kind": "response",
-        "id": "3061.4",
-        "url": "https://bancadeltempoidea.org/22/[redacted]",
-        "status": 200,
-        "headers": {
-          "x-request-id": "50d9727138e21d77d6bd0441184a0eb0",
-          "access-control-max-age": "1728000",
-          "access-control-expose-headers": "Content-Length,Content-Range",
-          "cf-cache-status": "DYNAMIC",
-          "access-control-allow-methods": "GET, POST, OPTIONS",
-          "expires": "Thu, 01 Jan 1970 00:00:01 GMT",
-          "date": "Mon, 28 Dec 2026 14:53:22 GMT",
-          "content-type": "application/javascript",
-          "host": "bancadeltempoidea.org",
-          "vary": "Accept-Encoding, Origin",
-          "access-control-allow-headers": "DNT,User-Agent,X-Requested-With,X-Forwarded-For,If-Modified-Since,Cache-Control,Content-Type,Range,Upgrade-Insecure-Requests,C-High-Entropy-Values",
-          "cache-control": "no-cache, max-age=0, private, no-cache",
-          "accept-ch": "Sec-CH-UA-Mobile,Sec-CH-UA-Platform,Sec-CH-UA-Model,Sec-CH-UA-Platform-Version,Sec-CH-UA,Sec-CH-UA-Full-Version-List",
-          "x-envoy-upstream-service-time": "4",
-          "pragma": "no-cache",
-          "access-control-allow-credentials": "true",
-          "cf-ray": "a71164e72aa51e1d-LAX",
-          "content-length": "0",
-          "server": "cloudflare"
-        }
-      },
-      {
-        "kind": "body",
-        "id": "3061.4",
-        "url": "https://bancadeltempoidea.org/22/[redacted]",
-        "length": 0,
-        "head": ""
       }
     ],
-    "frames": [
-      {
-        "url": "https://minexustvs.web.app/ad-frame.html?key=b31223d548aa6672f72c2733179792f6&unit=context-probe&token=context-token&width=320&height=50",
-        "text": "",
-        "html": "\n<script>\n/* A real same-origin document is intentional. The old srcdoc loader did not\n   give Adsterra a normal publisher request context. The embedding controller\n   uses allow-same-origin for this first-party bootstrap so its provider requests\n   retain the publisher origin; the provider's creative remains a nested frame. */\n(function () {\n  'use strict';\n  var params = new URLSearchParams(location.search);\n  var key = String(params.get('key') || '').trim();\n  var unit = String(params.get('unit') || '').trim().slice(0, 120);\n  var token = String(params.get('token') || '').trim().slice(0, 160);\n  var width = Math.max(1, Math.min(2000, Number(params.get('width')) || 320));\n  var height = Ma"
-      }
-    ]
+    "frames": []
   },
   {
     "origin": "https://minexustvs.web.app",
+    "keyIndex": 0,
     "name": "srcdoc-same-origin-full",
-    "navigation": "ok",
-    "events": [
-      {
-        "kind": "console",
-        "text": "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing."
-      },
-      {
-        "kind": "pageerror",
-        "text": "SyntaxError: Invalid or unexpected token"
-      }
-    ],
-    "frames": [
-      {
-        "url": "about:srcdoc",
-        "text": "\");",
-        "html": "<script>window.atOptions={\"key\":\"b31223d548aa6672f72c2733179792f6\",\"format\":\"iframe\",\"width\":320,\"height\":50,\"params\":{}};document.write(\"<script src=\\\"https://bancadeltempoidea.org/22/b31223d548aa6672f72c2733179792f6\\\" data-cfasync=\\\"false\\\"></script>\");"
-      }
-    ]
+    "navigation": "ReferenceError: KEY is not defined",
+    "events": [],
+    "frames": []
   },
   {
     "origin": "https://minexustvs.web.app",
+    "keyIndex": 0,
     "name": "srcdoc-opaque-full",
-    "navigation": "ok",
-    "events": [
-      {
-        "kind": "pageerror",
-        "text": "SyntaxError: Invalid or unexpected token"
-      }
-    ],
-    "frames": [
-      {
-        "url": "about:srcdoc",
-        "text": "\");",
-        "html": "<script>window.atOptions={\"key\":\"b31223d548aa6672f72c2733179792f6\",\"format\":\"iframe\",\"width\":320,\"height\":50,\"params\":{}};document.write(\"<script src=\\\"https://bancadeltempoidea.org/22/b31223d548aa6672f72c2733179792f6\\\" data-cfasync=\\\"false\\\"></script>\");"
-      }
-    ]
+    "navigation": "ReferenceError: KEY is not defined",
+    "events": [],
+    "frames": []
   },
   {
-    "origin": "https://minexustv.vercel.app",
+    "origin": "https://minexustvs.web.app",
+    "keyIndex": 1,
     "name": "current-src-strict",
-    "navigation": "ok",
-    "events": [
-      {
-        "kind": "console",
-        "text": "Failed to load resource: the server responded with a status of 404 ()"
-      },
-      {
-        "kind": "console",
-        "text": "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing."
-      },
-      {
-        "kind": "request",
-        "id": "3154.4",
-        "url": "https://bancadeltempoidea.org/22/[redacted]",
-        "headers": {
-          "sec-ch-ua-platform": "\"Linux\"",
-          "Referer": "https://minexustv.vercel.app/",
-          "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
-          "sec-ch-ua": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
-          "sec-ch-ua-mobile": "?0"
-        }
-      },
-      {
-        "kind": "request-headers",
-        "id": "3154.4",
-        "url": "https://bancadeltempoidea.org/22/[redacted]",
-        "headers": {
-          ":authority": "bancadeltempoidea.org",
-          ":method": "GET",
-          ":path": "/22/b31223d548aa6672f72c2733179792f6",
-          ":scheme": "https",
-          "accept": "*/*",
-          "accept-encoding": "gzip, deflate, br, zstd",
-          "accept-language": "en-US,en;q=0.9",
-          "cookie": "co_b31223d548aa6672f72c2733179792f6_223=1",
-          "priority": "u=1",
-          "referer": "https://minexustv.vercel.app/",
-          "sec-ch-ua": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
-          "sec-ch-ua-mobile": "?0",
-          "sec-ch-ua-platform": "\"Linux\"",
-          "sec-fetch-dest": "script",
-          "sec-fetch-mode": "no-cors",
-          "sec-fetch-site": "cross-site",
-          "sec-fetch-storage-access": "active",
-          "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
-        }
-      },
-      {
-        "kind": "response",
-        "id": "3154.4",
-        "url": "https://bancadeltempoidea.org/22/[redacted]",
-        "status": 200,
-        "headers": {
-          "x-request-id": "d2cbef4beb76784e21f5a65869a3482d",
-          "access-control-max-age": "1728000",
-          "access-control-expose-headers": "Content-Length,Content-Range",
-          "cf-cache-status": "DYNAMIC",
-          "access-control-allow-methods": "GET, POST, OPTIONS",
-          "expires": "Thu, 01 Jan 1970 00:00:01 GMT",
-          "date": "Mon, 28 Dec 2026 14:53:52 GMT",
-          "content-type": "application/javascript",
-          "host": "bancadeltempoidea.org",
-          "vary": "Accept-Encoding, Origin",
-          "access-control-allow-headers": "DNT,User-Agent,X-Requested-With,X-Forwarded-For,If-Modified-Since,Cache-Control,Content-Type,Range,Upgrade-Insecure-Requests,C-High-Entropy-Values",
-          "cache-control": "no-cache, max-age=0, private, no-cache",
-          "accept-ch": "Sec-CH-UA-Mobile,Sec-CH-UA-Platform,Sec-CH-UA-Model,Sec-CH-UA-Platform-Version,Sec-CH-UA,Sec-CH-UA-Full-Version-List",
-          "x-envoy-upstream-service-time": "4",
-          "pragma": "no-cache",
-          "access-control-allow-credentials": "true",
-          "cf-ray": "a71165a3aea8c8d2-LAX",
-          "content-length": "0",
-          "server": "cloudflare"
-        }
-      },
-      {
-        "kind": "body",
-        "id": "3154.4",
-        "url": "https://bancadeltempoidea.org/22/[redacted]",
-        "length": 0,
-        "head": ""
-      }
-    ],
-    "frames": [
-      {
-        "url": "https://minexustv.vercel.app/ad-frame.html?key=b31223d548aa6672f72c2733179792f6&unit=context-probe&token=context-token&width=320&height=50",
-        "text": "",
-        "html": "\n<script>\n/* A real same-origin document is intentional. The old srcdoc loader did not\n   give Adsterra a normal publisher request context. The embedding controller\n   uses allow-same-origin for this first-party bootstrap so its provider requests\n   retain the publisher origin; the provider's creative remains a nested frame. */\n(function () {\n  'use strict';\n  var params = new URLSearchParams(location.search);\n  var key = String(params.get('key') || '').trim();\n  var unit = String(params.get('unit') || '').trim().slice(0, 120);\n  var token = String(params.get('token') || '').trim().slice(0, 160);\n  var width = Math.max(1, Math.min(2000, Number(params.get('width')) || 320));\n  var height = Ma"
-      }
-    ]
+    "navigation": "ReferenceError: KEY is not defined",
+    "events": [],
+    "frames": []
   },
   {
-    "origin": "https://minexustv.vercel.app",
+    "origin": "https://minexustvs.web.app",
+    "keyIndex": 1,
     "name": "srcdoc-same-origin-full",
-    "navigation": "ok",
-    "events": [
-      {
-        "kind": "console",
-        "text": "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing."
-      },
-      {
-        "kind": "pageerror",
-        "text": "SyntaxError: Invalid or unexpected token"
-      }
-    ],
-    "frames": [
-      {
-        "url": "about:srcdoc",
-        "text": "\");",
-        "html": "<script>window.atOptions={\"key\":\"b31223d548aa6672f72c2733179792f6\",\"format\":\"iframe\",\"width\":320,\"height\":50,\"params\":{}};document.write(\"<script src=\\\"https://bancadeltempoidea.org/22/b31223d548aa6672f72c2733179792f6\\\" data-cfasync=\\\"false\\\"></script>\");"
-      }
-    ]
+    "navigation": "ReferenceError: KEY is not defined",
+    "events": [],
+    "frames": []
   },
   {
-    "origin": "https://minexustv.vercel.app",
+    "origin": "https://minexustvs.web.app",
+    "keyIndex": 1,
     "name": "srcdoc-opaque-full",
-    "navigation": "ok",
-    "events": [
-      {
-        "kind": "pageerror",
-        "text": "SyntaxError: Invalid or unexpected token"
-      }
-    ],
-    "frames": [
-      {
-        "url": "about:srcdoc",
-        "text": "\");",
-        "html": "<script>window.atOptions={\"key\":\"b31223d548aa6672f72c2733179792f6\",\"format\":\"iframe\",\"width\":320,\"height\":50,\"params\":{}};document.write(\"<script src=\\\"https://bancadeltempoidea.org/22/b31223d548aa6672f72c2733179792f6\\\" data-cfasync=\\\"false\\\"></script>\");"
-      }
-    ]
+    "navigation": "ReferenceError: KEY is not defined",
+    "events": [],
+    "frames": []
+  },
+  {
+    "origin": "https://minexustvs.web.app",
+    "keyIndex": 2,
+    "name": "current-src-strict",
+    "navigation": "ReferenceError: KEY is not defined",
+    "events": [],
+    "frames": []
+  },
+  {
+    "origin": "https://minexustvs.web.app",
+    "keyIndex": 2,
+    "name": "srcdoc-same-origin-full",
+    "navigation": "ReferenceError: KEY is not defined",
+    "events": [],
+    "frames": []
+  },
+  {
+    "origin": "https://minexustvs.web.app",
+    "keyIndex": 2,
+    "name": "srcdoc-opaque-full",
+    "navigation": "ReferenceError: KEY is not defined",
+    "events": [],
+    "frames": []
+  },
+  {
+    "origin": "https://minexustvs.web.app",
+    "keyIndex": 3,
+    "name": "current-src-strict",
+    "navigation": "ReferenceError: KEY is not defined",
+    "events": [],
+    "frames": []
+  },
+  {
+    "origin": "https://minexustvs.web.app",
+    "keyIndex": 3,
+    "name": "srcdoc-same-origin-full",
+    "navigation": "ReferenceError: KEY is not defined",
+    "events": [],
+    "frames": []
+  },
+  {
+    "origin": "https://minexustvs.web.app",
+    "keyIndex": 3,
+    "name": "srcdoc-opaque-full",
+    "navigation": "ReferenceError: KEY is not defined",
+    "events": [],
+    "frames": []
+  },
+  {
+    "origin": "https://minexustvs.web.app",
+    "keyIndex": 4,
+    "name": "current-src-strict",
+    "navigation": "ReferenceError: KEY is not defined",
+    "events": [],
+    "frames": []
+  },
+  {
+    "origin": "https://minexustvs.web.app",
+    "keyIndex": 4,
+    "name": "srcdoc-same-origin-full",
+    "navigation": "ReferenceError: KEY is not defined",
+    "events": [],
+    "frames": []
+  },
+  {
+    "origin": "https://minexustvs.web.app",
+    "keyIndex": 4,
+    "name": "srcdoc-opaque-full",
+    "navigation": "ReferenceError: KEY is not defined",
+    "events": [],
+    "frames": []
   }
 ]
