@@ -1,8 +1,5 @@
 name: CI — Tests, Security & Firebase Build Check
 
-permissions:
-  contents: write
-
 on:
   push:
     branches: ["main", "arena/**"]
@@ -45,31 +42,3 @@ jobs:
 
       - name: Firebase hosting build check
         run: npm run build:firebase
-
-      # Temporary production diagnostic; removed after the network capture.
-      - name: Install temporary browser probe client
-        run: npm install --no-save --package-lock=false --no-audit --no-fund puppeteer-core@24.31.0
-      - name: Run temporary production ad probe
-        run: node scripts/ad-context-diagnostic.cjs
-      - name: Save temporary production ad evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ad-production-probe
-          path: |
-            ad-probe-results.json
-            ad-probe-*.png
-          if-no-files-found: warn
-
-      # Temporary: make the probe result readable without downloading the
-      # GitHub artifact through the sandbox's restricted network.
-      - name: Save temporary probe result to current branch
-        if: always() && github.event_name == 'push'
-        run: |
-          if [ -f ad-probe-results.json ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add ad-probe-results.json
-            git commit -m "chore: temporary ad probe evidence [skip ci]" || true
-            git push origin HEAD:arena/2c812f18-minexustv
-          fi
