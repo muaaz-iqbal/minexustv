@@ -86,6 +86,19 @@ test('provider error text is not mistaken for a visible creative', async (t) => 
   assert.equal(messages.filter((message) => message.type === 'filled').length, 1);
 });
 
+test('a legitimate text-only banner confirms instead of timing out and disappearing', async (t) => {
+  const { window, messages } = frameDom(t);
+  await tick();
+  const creative = window.document.createElement('div');
+  creative.textContent = 'Special offer today';
+  window.document.body.appendChild(creative);
+  window.__mxAdsterraNotify();
+  const filled = messages.filter((message) => message.type === 'filled');
+  assert.equal(filled.length, 1);
+  assert.equal(filled[0].unitId, 'mx-ad-test');
+  assert.equal(filled[0].token, 'test-token');
+});
+
 test('srcdoc placeholders do not confirm, while loaded media does', async (t) => {
   const { window, messages } = frameDom(t);
   await tick();

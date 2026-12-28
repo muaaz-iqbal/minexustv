@@ -261,6 +261,12 @@ export function calendarFilterFromQuery(query = {}) {
   };
 }
 
+export function calendarTvDateParams(typeFilter, bounds) {
+  return String(typeFilter || 'all').toLowerCase() === 'episode'
+    ? { 'air_date.gte': bounds.start, 'air_date.lte': bounds.end }
+    : { 'first_air_date.gte': bounds.start, 'first_air_date.lte': bounds.end };
+}
+
 export function calendarDiscoverParams(filter, media, page = 1, extra = {}) {
   if (filter && filter.unsupported) return null;
   const type = media === 'tv' ? 'tv' : 'movie';
@@ -295,60 +301,86 @@ function calendarTmdbUrl(path, apiKey, params) {
 function emptyCalendarCollection(skipped = false) {
   return {
     items: [], skipped,
-    pagination: { page: 1, totalPages: 0, totalResults: 0, hasMore: false, complete: true, fetchedPages: 0 }
+    pagination: {
+      page: 1, totalPages: 0, totalResults: 0, hasMore: false,
+      complete: true, requestComplete: true, fetchedPages: 0, nextPage: null
+    }
   };
 }
 
-/** Fetch page 1, then use its total_pages/total_results to drive every next
-    request. No fixed page-1/page-2 assumption and no silent page gaps. */
+/** Fetch a bounded, contiguous range of TMDB pages. The default remains the
+    legacy “all pages” behavior for pure callers; calendar/search requests pass
+    an explicit page and maxPages so one browser view cannot trigger hundreds
+    of upstream requests. `complete` still means the whole provider result set
+    was fetched without gaps; `requestComplete` describes only this response's
+    requested range. `nextPage` lets the UI load more without hiding results. */
 export async function fetchCalendarTmdbPages(path, apiKey, params = {}, options = {}) {
   const baseParams = { ...params };
+  const requestedPage = Math.min(TMDB_MAX_PAGE, Math.max(1, Math.floor(Number(options.page || baseParams.page) || 1)));
   delete baseParams.page;
+  const maxPages = options.maxPages === undefined
+    ? TMDB_MAX_PAGE
+    : Math.min(TMDB_MAX_PAGE, Math.max(1, Math.floor(Number(options.maxPages) || 1)));
   const fetchPage = options.cache ? fetchCalendarTmdbJson : fetchJson;
-  const first = await fetchPage(calendarTmdbUrl(path, apiKey, { ...baseParams, page: 1 }));
+  const first = await fetchPage(calendarTmdbUrl(path, apiKey, { ...baseParams, page: requestedPage }));
   if (!first) {
     return {
       items: [], skipped: false,
-      pagination: { page: 1, totalPages: 0, totalResults: 0, hasMore: false, complete: false, fetchedPages: 0 }
+      pagination: {
+        page: requestedPage, totalPages: 0, totalResults: 0, hasMore: false,
+        complete: false, requestComplete: false, fetchedPages: 0, nextPage: null
+      }
     };
   }
   const rawTotalPages = Math.floor(Number(first.total_pages) || 0);
   const totalPages = Math.min(TMDB_MAX_PAGE, Math.max(0, rawTotalPages));
+  const lastPage = Math.min(totalPages, requestedPage + maxPages - 1);
   const pages = [first];
-  let complete = true;
-  for (let start = 2; start <= totalPages; start += 4) {
-    const numbers = Array.from({ length: Math.min(4, totalPages - start + 1) }, (_, i) => start + i);
+  let failedPage = null;
+  for (let start = requestedPage + 1; start <= lastPage; start += 4) {
+    const numbers = Array.from({ length: Math.min(4, lastPage - start + 1) }, (_, i) => start + i);
     const batch = await Promise.all(numbers.map((page) => fetchPage(calendarTmdbUrl(path, apiKey, { ...baseParams, page }))));
     const failed = batch.findIndex((data) => !data);
-    if (failed >= 0) { complete = false; break; }
+    if (failed >= 0) { failedPage = numbers[failed]; break; }
     pages.push(...batch);
   }
   const totalResults = Math.max(0, Math.floor(Number(first.total_results) || 0));
+  const nextPage = failedPage || (lastPage < totalPages ? lastPage + 1 : null);
   return {
     items: pages.flatMap((data) => Array.isArray(data.results) ? data.results : []),
     skipped: false,
     pagination: {
-      page: 1,
+      page: requestedPage,
       totalPages,
       totalResults,
-      hasMore: !complete && totalPages > pages.length,
-      complete,
-      fetchedPages: pages.length
+      hasMore: nextPage !== null,
+      complete: !failedPage && lastPage >= totalPages,
+      requestComplete: !failedPage,
+      fetchedPages: pages.length,
+      nextPage
     }
   };
 }
 
 function combineCalendarPagination(collections) {
   const list = collections.filter(Boolean);
+  const active = list.filter((collection) => !collection.skipped);
   const complete = list.every((collection) => collection.pagination.complete !== false);
+  const requestComplete = list.every((collection) => collection.pagination.requestComplete !== false);
   const totalPages = list.reduce((max, collection) => Math.max(max, collection.pagination.totalPages || 0), 0);
   const fetchedPages = list.reduce((sum, collection) => sum + (collection.pagination.fetchedPages || 0), 0);
+  const pages = active.map((collection) => Number(collection.pagination.page)).filter((page) => Number.isFinite(page) && page > 0);
+  const nextPages = active.map((collection) => Number(collection.pagination.nextPage)).filter((page) => Number.isInteger(page) && page > 0);
+  const nextPage = nextPages.length ? Math.min(...nextPages) : null;
   return {
+    page: pages.length ? Math.min(...pages) : 1,
     totalPages,
     totalResults: list.reduce((sum, collection) => sum + (collection.pagination.totalResults || 0), 0),
     fetchedPages,
     complete,
-    hasMore: !complete && fetchedPages < totalPages
+    requestComplete,
+    hasMore: nextPage !== null,
+    nextPage
   };
 }
 
@@ -475,7 +507,9 @@ export default async function handler(req, res) {
 
   const apiKey = encodeURIComponent(keyInfo.key);
   const refreshCalendar = String(req.query.refresh || '') === '1';
-  const fetchCalendarPage = (path, params) => fetchCalendarTmdbPages(path, apiKey, params, { cache: !refreshCalendar });
+  const fetchCalendarPage = (path, params, options = {}) => fetchCalendarTmdbPages(
+    path, apiKey, params, { ...options, cache: !refreshCalendar }
+  );
   const fetchCalendarDetail = (url, timeoutMs) => refreshCalendar
     ? fetchJson(url, timeoutMs)
     : fetchCalendarTmdbJson(url, timeoutMs);
@@ -762,13 +796,13 @@ export default async function handler(req, res) {
       searchType === 'series' || searchType === 'episode'
         ? Promise.resolve(emptyCalendarCollection(true))
         : discoverSearch
-          ? (movieParams ? fetchCalendarPage('discover/movie', movieParams) : Promise.resolve(emptyCalendarCollection(true)))
-          : fetchCalendarPage('search/movie', { query: q, include_adult: 'false' }),
+          ? (movieParams ? fetchCalendarPage('discover/movie', movieParams, { maxPages: 2 }) : Promise.resolve(emptyCalendarCollection(true)))
+          : fetchCalendarPage('search/movie', { query: q, include_adult: 'false' }, { maxPages: 2 }),
       searchType === 'movie'
         ? Promise.resolve(emptyCalendarCollection(true))
         : discoverSearch
-          ? (tvParams ? fetchCalendarPage('discover/tv', tvParams) : Promise.resolve(emptyCalendarCollection(true)))
-          : fetchCalendarPage('search/tv', { query: q, include_adult: 'false' })
+          ? (tvParams ? fetchCalendarPage('discover/tv', tvParams, { maxPages: 2 }) : Promise.resolve(emptyCalendarCollection(true)))
+          : fetchCalendarPage('search/tv', { query: q, include_adult: 'false' }, { maxPages: 2 })
     ]);
     const queryKey = calendarTokenKey(q);
     const items = [
@@ -797,31 +831,37 @@ export default async function handler(req, res) {
   const typeFilter = String(req.query.type || 'all').toLowerCase();
   const langFilter = String(req.query.lang || 'all').toLowerCase().replace(/[^a-z]/g, '');
   const regionParam = String(req.query.region || 'ALL').toUpperCase();
+  const calendarPage = Math.min(TMDB_MAX_PAGE, Math.max(1, Math.floor(Number(calendarQueryValue(req.query.page)) || 1)));
+  const calendarPageOptions = { page: calendarPage, maxPages: 1 };
   const calendarFilter = calendarFilterFromQuery(req.query);
   const commonParams = { sort_by: 'popularity.desc' };
   if (langFilter && langFilter !== 'all') commonParams.with_original_language = langFilter;
   if (regionParam !== 'ALL' && /^[A-Z]{2}$/.test(regionParam)) commonParams.region = regionParam;
   const movieParams = typeFilter === 'series' || typeFilter === 'episode'
     ? null
-    : calendarDiscoverParams(calendarFilter, 'movie', 1, {
+    : calendarDiscoverParams(calendarFilter, 'movie', calendarPage, {
         ...commonParams,
         'primary_release_date.gte': bounds.start,
         'primary_release_date.lte': bounds.end
       });
+  // discover/tv's air_date filter matches episode dates, while mapTmdbItem
+  // below displays the series premiere (first_air_date). Use the matching
+  // premiere range for series/all, and retain episode dates for episode view.
+  // Otherwise thousands of episode matches are fetched and then discarded.
+  const tvDateParams = calendarTvDateParams(typeFilter, bounds);
   const tvParams = typeFilter === 'movie'
     ? null
-    : calendarDiscoverParams(calendarFilter, 'tv', 1, {
+    : calendarDiscoverParams(calendarFilter, 'tv', calendarPage, {
         ...commonParams,
-        'air_date.gte': bounds.start,
-        'air_date.lte': bounds.end
+        ...tvDateParams
       });
 
   const [movieCollection, tvCollection, overrides] = await Promise.all([
     movieParams
-      ? fetchCalendarPage('discover/movie', movieParams)
+      ? fetchCalendarPage('discover/movie', movieParams, calendarPageOptions)
       : Promise.resolve(emptyCalendarCollection(true)),
     tvParams
-      ? fetchCalendarPage('discover/tv', tvParams)
+      ? fetchCalendarPage('discover/tv', tvParams, calendarPageOptions)
       : Promise.resolve(emptyCalendarCollection(true)),
     fetchReleaseOverrides()
   ]);
@@ -831,9 +871,9 @@ export default async function handler(req, res) {
     mapTmdbItem(m, 'movie', timeZone, now, regionParam === 'ALL' ? 'GLOBAL' : regionParam, 'Theatrical / Primary')
   );
 
-  // Enrich the first 8 airing TV series with real next_episode_to_air &
-  // season premiere info. Pagination has already supplied every TV result.
-  // Deduplicate IDs before fetching so repeated provider results cannot cause
+  // Enrich the first 8 airing TV series on this page with real
+  // next_episode_to_air & season premiere info. Deduplicate IDs before fetching
+  // so repeated provider results cannot cause
   // duplicate detail requests; the short-lived response cache also helps warm
   // instances serving another calendar view.
   const tvRaw = tvCollection.items;

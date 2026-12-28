@@ -54,9 +54,12 @@
     sort: 'soonest',
     timezone: getSavedTz(),
     loading: false,
+    loadingMore: false,
     error: '',
     providerConfigured: true,
     items: [],
+    page: 1,
+    pagination: null,
     today: '',
     attribution: 'This product uses the TMDB API but is not endorsed or certified by TMDB.',
     seq: 0
@@ -348,7 +351,10 @@
       var resp = await fetch(api('/api/releases?' + requestKey));
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       var data = await resp.json();
-      if (data && data.ok && (!data.pagination || data.pagination.complete !== false)) {
+      // A bounded page can be complete for this request while the provider
+      // still has more pages. Cache that valid page, but never cache a failed
+      // upstream page (requestComplete=false).
+      if (data && data.ok && (!data.pagination || data.pagination.requestComplete !== false)) {
         monthCache.set(key, { data: data, expiresAt: Date.now() + MONTH_CACHE_TTL });
       }
       return data;
@@ -361,18 +367,29 @@
     return request;
   }
 
-  function applyMonthData(data) {
+  function applyMonthData(data, append) {
     state.providerConfigured = data.providerConfigured !== false;
     state.today = data.today || todayInTz(state.timezone);
     state.attribution = data.attribution || state.attribution;
-    state.items = Array.isArray(data.items) ? data.items : [];
+    var incoming = Array.isArray(data.items) ? data.items : [];
+    state.items = append && state.items.length
+      ? dedupeCalendarItems(state.items.concat(incoming))
+      : incoming;
+    state.pagination = data.pagination || null;
+    if (state.pagination && Number(state.pagination.page)) state.page = Number(state.pagination.page);
+    if (data.pagination && data.pagination.requestComplete === false) {
+      state.error = 'Some release pages could not be loaded. Retry to load them again.';
+    }
     if (!data.ok && !state.providerConfigured) {
       state.error = data.message || 'Release calendar provider (TMDB) is not configured.';
     }
   }
 
-  async function fetchMonthData(force) {
+  async function fetchMonthData(force, options) {
+    options = options || {};
     if (!state.month) state.month = todayInTz(state.timezone).slice(0, 7);
+    var append = options.append === true;
+    var page = Math.max(1, Math.floor(Number(options.page || (append ? state.page : 1)) || 1));
     var qs = new URLSearchParams({
       action: 'calendar',
       month: state.month,
@@ -382,14 +399,22 @@
       tz: state.timezone,
       ...calendarFilterQuery()
     });
+    if (page > 1) qs.set('page', String(page));
     var cached = freshMonthCache(qs, force);
     var mySeq = ++state.seq;
     state.error = '';
     state.searchHits = null; // month/type/region refetch exits global-search mode
-    state.loading = !cached;
+    state.page = page;
+    if (!append && !cached) {
+      state.items = [];
+      state.pagination = null;
+    }
+    state.loading = !cached && !append;
+    state.loadingMore = !cached && append;
     if (cached) {
-      applyMonthData(cached);
+      applyMonthData(cached, append);
       state.loading = false;
+      state.loadingMore = false;
       renderCalendarShell();
       return cached;
     }
@@ -398,15 +423,19 @@
     try {
       var data = await requestMonthData(qs, force);
       if (mySeq !== state.seq) return data;
-      applyMonthData(data);
+      applyMonthData(data, append);
       return data;
     } catch (err) {
       if (mySeq !== state.seq) return;
       state.error = 'Could not load release calendar data right now. Please retry.';
-      state.items = [];
+      if (!append) {
+        state.items = [];
+        state.pagination = null;
+      }
     } finally {
       if (mySeq === state.seq) {
         state.loading = false;
+        state.loadingMore = false;
         renderCalendarShell();
       }
     }
@@ -627,12 +656,20 @@
     }
 
     var bodyHtml = '';
-    if (state.loading) {
+    var hasItems = state.items.length > 0;
+    if (state.loading && !hasItems) {
       bodyHtml = '<div class="mc-cal-loading"><i class="fas fa-spinner fa-spin"></i> Loading verified release schedule...</div>';
-    } else if (state.error) {
+    } else if (state.error && !hasItems) {
       bodyHtml = '<div class="mc-cal-empty"><i class="fas fa-triangle-exclamation"></i><p>' + esc(state.error) + '</p><button type="button" class="mc-cal-btn active" id="calRetryBtn">Retry</button></div>';
     } else {
-      bodyHtml = state.view === 'month' ? renderMonthGridHtml(filtered) : renderAgendaHtml(filtered, reminders);
+      if (state.error) {
+        bodyHtml += '<div class="mc-cal-notice"><i class="fas fa-triangle-exclamation"></i> ' + esc(state.error) + '</div>';
+      }
+      bodyHtml += state.view === 'month' ? renderMonthGridHtml(filtered) : renderAgendaHtml(filtered, reminders);
+      if (!state.searchHits && state.pagination && state.pagination.hasMore) {
+        bodyHtml += '<div style="text-align:center;padding:16px"><button type="button" class="mc-cal-btn active" id="calLoadMoreBtn"' + (state.loadingMore ? ' disabled aria-busy="true"' : '') + '>' +
+          (state.loadingMore ? 'Loading more releases…' : 'Load more releases') + '</button></div>';
+      }
     }
 
     root.innerHTML = controlsHtml + '<div class="mc-cal-results">' + bodyHtml + '</div>';
@@ -647,11 +684,19 @@
     var next = doc.getElementById('calNextMonth');
     var todayBtn = doc.getElementById('calTodayBtn');
     var retryBtn = doc.getElementById('calRetryBtn');
+    var loadMoreBtn = doc.getElementById('calLoadMoreBtn');
 
     if (prev) prev.onclick = function () { state.month = shiftMonth(state.month, -1); fetchMonthData(); };
     if (next) next.onclick = function () { state.month = shiftMonth(state.month, 1); fetchMonthData(); };
     if (todayBtn) todayBtn.onclick = function () { state.month = todayInTz(state.timezone).slice(0, 7); fetchMonthData(); };
-    if (retryBtn) retryBtn.onclick = function () { fetchMonthData(true); };
+    if (retryBtn) retryBtn.onclick = function () {
+      fetchMonthData(true, { page: state.page || 1, append: state.items.length > 0 });
+    };
+    if (loadMoreBtn) loadMoreBtn.onclick = function () {
+      var nextPage = state.pagination && state.pagination.nextPage;
+      if (nextPage) fetchMonthData(false, { page: nextPage, append: true });
+      else fetchMonthData(true, { page: state.page || 1, append: state.items.length > 0 });
+    };
 
     doc.querySelectorAll('[data-cal-view]').forEach(function (btn) {
       btn.onclick = function () { state.view = btn.dataset.calView; renderCalendarShell(); };
@@ -909,6 +954,9 @@
       // init() is called whenever the calendar view opens. Let the month
       // request cache handle reuse instead of refetching on every navigation;
       // callers can explicitly request fresh data with { refresh: true }.
+      // Reopening an already paginated month resets to page one; it must not
+      // silently replace the visible list with only the newest TMDB page.
+      // The user can explicitly request more pages with Load more.
       return fetchMonthData(Boolean(opts && opts.refresh));
     },
     setStatusFilter: function (st) {

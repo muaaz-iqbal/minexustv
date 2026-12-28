@@ -61,3 +61,56 @@ test('calendar reuses fresh months and deduplicates concurrent opens', async (t)
     window.close();
   }
 });
+
+test('calendar Load more appends the next page without replacing loaded releases', async (t) => {
+  if (!JSDOM) { t.skip('jsdom not installed'); return; }
+  const dom = new JSDOM('<!doctype html><body><div id="calendarContent"></div></body>', {
+    url: 'https://player.test/calendar', runScripts: 'outside-only', pretendToBeVisual: true
+  });
+  const { window } = dom;
+  const requests = [];
+  const item = (id, title) => ({
+    id, tmdbId: id, title, type: 'movie', releaseDate: '2026-12-20',
+    status: 'upcoming', statusLabel: 'Coming soon', poster: '', overview: ''
+  });
+  try {
+    window.MX_API = (path) => path;
+    window.fetch = async (url) => {
+      requests.push(String(url));
+      const page = Number(new URL(String(url), 'https://player.test').searchParams.get('page') || 1);
+      return {
+        ok: true,
+        json: async () => ({
+          ok: true,
+          providerConfigured: true,
+          today: '2026-12-28',
+          items: [item(page, page === 1 ? 'First release' : 'Second release')],
+          pagination: {
+            page,
+            totalPages: 2,
+            totalResults: 2,
+            fetchedPages: 1,
+            complete: page === 2,
+            requestComplete: true,
+            hasMore: page === 1,
+            nextPage: page === 1 ? 2 : null
+          }
+        })
+      };
+    };
+    window.eval(source);
+    await window.MX_CALENDAR.init({ view: 'agenda' });
+    await waitFor(() => window.document.getElementById('calLoadMoreBtn'));
+    assert.equal(requests.length, 1);
+    assert.ok(window.document.getElementById('calendarContent').textContent.includes('First release'));
+
+    window.document.getElementById('calLoadMoreBtn').click();
+    await waitFor(() => requests.length === 2 && !window.document.getElementById('calLoadMoreBtn'));
+    assert.ok(requests[1].includes('page=2'), 'the next provider page is requested');
+    const text = window.document.getElementById('calendarContent').textContent;
+    assert.ok(text.includes('First release'), 'page 1 remains visible after append');
+    assert.ok(text.includes('Second release'), 'page 2 is rendered');
+  } finally {
+    window.close();
+  }
+});

@@ -66,6 +66,10 @@
     var text = String(value || '').trim();
     return /^(?:advertisements?|ads?|sponsored|loading(?:\s+ad(?:vertisement)?)?|ad\s+loading|ad\s+space|your\s+ad(?:vertisement)?\s+here|advertise\s+here|ad\s+goes\s+here)$/i.test(text);
   }
+  function providerError(value) {
+    var text = String(value || '').trim();
+    return /^(?:invalid\s+(?:publisher\s+)?key|publisher\s+(?:key\s+)?(?:invalid|error|not\s+found)|(?:ad|creative|provider)\s+(?:error|failed|unavailable)|something\s+went\s+wrong|error\s+(?:loading|loading\s+ad|occurred)|request\s+(?:failed|blocked)|not\s+found)$/i.test(text);
+  }
   function meaningful(el) {
     if (!el || el.nodeType !== 1 || /^(SCRIPT|STYLE|LINK|META|NOSCRIPT|TEMPLATE)$/.test(el.tagName)) return false;
     var loaded = el.getAttribute('data-ad-loaded') === '1' || el.getAttribute('data-mx-loaded') === '1';
@@ -98,10 +102,10 @@
         if (text && !placeholder(text)) { direct = true; break; }
       }
     }
-    // A text-only provider error is not a creative. Accept direct text only
-    // on a real outbound link; banner confirmations otherwise require a loaded
-    // media/iframe node (or an explicit data-ad-content marker).
-    if (direct && el.tagName === 'A' && el.getAttribute('href')) return true;
+    // Adsterra can serve a legitimate text-only banner. Do not mistake that
+    // creative for a provider error and then remove an otherwise visible ad
+    // after the timeout. Known error/placeholder messages still never confirm.
+    if (direct) return !providerError(text);
     for (var j = 0; j < el.children.length; j++) if (meaningful(el.children[j])) return true;
     return false;
   }

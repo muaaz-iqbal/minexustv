@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import {
   calendarFilterFromQuery,
   calendarDiscoverParams,
+  calendarTvDateParams,
   fetchCalendarTmdbPages
 } from '../api/releases.js';
 
@@ -24,6 +25,22 @@ test('calendar network and company filters preserve the shared TMDB identities',
   const company = calendarFilterFromQuery({ company: '83223' });
   assert.equal(calendarDiscoverParams(company, 'movie', 1).with_companies, 83223);
   assert.equal(calendarDiscoverParams(calendarFilterFromQuery({ network: 'not-a-network' }), 'tv', 1), null);
+});
+
+test('calendar TV date filters match the displayed series or episode date', () => {
+  const bounds = { start: '2026-12-01', end: '2026-12-31' };
+  assert.deepEqual(calendarTvDateParams('series', bounds), {
+    'first_air_date.gte': bounds.start,
+    'first_air_date.lte': bounds.end
+  });
+  assert.deepEqual(calendarTvDateParams('all', bounds), {
+    'first_air_date.gte': bounds.start,
+    'first_air_date.lte': bounds.end
+  });
+  assert.deepEqual(calendarTvDateParams('episode', bounds), {
+    'air_date.gte': bounds.start,
+    'air_date.lte': bounds.end
+  });
 });
 
 test('calendar pagination follows total_pages rather than a fixed page range', async (t) => {
@@ -50,6 +67,28 @@ test('calendar pagination follows total_pages rather than a fixed page range', a
   assert.equal(result.pagination.totalPages, 3);
   assert.equal(result.pagination.fetchedPages, 3);
   assert.equal(result.pagination.complete, true);
+});
+
+test('calendar pagination can bound a request and expose the next page', async (t) => {
+  const originalFetch = globalThis.fetch;
+  const requested = [];
+  globalThis.fetch = async (url) => {
+    requested.push(String(url));
+    const page = Number(new URL(url).searchParams.get('page'));
+    return {
+      ok: true,
+      json: async () => ({ page, total_pages: 5, total_results: 100, results: [{ id: page * 10 }] })
+    };
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+  const result = await fetchCalendarTmdbPages('discover/movie', 'test-key', {}, { page: 2, maxPages: 1 });
+  assert.deepEqual(requested.map((url) => Number(new URL(url).searchParams.get('page'))), [2]);
+  assert.deepEqual(result.items.map((item) => item.id), [20]);
+  assert.equal(result.pagination.page, 2);
+  assert.equal(result.pagination.nextPage, 3);
+  assert.equal(result.pagination.hasMore, true);
+  assert.equal(result.pagination.complete, false, 'the full provider result set is still marked incomplete');
+  assert.equal(result.pagination.requestComplete, true, 'the requested page itself succeeded');
 });
 
 test('calendar pagination marks a failed page incomplete instead of silently succeeding', async (t) => {
