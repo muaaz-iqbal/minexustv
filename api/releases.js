@@ -340,9 +340,14 @@ export async function fetchCalendarTmdbPages(path, apiKey, params = {}, options 
   for (let start = requestedPage + 1; start <= lastPage; start += 4) {
     const numbers = Array.from({ length: Math.min(4, lastPage - start + 1) }, (_, i) => start + i);
     const batch = await Promise.all(numbers.map((page) => fetchPage(calendarTmdbUrl(path, apiKey, { ...baseParams, page }))));
-    const failed = batch.findIndex((data) => !data);
-    if (failed >= 0) { failedPage = numbers[failed]; break; }
-    pages.push(...batch);
+    // Keep every successful page before the first failure. Later pages in the
+    // same batch are intentionally left for the retry so the returned range
+    // remains contiguous and no successful result is silently discarded.
+    for (let i = 0; i < batch.length; i++) {
+      if (!batch[i]) { failedPage = numbers[i]; break; }
+      pages.push(batch[i]);
+    }
+    if (failedPage) break;
   }
   const totalResults = Math.max(0, Math.floor(Number(first.total_results) || 0));
   const nextPage = failedPage || (lastPage < totalPages ? lastPage + 1 : null);
@@ -780,7 +785,8 @@ export default async function handler(req, res) {
       return;
     }
     const searchType = String(req.query.type || 'all').toLowerCase();
-    const searchRegion = String(req.query.region || 'ALL').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2) || 'ALL';
+    const searchRegionToken = calendarQueryValue(req.query.region).toUpperCase().replace(/[^A-Z]/g, '') || 'ALL';
+    const searchRegion = searchRegionToken === 'ALL' || /^[A-Z]{2}$/.test(searchRegionToken) ? searchRegionToken : 'ALL';
     const searchLang = String(req.query.lang || 'all').toLowerCase().replace(/[^a-z]/g, '');
     const searchFilter = calendarFilterFromQuery(req.query);
     const discoverSearch = searchFilter.active;
