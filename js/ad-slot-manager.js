@@ -464,12 +464,27 @@
     }
     stats.impressions++;
     if (mountedCount() > stats.peakMounted) stats.peakMounted = mountedCount();
-    // 3s fill watchdog → house promo (blocker / timeout / empty fill).
+    // 3s fill watchdog → retry once if still loading, then house promo (blocker / timeout / empty fill).
     if (rec.timer) clearTimeout(rec.timer);
     rec.timer = setTimeout(function () {
       if (rec.state !== 'mounted' || !el.isConnected || slotDisabled(el)) return;
+      if (slotHasRenderableContent(el)) {
+        rec.loadMs = Date.now() - (rec.mountedAt || Date.now());
+        renderDebugSoon();
+        return;
+      }
+      if (!rec.retried) {
+        rec.retried = true;
+        rec.timer = setTimeout(function () {
+          if (rec.state !== 'mounted' || !el.isConnected || slotDisabled(el)) return;
+          rec.loadMs = Date.now() - (rec.mountedAt || Date.now());
+          if (!slotHasRenderableContent(el)) showHousePromo(el, rec, 'timeout');
+          renderDebugSoon();
+        }, Math.max(1500, AD_SLOT_TIMEOUT_MS - FALLBACK_MS + 1000));
+        return;
+      }
       rec.loadMs = Date.now() - (rec.mountedAt || Date.now());
-      if (!slotHasRenderableContent(el)) showHousePromo(el, rec, 'timeout');
+      showHousePromo(el, rec, 'timeout');
       renderDebugSoon();
     }, FALLBACK_MS);
     renderDebugSoon();
@@ -483,6 +498,7 @@
       try { engineRef._releaseAdsterraKey(el); } catch (_) {}
     }
     if (rec.timer) { clearTimeout(rec.timer); rec.timer = null; }
+    rec.retried = false;
     if (rec.state !== 'mounted' && rec.state !== 'queued') return;
     // Recycle: drop the heavy iframe/script, KEEP the reserved box (0 CLS).
     var eng = engine();
