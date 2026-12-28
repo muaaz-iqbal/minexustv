@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: ["main"]
 
+permissions:
+  contents: write
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -42,3 +45,28 @@ jobs:
 
       - name: Firebase hosting build check
         run: npm run build:firebase
+
+      # Temporary direct-provider comparison; removed after capture.
+      - name: Install temporary browser probe client
+        run: npm install --no-save --package-lock=false --no-audit --no-fund puppeteer-core@24.31.0
+      - name: Run temporary direct provider probe
+        run: node scripts/ad-direct-diagnostic.cjs
+      - name: Save temporary direct provider evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ad-direct-probe
+          path: |
+            ad-probe-results.json
+            ad-direct-probe.png
+          if-no-files-found: warn
+      - name: Save temporary direct provider result to current branch
+        if: always() && github.event_name == 'push'
+        run: |
+          if [ -f ad-probe-results.json ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add ad-probe-results.json
+            git commit -m "chore: temporary direct ad probe evidence [skip ci]" || true
+            git push origin HEAD:arena/2c812f18-minexustv
+          fi
