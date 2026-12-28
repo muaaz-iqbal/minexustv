@@ -1,0 +1,101 @@
+{
+  "name": "direct-main-document",
+  "origin": "https://minexustvs.web.app",
+  "navigation": "ok",
+  "events": [
+    {
+      "kind": "console",
+      "text": "A parser-blocking, cross site (i.e. different eTLD+1) script, https://bancadeltempoidea.org/22/[redacted] is invoked via document.write. The network request for this script MAY be blocked by the browser in this or a future page load due to poor network connectivity. If blocked in this page load, it will be confirmed in a subsequent console message. See https://www.chromestatus.com/feature/5718547946799104 for more details."
+    },
+    {
+      "kind": "request",
+      "id": "3312.2",
+      "url": "https://bancadeltempoidea.org/22/[redacted]",
+      "headers": {
+        "sec-ch-ua-platform": "\"Linux\"",
+        "Referer": "https://minexustvs.web.app/manifest.json",
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "sec-ch-ua": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+        "sec-ch-ua-mobile": "?0"
+      }
+    },
+    {
+      "kind": "console",
+      "text": "Failed to load resource: the server responded with a status of 404 ()"
+    },
+    {
+      "kind": "headers",
+      "id": "3312.2",
+      "url": "https://bancadeltempoidea.org/22/[redacted]",
+      "headers": {
+        ":authority": "bancadeltempoidea.org",
+        ":method": "GET",
+        ":path": "/22/b31223d548aa6672f72c2733179792f6",
+        ":scheme": "https",
+        "accept": "*/*",
+        "accept-encoding": "gzip, deflate, br, zstd",
+        "accept-language": "en-US,en;q=0.9",
+        "priority": "u=1",
+        "referer": "https://minexustvs.web.app/manifest.json",
+        "sec-ch-ua": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+        "sec-ch-ua-mobile": "?0",
+        "sec-ch-ua-platform": "\"Linux\"",
+        "sec-fetch-dest": "script",
+        "sec-fetch-mode": "no-cors",
+        "sec-fetch-site": "cross-site",
+        "sec-fetch-storage-access": "active",
+        "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "kind": "response",
+      "id": "3312.2",
+      "url": "https://bancadeltempoidea.org/22/[redacted]",
+      "status": 200,
+      "headers": {
+        "x-request-id": "0f3c9b80f6a069be2ce07c4e73ad4359",
+        "access-control-max-age": "1728000",
+        "access-control-expose-headers": "Content-Length,Content-Range",
+        "cf-cache-status": "DYNAMIC",
+        "access-control-allow-methods": "GET, POST, OPTIONS",
+        "expires": "Thu, 01 Jan 1970 00:00:01 GMT",
+        "date": "Mon, 28 Dec 2026 16:59:29 GMT",
+        "content-type": "application/javascript",
+        "host": "bancadeltempoidea.org",
+        "vary": "Accept-Encoding, Origin",
+        "access-control-allow-headers": "DNT,User-Agent,X-Requested-With,X-Forwarded-For,If-Modified-Since,Cache-Control,Content-Type,Range,Upgrade-Insecure-Requests,C-High-Entropy-Values",
+        "cache-control": "no-cache, max-age=0, private, no-cache",
+        "accept-ch": "Sec-CH-UA-Mobile,Sec-CH-UA-Platform,Sec-CH-UA-Model,Sec-CH-UA-Platform-Version,Sec-CH-UA,Sec-CH-UA-Full-Version-List",
+        "x-envoy-upstream-service-time": "3",
+        "pragma": "no-cache",
+        "access-control-allow-credentials": "true",
+        "cf-ray": "a7121da4df96cf65-EWR",
+        "content-length": "0",
+        "server": "cloudflare"
+      }
+    },
+    {
+      "kind": "body",
+      "id": "3312.2",
+      "url": "https://bancadeltempoidea.org/22/[redacted]",
+      "length": 0,
+      "head": ""
+    }
+  ],
+  "dom": {
+    "url": "https://minexustvs.web.app/manifest.json",
+    "text": "",
+    "html": "<div id=\"ad-host\" style=\"width:320px;height:50px\"></div><script>window.atOptions={\"key\":\"b31223d548aa6672f72c2733179792f6\",\"format\":\"iframe\",\"height\":50,\"width\":320,\"params\":{}};</script><script src=\"https://bancadeltempoidea.org/22/b31223d548aa6672f72c2733179792f6\" data-cfasync=\"false\"></script>",
+    "elements": [
+      {
+        "tag": "DIV",
+        "src": "",
+        "text": "",
+        "width": 320,
+        "height": 50,
+        "display": "block",
+        "visibility": "visible"
+      }
+    ]
+  }
+}
