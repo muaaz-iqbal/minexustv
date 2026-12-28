@@ -18,21 +18,25 @@ const gradeCss = fs.readFileSync('css/cinema-grade.css', 'utf8');
 const admin = fs.readFileSync('admin.html', 'utf8');
 const watchLayout = fs.readFileSync('js/watch-layout.js', 'utf8');
 
-async function boot(t, html, { manager = false, toggles = {}, adsterra = {} } = {}) {
+async function boot(t, html, { manager = false, toggles = {}, adsterra = {}, density = null } = {}) {
   let JSDOM;
   try { ({ JSDOM } = await import('jsdom')); } catch { t.skip('jsdom not installed'); return null; }
   const dom = new JSDOM(html, { url: 'https://rollback.test/', runScripts: 'outside-only', pretendToBeVisual: true });
   const { window } = dom;
   const { document } = window;
+  const observers = [];
   window.IntersectionObserver = class {
-    constructor(cb) { this.callback = cb; }
+    constructor(cb) { this.callback = cb; observers.push(this); }
     observe(el) { this.element = el; }
     unobserve() {}
   };
   const listeners = {};
   const db = { ref(path) { return { on(evt, cb) { listeners[path] = cb; }, push() { return Promise.resolve(); } }; } };
   window.db = db;
-  if (manager) window.eval(managerSource);
+  if (manager) {
+    window.eval(managerSource);
+    if (density) window.AdSlotManager.setDensity(density);
+  }
   window.eval(engineSource);
   const engine = window.MinexusAdsEngine;
   engine._detectAdBlocker = () => {};
@@ -43,7 +47,7 @@ async function boot(t, html, { manager = false, toggles = {}, adsterra = {} } = 
   };
   emit('app_config/adToggles', toggles);
   emit('app_config/adsterra', adsterra);
-  return { dom, window, document, engine, emit, cleanup() {
+  return { dom, window, document, engine, emit, observers, cleanup() {
     engine._adSlotElements().forEach(el => engine._clearRetryTimer(el));
     window.close();
   } };
@@ -149,6 +153,164 @@ test('a slot that never fills collapses: no empty ADVERTISEMENT box, no house pr
     assert.equal(slot.style.display, 'none');
     assert.equal(slot.querySelector('iframe, script'), null, 'no blank husk is left behind');
     assert.ok(!slot.classList.contains('ad-banner-visible'), 'the ADVERTISEMENT label stays hidden');
+  } finally { cleanup(); }
+});
+
+test('a collapsed timeout releases density capacity for a queued slot', async t => {
+  const ctx = await boot(t, `<body>
+    <div id="adsterraSlot320x50"></div>
+    <div id="adsterraSlot468x60"></div>
+    <div class="ad-banner-slot" id="queuedBanner"></div>
+  </body>`, {
+    manager: true,
+    density: 'low',
+    toggles: { adsterraBanners: true },
+    adsterra: { key320x50: 'capacity-320', key468x60: 'capacity-468' }
+  });
+  if (!ctx) return;
+  const { window, document, engine, cleanup } = ctx;
+  try {
+    const failed = document.getElementById('adsterraSlot320x50');
+    const queued = document.getElementById('queuedBanner');
+    Object.defineProperty(queued, 'offsetParent', { configurable: true, get() { return document.body; } });
+    Object.defineProperty(queued, 'getClientRects', { configurable: true, value() { return [{}]; } });
+    window.AdSlotManager.refresh();
+    const failedRecord = window.AdSlotManager._registry.get(failed.__mxSlotId);
+    const queuedRecord = window.AdSlotManager._registry.get(queued.__mxSlotId);
+    assert.equal(failedRecord.state, 'mounted');
+    assert.equal(queuedRecord.state, 'queued', 'the density cap initially queues the third slot');
+
+    engine._managerFail(failed, 'timeout');
+    assert.equal(failedRecord.state, 'idle', 'a failed mount no longer occupies registry capacity');
+    assert.equal(engine._activeInlineSlots.has(failed), false, 'the engine capacity reference is released too');
+    await new Promise(resolve => setTimeout(resolve, 20));
+    assert.ok(queued.querySelector('iframe'), 'the queued slot takes the released capacity');
+    assert.equal(queuedRecord.state, 'mounted');
+    assert.equal(window.AdSlotManager.stats().mountedNow, 2);
+  } finally { cleanup(); }
+});
+
+test('a failed banner stays collapsed for identical config but retries changed config and toggles', async t => {
+  const ctx = await boot(t, '<body><div id="adsterraSlot320x50"></div></body>', {
+    manager: true,
+    toggles: { adsterraBanners: true },
+    adsterra: { key320x50: 'stable-retry' }
+  });
+  if (!ctx) return;
+  const { document, engine, emit, cleanup } = ctx;
+  try {
+    const slot = document.getElementById('adsterraSlot320x50');
+    const original = slot.querySelector('iframe');
+    assert.ok(original);
+    engine._managerFail(slot, 'timeout');
+    assert.equal(slot.querySelector('iframe'), null);
+
+    emit('app_config/adsterra', { key320x50: 'stable-retry' });
+    emit('app_config/adToggles', { adsterraBanners: true });
+    assert.equal(slot.querySelector('iframe'), null, 'identical snapshots do not restart a failed unit');
+    assert.equal(slot.dataset.adState, 'empty');
+
+    emit('app_config/adsterra', { key320x50: 'changed-retry' });
+    const changed = slot.querySelector('iframe');
+    assert.ok(changed, 'a changed key explicitly retries the failed slot');
+    assert.notEqual(changed, original);
+    assert.match(changed.srcdoc, /changed-retry/);
+
+    engine._managerFail(slot, 'timeout');
+    emit('app_config/adToggles', { adsterraBanners: false });
+    emit('app_config/adToggles', { adsterraBanners: true });
+    assert.ok(slot.querySelector('iframe'), 'toggle off/on is an explicit retry signal');
+  } finally { cleanup(); }
+});
+
+test('a fallback key change without a config edit does not revive a failed class banner', async t => {
+  const ctx = await boot(t, '<body><div class="ad-banner-slot" id="classBanner"></div></body>', {
+    manager: true,
+    toggles: { adsterraBanners: true },
+    adsterra: { key320x50: 'fallback-320', key468x60: 'fallback-468' }
+  });
+  if (!ctx) return;
+  const { window, document, engine, emit, cleanup } = ctx;
+  try {
+    const slot = document.getElementById('classBanner');
+    engine._clearSlot(slot);
+    engine.renderBanner(slot, 'fallback-468', 468, 60);
+    assert.ok(slot.querySelector('iframe'));
+    engine._managerFail(slot, 'timeout');
+    assert.equal(slot.querySelector('iframe'), null);
+
+    // Capacity can make the resolver choose another configured key without an
+    // Admin edit. That is still the same failed configuration, not a retry.
+    engine._bannerFormatFor = () => ({
+      size: '320x50', primarySize: '320x50', key: 'fallback-320', width: 320, height: 50
+    });
+    engine._syncSlot(slot);
+    emit('app_config/adsterra', { key320x50: 'fallback-320', key468x60: 'fallback-468' });
+    window.AdSlotManager.refresh();
+    assert.equal(slot.querySelector('iframe'), null);
+    assert.equal(slot.dataset.adState, 'empty');
+
+    // An explicit render with a different key is still a real retry signal.
+    engine._renderBannerIfChanged(slot, 'explicit-retry', 320, 50);
+    assert.match(slot.querySelector('iframe').srcdoc, /explicit-retry/);
+  } finally { cleanup(); }
+});
+
+test('a failed native script stays suppressed for identical config but changed src retries', async t => {
+  const firstUrl = 'https://cdn.test/native-one.js';
+  const secondUrl = 'https://cdn.test/native-two.js';
+  const firstConfig = `<script src="${firstUrl}"></script>`;
+  const ctx = await boot(t, '<body><div id="adsterraSlotNative"></div></body>', {
+    manager: true,
+    toggles: { adsterraBanners: true, adsterraNative: true },
+    adsterra: { key320x50: 'native-fallback', nativeScriptSrc: firstConfig }
+  });
+  if (!ctx) return;
+  const { document, engine, emit, cleanup } = ctx;
+  try {
+    const slot = document.getElementById('adsterraSlotNative');
+    const script = slot.querySelector(`script[src="${firstUrl}"]`);
+    assert.ok(script, 'the native unit starts with its configured script');
+    script.onerror();
+    assert.equal(slot.querySelector('script'), null);
+
+    engine._syncSlot(slot);
+    emit('app_config/adsterra', { key320x50: 'native-fallback', nativeScriptSrc: firstConfig });
+    assert.equal(slot.querySelector('script'), null, 'manager scans cannot repeatedly reload a failed source');
+
+    emit('app_config/adsterra', { key320x50: 'native-fallback', nativeScriptSrc: secondUrl });
+    assert.ok(slot.querySelector(`script[src="${secondUrl}"]`), 'a real source edit explicitly retries');
+  } finally { cleanup(); }
+});
+
+test('normal off-screen recycling still permits an unchanged banner to remount', async t => {
+  const ctx = await boot(t, '<body><div id="adsterraSlot320x50"></div></body>', {
+    manager: true,
+    toggles: { adsterraBanners: true },
+    adsterra: { key320x50: 'recycle-key' }
+  });
+  if (!ctx) return;
+  const { document, observers, cleanup } = ctx;
+  try {
+    const slot = document.getElementById('adsterraSlot320x50');
+    Object.defineProperty(slot, 'offsetParent', { configurable: true, get() { return document.body; } });
+    Object.defineProperty(slot, 'getClientRects', { configurable: true, value() { return [{}]; } });
+    let far = false;
+    slot.getBoundingClientRect = () => far
+      ? { top: 5000, bottom: 5050, width: 320, height: 50 }
+      : { top: 0, bottom: 50, width: 320, height: 50 };
+    const observer = observers.find(item => item.element === slot);
+    assert.ok(observer, 'the manager observes the fixed banner');
+    const original = slot.querySelector('iframe');
+    assert.ok(original);
+
+    far = true;
+    observer.callback([{ target: slot, isIntersecting: false }]);
+    assert.equal(slot.querySelector('iframe'), null, 'normal recycling removes the old frame');
+    far = false;
+    observer.callback([{ target: slot, isIntersecting: true }]);
+    assert.ok(slot.querySelector('iframe'), 're-entry is not confused with a failed mount');
+    assert.notEqual(slot.querySelector('iframe'), original);
   } finally { cleanup(); }
 });
 
