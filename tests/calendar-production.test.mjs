@@ -5,6 +5,7 @@ import handler, {
   calendarFilterFromQuery,
   calendarDiscoverParams,
   calendarTvDateParams,
+  calendarEpisodesFromTvDetail,
   fetchCalendarTmdbPages
 } from '../api/releases.js';
 
@@ -41,6 +42,41 @@ test('calendar TV date filters match the displayed series or episode date', () =
     'air_date.gte': bounds.start,
     'air_date.lte': bounds.end
   });
+});
+
+test('calendar episode mapping keeps distinct confirmed episodes and never invents dates', () => {
+  const tv = {
+    id: 123,
+    name: 'Mannat',
+    first_air_date: '2024-01-01',
+    original_language: 'ur',
+    poster_path: '/poster.jpg'
+  };
+  const detail = {
+    id: 123,
+    name: 'Mannat',
+    status: 'Returning Series',
+    next_episode_to_air: {
+      season_number: 1,
+      episode_number: 195,
+      name: 'Next episode',
+      air_date: '2026-12-29'
+    },
+    last_episode_to_air: {
+      season_number: 1,
+      episode_number: 194,
+      name: 'Previous episode',
+      air_date: '2026-12-28'
+    },
+    seasons: [{ season_number: 1, episodes: [{ episode_number: 193, name: 'No date', air_date: '' }] }]
+  };
+  const episodes = calendarEpisodesFromTvDetail(tv, detail, 'UTC', new Date('2026-12-28T00:00:00Z'), 'GLOBAL');
+  assert.deepEqual(episodes.map((item) => item.episodeCode).sort(), ['S01E194', 'S01E195']);
+  assert.ok(episodes.every((item) => item.type === 'episode'));
+  assert.deepEqual(episodes.map((item) => item.releaseDate).sort(), ['2026-12-28', '2026-12-29']);
+  assert.ok(episodes.every((item) => item.id.startsWith('tmdb-tv-123-S01E')));
+  assert.equal(episodes.find((item) => item.episodeCode === 'S01E195').season, 1);
+  assert.equal(episodes.find((item) => item.episodeCode === 'S01E195').episode, 195);
 });
 
 test('calendar pagination follows total_pages rather than a fixed page range', async (t) => {
@@ -116,6 +152,17 @@ test('calendar failed first page remains explicitly retryable', async (t) => {
   assert.deepEqual(result.items, []);
 });
 
+test('calendar pagination treats a TMDB success:false payload as a failed page', async (t) => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ success: false, status_message: 'provider error' }) });
+  t.after(() => { globalThis.fetch = originalFetch; });
+  const result = await fetchCalendarTmdbPages('discover/movie', 'test-key', {}, { page: 2, maxPages: 1 });
+  assert.deepEqual(result.items, []);
+  assert.equal(result.pagination.requestComplete, false);
+  assert.equal(result.pagination.complete, false);
+  assert.equal(result.pagination.nextPage, 2);
+});
+
 test('calendar pagination keeps contiguous successful pages before a failed batch page', async (t) => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url) => {
@@ -176,6 +223,160 @@ test('calendar search uses the requested bounded page and preserves its next-pag
   assert.equal(res.data.items[0].region, 'GLOBAL', 'ALL must not be truncated to Albania (AL)');
   assert.equal(res.data.pagination.page, 2);
   assert.equal(res.data.pagination.nextPage, 3);
+  assert.equal(res.data.pagination.requestComplete, true);
+});
+
+test('calendar episode search maps TV details and keeps failed details retryable', async (t) => {
+  const originalFetch = globalThis.fetch;
+  const originalKey = process.env.TMDB_API_KEY;
+  const requested = [];
+  let failSecondDetail = false;
+  process.env.TMDB_API_KEY = 'test-key';
+  const tv = (id, name) => ({ id, name, first_air_date: '2024-01-01', original_language: 'ur' });
+  const detail = (id, name, season, episode, airDate) => ({
+    id,
+    name,
+    status: 'Returning Series',
+    next_episode_to_air: { season_number: season, episode_number: episode, name: `${name} episode`, air_date: airDate },
+    last_episode_to_air: id === 123
+      ? { season_number: 1, episode_number: 194, name: 'Previous episode', air_date: '2026-12-28' }
+      : null
+  });
+  globalThis.fetch = async (url) => {
+    const parsed = new URL(String(url));
+    requested.push(parsed.pathname);
+    if (parsed.pathname === '/3/search/tv') {
+      return {
+        ok: true,
+        json: async () => ({
+          page: 1,
+          total_pages: 1,
+          total_results: 2,
+          results: [tv(123, 'Mannat'), tv(456, 'Mannat')]
+        })
+      };
+    }
+    const match = parsed.pathname.match(/^\/3\/tv\/(\d+)$/);
+    if (match) {
+      const id = Number(match[1]);
+      if (failSecondDetail && id === 456) return { ok: false, status: 503, json: async () => ({}) };
+      return {
+        ok: true,
+        json: async () => id === 123
+          ? detail(123, 'Mannat', 1, 195, '2026-12-29')
+          : detail(456, 'Mannat', 2, 1, '2026-12-30')
+      };
+    }
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+    if (originalKey === undefined) delete process.env.TMDB_API_KEY;
+    else process.env.TMDB_API_KEY = originalKey;
+  });
+  const makeResponse = () => ({
+    headers: {},
+    setHeader(name, value) { this.headers[name] = value; },
+    status(code) { this.statusCode = code; return this; },
+    json(data) { this.data = data; return this; }
+  });
+  const query = { action: 'search', q: 'Mannat', type: 'episode', region: 'ALL', lang: 'all', tz: 'UTC', refresh: '1' };
+  const firstResponse = makeResponse();
+  await handler({ method: 'GET', query, headers: {} }, firstResponse);
+  assert.equal(firstResponse.statusCode, 200);
+  assert.ok(firstResponse.data.items.length >= 3);
+  assert.ok(firstResponse.data.items.every((item) => item.type === 'episode'));
+  assert.deepEqual(
+    firstResponse.data.items.map((item) => item.episodeCode).sort(),
+    ['S01E194', 'S01E195', 'S02E01']
+  );
+  assert.equal(firstResponse.data.pagination.requestComplete, true);
+  assert.equal(firstResponse.data.pagination.hasMore, false);
+  assert.equal(firstResponse.headers['Cache-Control'], 'public, s-maxage=120, stale-while-revalidate=600');
+  assert.ok(!requested.includes('/3/search/movie'));
+
+  failSecondDetail = true;
+  const retryResponse = makeResponse();
+  await handler({ method: 'GET', query, headers: {} }, retryResponse);
+  assert.ok(retryResponse.data.items.length > 0, 'successful episode rows survive a failed detail lookup');
+  assert.ok(retryResponse.data.items.every((item) => item.type === 'episode'));
+  assert.equal(retryResponse.data.pagination.requestComplete, false);
+  assert.equal(retryResponse.data.pagination.complete, false);
+  assert.equal(retryResponse.data.pagination.hasMore, true);
+  assert.equal(retryResponse.data.pagination.nextPage, 1, 'retry the same page when details are incomplete');
+  assert.equal(retryResponse.data.episodeDetailsIncomplete, true);
+  assert.equal(retryResponse.headers['Cache-Control'], 'no-store', 'incomplete responses must not be cached by a CDN');
+});
+
+test('calendar episode month processes every TV row on the bounded page', async (t) => {
+  const originalFetch = globalThis.fetch;
+  const originalKey = process.env.TMDB_API_KEY;
+  const detailIds = [];
+  process.env.TMDB_API_KEY = 'test-key';
+  globalThis.fetch = async (url) => {
+    const parsed = new URL(String(url));
+    if (parsed.hostname === 'api.themoviedb.org') {
+      if (parsed.pathname === '/3/discover/tv') {
+        assert.equal(parsed.searchParams.get('air_date.gte'), '2026-12-01');
+        assert.equal(parsed.searchParams.get('air_date.lte'), '2026-12-31');
+        assert.equal(parsed.searchParams.get('first_air_date.gte'), null);
+        return {
+          ok: true,
+          json: async () => ({
+            page: 1,
+            total_pages: 1,
+            total_results: 9,
+            results: Array.from({ length: 9 }, (_, index) => ({
+              id: index + 1,
+              name: `Show ${index + 1}`,
+              first_air_date: '2020-01-01',
+              original_language: 'ur'
+            }))
+          })
+        };
+      }
+      const match = parsed.pathname.match(/^\/3\/tv\/(\d+)$/);
+      if (match) {
+        const id = Number(match[1]);
+        detailIds.push(id);
+        return {
+          ok: true,
+          json: async () => ({
+            id,
+            name: `Show ${id}`,
+            status: 'Returning Series',
+            next_episode_to_air: {
+              season_number: 1,
+              episode_number: id,
+              name: `Episode ${id}`,
+              air_date: `2026-12-${String(id).padStart(2, '0')}`
+            }
+          })
+        };
+      }
+    }
+    return { ok: true, json: async () => ({}) };
+  };
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+    if (originalKey === undefined) delete process.env.TMDB_API_KEY;
+    else process.env.TMDB_API_KEY = originalKey;
+  });
+  const res = {
+    headers: {},
+    setHeader(name, value) { this.headers[name] = value; },
+    status(code) { this.statusCode = code; return this; },
+    json(data) { this.data = data; return this; }
+  };
+  await handler({
+    method: 'GET',
+    query: { action: 'calendar', month: '2026-12', type: 'episode', region: 'ALL', lang: 'all', tz: 'UTC', refresh: '1' },
+    headers: {}
+  }, res);
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(detailIds.sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9], 'the old first-eight cutoff must not discard rows');
+  assert.equal(res.data.items.length, 9);
+  assert.ok(res.data.items.every((item) => item.type === 'episode'));
   assert.equal(res.data.pagination.requestComplete, true);
 });
 

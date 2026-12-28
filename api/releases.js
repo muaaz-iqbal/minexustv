@@ -45,7 +45,7 @@ async function fetchCalendarTmdbJson(url, timeoutMs = 4500) {
   const pending = calendarTmdbInflight.get(url);
   if (pending) return pending;
   const request = fetchJson(url, timeoutMs).then((data) => {
-    if (data) {
+    if (data && data.success !== false) {
       calendarTmdbCache.set(url, { data, expiresAt: Date.now() + CALENDAR_TMDB_CACHE_TTL });
       // Bound warm-instance memory use during long-running deployments.
       if (calendarTmdbCache.size > 200) {
@@ -124,6 +124,95 @@ function mapTmdbItem(raw, type, timeZone, now, region = 'PK', releaseType = 'Pri
     source: 'TMDB',
     isAdminOverride: false,
     notYetReleased: statusInfo.status === 'upcoming' || statusInfo.status === 'tba' || statusInfo.status === 'delayed'
+  };
+}
+
+function calendarEpisodeCode(seasonNumber, episodeNumber) {
+  const season = Number(seasonNumber);
+  const episode = Number(episodeNumber);
+  if (!Number.isInteger(season) || season < 1 || !Number.isInteger(episode) || episode < 1) return '';
+  return `S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}`;
+}
+
+/**
+ * TMDB search/tv returns series, not episodes. Turn the provider's confirmed
+ * episode schedule into calendar rows without inventing dates or coordinates.
+ * Season payloads may also contain an `episodes` array (useful for cached or
+ * enriched details); next/last episode fields cover the normal TV detail API.
+ */
+export function calendarEpisodesFromTvDetail(tv, detail, timeZone, now, region = 'GLOBAL', releaseType = 'Search result') {
+  if (!tv || !detail || typeof detail !== 'object') return [];
+  const baseRaw = { ...tv, ...detail };
+  const base = mapTmdbItem(baseRaw, 'series', timeZone, now, region, releaseType);
+  const candidates = new Map();
+  const addCandidate = (raw, seasonFallback) => {
+    if (!raw || typeof raw !== 'object') return;
+    const season = Number(raw.season_number || raw.season || seasonFallback || 0);
+    const episode = Number(raw.episode_number || raw.episode || 0);
+    const code = calendarEpisodeCode(season, episode);
+    const parsed = parseDateOnly(raw.air_date || raw.release_date || raw.releaseDate);
+    if (!code || !parsed) return;
+    const candidate = { ...raw, season_number: season, episode_number: episode, air_date: parsed.iso };
+    const previous = candidates.get(code);
+    candidates.set(code, previous ? { ...previous, ...candidate } : candidate);
+  };
+
+  addCandidate(detail.next_episode_to_air);
+  addCandidate(detail.last_episode_to_air);
+  if (Array.isArray(detail.episodes)) detail.episodes.forEach((episode) => addCandidate(episode));
+  if (Array.isArray(detail.seasons)) {
+    detail.seasons.forEach((season) => {
+      if (Array.isArray(season?.episodes)) season.episodes.forEach((episode) => addCandidate(episode, season.season_number));
+    });
+  }
+
+  return Array.from(candidates.values()).map((raw) => {
+    const code = calendarEpisodeCode(raw.season_number, raw.episode_number);
+    const statusInfo = computeReleaseStatus({
+      releaseDate: raw.air_date,
+      providerStatus: detail.status || '',
+      timeZone,
+      now
+    });
+    const parsed = parseDateOnly(raw.air_date);
+    return {
+      ...base,
+      id: `tmdb-tv-${base.tmdbId}-${code}`,
+      type: 'episode',
+      overview: String(raw.overview || base.overview || '').trim(),
+      backdrop: raw.still_path ? `${TMDB_IMG}/w780${raw.still_path}` : base.backdrop,
+      releaseDate: raw.air_date,
+      year: parsed ? String(parsed.year) : base.year,
+      status: statusInfo.status,
+      statusLabel: `${code} — ${statusInfo.label}`,
+      daysUntil: statusInfo.daysUntil,
+      countdownText: statusInfo.countdownText || '',
+      showCountdown: statusInfo.showCountdown,
+      releaseType: releaseType === 'Search result' ? 'Episode search result' : `Episode (${code})`,
+      notYetReleased: statusInfo.status === 'upcoming' || statusInfo.status === 'tba' || statusInfo.status === 'delayed' || statusInfo.status === 'cancelled',
+      season: Number(raw.season_number),
+      episode: Number(raw.episode_number),
+      episodeCode: code,
+      episodeName: raw.name || `Episode ${raw.episode_number}`,
+      episodeOverview: String(raw.overview || ''),
+      providerStatus: detail.status || base.providerStatus
+    };
+  });
+}
+
+async function fetchCalendarTvDetailMap(tvRaw, fetchDetail, limit = 20) {
+  const ids = [...new Set((tvRaw || []).map((tv) => String(tv?.id || '')).filter(Boolean))];
+  const selected = ids.slice(0, limit);
+  const entries = await Promise.all(selected.map(async (id) => {
+    try {
+      return [id, await fetchDetail(id)];
+    } catch {
+      return [id, null];
+    }
+  }));
+  return {
+    details: new Map(entries),
+    incomplete: ids.length > selected.length || entries.some(([, detail]) => !detail)
   };
 }
 
@@ -323,7 +412,7 @@ export async function fetchCalendarTmdbPages(path, apiKey, params = {}, options 
     : Math.min(TMDB_MAX_PAGE, Math.max(1, Math.floor(Number(options.maxPages) || 1)));
   const fetchPage = options.cache ? fetchCalendarTmdbJson : fetchJson;
   const first = await fetchPage(calendarTmdbUrl(path, apiKey, { ...baseParams, page: requestedPage }));
-  if (!first) {
+  if (!first || first.success === false) {
     return {
       items: [], skipped: false,
       pagination: {
@@ -344,7 +433,7 @@ export async function fetchCalendarTmdbPages(path, apiKey, params = {}, options 
     // same batch are intentionally left for the retry so the returned range
     // remains contiguous and no successful result is silently discarded.
     for (let i = 0; i < batch.length; i++) {
-      if (!batch[i]) { failedPage = numbers[i]; break; }
+      if (!batch[i] || batch[i].success === false) { failedPage = numbers[i]; break; }
       pages.push(batch[i]);
     }
     if (failedPage) break;
@@ -785,6 +874,7 @@ export default async function handler(req, res) {
       return;
     }
     const searchType = String(req.query.type || 'all').toLowerCase();
+    const episodeSearch = searchType === 'episode';
     const searchRegionToken = calendarQueryValue(req.query.region).toUpperCase().replace(/[^A-Z]/g, '') || 'ALL';
     const searchRegion = searchRegionToken === 'ALL' || /^[A-Z]{2}$/.test(searchRegionToken) ? searchRegionToken : 'ALL';
     const searchLang = String(req.query.lang || 'all').toLowerCase().replace(/[^a-z]/g, '');
@@ -798,10 +888,10 @@ export default async function handler(req, res) {
       if (searchRegion !== 'ALL') extra.region = searchRegion;
       return calendarDiscoverParams(searchFilter, media, searchPage, extra);
     };
-    const movieParams = searchType === 'series' || searchType === 'episode' ? null : searchParams('movie');
+    const movieParams = searchType === 'series' || episodeSearch ? null : searchParams('movie');
     const tvParams = searchType === 'movie' ? null : searchParams('tv');
     const [mv, tv] = await Promise.all([
-      searchType === 'series' || searchType === 'episode'
+      searchType === 'series' || episodeSearch
         ? Promise.resolve(emptyCalendarCollection(true))
         : discoverSearch
           ? (movieParams ? fetchCalendarPage('discover/movie', movieParams, searchPageOptions) : Promise.resolve(emptyCalendarCollection(true)))
@@ -813,22 +903,56 @@ export default async function handler(req, res) {
           : fetchCalendarPage('search/tv', { query: q, include_adult: 'false' }, searchPageOptions)
     ]);
     const queryKey = calendarTokenKey(q);
-    const items = [
-      ...mv.items.map((m) => mapTmdbItem(m, 'movie', timeZone, now, searchRegion === 'ALL' ? 'GLOBAL' : searchRegion, 'Search result')),
-      ...tv.items.map((t) => mapTmdbItem(t, 'series', timeZone, now, searchRegion === 'ALL' ? 'GLOBAL' : searchRegion, 'Search result'))
-    ]
+    const regionLabel = searchRegion === 'ALL' ? 'GLOBAL' : searchRegion;
+    let episodeDetailsIncomplete = false;
+    let episodeItems = [];
+    if (episodeSearch) {
+      // A TV search result is a series shell. Fetch its detail once per result
+      // on this bounded page, then emit only real episodes with air dates.
+      const tvCandidates = tv.items.filter((raw) =>
+        !discoverSearch || calendarTokenKey(raw.name || raw.original_name || '').includes(queryKey)
+      );
+      const detailState = await fetchCalendarTvDetailMap(tvCandidates, (id) =>
+        fetchCalendarDetail(`${TMDB_BASE}/tv/${id}?api_key=${apiKey}`, 2800)
+      );
+      episodeDetailsIncomplete = detailState.incomplete;
+      tvCandidates.forEach((raw) => {
+        const detail = detailState.details.get(String(raw.id));
+        if (detail) episodeItems.push(...calendarEpisodesFromTvDetail(raw, detail, timeZone, now, regionLabel, 'Search result'));
+      });
+    }
+    const sourceItems = episodeSearch ? episodeItems : [
+      ...mv.items.map((m) => mapTmdbItem(m, 'movie', timeZone, now, regionLabel, 'Search result')),
+      ...tv.items.map((t) => mapTmdbItem(t, 'series', timeZone, now, regionLabel, 'Search result'))
+    ];
+    const items = sourceItems
       // Discover is used for filtered searches because TMDB search does not
       // accept with_networks/with_companies. Apply the title predicate locally
       // so the network/company constraint is never silently discarded.
-      .filter((it) => it.releaseDate && (!discoverSearch || calendarTokenKey(it.title).includes(queryKey)))
+      .filter((it) => it.releaseDate &&
+        (!discoverSearch || episodeSearch || calendarTokenKey(it.title).includes(queryKey)) &&
+        (!searchLang || searchLang === 'all' || it.language === searchLang))
       .sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)));
-    res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600');
+    let pagination = combineCalendarPagination([mv, tv]);
+    if (episodeSearch && episodeDetailsIncomplete && tv.pagination.requestComplete !== false) {
+      // Keep successful episode rows, but do not pretend the whole requested
+      // series page was enriched. Retrying the same page retries failed details.
+      pagination = {
+        ...pagination,
+        complete: false,
+        requestComplete: false,
+        hasMore: true,
+        nextPage: searchPage
+      };
+    }
+    res.setHeader('Cache-Control', pagination.requestComplete === false ? 'no-store' : 'public, s-maxage=120, stale-while-revalidate=600');
     res.status(200).json({
       ok: true,
       items,
       providerConfigured: true,
       filters: { network: searchFilter.network, company: searchFilter.company },
-      pagination: combineCalendarPagination([mv, tv])
+      pagination,
+      ...(episodeSearch ? { episodeScope: 'scheduled', episodeDetailsIncomplete } : {})
     });
     return;
   }
@@ -878,51 +1002,48 @@ export default async function handler(req, res) {
     mapTmdbItem(m, 'movie', timeZone, now, regionParam === 'ALL' ? 'GLOBAL' : regionParam, 'Theatrical / Primary')
   );
 
-  // Enrich the first 8 airing TV series on this page with real
-  // next_episode_to_air & season premiere info. Deduplicate IDs before fetching
-  // so repeated provider results cannot cause
-  // duplicate detail requests; the short-lived response cache also helps warm
-  // instances serving another calendar view.
+  // Enrich every TV result on this bounded page, not just the first eight.
+  // One detail request per unique series keeps the upstream work bounded by
+  // the requested TMDB page while preserving all episode coordinates.
   const tvRaw = tvCollection.items;
-  const tvDetailIds = [...new Set(tvRaw.slice(0, 8).map((tv) => String(tv.id)).filter(Boolean))];
-  const tvDetails = new Map(await Promise.all(tvDetailIds.map(async (id) => [
-    id,
-    await fetchCalendarDetail(`${TMDB_BASE}/tv/${id}?api_key=${apiKey}`, 2800)
-  ])));
+  const calendarRegionLabel = regionParam === 'ALL' ? 'GLOBAL' : regionParam;
+  const tvDetailState = await fetchCalendarTvDetailMap(typeFilter === 'series' ? tvRaw.slice(0, 8) : tvRaw, (id) =>
+    fetchCalendarDetail(`${TMDB_BASE}/tv/${id}?api_key=${apiKey}`, 2800)
+  );
   const tvItems = [];
   tvRaw.forEach((tv) => {
-    const det = tvDetails.get(String(tv.id)) || null;
-    const base = mapTmdbItem(tv, 'series', timeZone, now, regionParam === 'ALL' ? 'GLOBAL' : regionParam, 'Series Premiere');
+    const det = tvDetailState.details.get(String(tv.id)) || null;
+    const base = mapTmdbItem(tv, 'series', timeZone, now, calendarRegionLabel, 'Series Premiere');
     if (det) {
       const sched = buildSeriesSchedule(det, timeZone, now);
       base.providerStatus = sched.providerStatus;
       base.nextSeasonLabel = sched.nextSeasonState.label;
       base.seasonCount = sched.seasons.length;
-      if (sched.nextEpisode && sched.nextEpisode.airDate >= bounds.start && sched.nextEpisode.airDate <= bounds.end) {
-        const epStatus = sched.nextEpisode.statusInfo;
-        tvItems.push({
-          ...base,
-          id: `tmdb-tv-${tv.id}-${sched.nextEpisode.code}`,
-          type: 'episode',
-          season: sched.nextEpisode.seasonNumber,
-          episode: sched.nextEpisode.episodeNumber,
-          episodeCode: sched.nextEpisode.code,
-          episodeName: sched.nextEpisode.name,
-          releaseDate: sched.nextEpisode.airDate,
-          status: epStatus.status,
-          statusLabel: `${sched.nextEpisode.code} — ${epStatus.label}`,
-          notYetReleased: epStatus.status === 'upcoming' || epStatus.status === 'tba' || epStatus.status === 'delayed' || epStatus.status === 'cancelled',
-          daysUntil: epStatus.daysUntil,
-          countdownText: epStatus.countdownText || '',
-          showCountdown: epStatus.showCountdown,
-          releaseType: `Episode (${sched.nextEpisode.code})`
-        });
+      if (typeFilter !== 'series') {
+        calendarEpisodesFromTvDetail(tv, det, timeZone, now, calendarRegionLabel, 'Calendar')
+          .forEach((episode) => {
+            episode.providerStatus = sched.providerStatus;
+            episode.nextSeasonLabel = sched.nextSeasonState.label;
+            episode.seasonCount = sched.seasons.length;
+            if (episode.releaseDate >= bounds.start && episode.releaseDate <= bounds.end) tvItems.push(episode);
+          });
       }
     }
     if (base.releaseDate && base.releaseDate >= bounds.start && base.releaseDate <= bounds.end) {
       tvItems.push(base);
     }
   });
+  if (typeFilter !== 'series' && tvDetailState.incomplete && tvCollection.pagination.requestComplete !== false) {
+    // A missing detail must not silently turn into an incomplete episode list.
+    // Keep successful rows and ask the UI to retry this same provider page.
+    tvCollection.pagination = {
+      ...tvCollection.pagination,
+      complete: false,
+      requestComplete: false,
+      hasMore: true,
+      nextPage: calendarPage
+    };
+  }
 
   let combined = applyOverridesToList([...movieItems, ...tvItems], overrides, timeZone, now, calendarFilter);
 
@@ -936,7 +1057,8 @@ export default async function handler(req, res) {
 
   combined.sort((a, b) => (a.releaseDate || '9999-99-99').localeCompare(b.releaseDate || '9999-99-99') || (b.popularity || 0) - (a.popularity || 0));
 
-  res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=3600');
+  const responsePagination = combineCalendarPagination([movieCollection, tvCollection]);
+  res.setHeader('Cache-Control', responsePagination.requestComplete === false ? 'no-store' : 'public, s-maxage=900, stale-while-revalidate=3600');
   res.status(200).json({
     ok: true,
     providerConfigured: true,
@@ -948,7 +1070,7 @@ export default async function handler(req, res) {
     today: todayIso,
     total: combined.length,
     filters: { network: calendarFilter.network, company: calendarFilter.company },
-    pagination: combineCalendarPagination([movieCollection, tvCollection]),
+    pagination: responsePagination,
     fetchedAt: now.toISOString(),
     items: combined
   });
