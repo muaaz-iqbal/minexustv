@@ -66,6 +66,31 @@ test('calendar pagination marks a failed page incomplete instead of silently suc
   assert.deepEqual(result.items.map((item) => item.id), [1]);
 });
 
+test('calendar TMDB cache deduplicates concurrent and repeated page requests', async (t) => {
+  const originalFetch = globalThis.fetch;
+  let requests = 0;
+  globalThis.fetch = async () => {
+    requests += 1;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    return {
+      ok: true,
+      json: async () => ({ page: 1, total_pages: 1, total_results: 1, results: [{ id: 42 }] })
+    };
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+  const params = { with_companies: 987654, cacheProbe: 'calendar-cache-test' };
+  const [first, concurrent] = await Promise.all([
+    fetchCalendarTmdbPages('discover/movie', 'calendar-cache-test-key', params, { cache: true }),
+    fetchCalendarTmdbPages('discover/movie', 'calendar-cache-test-key', params, { cache: true })
+  ]);
+  assert.equal(requests, 1, 'concurrent callers share one upstream request');
+  assert.equal(first.items[0].id, 42);
+  assert.equal(concurrent.items[0].id, 42);
+  const repeated = await fetchCalendarTmdbPages('discover/movie', 'calendar-cache-test-key', params, { cache: true });
+  assert.equal(requests, 1, 'a fresh cached response avoids another upstream request');
+  assert.equal(repeated.items[0].id, 42);
+});
+
 test('calendar UI submits network/company filters for month and global search', () => {
   const ui = fs.readFileSync('js/calendar-ui.js', 'utf8');
   assert.ok(ui.includes('id="calNetworkFilter"'));

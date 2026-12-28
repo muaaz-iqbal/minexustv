@@ -26,6 +26,7 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 30));
 test('frame declares the current Adsterra atOptions contract and parser-order provider URL', (t) => {
   const { window } = frameDom(t);
   assert.equal(window.atOptions.key, KEY);
+  assert.equal(Object.getOwnPropertyDescriptor(window, 'atOptions').configurable, true, 'provider can delete and recreate atOptions');
   assert.equal(window.atOptions.format, 'iframe');
   assert.equal(window.atOptions.width, 468);
   assert.equal(window.atOptions.height, 60);

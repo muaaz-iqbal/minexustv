@@ -29,6 +29,40 @@ async function fetchJson(url, timeoutMs = 4500) {
   }
 }
 
+// Calendar pages and series details are immutable for a short period. Keep
+// this cache opt-in at the page-fetch helper so the pure pagination tests and
+// other callers retain their existing behavior. Failed requests are never
+// cached, and identical in-flight requests share one upstream call.
+const CALENDAR_TMDB_CACHE_TTL = 5 * 60 * 1000;
+const calendarTmdbCache = new Map();
+const calendarTmdbInflight = new Map();
+
+async function fetchCalendarTmdbJson(url, timeoutMs = 4500) {
+  const now = Date.now();
+  const cached = calendarTmdbCache.get(url);
+  if (cached && cached.expiresAt > now) return cached.data;
+  if (cached) calendarTmdbCache.delete(url);
+  const pending = calendarTmdbInflight.get(url);
+  if (pending) return pending;
+  const request = fetchJson(url, timeoutMs).then((data) => {
+    if (data) {
+      calendarTmdbCache.set(url, { data, expiresAt: Date.now() + CALENDAR_TMDB_CACHE_TTL });
+      // Bound warm-instance memory use during long-running deployments.
+      if (calendarTmdbCache.size > 200) {
+        const oldest = calendarTmdbCache.keys().next().value;
+        if (oldest !== undefined) calendarTmdbCache.delete(oldest);
+      }
+    }
+    return data;
+  });
+  calendarTmdbInflight.set(url, request);
+  const clearPending = () => {
+    if (calendarTmdbInflight.get(url) === request) calendarTmdbInflight.delete(url);
+  };
+  request.then(clearPending, clearPending);
+  return request;
+}
+
 /**
  * Resolves TMDB API key preferring server-side `process.env.TMDB_API_KEY`
  * (never exposed to browser!) with a temporary migration fallback to RTDB
@@ -267,10 +301,11 @@ function emptyCalendarCollection(skipped = false) {
 
 /** Fetch page 1, then use its total_pages/total_results to drive every next
     request. No fixed page-1/page-2 assumption and no silent page gaps. */
-export async function fetchCalendarTmdbPages(path, apiKey, params = {}) {
+export async function fetchCalendarTmdbPages(path, apiKey, params = {}, options = {}) {
   const baseParams = { ...params };
   delete baseParams.page;
-  const first = await fetchJson(calendarTmdbUrl(path, apiKey, { ...baseParams, page: 1 }));
+  const fetchPage = options.cache ? fetchCalendarTmdbJson : fetchJson;
+  const first = await fetchPage(calendarTmdbUrl(path, apiKey, { ...baseParams, page: 1 }));
   if (!first) {
     return {
       items: [], skipped: false,
@@ -283,7 +318,7 @@ export async function fetchCalendarTmdbPages(path, apiKey, params = {}) {
   let complete = true;
   for (let start = 2; start <= totalPages; start += 4) {
     const numbers = Array.from({ length: Math.min(4, totalPages - start + 1) }, (_, i) => start + i);
-    const batch = await Promise.all(numbers.map((page) => fetchJson(calendarTmdbUrl(path, apiKey, { ...baseParams, page }))));
+    const batch = await Promise.all(numbers.map((page) => fetchPage(calendarTmdbUrl(path, apiKey, { ...baseParams, page }))));
     const failed = batch.findIndex((data) => !data);
     if (failed >= 0) { complete = false; break; }
     pages.push(...batch);
@@ -439,6 +474,11 @@ export default async function handler(req, res) {
   }
 
   const apiKey = encodeURIComponent(keyInfo.key);
+  const refreshCalendar = String(req.query.refresh || '') === '1';
+  const fetchCalendarPage = (path, params) => fetchCalendarTmdbPages(path, apiKey, params, { cache: !refreshCalendar });
+  const fetchCalendarDetail = (url, timeoutMs) => refreshCalendar
+    ? fetchJson(url, timeoutMs)
+    : fetchCalendarTmdbJson(url, timeoutMs);
 
   // 3. Truthful Homepage Sections (NO misleading trending or romance fallbacks!)
   if (action === 'home') {
@@ -722,13 +762,13 @@ export default async function handler(req, res) {
       searchType === 'series' || searchType === 'episode'
         ? Promise.resolve(emptyCalendarCollection(true))
         : discoverSearch
-          ? (movieParams ? fetchCalendarTmdbPages('discover/movie', apiKey, movieParams) : Promise.resolve(emptyCalendarCollection(true)))
-          : fetchCalendarTmdbPages('search/movie', apiKey, { query: q, include_adult: 'false' }),
+          ? (movieParams ? fetchCalendarPage('discover/movie', movieParams) : Promise.resolve(emptyCalendarCollection(true)))
+          : fetchCalendarPage('search/movie', { query: q, include_adult: 'false' }),
       searchType === 'movie'
         ? Promise.resolve(emptyCalendarCollection(true))
         : discoverSearch
-          ? (tvParams ? fetchCalendarTmdbPages('discover/tv', apiKey, tvParams) : Promise.resolve(emptyCalendarCollection(true)))
-          : fetchCalendarTmdbPages('search/tv', apiKey, { query: q, include_adult: 'false' })
+          ? (tvParams ? fetchCalendarPage('discover/tv', tvParams) : Promise.resolve(emptyCalendarCollection(true)))
+          : fetchCalendarPage('search/tv', { query: q, include_adult: 'false' })
     ]);
     const queryKey = calendarTokenKey(q);
     const items = [
@@ -778,10 +818,10 @@ export default async function handler(req, res) {
 
   const [movieCollection, tvCollection, overrides] = await Promise.all([
     movieParams
-      ? fetchCalendarTmdbPages('discover/movie', apiKey, movieParams)
+      ? fetchCalendarPage('discover/movie', movieParams)
       : Promise.resolve(emptyCalendarCollection(true)),
     tvParams
-      ? fetchCalendarTmdbPages('discover/tv', apiKey, tvParams)
+      ? fetchCalendarPage('discover/tv', tvParams)
       : Promise.resolve(emptyCalendarCollection(true)),
     fetchReleaseOverrides()
   ]);
@@ -793,13 +833,18 @@ export default async function handler(req, res) {
 
   // Enrich the first 8 airing TV series with real next_episode_to_air &
   // season premiere info. Pagination has already supplied every TV result.
+  // Deduplicate IDs before fetching so repeated provider results cannot cause
+  // duplicate detail requests; the short-lived response cache also helps warm
+  // instances serving another calendar view.
   const tvRaw = tvCollection.items;
-  const tvDetails = await Promise.all(
-    tvRaw.slice(0, 8).map((tv) => fetchJson(`${TMDB_BASE}/tv/${tv.id}?api_key=${apiKey}`, 2800))
-  );
+  const tvDetailIds = [...new Set(tvRaw.slice(0, 8).map((tv) => String(tv.id)).filter(Boolean))];
+  const tvDetails = new Map(await Promise.all(tvDetailIds.map(async (id) => [
+    id,
+    await fetchCalendarDetail(`${TMDB_BASE}/tv/${id}?api_key=${apiKey}`, 2800)
+  ])));
   const tvItems = [];
-  tvRaw.forEach((tv, idx) => {
-    const det = tvDetails[idx] || null;
+  tvRaw.forEach((tv) => {
+    const det = tvDetails.get(String(tv.id)) || null;
     const base = mapTmdbItem(tv, 'series', timeZone, now, regionParam === 'ALL' ? 'GLOBAL' : regionParam, 'Series Premiere');
     if (det) {
       const sched = buildSeriesSchedule(det, timeZone, now);

@@ -317,14 +317,62 @@
     return list;
   }
 
-  async function fetchMonthData() {
-    if (!state.month) state.month = todayInTz(state.timezone).slice(0, 7);
-    var mySeq = ++state.seq;
-    state.loading = true;
-    state.error = '';
-    state.searchHits = null; // month/type/region refetch exits global-search mode
-    renderCalendarShell();
+  // A month response is immutable for a short interval. Keep both a fresh
+  // response cache and an in-flight promise cache: returning to a previously
+  // visited month is free, and two views opened together share one request.
+  // The key includes every server-side filter, but not local view/status/sort.
+  var MONTH_CACHE_TTL = 5 * 60 * 1000;
+  var monthCache = new Map();
+  var monthRequests = new Map();
 
+  function freshMonthCache(qs, force) {
+    if (force) return null;
+    var key = qs.toString();
+    var entry = monthCache.get(key);
+    if (!entry) return null;
+    if (entry.expiresAt <= Date.now()) {
+      monthCache.delete(key);
+      return null;
+    }
+    return entry.data;
+  }
+
+  function requestMonthData(qs, force) {
+    var key = qs.toString();
+    var cached = freshMonthCache(qs, force);
+    if (cached) return Promise.resolve(cached);
+    var requestKey = key + (force ? '&refresh=1' : '');
+    var pending = monthRequests.get(requestKey);
+    if (pending) return pending;
+    var request = (async function () {
+      var resp = await fetch(api('/api/releases?' + requestKey));
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      var data = await resp.json();
+      if (data && data.ok && (!data.pagination || data.pagination.complete !== false)) {
+        monthCache.set(key, { data: data, expiresAt: Date.now() + MONTH_CACHE_TTL });
+      }
+      return data;
+    })();
+    monthRequests.set(requestKey, request);
+    var clearPending = function () {
+      if (monthRequests.get(requestKey) === request) monthRequests.delete(requestKey);
+    };
+    request.then(clearPending, clearPending);
+    return request;
+  }
+
+  function applyMonthData(data) {
+    state.providerConfigured = data.providerConfigured !== false;
+    state.today = data.today || todayInTz(state.timezone);
+    state.attribution = data.attribution || state.attribution;
+    state.items = Array.isArray(data.items) ? data.items : [];
+    if (!data.ok && !state.providerConfigured) {
+      state.error = data.message || 'Release calendar provider (TMDB) is not configured.';
+    }
+  }
+
+  async function fetchMonthData(force) {
+    if (!state.month) state.month = todayInTz(state.timezone).slice(0, 7);
     var qs = new URLSearchParams({
       action: 'calendar',
       month: state.month,
@@ -334,19 +382,24 @@
       tz: state.timezone,
       ...calendarFilterQuery()
     });
+    var cached = freshMonthCache(qs, force);
+    var mySeq = ++state.seq;
+    state.error = '';
+    state.searchHits = null; // month/type/region refetch exits global-search mode
+    state.loading = !cached;
+    if (cached) {
+      applyMonthData(cached);
+      state.loading = false;
+      renderCalendarShell();
+      return cached;
+    }
+    renderCalendarShell();
 
     try {
-      var resp = await fetch(api('/api/releases?' + qs.toString()));
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      var data = await resp.json();
-      if (mySeq !== state.seq) return;
-      state.providerConfigured = data.providerConfigured !== false;
-      state.today = data.today || todayInTz(state.timezone);
-      state.attribution = data.attribution || state.attribution;
-      state.items = Array.isArray(data.items) ? data.items : [];
-      if (!data.ok && !state.providerConfigured) {
-        state.error = data.message || 'Release calendar provider (TMDB) is not configured.';
-      }
+      var data = await requestMonthData(qs, force);
+      if (mySeq !== state.seq) return data;
+      applyMonthData(data);
+      return data;
     } catch (err) {
       if (mySeq !== state.seq) return;
       state.error = 'Could not load release calendar data right now. Please retry.';
@@ -598,7 +651,7 @@
     if (prev) prev.onclick = function () { state.month = shiftMonth(state.month, -1); fetchMonthData(); };
     if (next) next.onclick = function () { state.month = shiftMonth(state.month, 1); fetchMonthData(); };
     if (todayBtn) todayBtn.onclick = function () { state.month = todayInTz(state.timezone).slice(0, 7); fetchMonthData(); };
-    if (retryBtn) retryBtn.onclick = function () { fetchMonthData(); };
+    if (retryBtn) retryBtn.onclick = function () { fetchMonthData(true); };
 
     doc.querySelectorAll('[data-cal-view]').forEach(function (btn) {
       btn.onclick = function () { state.view = btn.dataset.calView; renderCalendarShell(); };
@@ -853,11 +906,10 @@
         if (opts.view) state.view = opts.view;
       }
       if (!state.month) state.month = todayInTz(state.timezone).slice(0, 7);
-      if (state.items.length && opts && opts.reuseCache) {
-        renderCalendarShell();
-        return;
-      }
-      fetchMonthData();
+      // init() is called whenever the calendar view opens. Let the month
+      // request cache handle reuse instead of refetching on every navigation;
+      // callers can explicitly request fresh data with { refresh: true }.
+      return fetchMonthData(Boolean(opts && opts.refresh));
     },
     setStatusFilter: function (st) {
       state.status = st || 'all';

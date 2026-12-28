@@ -166,11 +166,28 @@
 /* Keep this as a parser-inserted classic script, just like Adsterra GET CODE.
    Some iframe-sync providers use document.write while they execute; a script
    appended after page load would be too late for that contract. */
-var atOptions = window.__mxAdFrameOptions;
-window.atOptions = atOptions;
-if (atOptions && atOptions.key) {
-  document.write('<script src="https://bancadeltempoidea.org/22/' + encodeURIComponent(atOptions.key) + '" data-cfasync="false" data-mx-ad-provider="adsterra"><\/script>');
-}
+(function () {
+  var options = window.__mxAdFrameOptions;
+  if (!options || !options.key) return;
+  // Adsterra's loader deletes window.atOptions before re-initialising it.
+  // A top-level `var atOptions` creates a non-configurable window property,
+  // which makes that delete throw and aborts the creative. Define the global
+  // explicitly as configurable, and keep the options in this closure instead
+  // of accidentally creating another non-configurable global variable.
+  try {
+    Object.defineProperty(window, 'atOptions', {
+      configurable: true,
+      enumerable: true,
+      writable: true,
+      value: options
+    });
+  } catch (_) {
+    // Older browsers may not support defineProperty on Window. The assignment
+    // still preserves the provider contract on those browsers.
+    window.atOptions = options;
+  }
+  document.write('<script src="https://bancadeltempoidea.org/22/' + encodeURIComponent(options.key) + '" data-cfasync="false" data-mx-ad-provider="adsterra"><\/script>');
+})();
 </script>
 </body>
 </html>
