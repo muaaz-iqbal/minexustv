@@ -26,6 +26,7 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 30));
 test('frame declares the current Adsterra atOptions contract and parser-order provider URL', (t) => {
   const { window } = frameDom(t);
   assert.equal(window.atOptions.key, KEY);
+  assert.equal(Object.getOwnPropertyDescriptor(window, 'atOptions').configurable, true, 'provider can delete and recreate atOptions');
   assert.equal(window.atOptions.format, 'iframe');
   assert.equal(window.atOptions.width, 468);
   assert.equal(window.atOptions.height, 60);
@@ -83,6 +84,19 @@ test('provider error text is not mistaken for a visible creative', async (t) => 
   window.document.body.appendChild(link);
   window.__mxAdsterraNotify();
   assert.equal(messages.filter((message) => message.type === 'filled').length, 1);
+});
+
+test('a legitimate text-only banner confirms instead of timing out and disappearing', async (t) => {
+  const { window, messages } = frameDom(t);
+  await tick();
+  const creative = window.document.createElement('div');
+  creative.textContent = 'Special offer today';
+  window.document.body.appendChild(creative);
+  window.__mxAdsterraNotify();
+  const filled = messages.filter((message) => message.type === 'filled');
+  assert.equal(filled.length, 1);
+  assert.equal(filled[0].unitId, 'mx-ad-test');
+  assert.equal(filled[0].token, 'test-token');
 });
 
 test('srcdoc placeholders do not confirm, while loaded media does', async (t) => {

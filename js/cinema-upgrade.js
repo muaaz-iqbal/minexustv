@@ -110,12 +110,40 @@
     return GLOW_FALLBACKS[hashStr(seed) % GLOW_FALLBACKS.length];
   }
 
+  /* Resolve a safe source for the tiny canvas sampler. A normal poster <img>
+     does not need CORS, but setting crossOrigin='anonymous' on a direct CDN
+     request does: TMDB/Metahub then emit a console CORS error even though the
+     poster itself is fine. Use our existing, allowlisted media proxy for the
+     known image CDNs; unknown cross-origin images simply use the palette
+     fallback without making a doomed CORS request. */
+  function ambientImageSource(url) {
+    try {
+      const parsed = new URL(String(url), window.location.href);
+      if (parsed.origin === window.location.origin || /^(data|blob):/i.test(String(url))) {
+        return { src: String(url), cors: false, sample: true };
+      }
+      const host = parsed.hostname.toLowerCase();
+      const proxyable = ['image.tmdb.org', 'images.metahub.space', 'i.ytimg.com', 'img.youtube.com', 'ytimg.com']
+        .some((suffix) => host === suffix || host.endsWith('.' + suffix));
+      if (proxyable && typeof window.MX_API === 'function') {
+        return {
+          src: api('/api/stream?url=' + encodeURIComponent(parsed.href)),
+          cors: true,
+          sample: true
+        };
+      }
+    } catch (_) {}
+    return { src: '', cors: false, sample: false };
+  }
+
   /* Samples the image on a tiny offscreen canvas. Cross-origin images only
      work when the CDN sends CORS headers — on any failure we fall back to a
      stable hash-derived palette color so the glow NEVER breaks rendering. */
   function extractDominant(url) {
     if (!url) return Promise.resolve(fallbackRgb('default'));
     if (glowCache.has(url)) return Promise.resolve(glowCache.get(url));
+    const source = ambientImageSource(url);
+    if (!source.sample || !source.src) return Promise.resolve(fallbackRgb(url));
     return new Promise((resolve) => {
       const img = new Image();
       let settled = false;
@@ -126,7 +154,7 @@
         resolve(rgb);
       };
       const t = setTimeout(() => done(fallbackRgb(url)), 4000);
-      img.crossOrigin = 'anonymous';
+      if (source.cors) img.crossOrigin = 'anonymous';
       img.onload = () => {
         clearTimeout(t);
         try {
@@ -162,7 +190,7 @@
         }
       };
       img.onerror = () => { clearTimeout(t); done(fallbackRgb(url)); };
-      img.src = url;
+      img.src = source.src;
     });
   }
 

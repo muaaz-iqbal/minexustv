@@ -14,6 +14,19 @@ const index = fs.readFileSync('index.html', 'utf8');
 const ui = fs.readFileSync('js/studios-ui.js', 'utf8');
 const gradeCss = fs.readFileSync('css/cinema-grade.css', 'utf8');
 
+test('studio catalog uses the verified TMDB company and network identities', () => {
+  const a24 = STUDIO_CATALOG.find((entry) => entry.slug === 'a24');
+  const zee = STUDIO_CATALOG.find((entry) => entry.slug === 'zee');
+  assert.equal(a24?.tmdbId, 41077);
+  assert.equal(zee?.tmdbId, 526);
+  const match = ui.match(/var DATA = (.*);/);
+  assert.ok(match, 'embedded browser catalog is present');
+  const embedded = JSON.parse(match[1]).catalog;
+  assert.equal(embedded.find((entry) => entry.slug === 'a24')?.tmdbId, 41077);
+  assert.equal(embedded.find((entry) => entry.slug === 'zee')?.tmdbId, 526);
+  assert.ok(!ui.includes('endpoioint'), 'logo requests use the declared endpoint variable');
+});
+
 test('home feed: Studios section sits mid-feed (after Series, before Live TV)', () => {
   const shelf = index.indexOf('id="mxHomeStudiosSection"');
   const series = index.indexOf('id="seriesRow"');

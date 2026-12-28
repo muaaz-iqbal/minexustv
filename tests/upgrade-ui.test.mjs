@@ -129,6 +129,30 @@ test('upgrade module boots: palette, theater, dock, glow, rails', async (t) => {
   }
 });
 
+test('ambient glow samples known image CDNs through the safe proxy', async (t) => {
+  if (!JSDOM) { t.skip('jsdom not installed'); return; }
+  const dom = makeHarness();
+  const w = dom.window;
+  try {
+    const images = [];
+    w.Image = class {
+      constructor() { images.push(this); }
+    };
+    w.MXFX.setAmbient('https://image.tmdb.org/t/p/w500/poster.jpg', 'poster');
+    await waitFor(() => images.length === 1);
+    assert.equal(images[0].crossOrigin, 'anonymous');
+    assert.ok(images[0].src.includes('/api/stream?url='), 'canvas sampler uses the same-origin API route');
+    assert.ok(!images[0].src.startsWith('https://image.tmdb.org'), 'no direct CORS image request');
+    images[0].onerror();
+
+    w.MXFX.setAmbient('https://example.com/poster.jpg', 'unknown-host');
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    assert.equal(images.length, 1, 'unknown cross-origin hosts use the palette fallback without a CORS probe');
+  } finally {
+    w.close();
+  }
+});
+
 test('Deep Search palette: open, debounce search, IMDb pin, facets, Enter executes', async (t) => {
   if (!JSDOM) { t.skip('jsdom not installed'); return; }
   const dom = makeHarness();

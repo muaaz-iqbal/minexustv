@@ -48,12 +48,18 @@ export default async function handler(req, res) {
     parsedHost.endsWith('googlevideo.com') ||
     parsedHost.endsWith('ytimg.com') ||
     parsedHost.endsWith('ggpht.com');
+  const isTmdbHost = parsedHost === 'image.tmdb.org' || parsedHost.endsWith('.image.tmdb.org');
+  const referer = isYtHost
+    ? 'https://www.youtube.com/'
+    : isTmdbHost
+      ? 'https://www.themoviedb.org/'
+      : 'https://www.jiosaavn.com/';
 
   const upstreamHeaders = {
     'User-Agent':
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
     Accept: 'audio/*,image/*,video/mp4,*/*;q=0.5',
-    Referer: isYtHost ? 'https://www.youtube.com/' : 'https://www.jiosaavn.com/'
+    Referer: referer
   };
 
   if (typeof req.headers.range === 'string' && SAFE_RANGE_REGEX.test(req.headers.range.trim())) {
