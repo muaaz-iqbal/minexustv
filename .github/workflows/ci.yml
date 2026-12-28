@@ -50,7 +50,7 @@ jobs:
       - name: Install temporary browser probe client
         run: npm install --no-save --package-lock=false --no-audit --no-fund puppeteer-core@24.31.0
       - name: Run temporary production ad probe
-        run: node scripts/ad-production-diagnostic.cjs
+        run: node scripts/ad-context-diagnostic.cjs
       - name: Save temporary production ad evidence
         if: always()
         uses: actions/upload-artifact@v4
