@@ -1776,6 +1776,71 @@
         const closeTag = '</scr' + 'ipt>';
         const unitId = `mx-adsterra-${++this._adUnitSeq}`;
         const unitJson = JSON.stringify(unitId);
+        // An opaque-origin srcdoc has no cookie jar or persistent storage.
+        // Adsterra reads/writes frequency-cap state before drawing its creative,
+        // so an uncaught SecurityError there can leave every banner blank even
+        // though Native/Social Bar (which run in the main document) work.
+        // Supply frame-local, in-memory stand-ins ONLY when the native APIs
+        // throw. This keeps the sandbox opaque: the ad can use its own temporary
+        // state, but cannot read the reader page's real cookies or storage.
+        const storageCompat = String.raw`(function(){
+          try { document.cookie; } catch (e) {
+            var jar = Object.create(null);
+            try {
+              Object.defineProperty(document, 'cookie', {
+                configurable: true,
+                get: function () {
+                  return Object.keys(jar).map(function (key) {
+                    return key + '=' + jar[key];
+                  }).join('; ');
+                },
+                set: function (value) {
+                  var parts = String(value).split(';');
+                  var pair = parts[0];
+                  var index = pair.indexOf('=');
+                  if (index <= 0) return;
+                  var key = pair.slice(0, index).trim();
+                  var val = pair.slice(index + 1).trim();
+                  var expired = parts.slice(1).some(function (part) {
+                    part = part.trim();
+                    if (/^max-age\s*=\s*0(?:\s|$)/i.test(part)) return true;
+                    if (/^expires\s*=/i.test(part)) {
+                      var when = Date.parse(part.slice(part.indexOf('=') + 1));
+                      return Number.isFinite(when) && when <= Date.now();
+                    }
+                    return false;
+                  });
+                  if (expired) delete jar[key];
+                  else jar[key] = val;
+                }
+              });
+            } catch (_) {}
+          }
+          ['localStorage', 'sessionStorage'].forEach(function (name) {
+            try {
+              // Probe the native API as well as its getter. Some WebViews
+              // expose the property but still reject its methods.
+              window[name].getItem('__mx_ad_storage_probe__');
+            } catch (e) {
+              var values = Object.create(null);
+              var memory = {
+                getItem: function (key) {
+                  key = String(key);
+                  return Object.prototype.hasOwnProperty.call(values, key) ? values[key] : null;
+                },
+                setItem: function (key, value) { values[String(key)] = String(value); },
+                removeItem: function (key) { delete values[String(key)]; },
+                clear: function () { values = Object.create(null); },
+                key: function (index) { return Object.keys(values)[index] || null; },
+                get length() { return Object.keys(values).length; }
+              };
+              try {
+                Object.defineProperty(window, name, { configurable: true, value: memory });
+              } catch (_) {}
+            }
+          });
+          window.__mxAdStorageShimInstalled = true;
+        })();`;
         // Install the producer before invoke.js so synchronous creative
         // injection is observed. Iframes/images confirm on load; scripts and
         // empty wrapper elements never confirm a fill.
@@ -1823,7 +1888,7 @@
         })();`;
         // JSON encoding keeps the key inside this iframe's own atOptions
         // object; no value can escape into the parent or another banner unit.
-        const srcdoc = `<!DOCTYPE html><html><head><style>html,body{margin:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:transparent;overflow:hidden}iframe{max-width:100%}</style></head><body><script type="text/javascript">var atOptions={key:${JSON.stringify(key)},format:'iframe',height:${height},width:${width},params:{}};window.atOptions=atOptions;${closeTag}<script type="text/javascript">${producer}${closeTag}<script type="text/javascript" src="https://www.highperformanceformat.com/${encodeURIComponent(key)}/invoke.js">${closeTag}<script type="text/javascript">window.__mxAdsterraNotify&&window.__mxAdsterraNotify();${closeTag}</body></html>`;
+        const srcdoc = `<!DOCTYPE html><html><head><style>html,body{margin:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:transparent;overflow:hidden}iframe{max-width:100%}</style><script type="text/javascript">${storageCompat}${closeTag}</head><body><script type="text/javascript">var atOptions={key:${JSON.stringify(key)},format:'iframe',height:${height},width:${width},params:{}};window.atOptions=atOptions;${closeTag}<script type="text/javascript">${producer}${closeTag}<script type="text/javascript" src="https://www.highperformanceformat.com/${encodeURIComponent(key)}/invoke.js">${closeTag}<script type="text/javascript">window.__mxAdsterraNotify&&window.__mxAdsterraNotify();${closeTag}</body></html>`;
         const iframe = document.createElement('iframe');
         iframe.srcdoc = srcdoc;
         // The manager's observer owns lazy mounting. Once mounted, eager
