@@ -305,6 +305,7 @@
     var q = state.search.trim().toLowerCase();
     var source = state.searchHits || state.items;
     var list = source.filter(function (item) {
+      if (state.type !== 'all' && item.type !== state.type) return false;
       if (state.status !== 'all' && item.status !== state.status) return false;
       if (q && !(String(item.title || '').toLowerCase().includes(q) || String(item.overview || '').toLowerCase().includes(q))) {
         return false;

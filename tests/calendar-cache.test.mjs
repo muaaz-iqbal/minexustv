@@ -62,6 +62,49 @@ test('calendar reuses fresh months and deduplicates concurrent opens', async (t)
   }
 });
 
+test('calendar Episodes filter rejects series-shaped fallback payloads', async (t) => {
+  if (!JSDOM) { t.skip('jsdom not installed'); return; }
+  const dom = new JSDOM('<!doctype html><body><div id="calendarContent"></div></body>', {
+    url: 'https://player.test/calendar', runScripts: 'outside-only', pretendToBeVisual: true
+  });
+  const { window } = dom;
+  const requests = [];
+  try {
+    window.MX_API = (path) => path;
+    window.fetch = async (url) => {
+      requests.push(String(url));
+      return {
+        ok: true,
+        json: async () => ({
+          ok: true,
+          providerConfigured: true,
+          today: '2026-12-28',
+          items: [{
+            id: 'tmdb-tv-123', tmdbId: 123, title: 'Wrong series shape', type: 'series',
+            releaseDate: '2026-12-20', status: 'released', statusLabel: 'Released', poster: '', overview: ''
+          }],
+          pagination: {
+            page: 1, totalPages: 1, totalResults: 1, fetchedPages: 1,
+            complete: true, requestComplete: true, hasMore: false, nextPage: null
+          }
+        })
+      };
+    };
+    window.eval(source);
+    await window.MX_CALENDAR.init({ view: 'agenda' });
+    assert.ok(window.document.getElementById('calendarContent').textContent.includes('Wrong series shape'));
+    const typeFilter = window.document.getElementById('calTypeFilter');
+    typeFilter.value = 'episode';
+    typeFilter.dispatchEvent(new window.Event('change', { bubbles: true }));
+    await waitFor(() => requests.length === 2 && !window.document.querySelector('.mc-cal-loading'));
+    const text = window.document.getElementById('calendarContent').textContent;
+    assert.ok(!text.includes('Wrong series shape'), 'a series fallback must not appear under Episodes');
+    assert.ok(text.includes('No verified releases'));
+  } finally {
+    window.close();
+  }
+});
+
 test('calendar global search Load more appends results and requests the next page', async (t) => {
   if (!JSDOM) { t.skip('jsdom not installed'); return; }
   const dom = new JSDOM('<!doctype html><body><div id="calendarContent"></div></body>', {
