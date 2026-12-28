@@ -63,6 +63,7 @@
 
   var seq = 0;
   var registry = new Map(); // generated slotId -> { el, state, timer, promoIdx, zone, key, ... }
+  var refreshTimer = null;
   var keyRegistry = new Map(); // explicit slot key (data-adslot / fixed id) -> element (single mount guarantee)
   var density = 'high';
   var stats = { registered: 0, impressions: 0, fallbacks: 0, recycled: 0, peakMounted: 0, duplicates: 0, capped: 0 };
@@ -252,12 +253,16 @@
       // frame, label chip or reserved height is left behind.
       var engCollapse = engine();
       if (engCollapse && typeof engCollapse._collapseFailedSlot === 'function') {
-        try { engCollapse._collapseFailedSlot(el); } catch (_) {}
+        try { engCollapse._collapseFailedSlot(el, reason || 'empty-fill'); } catch (_) { releaseSlot(el); }
       } else {
         el.innerHTML = '';
         el.style.display = 'none';
+        releaseSlot(el);
       }
       if (rec) rec.fallbackReason = 'collapsed';
+      // A failed source now has a same-source suppression marker, so its
+      // released capacity can safely go to the next queued mount.
+      if (el._mxAdSlotFailure) refreshSoon();
       renderDebugSoon();
       return false;
     }
@@ -514,6 +519,12 @@
     if (engineRef && typeof engineRef._clearRetryTimer === 'function') {
       try { engineRef._clearRetryTimer(el); } catch (_) {}
     }
+    // Recycling is a visibility lifecycle event, not a provider failure.
+    // Clear only the failure suppression marker so the same config can mount
+    // normally when the slot comes back near the viewport.
+    if (engineRef && typeof engineRef._clearSlotFailure === 'function') {
+      try { engineRef._clearSlotFailure(el); } catch (_) {}
+    }
     if (engineRef && typeof engineRef._clearFillMarkers === 'function') {
       try { engineRef._clearFillMarkers(el); } catch (_) {}
     }
@@ -760,6 +771,14 @@
       var near = rec.near || (rect.top < (window.innerHeight || 800) + 300 && rect.bottom > -300);
       if (near) mountSlot(el, rec);
     });
+  }
+
+  function refreshSoon() {
+    if (refreshTimer) return;
+    refreshTimer = setTimeout(function () {
+      refreshTimer = null;
+      refresh();
+    }, 0);
   }
 
   var SLOT_SELECTOR = '.ad-banner-slot, .ad-banner-slot-native, .ad-banner-slot-160x300, .ad-banner-slot-300x250, .ad-banner-slot-728x90, .ad-banner-slot-970x250, .ad-banner-slot-300x600, .ad-banner-slot-336x280, [data-adslot], #adSlotPlayer, #adsterraSlot468x60, #adsterraSlot320x50, #adsterraSlotNative, #adsterraSlot160x300, #adSlotHomeTop, #adSlotHomeMid, #adSlotPolicyPage, #adSlotStudioHeader, #adSlotHomeFeedInline, #adSlotPlayerModal';
@@ -1024,6 +1043,7 @@
     register: register,
     unregister: unregister,
     refresh: refresh,
+    refreshSoon: refreshSoon,
     scan: scan,
     setDensity: setDensity,
     density: function () { return density; },

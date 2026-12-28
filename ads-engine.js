@@ -171,13 +171,119 @@
       // is allowed to borrow the Adsterra box, so no empty ADVERTISEMENT shell
       // and no mismatched ad survive a timeout.
       if (!this._housePromoAllowed()) {
-        this._collapseFailedSlot(el);
+        this._collapseFailedSlot(el, reason);
         return false;
       }
       const m = this._manager();
       if (m && typeof m.failSlot === 'function') { try { return m.failSlot(el, reason); } catch (_) { return false; } }
       return false;
     },
+
+    _bannerFailureSignature(key, width, height) {
+      return `${String(key || '').trim()}|${Number(width) || 0}x${Number(height) || 0}`;
+    },
+
+    _adsterraRetrySignature(cfg) {
+      return JSON.stringify([
+        this._bannerConfigSignature(cfg),
+        String((cfg && cfg.nativeScriptSrc) || '').trim(),
+        String((cfg && cfg.socialBarScriptSrc) || '').trim()
+      ]);
+    },
+
+    _rememberSlotFailure(el, reason) {
+      if (!el) return;
+      if (!el._mxAdSlotFailure) {
+        const attempt = el._mxAdSlotAttempt || {};
+        const format = attempt.format || this._slotFormat(el);
+        let signature = '';
+        let html = '';
+        if (format === 'adsterraBanners') {
+          const key = attempt.key || el.dataset.bannerKey || el.dataset.adHouseKey || '';
+          const size = attempt.size || el.dataset.bannerSize || el.dataset.adHouseSize ||
+            el.dataset.adSelectedSize || el.dataset.adRequestedSize || '';
+          const dimensions = String(size).split('x');
+          signature = this._bannerFailureSignature(key, dimensions[0], dimensions[1]);
+        } else if (format === 'adsterraNative') {
+          signature = String(attempt.src || el.dataset.nativeLoaded || el.dataset.adsterraLoaded || '');
+        } else {
+          html = String(attempt.html || el.dataset.customSlotHtml || el.dataset.adHouseCustom || '');
+          signature = html;
+        }
+        el._mxAdSlotFailure = {
+          format, signature, html,
+          config: this._adsterraRetrySignature(this._adsterraConfig),
+          toggles: this._snapshotSignature(this._toggles),
+          reason: reason || 'timeout'
+        };
+      }
+      el.classList.add('ad-fill-failed');
+    },
+
+    _clearSlotFailure(el) {
+      if (!el) return;
+      delete el._mxAdSlotFailure;
+      delete el._mxAdSlotAttempt;
+      el.classList.remove('ad-fill-failed');
+    },
+
+    _slotFailureIsCurrent(el) {
+      const failure = el && el._mxAdSlotFailure;
+      if (!failure) return false;
+      const currentFormat = this._slotFormat(el);
+      let sourceChanged = failure.format === 'customSlots' &&
+        failure.html !== String(this._customHtmlForSlot(el) || '');
+      if (currentFormat === 'adsterraNative') {
+        // A native slot can fall back to a banner when its claim is busy.
+        // Suppress only the source that is actually selected now; a later
+        // claim release may legitimately switch native -> banner or reverse.
+        const nativeSrc = this._forceHttps(this._extractScriptSrc(this._lastNativeScriptSrc || ''));
+        const bannerFallback = this._isOn('adsterraBanners') ? String(this._lastBannerKey || '').trim() : '';
+        if (failure.format === 'adsterraNative') {
+          sourceChanged = sourceChanged || !nativeSrc || nativeSrc !== failure.signature;
+        } else if (failure.format === 'adsterraBanners') {
+          sourceChanged = sourceChanged || !!nativeSrc || !bannerFallback;
+        } else {
+          sourceChanged = true;
+        }
+      } else if (failure.format !== currentFormat) {
+        sourceChanged = true;
+      }
+      if (failure.config !== this._adsterraRetrySignature(this._adsterraConfig) ||
+          failure.toggles !== this._snapshotSignature(this._toggles) || sourceChanged) {
+        this._clearSlotFailure(el);
+        return false;
+      }
+      return true;
+    },
+
+    _slotFailureMatches(el, format, signature) {
+      if (!this._slotFailureIsCurrent(el)) return false;
+      const failure = el._mxAdSlotFailure;
+      if (failure.format !== format || failure.signature !== signature) {
+        this._clearSlotFailure(el);
+        return false;
+      }
+      return true;
+    },
+
+    _bannerFailureMatches(el, key, width, height) {
+      return this._slotFailureMatches(el, 'adsterraBanners',
+        this._bannerFailureSignature(key, width, height));
+    },
+
+    _refreshManagerAfterFailure(el) {
+      // Every failed source now has a same-source suppression marker. It is
+      // safe to hand its released capacity to the next queued slot.
+      if (!el || !el._mxAdSlotFailure) return;
+      const m = this._manager();
+      if (!m) return;
+      try {
+        if (typeof m.refreshSoon === 'function') m.refreshSoon();
+        else if (typeof m.refresh === 'function') m.refresh();
+      } catch (_) {}
+    },
+
     _inFullscreenOutside(el) {
       try {
         const fs = document.fullscreenElement || document.webkitFullscreenElement;
@@ -522,6 +628,7 @@
         const farOffscreen = rect.bottom < -600 || rect.top > window.innerHeight + 600 || old.offsetParent === null;
         if (farOffscreen) {
           this._clearSlot(old);
+          this._clearSlotFailure(old);
           this._activeInlineSlots.delete(old);
           return true;
         }
@@ -846,11 +953,27 @@
       }
     },
 
-    _collapseFailedSlot(el) {
+    _collapseFailedSlot(el, reason) {
       if (!el) return;
+      const failed = !!reason;
+      if (failed) {
+        // Remember the attempted source before any cleanup removes its data
+        // attributes. The manager record must also give up its density slot.
+        this._rememberSlotFailure(el, reason);
+        if (el._mxAdSlotFailure) {
+          this._managerRelease(el);
+          this._activeInlineSlots.delete(el);
+        }
+      }
       this._clearRetryTimer(el);
       this._releaseNativeClaim(el);
       this._releaseAdsterraKey(el);
+      const alreadyCollapsed = el.dataset.adState === 'empty' &&
+        el.style.display === 'none' && !el.hasChildNodes();
+      if (alreadyCollapsed) {
+        if (failed) this._refreshManagerAfterFailure(el);
+        return;
+      }
       this._clearFillMarkers(el);
       ['adHouseKey', 'adHouseSize', 'adHouseNative', 'adHouseCustom'].forEach(key => delete el.dataset[key]);
       el.innerHTML = '';
@@ -863,6 +986,10 @@
       this._clearSlotSizing(el);
       this._setAdState(el, 'empty');
       el.style.display = 'none';
+      if (failed) {
+        if (el._mxAdSlotFailure) el.classList.add('ad-fill-failed');
+        this._refreshManagerAfterFailure(el);
+      }
     },
 
     _clearSlot(el) {
@@ -901,6 +1028,9 @@
       // manager slot. The disabled marker also blocks house-promo fallback.
       if (!this._isAdSlotElement(el)) return;
       this._clearSlot(el);
+      // An explicit off transition is a fresh retry signal when the format is
+      // enabled again; it is not an unchanged-config failure loop.
+      this._clearSlotFailure(el);
       el.dataset.adDisabled = '1';
       el.style.display = 'none';
       this._setAdState(el, 'empty');
@@ -926,6 +1056,11 @@
       }
       if (el.classList.contains('mx-house-filled') || el.dataset.adState === 'filled') return;
       const format = this._slotFormat(el);
+      if (this._slotFailureIsCurrent(el) && !el.classList.contains('mx-house-filled') &&
+          el.dataset.adState !== 'filled') {
+        this._collapseFailedSlot(el);
+        return;
+      }
       let configured = false;
       if (format === 'adsterraBanners') {
         const unit = this._bannerFormatFor(el);
@@ -971,6 +1106,12 @@
           el.dataset.adQueued = '1';
           this._io.observe(el);
         }
+        return;
+      }
+
+      if (this._slotFailureIsCurrent(el) && !el.classList.contains('mx-house-filled') &&
+          el.dataset.adState !== 'filled') {
+        this._collapseFailedSlot(el);
         return;
       }
 
@@ -1071,10 +1212,28 @@
       }
     },
 
+    _snapshotSignature(value) {
+      if (!value || typeof value !== 'object') return String(value || '');
+      return JSON.stringify(Object.keys(value).sort().map(key => [key, value[key]]));
+    },
+
+    _bannerConfigSignature(cfg) {
+      return JSON.stringify(Object.keys(BANNER_FORMATS).map(size =>
+        String((cfg && cfg[BANNER_FORMATS[size].key]) || '').trim()));
+    },
+
+    _clearSlotFailures() {
+      this._adSlotElements().forEach(el => this._clearSlotFailure(el));
+    },
+
     _watchToggles() {
       if (!this._db) return;
       this._db.ref('app_config/adToggles').on('value', snap => {
-        this._toggles = snap.val() || {};
+        const next = snap.val() || {};
+        if (this._snapshotSignature(this._toggles) !== this._snapshotSignature(next)) {
+          this._clearSlotFailures();
+        }
+        this._toggles = next;
         this._reapplyAll();
       }, err => this._logError('ad-toggles-firebase-read', err));
     },
@@ -1342,6 +1501,11 @@
       // A previous toggle-off may have left the disabled marker behind. The
       // current enabled snapshot is authoritative, including while a view is
       // hidden and its observer is waiting to become visible.
+      if (this._slotFailureIsCurrent(el) &&
+          !el.classList.contains('mx-house-filled') && el.dataset.adState !== 'filled') {
+        this._collapseFailedSlot(el);
+        return;
+      }
       this._enableSlot(el);
       if (this._slotHiddenByAncestor(el)) {
         // Do not execute an ad in an inactive watch/home view. The view
@@ -1586,7 +1750,7 @@
         // Blocked: use the single house promo when the manager is available;
         // standalone pages collapse instead of retaining a blank reserved box.
         const fallbackShown = this._managerFail(container, 'adblock');
-        if (!fallbackShown) this._collapseFailedSlot(container);
+        if (!fallbackShown) this._collapseFailedSlot(container, 'adblock');
         return;
       }
       attempt = attempt || 0;
@@ -1632,7 +1796,7 @@
           // A house promo is a visible fallback, not a confirmed ad. Without
           // a manager (standalone policy pages), collapse instead of leaving
           // an empty creative-sized box or a hidden-layout probe behind.
-          if (!fallbackShown) this._collapseFailedSlot(container);
+          if (!fallbackShown) this._collapseFailedSlot(container, 'timeout');
         }
       }, graceMs);
     },
@@ -1745,6 +1909,14 @@
         return;
       }
       const primarySize = container.dataset.adRequestedSize || size;
+      if (this._bannerFailureMatches(container, key, width, height)) {
+        this._collapseFailedSlot(container);
+        return;
+      }
+      // Keep the last attempted source outside the DOM markers as well. The
+      // timeout cleanup can then record a failure even after it clears those
+      // markers, without confusing a normal recycle with a failed mount.
+      container._mxAdSlotAttempt = { format: 'adsterraBanners', key, size };
       // One key = one booked format. A key that Admin configured under a
       // different size never executes here (the duplicate-key guard), which
       // is what stops a 300x250 creative being asked to render at 320x50.
@@ -1962,7 +2134,7 @@
         this._confirmSlot(container, slotName);
         return;
       }
-      if (!this._managerFail(container, 'script-error')) this._collapseFailedSlot(container);
+      if (!this._managerFail(container, 'script-error')) this._collapseFailedSlot(container, 'script-error');
     },
 
     renderDirectScript(container, scriptSrc, slotName, isRetry) {
@@ -1977,6 +2149,15 @@
         this._clearSlot(container);
         return;
       }
+      const failureFormat = requiredToggle === 'adsterraNative' ? 'adsterraNative' : 'customSlots';
+      const attemptedHtml = failureFormat === 'customSlots' ? String(this._customHtmlForSlot(container) || '') : '';
+      const failureSignature = failureFormat === 'customSlots' ? attemptedHtml : scriptSrc;
+      if (!container.classList.contains('mx-house-filled') &&
+          this._slotFailureMatches(container, failureFormat, failureSignature)) {
+        this._collapseFailedSlot(container);
+        return;
+      }
+      container._mxAdSlotAttempt = { format: failureFormat, src: scriptSrc, html: attemptedHtml };
       if (requiredToggle === 'adsterraNative' && container.classList.contains('mx-house-filled') &&
           container.dataset.adHouseNative === scriptSrc) return;
       const claimOwner = requiredToggle === 'adsterraNative' ? this._nativeClaims.get(scriptSrc) : null;
@@ -2061,6 +2242,11 @@
       this._db.ref('app_config/adsterra').on('value', snap => {
         try {
           const cfg = snap.val() || {};
+          if (this._adsterraRetrySignature(this._adsterraConfig) !== this._adsterraRetrySignature(cfg)) {
+            // A real provider-config edit is an explicit retry signal. Identical
+            // Firebase snapshots must not erase a failed-mount marker.
+            this._clearSlotFailures();
+          }
           this._adsterraConfig = cfg;
           this._adsterraConfigLoaded = true;
           this._syncAdsterraKeyRegistry(cfg);
@@ -2210,6 +2396,11 @@
         return !owner || !owner.isConnected || owner === el;
       }));
       if (el.classList.contains('mx-house-filled') && el.dataset.adHouseCustom === html && !retryableScriptWait) return;
+      if (!el.classList.contains('mx-house-filled') &&
+          this._slotFailureMatches(el, 'customSlots', html)) {
+        this._collapseFailedSlot(el);
+        return;
+      }
       if (el.dataset.customSlotHtml === html && el.childNodes.length && !wasDisabled && !retryableScriptWait &&
           !el.classList.contains('mx-house-filled') && !el.classList.contains('ad-fill-failed')) {
         // Do not execute unchanged markup again, but restore the intended
@@ -2217,6 +2408,7 @@
         if (!el.classList.contains('mx-ad-watch-capped')) el.style.display = 'flex';
         return;
       }
+      el._mxAdSlotAttempt = { format: 'customSlots', html };
       this._clearRetryTimer(el);
       if (!html.trim()) { this._clearSlot(el); return; }
       this._enableSlot(el);
