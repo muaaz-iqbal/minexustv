@@ -281,3 +281,90 @@ test('manager never registers Admin textareas as ad containers', async t => {
     assert.equal(document.getElementById('adSlotHomeTop').value, '');
   } finally { cleanup(context); }
 });
+
+test('banner srcdoc installs the storage compatibility shim before Adsterra', async t => {
+  const context = await boot(t, '<body><div id="adsterraSlot320x50"></div></body>');
+  if (!context) return;
+  const { document, emit } = context;
+  let sourceDom;
+  try {
+    emit('app_config/adToggles', {});
+    emit('app_config/adsterra', { key320x50: 'shim-key' });
+    const frame = document.querySelector('iframe[data-ad-unit-id]');
+    assert.ok(frame);
+    const { JSDOM } = await import('jsdom');
+    sourceDom = new JSDOM(frame.srcdoc);
+    const scripts = Array.from(sourceDom.window.document.scripts);
+    const shimIndex = scripts.findIndex(script => script.textContent.includes('__mxAdStorageShimInstalled'));
+    const optionsIndex = scripts.findIndex(script => script.textContent.includes('var atOptions='));
+    const invokeIndex = scripts.findIndex(script => (script.getAttribute('src') || '').includes('highperformanceformat.com'));
+    assert.ok(shimIndex >= 0, 'the compatibility shim is present');
+    assert.ok(optionsIndex > shimIndex, 'storage is ready before atOptions');
+    assert.ok(invokeIndex > optionsIndex, 'the provider loader remains last');
+    assert.ok(!frame.getAttribute('sandbox').includes('allow-same-origin'));
+  } finally {
+    if (sourceDom) sourceDom.window.close();
+    cleanup(context);
+  }
+});
+
+test('storage shim works when opaque-origin APIs throw and leaves native APIs alone', async t => {
+  let JSDOM;
+  try { ({ JSDOM } = await import('jsdom')); } catch { t.skip('jsdom not installed'); return; }
+  const context = await boot(t, '<body><div id="adsterraSlot320x50"></div></body>');
+  if (!context) return;
+  const { document, emit } = context;
+  let sourceDom;
+  let deniedDom;
+  let nativeDom;
+  try {
+    emit('app_config/adToggles', {});
+    emit('app_config/adsterra', { key320x50: 'shim-key' });
+    const frame = document.querySelector('iframe[data-ad-unit-id]');
+    sourceDom = new JSDOM(frame.srcdoc);
+    const shim = Array.from(sourceDom.window.document.scripts)
+      .find(script => script.textContent.includes('__mxAdStorageShimInstalled')).textContent;
+
+    deniedDom = new JSDOM('<body></body>', { url: 'https://ad-frame.test/', runScripts: 'outside-only' });
+    const deniedWindow = deniedDom.window;
+    const securityError = () => new deniedWindow.DOMException('opaque origin', 'SecurityError');
+    Object.defineProperty(deniedWindow.document, 'cookie', {
+      configurable: true,
+      get() { throw securityError(); },
+      set() { throw securityError(); }
+    });
+    for (const name of ['localStorage', 'sessionStorage']) {
+      Object.defineProperty(deniedWindow, name, { configurable: true, get() { throw securityError(); } });
+    }
+    deniedWindow.eval(shim);
+    deniedWindow.document.cookie = 'c1=cap=3; Path=/; SameSite=Lax';
+    deniedWindow.document.cookie = 'seen=1; Max-Age=3600';
+    assert.equal(deniedWindow.document.cookie, 'c1=cap=3; seen=1');
+    deniedWindow.document.cookie = 'c1=gone; Max-Age=0';
+    assert.equal(deniedWindow.document.cookie, 'seen=1');
+    deniedWindow.localStorage.setItem('cap', '3');
+    deniedWindow.sessionStorage.setItem('seen', '1');
+    assert.equal(deniedWindow.localStorage.getItem('cap'), '3');
+    assert.equal(deniedWindow.sessionStorage.getItem('seen'), '1');
+    assert.equal(deniedWindow.localStorage.key(0), 'cap');
+    assert.equal(deniedWindow.localStorage.length, 1);
+    deniedWindow.localStorage.removeItem('cap');
+    assert.equal(deniedWindow.localStorage.getItem('cap'), null);
+
+    // A normal origin keeps its real cookie jar and Storage objects.
+    nativeDom = new JSDOM('<body></body>', { url: 'https://reader.test/', runScripts: 'outside-only' });
+    const nativeWindow = nativeDom.window;
+    const nativeStorage = nativeWindow.localStorage;
+    nativeStorage.setItem('real', 'yes');
+    nativeWindow.document.cookie = 'real=1';
+    nativeWindow.eval(shim);
+    assert.equal(nativeWindow.localStorage, nativeStorage);
+    assert.equal(nativeWindow.localStorage.getItem('real'), 'yes');
+    assert.match(nativeWindow.document.cookie, /real=1/);
+  } finally {
+    if (sourceDom) sourceDom.window.close();
+    if (deniedDom) deniedDom.window.close();
+    if (nativeDom) nativeDom.window.close();
+    cleanup(context);
+  }
+});
