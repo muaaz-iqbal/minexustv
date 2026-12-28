@@ -1,1690 +1,267 @@
 [
   {
-    "name": "vercel-privacy",
-    "url": "https://minexustv.vercel.app/privacy-policy.html?addebug=1",
+    "origin": "https://minexustvs.web.app",
+    "name": "current-src-strict",
     "navigation": "ok",
-    "main": {
-      "url": "https://minexustv.vercel.app/privacy-policy.html?addebug=1",
-      "title": "Privacy Policy — MINEXUS CINEMA",
-      "slots": [
-        {
-          "id": "adsterraSlot320x50",
-          "state": "empty",
-          "error": "timeout",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "empty",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "loading",
-          "error": "",
-          "diagnostic": "provider-error",
-          "display": "flex",
-          "visibility": "visible",
-          "width": 724,
-          "height": 68,
-          "frame": "/ad-frame.html?key=[redacted]&unit=mx-ad-5&token=[redacted]&width=320&height=50"
-        },
-        {
-          "id": "",
-          "state": "observing",
-          "error": "",
-          "diagnostic": "",
-          "display": "flex",
-          "visibility": "hidden",
-          "width": 724,
-          "height": 1,
-          "frame": ""
-        },
-        {
-          "id": "adsterraSlot160x300",
-          "state": "observing",
-          "error": "",
-          "diagnostic": "",
-          "display": "flex",
-          "visibility": "hidden",
-          "width": 724,
-          "height": 1,
-          "frame": ""
-        }
-      ],
-      "report": [
-        {
-          "id": "adsterraSlot320x50",
-          "placement": "page",
-          "size": "320x50",
-          "requestedSize": "320x50",
-          "key": "b312…92f6",
-          "state": "empty",
-          "live": false,
-          "diagnostic": "provider-error",
-          "frame": ""
-        },
-        {
-          "id": "slot-1",
-          "placement": "page",
-          "size": "",
-          "requestedSize": "970x250",
-          "key": "",
-          "state": "empty",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-2",
-          "placement": "ad-pair",
-          "size": "320x50",
-          "requestedSize": "320x50,468x60,300x250,160x300,336x280,728x90,970x250,300x600",
-          "key": "b312…92f6",
-          "state": "loading",
-          "live": true,
-          "diagnostic": "provider-error",
-          "frame": "/ad-frame.html?key=[redacted]&unit=mx-ad-5&token=[redacted]&width=320&height=50"
-        },
-        {
-          "id": "slot-3",
-          "placement": "ad-pair",
-          "size": "320x50",
-          "requestedSize": "320x50,468x60,300x250,160x300,336x280,728x90,970x250,300x600",
-          "key": "b312…92f6",
-          "state": "observing",
-          "live": false,
-          "diagnostic": "provider-error",
-          "frame": ""
-        },
-        {
-          "id": "adsterraSlot160x300",
-          "placement": "page",
-          "size": "160x300",
-          "requestedSize": "160x300",
-          "key": "87c2…a21d",
-          "state": "observing",
-          "live": false,
-          "diagnostic": "provider-error",
-          "frame": ""
-        }
-      ]
-    },
-    "frames": [
+    "events": [
       {
-        "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-5&token=[redacted]&width=320&height=50",
-        "text": "",
-        "html": "\n<script>\n/* A real same-origin document is intentional. The old srcdoc loader did not\n   give Adsterra a normal publisher request context. The embedding controller\n   uses allow-same-origin for this first-party bootstrap so its provider requests\n   retain the publisher origin; the provider's creative remains a nested frame. */\n(function () {\n  'use strict';\n  var params = new URLSearchParams(location.search);\n  var key = String(params.get('key') || '').trim();\n  var unit = String(params.get('unit') || '').trim().slice(0, 120);\n  var token = String(params.get('token') || '').trim().slice(0, 160);\n  var width = Math.max(1, Math.min(2000, Number(params.get('width')) || 320));\n  var height = Ma",
-        "elements": []
+        "kind": "console",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      },
+      {
+        "kind": "console",
+        "text": "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing."
+      },
+      {
+        "kind": "request",
+        "id": "3061.4",
+        "url": "https://bancadeltempoidea.org/22/[redacted]",
+        "headers": {
+          "sec-ch-ua-platform": "\"Linux\"",
+          "Referer": "https://minexustvs.web.app/",
+          "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+          "sec-ch-ua": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+          "sec-ch-ua-mobile": "?0"
+        }
+      },
+      {
+        "kind": "request-headers",
+        "id": "3061.4",
+        "url": "https://bancadeltempoidea.org/22/[redacted]",
+        "headers": {
+          ":authority": "bancadeltempoidea.org",
+          ":method": "GET",
+          ":path": "/22/b31223d548aa6672f72c2733179792f6",
+          ":scheme": "https",
+          "accept": "*/*",
+          "accept-encoding": "gzip, deflate, br, zstd",
+          "accept-language": "en-US,en;q=0.9",
+          "priority": "u=1",
+          "referer": "https://minexustvs.web.app/",
+          "sec-ch-ua": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"Linux\"",
+          "sec-fetch-dest": "script",
+          "sec-fetch-mode": "no-cors",
+          "sec-fetch-site": "cross-site",
+          "sec-fetch-storage-access": "active",
+          "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+        }
+      },
+      {
+        "kind": "response",
+        "id": "3061.4",
+        "url": "https://bancadeltempoidea.org/22/[redacted]",
+        "status": 200,
+        "headers": {
+          "x-request-id": "50d9727138e21d77d6bd0441184a0eb0",
+          "access-control-max-age": "1728000",
+          "access-control-expose-headers": "Content-Length,Content-Range",
+          "cf-cache-status": "DYNAMIC",
+          "access-control-allow-methods": "GET, POST, OPTIONS",
+          "expires": "Thu, 01 Jan 1970 00:00:01 GMT",
+          "date": "Mon, 28 Dec 2026 14:53:22 GMT",
+          "content-type": "application/javascript",
+          "host": "bancadeltempoidea.org",
+          "vary": "Accept-Encoding, Origin",
+          "access-control-allow-headers": "DNT,User-Agent,X-Requested-With,X-Forwarded-For,If-Modified-Since,Cache-Control,Content-Type,Range,Upgrade-Insecure-Requests,C-High-Entropy-Values",
+          "cache-control": "no-cache, max-age=0, private, no-cache",
+          "accept-ch": "Sec-CH-UA-Mobile,Sec-CH-UA-Platform,Sec-CH-UA-Model,Sec-CH-UA-Platform-Version,Sec-CH-UA,Sec-CH-UA-Full-Version-List",
+          "x-envoy-upstream-service-time": "4",
+          "pragma": "no-cache",
+          "access-control-allow-credentials": "true",
+          "cf-ray": "a71164e72aa51e1d-LAX",
+          "content-length": "0",
+          "server": "cloudflare"
+        }
+      },
+      {
+        "kind": "body",
+        "id": "3061.4",
+        "url": "https://bancadeltempoidea.org/22/[redacted]",
+        "length": 0,
+        "head": ""
       }
     ],
-    "events": {
-      "requests": [
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-4&token=[redacted]&width=320&height=50",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-5&token=[redacted]&width=320&height=50",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-6&token=[redacted]&width=320&height=50",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-7&token=[redacted]&width=160&height=300",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "method": "GET",
-          "referer": ""
-        }
-      ],
-      "responses": [
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-4&token=[redacted]&width=320&height=50",
-          "status": 200,
-          "mime": "text/html",
-          "contentType": "text/html; charset=utf-8",
-          "frameAncestors": "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "status": 403,
-          "mime": "application/javascript",
-          "contentType": "application/javascript",
-          "frameAncestors": ""
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-5&token=[redacted]&width=320&height=50",
-          "status": 200,
-          "mime": "text/html",
-          "contentType": "text/html; charset=utf-8",
-          "frameAncestors": "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "status": 403,
-          "mime": "application/javascript",
-          "contentType": "application/javascript",
-          "frameAncestors": ""
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-6&token=[redacted]&width=320&height=50",
-          "status": 200,
-          "mime": "text/html",
-          "contentType": "text/html; charset=utf-8",
-          "frameAncestors": "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-7&token=[redacted]&width=160&height=300",
-          "status": 200,
-          "mime": "text/html",
-          "contentType": "text/html; charset=utf-8",
-          "frameAncestors": "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "status": 403,
-          "mime": "application/javascript",
-          "contentType": "application/javascript",
-          "frameAncestors": ""
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "status": 403,
-          "mime": "application/javascript",
-          "contentType": "application/javascript",
-          "frameAncestors": ""
-        }
-      ],
-      "failed": [
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "error": "net::ERR_ABORTED",
-          "type": "Script"
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "error": "net::ERR_ABORTED",
-          "type": "Script"
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "error": "net::ERR_ABORTED",
-          "type": "Script"
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "error": "net::ERR_ABORTED",
-          "type": "Script"
-        }
-      ],
-      "bodies": [
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-4&token=[redacted]&width=320&height=50",
-          "length": 9649,
-          "head": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n  <meta name=\"referrer\" content=\"strict-origin-when-cross-origin\">\n  <title>MINEXUS advertisement frame</"
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-5&token=[redacted]&width=320&height=50",
-          "length": 9649,
-          "head": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n  <meta name=\"referrer\" content=\"strict-origin-when-cross-origin\">\n  <title>MINEXUS advertisement frame</"
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-6&token=[redacted]&width=320&height=50",
-          "length": 9649,
-          "head": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n  <meta name=\"referrer\" content=\"strict-origin-when-cross-origin\">\n  <title>MINEXUS advertisement frame</"
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-7&token=[redacted]&width=160&height=300",
-          "length": 9649,
-          "head": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n  <meta name=\"referrer\" content=\"strict-origin-when-cross-origin\">\n  <title>MINEXUS advertisement frame</"
-        }
-      ],
-      "console": [
-        "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.",
-        "Failed to load resource: the server responded with a status of 403 ()",
-        "[MINEXUS ads] ad-frame timeout",
-        "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.",
-        "Failed to load resource: the server responded with a status of 403 ()",
-        "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.",
-        "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.",
-        "Failed to load resource: the server responded with a status of 403 ()",
-        "Failed to load resource: the server responded with a status of 403 ()"
-      ],
-      "pageErrors": [
-        "Error: Uncaught (in promise) Error: PERMISSION_DENIED: Permission denied"
-      ]
-    }
+    "frames": [
+      {
+        "url": "https://minexustvs.web.app/ad-frame.html?key=b31223d548aa6672f72c2733179792f6&unit=context-probe&token=context-token&width=320&height=50",
+        "text": "",
+        "html": "\n<script>\n/* A real same-origin document is intentional. The old srcdoc loader did not\n   give Adsterra a normal publisher request context. The embedding controller\n   uses allow-same-origin for this first-party bootstrap so its provider requests\n   retain the publisher origin; the provider's creative remains a nested frame. */\n(function () {\n  'use strict';\n  var params = new URLSearchParams(location.search);\n  var key = String(params.get('key') || '').trim();\n  var unit = String(params.get('unit') || '').trim().slice(0, 120);\n  var token = String(params.get('token') || '').trim().slice(0, 160);\n  var width = Math.max(1, Math.min(2000, Number(params.get('width')) || 320));\n  var height = Ma"
+      }
+    ]
   },
   {
-    "name": "firebase-privacy",
-    "url": "https://minexustvs.web.app/privacy-policy.html?addebug=1",
+    "origin": "https://minexustvs.web.app",
+    "name": "srcdoc-same-origin-full",
     "navigation": "ok",
-    "main": {
-      "url": "https://minexustvs.web.app/privacy-policy.html?addebug=1",
-      "title": "Privacy Policy — MINEXUS CINEMA",
-      "slots": [
-        {
-          "id": "adsterraSlot320x50",
-          "state": "empty",
-          "error": "timeout",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "empty",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "loading",
-          "error": "",
-          "diagnostic": "provider-error",
-          "display": "flex",
-          "visibility": "visible",
-          "width": 724,
-          "height": 68,
-          "frame": "/ad-frame.html?key=[redacted]&unit=mx-ad-5&token=[redacted]&width=320&height=50"
-        },
-        {
-          "id": "",
-          "state": "observing",
-          "error": "",
-          "diagnostic": "",
-          "display": "flex",
-          "visibility": "hidden",
-          "width": 724,
-          "height": 1,
-          "frame": ""
-        },
-        {
-          "id": "adsterraSlot160x300",
-          "state": "observing",
-          "error": "",
-          "diagnostic": "",
-          "display": "flex",
-          "visibility": "hidden",
-          "width": 724,
-          "height": 1,
-          "frame": ""
-        }
-      ],
-      "report": [
-        {
-          "id": "adsterraSlot320x50",
-          "placement": "page",
-          "size": "320x50",
-          "requestedSize": "320x50",
-          "key": "b312…92f6",
-          "state": "empty",
-          "live": false,
-          "diagnostic": "provider-error",
-          "frame": ""
-        },
-        {
-          "id": "slot-1",
-          "placement": "page",
-          "size": "",
-          "requestedSize": "970x250",
-          "key": "",
-          "state": "empty",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-2",
-          "placement": "ad-pair",
-          "size": "320x50",
-          "requestedSize": "320x50,468x60,300x250,160x300,336x280,728x90,970x250,300x600",
-          "key": "b312…92f6",
-          "state": "loading",
-          "live": true,
-          "diagnostic": "provider-error",
-          "frame": "/ad-frame.html?key=[redacted]&unit=mx-ad-5&token=[redacted]&width=320&height=50"
-        },
-        {
-          "id": "slot-3",
-          "placement": "ad-pair",
-          "size": "320x50",
-          "requestedSize": "320x50,468x60,300x250,160x300,336x280,728x90,970x250,300x600",
-          "key": "b312…92f6",
-          "state": "observing",
-          "live": false,
-          "diagnostic": "provider-error",
-          "frame": ""
-        },
-        {
-          "id": "adsterraSlot160x300",
-          "placement": "page",
-          "size": "160x300",
-          "requestedSize": "160x300",
-          "key": "87c2…a21d",
-          "state": "observing",
-          "live": false,
-          "diagnostic": "provider-error",
-          "frame": ""
-        }
-      ]
-    },
-    "frames": [
+    "events": [
       {
-        "url": "https://minexustvs.web.app/ad-frame.html?key=[redacted]&unit=mx-ad-5&token=[redacted]&width=320&height=50",
-        "text": "",
-        "html": "\n<script>\n/* A real same-origin document is intentional. The old srcdoc loader did not\n   give Adsterra a normal publisher request context. The embedding controller\n   uses allow-same-origin for this first-party bootstrap so its provider requests\n   retain the publisher origin; the provider's creative remains a nested frame. */\n(function () {\n  'use strict';\n  var params = new URLSearchParams(location.search);\n  var key = String(params.get('key') || '').trim();\n  var unit = String(params.get('unit') || '').trim().slice(0, 120);\n  var token = String(params.get('token') || '').trim().slice(0, 160);\n  var width = Math.max(1, Math.min(2000, Number(params.get('width')) || 320));\n  var height = Ma",
-        "elements": []
+        "kind": "console",
+        "text": "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing."
+      },
+      {
+        "kind": "pageerror",
+        "text": "SyntaxError: Invalid or unexpected token"
       }
     ],
-    "events": {
-      "requests": [
-        {
-          "url": "https://minexustvs.web.app/ad-frame.html?key=[redacted]&unit=mx-ad-4&token=[redacted]&width=320&height=50",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://minexustvs.web.app/ad-frame.html?key=[redacted]&unit=mx-ad-5&token=[redacted]&width=320&height=50",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://minexustvs.web.app/ad-frame.html?key=[redacted]&unit=mx-ad-6&token=[redacted]&width=320&height=50",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://minexustvs.web.app/ad-frame.html?key=[redacted]&unit=mx-ad-7&token=[redacted]&width=160&height=300",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "method": "GET",
-          "referer": ""
-        }
-      ],
-      "responses": [
-        {
-          "url": "https://minexustvs.web.app/ad-frame.html?key=[redacted]&unit=mx-ad-4&token=[redacted]&width=320&height=50",
-          "status": 200,
-          "mime": "text/html",
-          "contentType": "text/html; charset=utf-8",
-          "frameAncestors": "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "status": 403,
-          "mime": "application/javascript",
-          "contentType": "application/javascript",
-          "frameAncestors": ""
-        },
-        {
-          "url": "https://minexustvs.web.app/ad-frame.html?key=[redacted]&unit=mx-ad-5&token=[redacted]&width=320&height=50",
-          "status": 200,
-          "mime": "text/html",
-          "contentType": "text/html; charset=utf-8",
-          "frameAncestors": "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "status": 403,
-          "mime": "application/javascript",
-          "contentType": "application/javascript",
-          "frameAncestors": ""
-        },
-        {
-          "url": "https://minexustvs.web.app/ad-frame.html?key=[redacted]&unit=mx-ad-7&token=[redacted]&width=160&height=300",
-          "status": 200,
-          "mime": "text/html",
-          "contentType": "text/html; charset=utf-8",
-          "frameAncestors": "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
-        },
-        {
-          "url": "https://minexustvs.web.app/ad-frame.html?key=[redacted]&unit=mx-ad-6&token=[redacted]&width=320&height=50",
-          "status": 200,
-          "mime": "text/html",
-          "contentType": "text/html; charset=utf-8",
-          "frameAncestors": "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "status": 403,
-          "mime": "application/javascript",
-          "contentType": "application/javascript",
-          "frameAncestors": ""
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "status": 403,
-          "mime": "application/javascript",
-          "contentType": "application/javascript",
-          "frameAncestors": ""
-        }
-      ],
-      "failed": [
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "error": "net::ERR_ABORTED",
-          "type": "Script"
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "error": "net::ERR_ABORTED",
-          "type": "Script"
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "error": "net::ERR_ABORTED",
-          "type": "Script"
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "error": "net::ERR_ABORTED",
-          "type": "Script"
-        }
-      ],
-      "bodies": [
-        {
-          "url": "https://minexustvs.web.app/ad-frame.html?key=[redacted]&unit=mx-ad-4&token=[redacted]&width=320&height=50",
-          "length": 9649,
-          "head": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n  <meta name=\"referrer\" content=\"strict-origin-when-cross-origin\">\n  <title>MINEXUS advertisement frame</"
-        },
-        {
-          "url": "https://minexustvs.web.app/ad-frame.html?key=[redacted]&unit=mx-ad-5&token=[redacted]&width=320&height=50",
-          "length": 9649,
-          "head": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n  <meta name=\"referrer\" content=\"strict-origin-when-cross-origin\">\n  <title>MINEXUS advertisement frame</"
-        },
-        {
-          "url": "https://minexustvs.web.app/ad-frame.html?key=[redacted]&unit=mx-ad-7&token=[redacted]&width=160&height=300",
-          "length": 9649,
-          "head": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n  <meta name=\"referrer\" content=\"strict-origin-when-cross-origin\">\n  <title>MINEXUS advertisement frame</"
-        },
-        {
-          "url": "https://minexustvs.web.app/ad-frame.html?key=[redacted]&unit=mx-ad-6&token=[redacted]&width=320&height=50",
-          "length": 9649,
-          "head": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n  <meta name=\"referrer\" content=\"strict-origin-when-cross-origin\">\n  <title>MINEXUS advertisement frame</"
-        }
-      ],
-      "console": [
-        "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.",
-        "Failed to load resource: the server responded with a status of 403 ()",
-        "[MINEXUS ads] ad-frame timeout",
-        "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.",
-        "Failed to load resource: the server responded with a status of 403 ()",
-        "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.",
-        "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.",
-        "Failed to load resource: the server responded with a status of 403 ()",
-        "Failed to load resource: the server responded with a status of 403 ()"
-      ],
-      "pageErrors": [
-        "Error: Uncaught (in promise) Error: PERMISSION_DENIED: Permission denied"
-      ]
-    }
+    "frames": [
+      {
+        "url": "about:srcdoc",
+        "text": "\");",
+        "html": "<script>window.atOptions={\"key\":\"b31223d548aa6672f72c2733179792f6\",\"format\":\"iframe\",\"width\":320,\"height\":50,\"params\":{}};document.write(\"<script src=\\\"https://bancadeltempoidea.org/22/b31223d548aa6672f72c2733179792f6\\\" data-cfasync=\\\"false\\\"></script>\");"
+      }
+    ]
   },
   {
-    "name": "vercel-home-mobile",
-    "url": "https://minexustv.vercel.app/?addebug=1",
+    "origin": "https://minexustvs.web.app",
+    "name": "srcdoc-opaque-full",
     "navigation": "ok",
-    "main": {
-      "url": "https://minexustv.vercel.app/?addebug=1",
-      "title": "MINEXUS CINEMA — Movies, Web Series, Verified Release Calendar & Live TV",
-      "slots": [
-        {
-          "id": "",
-          "state": "empty",
-          "error": "timeout",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "empty",
-          "error": "timeout",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "adsterraSlot320x50",
-          "state": "loading",
-          "error": "",
-          "diagnostic": "provider-error",
-          "display": "flex",
-          "visibility": "visible",
-          "width": 362,
-          "height": 66,
-          "frame": "/ad-frame.html?key=[redacted]&unit=mx-ad-42&token=[redacted]&width=320&height=50"
-        },
-        {
-          "id": "",
-          "state": "observing",
-          "error": "",
-          "diagnostic": "",
-          "display": "flex",
-          "visibility": "hidden",
-          "width": 390,
-          "height": 1,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "observing",
-          "error": "",
-          "diagnostic": "",
-          "display": "flex",
-          "visibility": "hidden",
-          "width": 390,
-          "height": 1,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "observing",
-          "error": "",
-          "diagnostic": "",
-          "display": "flex",
-          "visibility": "hidden",
-          "width": 362,
-          "height": 1,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "observing",
-          "error": "",
-          "diagnostic": "",
-          "display": "flex",
-          "visibility": "hidden",
-          "width": 390,
-          "height": 1,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "observing",
-          "error": "",
-          "diagnostic": "",
-          "display": "flex",
-          "visibility": "hidden",
-          "width": 390,
-          "height": 1,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "observing",
-          "error": "",
-          "diagnostic": "",
-          "display": "flex",
-          "visibility": "hidden",
-          "width": 5,
-          "height": 1,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "observing",
-          "error": "",
-          "diagnostic": "",
-          "display": "flex",
-          "visibility": "hidden",
-          "width": 390,
-          "height": 1,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "observing",
-          "error": "",
-          "diagnostic": "",
-          "display": "flex",
-          "visibility": "hidden",
-          "width": 300,
-          "height": 1,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "observing",
-          "error": "",
-          "diagnostic": "",
-          "display": "flex",
-          "visibility": "hidden",
-          "width": 390,
-          "height": 1,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "idle",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "idle",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "idle",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "idle",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "idle",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "idle",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "idle",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "idle",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "idle",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "idle",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "idle",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "idle",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "idle",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "idle",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "idle",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "idle",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "idle",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "idle",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "adsterraSlot468x60",
-          "state": "idle",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "idle",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "idle",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "idle",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "idle",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "idle",
-          "error": "",
-          "diagnostic": "",
-          "display": "none",
-          "visibility": "visible",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        },
-        {
-          "id": "",
-          "state": "observing",
-          "error": "",
-          "diagnostic": "",
-          "display": "flex",
-          "visibility": "hidden",
-          "width": 0,
-          "height": 0,
-          "frame": ""
-        }
-      ],
-      "report": [
-        {
-          "id": "slot-1",
-          "placement": "BELOW HERO",
-          "size": "320x50",
-          "requestedSize": "970x250,728x90,468x60,320x50",
-          "key": "b312…92f6",
-          "state": "empty",
-          "live": false,
-          "diagnostic": "provider-error",
-          "frame": ""
-        },
-        {
-          "id": "slot-2",
-          "placement": "CONTINUE WATCHING",
-          "size": "320x50",
-          "requestedSize": "728x90,468x60,320x50",
-          "key": "b312…92f6",
-          "state": "empty",
-          "live": false,
-          "diagnostic": "provider-error",
-          "frame": ""
-        },
-        {
-          "id": "adsterraSlot320x50",
-          "placement": "ad-pair mx-ad-boundary",
-          "size": "320x50",
-          "requestedSize": "320x50",
-          "key": "b312…92f6",
-          "state": "loading",
-          "live": true,
-          "diagnostic": "provider-error",
-          "frame": "/ad-frame.html?key=[redacted]&unit=mx-ad-42&token=[redacted]&width=320&height=50"
-        },
-        {
-          "id": "slot-3",
-          "placement": "TRENDING",
-          "size": "320x50",
-          "requestedSize": "728x90,970x250,468x60,320x50,300x250",
-          "key": "b312…92f6",
-          "state": "observing",
-          "live": false,
-          "diagnostic": "provider-error",
-          "frame": ""
-        },
-        {
-          "id": "slot-4",
-          "placement": "NEW & UPCOMING",
-          "size": "300x250",
-          "requestedSize": "970x250,728x90,468x60,320x50,300x250",
-          "key": "8645…02a7",
-          "state": "observing",
-          "live": false,
-          "diagnostic": "provider-error",
-          "frame": ""
-        },
-        {
-          "id": "slot-5",
-          "placement": "ad-pair mx-ad-boundary",
-          "size": "320x50",
-          "requestedSize": "970x250,728x90,468x60,320x50",
-          "key": "b312…92f6",
-          "state": "observing",
-          "live": false,
-          "diagnostic": "provider-error",
-          "frame": ""
-        },
-        {
-          "id": "slot-6",
-          "placement": "BOLLYWOOD",
-          "size": "",
-          "requestedSize": "728x90,970x250,468x60,320x50,300x250",
-          "key": "",
-          "state": "observing",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-7",
-          "placement": "WEB SERIES",
-          "size": "",
-          "requestedSize": "970x250,728x90,468x60,320x50,300x250",
-          "key": "",
-          "state": "observing",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-8",
-          "placement": "viewHome",
-          "size": "",
-          "requestedSize": "300x250,336x280,728x90,468x60,320x50,160x300",
-          "key": "",
-          "state": "observing",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-9",
-          "placement": "LIVE TV",
-          "size": "",
-          "requestedSize": "728x90,970x250,468x60,320x50,300x250",
-          "key": "",
-          "state": "observing",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-10",
-          "placement": "FOOTER",
-          "size": "",
-          "requestedSize": "300x250,336x280",
-          "key": "",
-          "state": "observing",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-11",
-          "placement": "MUSIC",
-          "size": "",
-          "requestedSize": "970x250,728x90,468x60,320x50,300x250",
-          "key": "",
-          "state": "observing",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-12",
-          "placement": "viewMovies",
-          "size": "",
-          "requestedSize": "728x90",
-          "key": "",
-          "state": "idle",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-13",
-          "placement": "ad-pair mx-ad-boundary",
-          "size": "",
-          "requestedSize": "320x50,468x60,300x250,160x300,336x280,728x90,970x250,300x600",
-          "key": "",
-          "state": "idle",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-14",
-          "placement": "viewSeries",
-          "size": "",
-          "requestedSize": "728x90",
-          "key": "",
-          "state": "idle",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-15",
-          "placement": "ad-pair mx-ad-boundary",
-          "size": "",
-          "requestedSize": "320x50,468x60,300x250,160x300,336x280,728x90,970x250,300x600",
-          "key": "",
-          "state": "idle",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-16",
-          "placement": "ad-pair mx-ad-boundary",
-          "size": "",
-          "requestedSize": "320x50,468x60,300x250,160x300,336x280,728x90,970x250,300x600",
-          "key": "",
-          "state": "idle",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-17",
-          "placement": "ad-pair mx-ad-boundary",
-          "size": "",
-          "requestedSize": "320x50,468x60,300x250,160x300,336x280,728x90,970x250,300x600",
-          "key": "",
-          "state": "idle",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-18",
-          "placement": "viewCalendar",
-          "size": "",
-          "requestedSize": "320x50,468x60,300x250,160x300,336x280,728x90,970x250,300x600",
-          "key": "",
-          "state": "idle",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-19",
-          "placement": "ad-pair mx-ad-boundary",
-          "size": "",
-          "requestedSize": "320x50,468x60,300x250,160x300,336x280,728x90,970x250,300x600",
-          "key": "",
-          "state": "idle",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-20",
-          "placement": "viewActors",
-          "size": "",
-          "requestedSize": "320x50,468x60,300x250,160x300,336x280,728x90,970x250,300x600",
-          "key": "",
-          "state": "idle",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-21",
-          "placement": "ad-pair mx-ad-boundary",
-          "size": "",
-          "requestedSize": "320x50,468x60,300x250,160x300,336x280,728x90,970x250,300x600",
-          "key": "",
-          "state": "idle",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-22",
-          "placement": "viewLeaderboard",
-          "size": "",
-          "requestedSize": "320x50,468x60,300x250,160x300,336x280,728x90,970x250,300x600",
-          "key": "",
-          "state": "idle",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-23",
-          "placement": "ad-pair mx-ad-boundary",
-          "size": "",
-          "requestedSize": "320x50,468x60,300x250,160x300,336x280,728x90,970x250,300x600",
-          "key": "",
-          "state": "idle",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-24",
-          "placement": "viewStudios",
-          "size": "",
-          "requestedSize": "336x280",
-          "key": "",
-          "state": "idle",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-25",
-          "placement": "ad-pair mx-ad-boundary",
-          "size": "",
-          "requestedSize": "320x50,468x60,300x250,160x300,336x280,728x90,970x250,300x600",
-          "key": "",
-          "state": "idle",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-26",
-          "placement": "viewSearch",
-          "size": "",
-          "requestedSize": "320x50,468x60,300x250,160x300,336x280,728x90,970x250,300x600",
-          "key": "",
-          "state": "idle",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-27",
-          "placement": "viewIslamic",
-          "size": "",
-          "requestedSize": "320x50,468x60,300x250,160x300,336x280,728x90,970x250,300x600",
-          "key": "",
-          "state": "idle",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-28",
-          "placement": "ad-pair mx-ad-boundary",
-          "size": "",
-          "requestedSize": "320x50,468x60,300x250,160x300,336x280,728x90,970x250,300x600",
-          "key": "",
-          "state": "idle",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-29",
-          "placement": "ad-pair mx-ad-boundary",
-          "size": "",
-          "requestedSize": "320x50,468x60,300x250,160x300,336x280,728x90,970x250,300x600",
-          "key": "",
-          "state": "idle",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "adsterraSlot468x60",
-          "placement": "viewPlayer",
-          "size": "",
-          "requestedSize": "468x60",
-          "key": "",
-          "state": "idle",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-30",
-          "placement": "viewPlayer",
-          "size": "",
-          "requestedSize": "300x600",
-          "key": "",
-          "state": "idle",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-31",
-          "placement": "viewLivePlayer",
-          "size": "",
-          "requestedSize": "320x50,468x60,300x250,160x300,336x280,728x90,970x250,300x600",
-          "key": "",
-          "state": "idle",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-32",
-          "placement": "ad-pair mx-ad-boundary",
-          "size": "",
-          "requestedSize": "320x50,468x60,300x250,160x300,336x280,728x90,970x250,300x600",
-          "key": "",
-          "state": "idle",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-33",
-          "placement": "ad-pair mx-ad-boundary",
-          "size": "",
-          "requestedSize": "320x50,468x60,300x250,160x300,336x280,728x90,970x250,300x600",
-          "key": "",
-          "state": "idle",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-34",
-          "placement": "ad-pair mx-ad-boundary",
-          "size": "",
-          "requestedSize": "320x50,468x60,300x250,160x300,336x280,728x90,970x250,300x600",
-          "key": "",
-          "state": "idle",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        },
-        {
-          "id": "slot-37",
-          "placement": "page",
-          "size": "",
-          "requestedSize": "320x50,468x60,300x250,160x300,336x280,728x90,970x250,300x600",
-          "key": "",
-          "state": "observing",
-          "live": false,
-          "diagnostic": "",
-          "frame": ""
-        }
-      ]
-    },
-    "frames": [
+    "events": [
       {
-        "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-42&token=[redacted]&width=320&height=50",
-        "text": "",
-        "html": "\n<script>\n/* A real same-origin document is intentional. The old srcdoc loader did not\n   give Adsterra a normal publisher request context. The embedding controller\n   uses allow-same-origin for this first-party bootstrap so its provider requests\n   retain the publisher origin; the provider's creative remains a nested frame. */\n(function () {\n  'use strict';\n  var params = new URLSearchParams(location.search);\n  var key = String(params.get('key') || '').trim();\n  var unit = String(params.get('unit') || '').trim().slice(0, 120);\n  var token = String(params.get('token') || '').trim().slice(0, 160);\n  var width = Math.max(1, Math.min(2000, Number(params.get('width')) || 320));\n  var height = Ma",
-        "elements": []
+        "kind": "pageerror",
+        "text": "SyntaxError: Invalid or unexpected token"
       }
     ],
-    "events": {
-      "requests": [
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-35&token=[redacted]&width=320&height=50",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-36&token=[redacted]&width=320&height=50",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-38&token=[redacted]&width=320&height=50",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-39&token=[redacted]&width=320&height=50",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-40&token=[redacted]&width=300&height=250",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-41&token=[redacted]&width=320&height=50",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-42&token=[redacted]&width=320&height=50",
-          "method": "GET",
-          "referer": ""
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "method": "GET",
-          "referer": ""
+    "frames": [
+      {
+        "url": "about:srcdoc",
+        "text": "\");",
+        "html": "<script>window.atOptions={\"key\":\"b31223d548aa6672f72c2733179792f6\",\"format\":\"iframe\",\"width\":320,\"height\":50,\"params\":{}};document.write(\"<script src=\\\"https://bancadeltempoidea.org/22/b31223d548aa6672f72c2733179792f6\\\" data-cfasync=\\\"false\\\"></script>\");"
+      }
+    ]
+  },
+  {
+    "origin": "https://minexustv.vercel.app",
+    "name": "current-src-strict",
+    "navigation": "ok",
+    "events": [
+      {
+        "kind": "console",
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      },
+      {
+        "kind": "console",
+        "text": "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing."
+      },
+      {
+        "kind": "request",
+        "id": "3154.4",
+        "url": "https://bancadeltempoidea.org/22/[redacted]",
+        "headers": {
+          "sec-ch-ua-platform": "\"Linux\"",
+          "Referer": "https://minexustv.vercel.app/",
+          "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+          "sec-ch-ua": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+          "sec-ch-ua-mobile": "?0"
         }
-      ],
-      "responses": [
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-35&token=[redacted]&width=320&height=50",
-          "status": 200,
-          "mime": "text/html",
-          "contentType": "text/html; charset=utf-8",
-          "frameAncestors": "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-36&token=[redacted]&width=320&height=50",
-          "status": 200,
-          "mime": "text/html",
-          "contentType": "text/html; charset=utf-8",
-          "frameAncestors": "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "status": 403,
-          "mime": "application/javascript",
-          "contentType": "application/javascript",
-          "frameAncestors": ""
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "status": 403,
-          "mime": "application/javascript",
-          "contentType": "application/javascript",
-          "frameAncestors": ""
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-38&token=[redacted]&width=320&height=50",
-          "status": 200,
-          "mime": "text/html",
-          "contentType": "text/html; charset=utf-8",
-          "frameAncestors": "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-40&token=[redacted]&width=300&height=250",
-          "status": 200,
-          "mime": "text/html",
-          "contentType": "text/html; charset=utf-8",
-          "frameAncestors": "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "status": 403,
-          "mime": "application/javascript",
-          "contentType": "application/javascript",
-          "frameAncestors": ""
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-39&token=[redacted]&width=320&height=50",
-          "status": 200,
-          "mime": "text/html",
-          "contentType": "text/html; charset=utf-8",
-          "frameAncestors": "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "status": 403,
-          "mime": "application/javascript",
-          "contentType": "application/javascript",
-          "frameAncestors": ""
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "status": 403,
-          "mime": "application/javascript",
-          "contentType": "application/javascript",
-          "frameAncestors": ""
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-41&token=[redacted]&width=320&height=50",
-          "status": 200,
-          "mime": "text/html",
-          "contentType": "text/html; charset=utf-8",
-          "frameAncestors": "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "status": 403,
-          "mime": "application/javascript",
-          "contentType": "application/javascript",
-          "frameAncestors": ""
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-42&token=[redacted]&width=320&height=50",
-          "status": 200,
-          "mime": "text/html",
-          "contentType": "text/html; charset=utf-8",
-          "frameAncestors": "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "status": 403,
-          "mime": "application/javascript",
-          "contentType": "application/javascript",
-          "frameAncestors": ""
+      },
+      {
+        "kind": "request-headers",
+        "id": "3154.4",
+        "url": "https://bancadeltempoidea.org/22/[redacted]",
+        "headers": {
+          ":authority": "bancadeltempoidea.org",
+          ":method": "GET",
+          ":path": "/22/b31223d548aa6672f72c2733179792f6",
+          ":scheme": "https",
+          "accept": "*/*",
+          "accept-encoding": "gzip, deflate, br, zstd",
+          "accept-language": "en-US,en;q=0.9",
+          "cookie": "co_b31223d548aa6672f72c2733179792f6_223=1",
+          "priority": "u=1",
+          "referer": "https://minexustv.vercel.app/",
+          "sec-ch-ua": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+          "sec-ch-ua-mobile": "?0",
+          "sec-ch-ua-platform": "\"Linux\"",
+          "sec-fetch-dest": "script",
+          "sec-fetch-mode": "no-cors",
+          "sec-fetch-site": "cross-site",
+          "sec-fetch-storage-access": "active",
+          "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
         }
-      ],
-      "failed": [
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "error": "net::ERR_ABORTED",
-          "type": "Script"
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "error": "net::ERR_ABORTED",
-          "type": "Script"
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "error": "net::ERR_ABORTED",
-          "type": "Script"
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "error": "net::ERR_ABORTED",
-          "type": "Script"
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "error": "net::ERR_ABORTED",
-          "type": "Script"
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "error": "net::ERR_ABORTED",
-          "type": "Script"
-        },
-        {
-          "url": "https://bancadeltempoidea.org/22/[redacted]",
-          "error": "net::ERR_ABORTED",
-          "type": "Script"
+      },
+      {
+        "kind": "response",
+        "id": "3154.4",
+        "url": "https://bancadeltempoidea.org/22/[redacted]",
+        "status": 200,
+        "headers": {
+          "x-request-id": "d2cbef4beb76784e21f5a65869a3482d",
+          "access-control-max-age": "1728000",
+          "access-control-expose-headers": "Content-Length,Content-Range",
+          "cf-cache-status": "DYNAMIC",
+          "access-control-allow-methods": "GET, POST, OPTIONS",
+          "expires": "Thu, 01 Jan 1970 00:00:01 GMT",
+          "date": "Mon, 28 Dec 2026 14:53:52 GMT",
+          "content-type": "application/javascript",
+          "host": "bancadeltempoidea.org",
+          "vary": "Accept-Encoding, Origin",
+          "access-control-allow-headers": "DNT,User-Agent,X-Requested-With,X-Forwarded-For,If-Modified-Since,Cache-Control,Content-Type,Range,Upgrade-Insecure-Requests,C-High-Entropy-Values",
+          "cache-control": "no-cache, max-age=0, private, no-cache",
+          "accept-ch": "Sec-CH-UA-Mobile,Sec-CH-UA-Platform,Sec-CH-UA-Model,Sec-CH-UA-Platform-Version,Sec-CH-UA,Sec-CH-UA-Full-Version-List",
+          "x-envoy-upstream-service-time": "4",
+          "pragma": "no-cache",
+          "access-control-allow-credentials": "true",
+          "cf-ray": "a71165a3aea8c8d2-LAX",
+          "content-length": "0",
+          "server": "cloudflare"
         }
-      ],
-      "bodies": [
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-35&token=[redacted]&width=320&height=50",
-          "length": 9649,
-          "head": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n  <meta name=\"referrer\" content=\"strict-origin-when-cross-origin\">\n  <title>MINEXUS advertisement frame</"
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-36&token=[redacted]&width=320&height=50",
-          "length": 9649,
-          "head": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n  <meta name=\"referrer\" content=\"strict-origin-when-cross-origin\">\n  <title>MINEXUS advertisement frame</"
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-38&token=[redacted]&width=320&height=50",
-          "length": 9649,
-          "head": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n  <meta name=\"referrer\" content=\"strict-origin-when-cross-origin\">\n  <title>MINEXUS advertisement frame</"
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-40&token=[redacted]&width=300&height=250",
-          "length": 9649,
-          "head": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n  <meta name=\"referrer\" content=\"strict-origin-when-cross-origin\">\n  <title>MINEXUS advertisement frame</"
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-39&token=[redacted]&width=320&height=50",
-          "length": 9649,
-          "head": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n  <meta name=\"referrer\" content=\"strict-origin-when-cross-origin\">\n  <title>MINEXUS advertisement frame</"
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-41&token=[redacted]&width=320&height=50",
-          "length": 9649,
-          "head": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n  <meta name=\"referrer\" content=\"strict-origin-when-cross-origin\">\n  <title>MINEXUS advertisement frame</"
-        },
-        {
-          "url": "https://minexustv.vercel.app/ad-frame.html?key=[redacted]&unit=mx-ad-42&token=[redacted]&width=320&height=50",
-          "length": 9649,
-          "head": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n  <meta name=\"referrer\" content=\"strict-origin-when-cross-origin\">\n  <title>MINEXUS advertisement frame</"
-        }
-      ],
-      "console": [
-        "Failed to load resource: the server responded with a status of 400 ()",
-        "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.",
-        "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.",
-        "Failed to load resource: the server responded with a status of 403 ()",
-        "Failed to load resource: the server responded with a status of 403 ()",
-        "[MINEXUS ads] ad-frame timeout",
-        "[MINEXUS ads] ad-frame timeout",
-        "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.",
-        "Failed to load resource: the server responded with a status of 403 ()",
-        "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.",
-        "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.",
-        "Failed to load resource: the server responded with a status of 403 ()",
-        "Failed to load resource: the server responded with a status of 403 ()",
-        "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.",
-        "Failed to load resource: the server responded with a status of 403 ()",
-        "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.",
-        "Failed to load resource: the server responded with a status of 403 ()"
-      ],
-      "pageErrors": [
-        "Error: Uncaught (in promise) Error: PERMISSION_DENIED: Permission denied",
-        "Error: Uncaught (in promise) Error: PERMISSION_DENIED: Permission denied"
-      ]
-    }
+      },
+      {
+        "kind": "body",
+        "id": "3154.4",
+        "url": "https://bancadeltempoidea.org/22/[redacted]",
+        "length": 0,
+        "head": ""
+      }
+    ],
+    "frames": [
+      {
+        "url": "https://minexustv.vercel.app/ad-frame.html?key=b31223d548aa6672f72c2733179792f6&unit=context-probe&token=context-token&width=320&height=50",
+        "text": "",
+        "html": "\n<script>\n/* A real same-origin document is intentional. The old srcdoc loader did not\n   give Adsterra a normal publisher request context. The embedding controller\n   uses allow-same-origin for this first-party bootstrap so its provider requests\n   retain the publisher origin; the provider's creative remains a nested frame. */\n(function () {\n  'use strict';\n  var params = new URLSearchParams(location.search);\n  var key = String(params.get('key') || '').trim();\n  var unit = String(params.get('unit') || '').trim().slice(0, 120);\n  var token = String(params.get('token') || '').trim().slice(0, 160);\n  var width = Math.max(1, Math.min(2000, Number(params.get('width')) || 320));\n  var height = Ma"
+      }
+    ]
+  },
+  {
+    "origin": "https://minexustv.vercel.app",
+    "name": "srcdoc-same-origin-full",
+    "navigation": "ok",
+    "events": [
+      {
+        "kind": "console",
+        "text": "An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing."
+      },
+      {
+        "kind": "pageerror",
+        "text": "SyntaxError: Invalid or unexpected token"
+      }
+    ],
+    "frames": [
+      {
+        "url": "about:srcdoc",
+        "text": "\");",
+        "html": "<script>window.atOptions={\"key\":\"b31223d548aa6672f72c2733179792f6\",\"format\":\"iframe\",\"width\":320,\"height\":50,\"params\":{}};document.write(\"<script src=\\\"https://bancadeltempoidea.org/22/b31223d548aa6672f72c2733179792f6\\\" data-cfasync=\\\"false\\\"></script>\");"
+      }
+    ]
+  },
+  {
+    "origin": "https://minexustv.vercel.app",
+    "name": "srcdoc-opaque-full",
+    "navigation": "ok",
+    "events": [
+      {
+        "kind": "pageerror",
+        "text": "SyntaxError: Invalid or unexpected token"
+      }
+    ],
+    "frames": [
+      {
+        "url": "about:srcdoc",
+        "text": "\");",
+        "html": "<script>window.atOptions={\"key\":\"b31223d548aa6672f72c2733179792f6\",\"format\":\"iframe\",\"width\":320,\"height\":50,\"params\":{}};document.write(\"<script src=\\\"https://bancadeltempoidea.org/22/b31223d548aa6672f72c2733179792f6\\\" data-cfasync=\\\"false\\\"></script>\");"
+      }
+    ]
   }
 ]
