@@ -13,6 +13,11 @@ const clean = (value) => String(value || '')
   const browser = await puppeteer.launch({ executablePath, headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'] });
   const page = await browser.newPage();
   await page.setViewport({ width: 1000, height: 700 });
+  await page.setRequestInterception(true);
+  page.on('request', (request) => {
+    if (request.url().includes('/js/ad-controller.js')) request.abort();
+    else request.continue();
+  });
   const cdp = await page.createCDPSession();
   const requests = new Map();
   const events = [];
@@ -44,7 +49,7 @@ const clean = (value) => String(value || '')
   page.on('pageerror', (error) => events.push({ kind: 'pageerror', text: clean(String(error)).slice(0, 500) }));
   let navigation = 'ok';
   try {
-    await page.goto(ORIGIN + '/manifest.json', { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await page.goto(ORIGIN + '/privacy-policy.html?addebug=1', { waitUntil: 'domcontentloaded', timeout: 60000 });
     const options = { key: KEY, format: 'iframe', height: 50, width: 320, params: {} };
     const html = '<!doctype html><html><head><meta name="referrer" content="no-referrer-when-downgrade"></head><body>' +
       '<div id="ad-host" style="width:320px;height:50px"></div>' +
