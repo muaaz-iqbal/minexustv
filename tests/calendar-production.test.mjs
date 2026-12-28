@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {
+import handler, {
   calendarFilterFromQuery,
   calendarDiscoverParams,
   calendarTvDateParams,
@@ -103,6 +103,63 @@ test('calendar pagination marks a failed page incomplete instead of silently suc
   assert.equal(result.pagination.complete, false);
   assert.equal(result.pagination.fetchedPages, 1);
   assert.deepEqual(result.items.map((item) => item.id), [1]);
+});
+
+test('calendar failed first page remains explicitly retryable', async (t) => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: false, status: 503, json: async () => ({}) });
+  t.after(() => { globalThis.fetch = originalFetch; });
+  const result = await fetchCalendarTmdbPages('discover/movie', 'test-key', {}, { page: 3, maxPages: 1 });
+  assert.equal(result.pagination.requestComplete, false);
+  assert.equal(result.pagination.hasMore, true);
+  assert.equal(result.pagination.nextPage, 3);
+  assert.deepEqual(result.items, []);
+});
+
+test('calendar search uses the requested bounded page and preserves its next-page contract', async (t) => {
+  const originalFetch = globalThis.fetch;
+  const originalKey = process.env.TMDB_API_KEY;
+  const requested = [];
+  process.env.TMDB_API_KEY = 'test-key';
+  globalThis.fetch = async (url) => {
+    const parsed = new URL(String(url));
+    if (parsed.hostname === 'api.themoviedb.org') {
+      requested.push(parsed);
+      const page = Number(parsed.searchParams.get('page') || 1);
+      return {
+        ok: true,
+        json: async () => ({
+          page,
+          total_pages: 4,
+          total_results: 80,
+          results: [{ id: page, title: `Dune ${page}`, release_date: '2026-12-20', original_language: 'en' }]
+        })
+      };
+    }
+    return { ok: true, json: async () => ({}) };
+  };
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+    if (originalKey === undefined) delete process.env.TMDB_API_KEY;
+    else process.env.TMDB_API_KEY = originalKey;
+  });
+  const res = {
+    headers: {},
+    setHeader(name, value) { this.headers[name] = value; },
+    status(code) { this.statusCode = code; return this; },
+    json(data) { this.data = data; return this; }
+  };
+  await handler({
+    method: 'GET',
+    query: { action: 'search', q: 'Dune', type: 'movie', region: 'ALL', lang: 'all', tz: 'UTC', page: '2', refresh: '1' },
+    headers: {}
+  }, res);
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(requested.map((url) => Number(url.searchParams.get('page'))), [2]);
+  assert.equal(res.data.items.length, 1);
+  assert.equal(res.data.pagination.page, 2);
+  assert.equal(res.data.pagination.nextPage, 3);
+  assert.equal(res.data.pagination.requestComplete, true);
 });
 
 test('calendar TMDB cache deduplicates concurrent and repeated page requests', async (t) => {

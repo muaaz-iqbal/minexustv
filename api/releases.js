@@ -327,8 +327,8 @@ export async function fetchCalendarTmdbPages(path, apiKey, params = {}, options 
     return {
       items: [], skipped: false,
       pagination: {
-        page: requestedPage, totalPages: 0, totalResults: 0, hasMore: false,
-        complete: false, requestComplete: false, fetchedPages: 0, nextPage: null
+        page: requestedPage, totalPages: 0, totalResults: 0, hasMore: true,
+        complete: false, requestComplete: false, fetchedPages: 0, nextPage: requestedPage
       }
     };
   }
@@ -354,7 +354,7 @@ export async function fetchCalendarTmdbPages(path, apiKey, params = {}, options 
       totalPages,
       totalResults,
       hasMore: nextPage !== null,
-      complete: !failedPage && lastPage >= totalPages,
+      complete: requestedPage === 1 && !failedPage && lastPage >= totalPages,
       requestComplete: !failedPage,
       fetchedPages: pages.length,
       nextPage
@@ -784,11 +784,13 @@ export default async function handler(req, res) {
     const searchLang = String(req.query.lang || 'all').toLowerCase().replace(/[^a-z]/g, '');
     const searchFilter = calendarFilterFromQuery(req.query);
     const discoverSearch = searchFilter.active;
+    const searchPage = Math.min(TMDB_MAX_PAGE, Math.max(1, Math.floor(Number(calendarQueryValue(req.query.page)) || 1)));
+    const searchPageOptions = { page: searchPage, maxPages: 1 };
     const searchParams = (media) => {
       const extra = { include_adult: 'false', sort_by: 'popularity.desc' };
       if (searchLang && searchLang !== 'all') extra.with_original_language = searchLang;
       if (searchRegion !== 'ALL') extra.region = searchRegion;
-      return calendarDiscoverParams(searchFilter, media, 1, extra);
+      return calendarDiscoverParams(searchFilter, media, searchPage, extra);
     };
     const movieParams = searchType === 'series' || searchType === 'episode' ? null : searchParams('movie');
     const tvParams = searchType === 'movie' ? null : searchParams('tv');
@@ -796,13 +798,13 @@ export default async function handler(req, res) {
       searchType === 'series' || searchType === 'episode'
         ? Promise.resolve(emptyCalendarCollection(true))
         : discoverSearch
-          ? (movieParams ? fetchCalendarPage('discover/movie', movieParams, { maxPages: 2 }) : Promise.resolve(emptyCalendarCollection(true)))
-          : fetchCalendarPage('search/movie', { query: q, include_adult: 'false' }, { maxPages: 2 }),
+          ? (movieParams ? fetchCalendarPage('discover/movie', movieParams, searchPageOptions) : Promise.resolve(emptyCalendarCollection(true)))
+          : fetchCalendarPage('search/movie', { query: q, include_adult: 'false' }, searchPageOptions),
       searchType === 'movie'
         ? Promise.resolve(emptyCalendarCollection(true))
         : discoverSearch
-          ? (tvParams ? fetchCalendarPage('discover/tv', tvParams, { maxPages: 2 }) : Promise.resolve(emptyCalendarCollection(true)))
-          : fetchCalendarPage('search/tv', { query: q, include_adult: 'false' }, { maxPages: 2 })
+          ? (tvParams ? fetchCalendarPage('discover/tv', tvParams, searchPageOptions) : Promise.resolve(emptyCalendarCollection(true)))
+          : fetchCalendarPage('search/tv', { query: q, include_adult: 'false' }, searchPageOptions)
     ]);
     const queryKey = calendarTokenKey(q);
     const items = [
@@ -813,8 +815,7 @@ export default async function handler(req, res) {
       // accept with_networks/with_companies. Apply the title predicate locally
       // so the network/company constraint is never silently discarded.
       .filter((it) => it.releaseDate && (!discoverSearch || calendarTokenKey(it.title).includes(queryKey)))
-      .sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)))
-      .slice(0, 40);
+      .sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)));
     res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600');
     res.status(200).json({
       ok: true,

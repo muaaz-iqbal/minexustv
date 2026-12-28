@@ -50,6 +50,9 @@
     status: 'all',
     search: '',
     searchHits: null, // non-null = global action=search results (cross-month)
+    searchPagination: null,
+    searchPage: 1,
+    searchQuery: '',
     _searchTimer: null,
     sort: 'soonest',
     timezone: getSavedTz(),
@@ -404,6 +407,9 @@
     var mySeq = ++state.seq;
     state.error = '';
     state.searchHits = null; // month/type/region refetch exits global-search mode
+    state.searchQuery = '';
+    state.searchPagination = null;
+    state.searchPage = 1;
     state.page = page;
     if (!append && !cached) {
       state.items = [];
@@ -441,26 +447,61 @@
     }
   }
 
-  function fetchGlobalSearch(q) {
+  function fetchGlobalSearch(q, options) {
+    options = options || {};
+    var append = options.append === true;
+    var page = Math.max(1, Math.floor(Number(options.page || (append ? state.searchPage : 1)) || 1));
+    if (!append) {
+      state.searchQuery = q;
+      state.searchHits = [];
+      state.searchPagination = null;
+      state.searchPage = 1;
+    } else if (!Array.isArray(state.searchHits)) {
+      state.searchHits = [];
+    }
     var mySeq = ++state.seq;
-    state.loading = true;
+    state.loading = !append;
+    state.loadingMore = append;
     state.error = '';
-    renderCalendarShell();
     var qs = new URLSearchParams({ action: 'search', q: q, type: state.type, region: state.region, lang: state.lang, tz: state.timezone, ...calendarFilterQuery() });
+    if (page > 1) qs.set('page', String(page));
+    if (options.refresh) qs.set('refresh', '1');
+    renderCalendarShell();
     fetch(api('/api/releases?' + qs.toString()))
       .then(function (resp) { if (!resp.ok) throw new Error('HTTP ' + resp.status); return resp.json(); })
       .then(function (data) {
         if (mySeq !== state.seq) return;
-        state.searchHits = Array.isArray(data.items) ? data.items : [];
+        var incoming = Array.isArray(data.items) ? data.items : [];
+        var previous = Array.isArray(state.searchHits) ? state.searchHits : [];
+        state.searchHits = append && previous.length
+          ? dedupeCalendarItems(previous.concat(incoming))
+          : incoming;
+        state.searchPagination = data.pagination || null;
+        if (state.searchPagination && Number(state.searchPagination.page)) state.searchPage = Number(state.searchPagination.page);
+        if (data.pagination && data.pagination.requestComplete === false) {
+          state.error = 'Some search pages could not be loaded. Retry to load them again.';
+        }
       })
       .catch(function () {
-        // Keep month-scoped local filtering as the fallback (searchHits stays null)
         if (mySeq !== state.seq) return;
-        state.searchHits = null;
+        if (!append) {
+          // Keep the existing month-scoped local filtering fallback.
+          state.searchHits = null;
+          state.searchPagination = null;
+        } else {
+          // Preserve loaded hits and make the failed page explicitly retryable.
+          state.searchPagination = state.searchPagination || {};
+          state.searchPagination.page = page;
+          state.searchPagination.hasMore = true;
+          state.searchPagination.nextPage = page;
+          state.searchPagination.requestComplete = false;
+        }
+        state.error = 'Could not search releases right now. Please retry.';
       })
       .then(function () {
         if (mySeq !== state.seq) return;
         state.loading = false;
+        state.loadingMore = false;
         renderCalendarShell();
         var el = doc.getElementById('calSearchInput');
         if (el && state.search) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
@@ -656,17 +697,20 @@
     }
 
     var bodyHtml = '';
-    var hasItems = state.items.length > 0;
+    var searchMode = Boolean(state.searchQuery);
+    var visibleItems = searchMode && state.searchHits ? state.searchHits : state.items;
+    var hasItems = visibleItems.length > 0;
+    var activePagination = searchMode ? state.searchPagination : state.pagination;
     if (state.loading && !hasItems) {
       bodyHtml = '<div class="mc-cal-loading"><i class="fas fa-spinner fa-spin"></i> Loading verified release schedule...</div>';
     } else if (state.error && !hasItems) {
-      bodyHtml = '<div class="mc-cal-empty"><i class="fas fa-triangle-exclamation"></i><p>' + esc(state.error) + '</p><button type="button" class="mc-cal-btn active" id="calRetryBtn">Retry</button></div>';
+      bodyHtml = '<div class="mc-cal-empty"><i class="fas fa-triangle-exclamation"></i><p>' + esc(state.error) + '</p><button type="button" class="mc-cal-btn active" id="calRetryBtn">' + (searchMode ? 'Retry search' : 'Retry') + '</button></div>';
     } else {
       if (state.error) {
-        bodyHtml += '<div class="mc-cal-notice"><i class="fas fa-triangle-exclamation"></i> ' + esc(state.error) + '</div>';
+        bodyHtml += '<div class="mc-cal-notice"><i class="fas fa-triangle-exclamation"></i> ' + esc(state.error) + ' <button type="button" class="mc-cal-btn active" id="calRetryBtn">' + (searchMode ? 'Retry search' : 'Retry') + '</button></div>';
       }
       bodyHtml += state.view === 'month' ? renderMonthGridHtml(filtered) : renderAgendaHtml(filtered, reminders);
-      if (!state.searchHits && state.pagination && state.pagination.hasMore) {
+      if (activePagination && activePagination.hasMore) {
         bodyHtml += '<div style="text-align:center;padding:16px"><button type="button" class="mc-cal-btn active" id="calLoadMoreBtn"' + (state.loadingMore ? ' disabled aria-busy="true"' : '') + '>' +
           (state.loadingMore ? 'Loading more releases…' : 'Load more releases') + '</button></div>';
       }
@@ -690,12 +734,31 @@
     if (next) next.onclick = function () { state.month = shiftMonth(state.month, 1); fetchMonthData(); };
     if (todayBtn) todayBtn.onclick = function () { state.month = todayInTz(state.timezone).slice(0, 7); fetchMonthData(); };
     if (retryBtn) retryBtn.onclick = function () {
-      fetchMonthData(true, { page: state.page || 1, append: state.items.length > 0 });
+      if (state.searchQuery) {
+        var searchRetryPage = state.searchPage || 1;
+        fetchGlobalSearch(state.searchQuery, {
+          page: searchRetryPage,
+          append: (state.searchHits || []).length > 0 && searchRetryPage > 1,
+          refresh: true
+        });
+      } else {
+        var monthRetryPage = state.page || 1;
+        fetchMonthData(true, { page: monthRetryPage, append: state.items.length > 0 && monthRetryPage > 1 });
+      }
     };
     if (loadMoreBtn) loadMoreBtn.onclick = function () {
-      var nextPage = state.pagination && state.pagination.nextPage;
-      if (nextPage) fetchMonthData(false, { page: nextPage, append: true });
-      else fetchMonthData(true, { page: state.page || 1, append: state.items.length > 0 });
+      if (state.searchQuery) {
+        var searchNextPage = state.searchPagination && state.searchPagination.nextPage;
+        if (searchNextPage) fetchGlobalSearch(state.searchQuery, { page: searchNextPage, append: true });
+        else fetchGlobalSearch(state.searchQuery, { page: state.searchPage || 1, append: (state.searchHits || []).length > 0 && (state.searchPage || 1) > 1, refresh: true });
+      } else {
+        var nextPage = state.pagination && state.pagination.nextPage;
+        if (nextPage) fetchMonthData(false, { page: nextPage, append: true });
+        else {
+          var retryPage = state.page || 1;
+          fetchMonthData(true, { page: retryPage, append: state.items.length > 0 && retryPage > 1 });
+        }
+      }
     };
 
     doc.querySelectorAll('[data-cal-view]').forEach(function (btn) {
@@ -712,6 +775,10 @@
           state._searchTimer = setTimeout(function () { fetchGlobalSearch(q); }, 450);
         } else {
           state.searchHits = null;
+          state.searchQuery = '';
+          state.searchPagination = null;
+          state.searchPage = 1;
+          state.loadingMore = false;
         }
         renderCalendarShell();
         var refocused = doc.getElementById('calSearchInput');
