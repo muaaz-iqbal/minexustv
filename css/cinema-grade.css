@@ -3304,3 +3304,98 @@ body.in-player .view.active#viewLivePlayer {
     ) !important;
   }
 }
+
+/* ===== UI/UX RECONCILIATION — footer, safe areas & motion ==================
+   The credit is part of the document flow, not a second fixed overlay. Home
+   already has an in-flow home footer and an optional in-flow install prompt;
+   reserving the floating-bar clearance here as well creates a large blank
+   gap before the credit. The body keeps its measured clearance so the fixed
+   desktop pill and mobile tab bar can still be scrolled clear. */
+#viewHome.active {
+  padding-bottom: max(24px, env(safe-area-inset-bottom, 0px)) !important;
+}
+
+.site-footer {
+  position: static;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 18px;
+  box-sizing: border-box;
+  margin-top: 0;
+  padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(14px, env(safe-area-inset-left, 0px));
+  padding-right: max(14px, env(safe-area-inset-right, 0px));
+  background: linear-gradient(180deg, rgba(8, 12, 22, .98), rgba(4, 5, 8, .98));
+  color: var(--text2);
+  font-size: 10px;
+}
+.site-footer-credit {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  color: inherit;
+  text-align: left;
+  border-radius: 8px;
+  transition: color .2s ease, transform .2s var(--mx-ease-out);
+}
+.site-footer-credit > span { line-height: 1.45; }
+.site-footer-credit small {
+  color: var(--text3);
+  font-size: 9.5px;
+  line-height: 1.4;
+  letter-spacing: .02em;
+}
+.site-footer-credit:hover { color: var(--text); transform: translateY(-1px); }
+.site-footer-credit:focus-visible,
+.site-footer-profile:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+.site-footer-profile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .045);
+  color: var(--text2);
+  font-size: 10px;
+  font-weight: 700;
+  transition: color .2s ease, border-color .2s ease, background-color .2s ease, transform .2s var(--mx-ease-out);
+}
+.site-footer-profile:hover {
+  color: var(--text);
+  border-color: rgba(0, 210, 255, .45);
+  background: rgba(0, 210, 255, .08);
+  transform: translateY(-1px);
+}
+@keyframes mxFooterHeart {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.2); }
+}
+.site-footer-credit:hover .footer-heart { animation: mxFooterHeart .65s ease; }
+
+@media (max-width: 600px) {
+  .site-footer { justify-content: center; text-align: center; }
+  .site-footer-credit { align-items: center; text-align: center; }
+  .site-footer-profile { padding: 7px 12px; }
+}
+
+/* One final accessibility guard for every animation in this design layer. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+  [data-mx-reveal],
+  .hero-content > * {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

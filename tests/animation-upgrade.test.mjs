@@ -1,5 +1,5 @@
 // Animation upgrade (intro / opening screen) — wiring contract:
-//  1. Splash ends on a "MUAZ IQBAL" founder credit + a second call path
+//  1. Splash ends on a "MUAAZ IQBAL" founder credit + a second call path
 //     that used to double-fire mx-splash-done is now guarded (fixed bug).
 //  2. Developer page has polished (revealed) stats, expertise bars and
 //     replay controls for the intro + guide.
@@ -17,9 +17,10 @@ const css = fs.readFileSync(path.join(root, 'css/cinema-grade.css'), 'utf8');
 
 test('splash: founder credit ends the opening screen', () => {
   assert.ok(html.includes('id="mxSplashFounder"'));
-  assert.ok(html.includes('MUAZ IQBAL'));
+  assert.ok(html.includes('MUAAZ IQBAL'));
+  assert.ok(!html.includes('MUAZ IQBAL'), 'founder name spelling is corrected everywhere in the splash');
   assert.ok(html.includes('mx-splash-founder'));
-  assert.ok(html.includes('PRESENTED BY MUAZ IQBAL'));
+  assert.ok(html.includes('PRESENTED BY MUAAZ IQBAL'));
 });
 
 test('splash: mx-splash-done fires exactly once per open (double-dispatch bug fixed)', () => {

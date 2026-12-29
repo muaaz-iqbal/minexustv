@@ -1152,7 +1152,6 @@
       f.title = T.title ? `${T.title} — MINEXUS Theater` : 'MINEXUS Theater Player';
       f.loading = 'lazy';
       f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen';
-      f.allowFullscreen = true;
       f.referrerPolicy = 'strict-origin-when-cross-origin';
       // Deep-check detector: raw enablejsapi iframes stay SILENT until the
       // parent sends the `listening` handshake — without it a healthy,

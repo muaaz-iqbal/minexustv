@@ -1104,8 +1104,11 @@
     _debugEnabled() {
       var queryDebug = false;
       try { queryDebug = new URLSearchParams(win.location.search).get('addebug') === '1'; } catch (_) {}
-      if (queryDebug || win.__MX_AD_DEBUG__ === true) return true;
-      try { return win.localStorage.getItem('minexus.admin') === '1'; } catch (_) { return false; }
+      // A saved admin preference is origin-specific and must never turn a
+      // public web.app/Vercel page into a debug overlay. Public diagnostics
+      // require an explicit query flag; the admin page can set the in-memory
+      // flag itself for its own preview.
+      return queryDebug || win.__MX_AD_DEBUG__ === true;
     },
 
     renderDebug() {
@@ -1118,7 +1121,7 @@
         panel = doc.createElement('div');
         panel.id = 'mxAdControllerDebug';
         panel.className = 'mx-ad-debug-panel';
-        panel.setAttribute('aria-label', 'Ad slot debug (minexus.admin or ?addebug=1)');
+        panel.setAttribute('aria-label', 'Ad slot debug (explicit admin preview or ?addebug=1)');
         panel.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:99999;max-width:min(420px,92vw);max-height:46vh;overflow:auto;white-space:pre-wrap;background:#090b12;color:#cfd4e6;border:1px solid #333b4d;border-radius:10px;padding:10px;font:11px/1.5 monospace';
         doc.body.appendChild(panel);
       }
