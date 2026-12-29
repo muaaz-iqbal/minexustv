@@ -561,7 +561,10 @@ body.cinema-lights-off .player-frame-wrap{
   background-size:200% 100%;animation:shimmer 1.4s ease-in-out infinite;
 }
 @keyframes shimmer{0%{background-position:150% 0}100%{background-position:-50% 0}}
-.card-poster{width:100%;aspect-ratio:2/3;object-fit:cover;background:var(--bg4);-webkit-user-drag:none;user-select:none;pointer-events:auto}
+/* Keep the HTML width/height ratio hint from overriding the responsive card
+   ratio. Without an explicit height, a 300×450 intrinsic poster otherwise
+   renders 450px tall even inside a 140–200px wide card/grid track. */
+.card-poster{display:block;width:100%;height:auto;aspect-ratio:2/3;object-fit:cover;background:var(--bg4);-webkit-user-drag:none;user-select:none;pointer-events:auto}
 .card.wide .card-poster{aspect-ratio:16/9}
 .card.featured{width:200px}
 .card.standard{width:140px}
@@ -3253,7 +3256,9 @@ html[data-mx-theme="oled"] body{background:#000000}
       </div>
       <button type="button" class="auth-frame-close" id="lockCloseBtn" aria-label="Close sign in" title="Close sign in"><span aria-hidden="true">×</span></button>
     </div>
-    <iframe class="mx-login-frame" id="mxLoginFrame" src="/login.html?embedded=1" title="MINEXUS CINEMA account sign in" allow="popup" referrerpolicy="same-origin"></iframe>
+    <!-- This frame is same-origin and unsandboxed, so popups work by default.
+         Do not add an unrecognized popup Permissions Policy token. -->
+    <iframe class="mx-login-frame" id="mxLoginFrame" src="/login.html?embedded=1" title="MINEXUS CINEMA account sign in" referrerpolicy="same-origin"></iframe>
   </div>
   <a href="#" id="lockGateBackLink" style="display:none;text-align:center;font-size:11.5px;color:var(--text2);margin-top:14px;text-decoration:underline">← Back to browsing (watching needs an account)</a>
 </div>
@@ -4806,6 +4811,22 @@ try {
   db = window.firebase.database();
   googleProvider = new window.firebase.auth.GoogleAuthProvider();
 }
+
+/* Firebase Realtime Database keeps a WebSocket open. When Chrome puts this
+   page in Back-Forward Cache it can otherwise report a socket failure while
+   freezing the page. Close sync cleanly on pagehide and reconnect only when
+   the same document is restored from BFCache; a normal reload creates a new
+   database instance automatically. */
+function mxFirebasePageHide(event) {
+  if (!event || !event.persisted) return;
+  try { if (db && typeof db.goOffline === 'function') db.goOffline(); } catch (_) {}
+}
+function mxFirebasePageShow(event) {
+  if (!event || !event.persisted) return;
+  try { if (db && typeof db.goOnline === 'function') db.goOnline(); } catch (_) {}
+}
+window.addEventListener('pagehide', mxFirebasePageHide);
+window.addEventListener('pageshow', mxFirebasePageShow);
 window.addEventListener('load', () => { try { if (window.firebase.analytics) window.firebase.analytics(); } catch (_) {} });
 
 /* Forces Firebase Auth to persist the session in IndexedDB/localStorage
@@ -5386,7 +5407,34 @@ async function aiResolveSuggestions(suggestions) {
 }
 
 const CBASE = 'https://v3-cinemeta.strem.io';
-const IMGB = 'https://images.metahub.space';
+
+// Older cached Cinemeta responses used the `live` image host. It is not a
+// reliable poster endpoint and produces a console 404 before onerror can run.
+// Reject that host before assigning an image src; valid provider URLs and the
+// generated local SVG remain usable, including while offline.
+function mxIsBrokenMetahubPoster(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return false;
+  try {
+    const base = typeof window !== 'undefined' && window.location ? window.location.href : 'https://minexustv.vercel.app/';
+    return new URL(raw, base).hostname.toLowerCase().replace(/\.$/, '') === 'live.metahub.space';
+  } catch (_) {
+    return /^(?:https?:)?\/\/live\.metahub\.space\.?(?::\d+)?(?:\/|$)/i.test(raw);
+  }
+}
+function mxSafePosterUrl(value) {
+  const raw = String(value || '').trim();
+  if (!raw || mxIsBrokenMetahubPoster(raw)) return '';
+  if (/^(?:data:image\/|blob:)/i.test(raw)) return raw;
+  try {
+    const base = typeof window !== 'undefined' && window.location ? window.location.href : 'https://minexustv.vercel.app/';
+    const url = new URL(raw, base);
+    const sameOrigin = typeof window !== 'undefined' && window.location && url.origin === window.location.origin;
+    if (url.protocol === 'https:' || (sameOrigin && url.protocol === 'http:')) return url.toString();
+  } catch (_) {}
+  return '';
+}
+
 const _cache = new Map();
 let _cacheGeneration = 0;
 const LIVE_CACHE_MS = 300000; // 5 min in-memory + 6h persistent SWR cache for instant paint
@@ -5654,16 +5702,20 @@ function mxResumePendingPlayback() {
 }
 
 function mapMeta(m, type) {
+  const poster = mxSafePosterUrl(m.poster);
+  const backdrop = mxSafePosterUrl(m.background) || poster;
   return {
     id: m.id,
-    title: (typeof mxNormalizeTitle === 'function' ? mxNormalizeTitle(m.name) : m.name),
+    title: (typeof mxNormalizeTitle === 'function' ? mxNormalizeTitle(m.name || m.title || 'Untitled') : (m.name || m.title || 'Untitled')),
     type,
     year: (m.releaseInfo || m.year || '').toString().split('–')[0] || '',
     rating: (typeof mxCleanRatingVal === 'function' ? mxCleanRatingVal(m.imdbRating) : (m.imdbRating ? parseFloat(m.imdbRating).toFixed(1) : '')),
     genres: m.genres || [m.genre || 'Cinema'],
     runtime: m.runtime || (type === 'series' ? 'TV Series' : 'HD Movie'),
-    poster: m.poster || `${IMGB}/poster/medium/${m.id}/img`,
-    backdrop: m.background || m.poster || `${IMGB}/background/medium/${m.id}/img`,
+    // Do not invent a Metahub URL for sparse metadata. buildCard/player will
+    // use the local placeholder instead of issuing a request guaranteed to 404.
+    poster,
+    backdrop,
     synopsis: m.description || 'Watch now in full HD on MINEXUS TV.',
     videos: m.videos || []
   };
@@ -5834,6 +5886,8 @@ const API = {
       : ((it.showCountdown && it.countdownText)
         ? it.countdownText
         : (it.statusLabel || (st === 'released' ? 'Released' : (it.releaseDate ? `Coming ${it.releaseDate}` : 'Date TBA'))));
+    const safePoster = typeof mxSafePosterUrl === 'function' ? mxSafePosterUrl(it.poster) : (it.poster || '');
+    const safeBackdrop = typeof mxSafePosterUrl === 'function' ? mxSafePosterUrl(it.backdrop) : (it.backdrop || '');
     return {
       id: it.imdbId || (tmdbId ? `tmdb-${isEpisode ? 'tv-' : ''}${tmdbId}` : String(it.id)),
       tmdbId: tmdbId || null,
@@ -5841,8 +5895,8 @@ const API = {
       type: isEpisode ? 'episode' : (it.type === 'series' ? 'series' : 'movie'),
       ...(isEpisode ? { season, episode, episodeCode, episodeName: it.episodeName || '' } : {}),
       title: mxNormalizeTitle(it.title || 'Untitled'),
-      poster: it.poster || '',
-      backdrop: it.backdrop || it.poster || '',
+      poster: safePoster || safeBackdrop,
+      backdrop: safeBackdrop || safePoster,
       year: it.releaseDate ? String(it.releaseDate).slice(0, 4) : (st === 'tba' ? 'TBA' : ''),
       rating: mxCleanRatingVal(it.rating),
       genres: Array.isArray(it.genres) ? it.genres : [],
@@ -6351,34 +6405,92 @@ function getRegisteredItem(key) {
    .nav-tabs row (mid-width desktops used to cut "Calendar" down to "Ca") and
    paints edge fades so a partially visible label reads as "scroll for more"
    instead of a broken clip. */
+let _navTabsRow = null;
+let _navTabsMax = 0;
+let _navTabsMeasureFrame = 0;
+function paintNavTabsFade(row, maxScroll) {
+  const over = maxScroll > 4;
+  const atEnd = row.scrollLeft >= maxScroll - 4;
+  const atStart = row.scrollLeft <= 4;
+  const end = over && !atEnd;
+  const start = over && !atStart;
+  // classList.contains is not a layout read. Avoid writing an unchanged class
+  // on every scroll event (and avoid observer feedback loops).
+  if (row.classList.contains('mx-fade-end') !== end) row.classList.toggle('mx-fade-end', end);
+  if (row.classList.contains('mx-fade-start') !== start) row.classList.toggle('mx-fade-start', start);
+}
+function measureNavTabsFade() {
+  const row = document.querySelector('.nav-tabs');
+  if (!row) return;
+  // Take all geometry reads before writing the classes. The scroll handler
+  // below reuses this cached maximum and therefore does not force layout.
+  _navTabsRow = row;
+  _navTabsMax = Math.max(0, row.scrollWidth - row.clientWidth);
+  paintNavTabsFade(row, _navTabsMax);
+}
+function scheduleNavTabsMeasure() {
+  if (_navTabsMeasureFrame) return;
+  if (typeof requestAnimationFrame !== 'function') { measureNavTabsFade(); return; }
+  _navTabsMeasureFrame = requestAnimationFrame(() => {
+    _navTabsMeasureFrame = 0;
+    measureNavTabsFade();
+  });
+}
 function syncNavTabsFade() {
   const row = document.querySelector('.nav-tabs');
   if (!row) return;
-  const over = row.scrollWidth - row.clientWidth > 4;
-  const atEnd = row.scrollLeft >= row.scrollWidth - row.clientWidth - 4;
-  const atStart = row.scrollLeft <= 4;
-  row.classList.toggle('mx-fade-end', over && !atEnd);
-  row.classList.toggle('mx-fade-start', over && !atStart);
+  if (_navTabsRow !== row) { measureNavTabsFade(); return; }
+  paintNavTabsFade(row, _navTabsMax);
 }
 
 function revealActiveNavTab() {
-  const row = document.querySelector('.nav-tabs');
-  const active = row && row.querySelector('.nav-tab.active');
-  if (!row || !active || row.scrollWidth <= row.clientWidth) { syncNavTabsFade(); return; }
-  const target = active.offsetLeft - (row.clientWidth - active.offsetWidth) / 2;
-  const left = Math.max(0, Math.min(target, row.scrollWidth - row.clientWidth));
-  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  try { row.scrollTo({ left, behavior: reduce ? 'auto' : 'smooth' }); }
-  catch (_) { row.scrollLeft = left; }
-  syncNavTabsFade();
+  // switchView() has just changed several large view subtree classes. Wait
+  // until the next task so geometry reads happen after that layout, not in
+  // the originating click handler.
+  setTimeout(() => {
+    const row = document.querySelector('.nav-tabs');
+    const active = row && row.querySelector('.nav-tab.active');
+    if (!row || !active) return;
+    const maxScroll = Math.max(0, row.scrollWidth - row.clientWidth);
+    _navTabsRow = row;
+    _navTabsMax = maxScroll;
+    if (maxScroll <= 4) { paintNavTabsFade(row, maxScroll); return; }
+    const rowRect = row.getBoundingClientRect();
+    const activeRect = active.getBoundingClientRect();
+    const target = row.scrollLeft + activeRect.left - rowRect.left - (row.clientWidth - activeRect.width) / 2;
+    const left = Math.max(0, Math.min(target, maxScroll));
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try { row.scrollTo({ left, behavior: reduce ? 'auto' : 'smooth' }); }
+    catch (_) { row.scrollLeft = left; }
+    paintNavTabsFade(row, maxScroll);
+  }, 0);
 }
 document.addEventListener('DOMContentLoaded', () => {
   const row = document.querySelector('.nav-tabs');
-  if (row) row.addEventListener('scroll', syncNavTabsFade, { passive: true });
-  window.addEventListener('resize', syncNavTabsFade, { passive: true });
-  syncNavTabsFade();
+  if (row) {
+    row.addEventListener('scroll', syncNavTabsFade, { passive: true });
+    if (typeof ResizeObserver === 'function') {
+      const observer = new ResizeObserver(scheduleNavTabsMeasure);
+      observer.observe(row);
+    }
+    if (typeof MutationObserver === 'function') {
+      const observer = new MutationObserver((mutations) => {
+        // Fade classes on the row itself are written by paintNavTabsFade();
+        // ignore those, but remeasure tab content and active-tab changes.
+        const contentChanged = mutations.some((mutation) =>
+          mutation.type !== 'attributes' || mutation.attributeName !== 'class' || mutation.target !== row);
+        if (contentChanged) scheduleNavTabsMeasure();
+      });
+      observer.observe(row, {
+        childList: true, subtree: true, characterData: true,
+        attributes: true, attributeFilter: ['class', 'style']
+      });
+    }
+  }
+  window.addEventListener('resize', scheduleNavTabsMeasure, { passive: true });
+  measureNavTabsFade();
 });
-syncNavTabsFade(); // script runs after the nav is parsed — sync once right away
+measureNavTabsFade(); // script runs after the nav is parsed — sync once right away
 
 function switchView(name) {
   S.prevView = S.view;
@@ -6634,17 +6746,20 @@ function buildCard(item, size = 'standard') {
   const key = registerItem(item);
 
   // Posters can come from TMDB (image.tmdb.org) or Cinemeta (metahub.space).
-  // If the primary URL 404s (common for niche series with sparse metadata),
-  // fall back to the OTHER provider by IMDb id, then finally to a generated
-  // placeholder — so a missing poster never leaves a broken image icon.
-  const hasImdb = isRealImdbId(item.id);
-  let primaryPoster = item.poster || (hasImdb ? `${IMGB}/poster/medium/${item.id}/img` : _fallbackPosterSvg);
-  const altPoster = hasImdb ? `${IMGB}/poster/medium/${item.id}/img` : '';
+  // Never invent a provider URL from an IMDb id: sparse metadata can produce a
+  // request that 404s. A supplied backdrop is a safe second choice; the local
+  // SVG is the final fallback.
+  const rawPoster = item.poster || '';
+  const safePoster = mxSafePosterUrl(rawPoster);
+  const safeBackdrop = mxSafePosterUrl(item.backdrop);
+  let primaryPoster = safePoster || safeBackdrop || _fallbackPosterSvg;
+  let altPoster = safePoster && safeBackdrop && safeBackdrop !== safePoster ? safeBackdrop : '';
 
   // Data Saver: downgrade TMDB posters to w185 when the setting is on.
   if (S.settings.dataSaver && primaryPoster.includes('image.tmdb.org')) {
     primaryPoster = primaryPoster.replace(/\/w\d+\//, '/w185/');
   }
+  if (altPoster === primaryPoster) altPoster = '';
 
   // "Continue Watching" resume badge — shown for history cards that have a
   // saved season/episode beyond the very start, so the person can see at a
@@ -6731,14 +6846,16 @@ function buildCard(item, size = 'standard') {
   `;
 }
 
-/* Two-stage poster fallback: TMDB/Cinemeta URL -> the OTHER provider's URL
-   for the same IMDb id -> generated placeholder. The data-fallback-stage
-   guard prevents any possibility of an infinite onerror loop. */
+/* Poster fallback: provider URL -> supplied backdrop -> local SVG. The
+   data-fallback-stage guard prevents an infinite onerror loop. Validate the
+   alternate here too, including for older cached markup that calls this
+   function directly. */
 function posterFallback(img, altUrl) {
   const stage = Number(img.dataset.fallbackStage || '0');
-  if (stage === 0 && altUrl && img.src !== altUrl) {
+  const safeAlt = typeof mxSafePosterUrl === 'function' ? mxSafePosterUrl(altUrl) : '';
+  if (stage === 0 && safeAlt && img.src !== safeAlt) {
     img.dataset.fallbackStage = '1';
-    img.src = altUrl;
+    img.src = safeAlt;
   } else {
     img.onerror = null;
     img.src = _fallbackPosterSvg;
@@ -6772,8 +6889,8 @@ async function initHero(retry = true) {
 function renderHero() {
   const item = S.heroItems[S.heroIdx];
   if (!item) return;
-  const bg = item.backdrop || item.poster || `${IMGB}/background/medium/${item.id}/img`;
-  document.getElementById('heroBg').style.backgroundImage = `url('${bg}')`;
+  const bg = mxSafePosterUrl(item.backdrop) || mxSafePosterUrl(item.poster) || '';
+  document.getElementById('heroBg').style.backgroundImage = bg ? `url("${bg.replace(/"/g, '\\"')}")` : 'none';
   document.getElementById('heroTitle').textContent = item.title;
   document.getElementById('heroSynopsis').textContent = item.synopsis || 'Stream on MINEXUS TV.';
   // Metadata line: a • separator renders ONLY between two non-empty
@@ -8506,13 +8623,16 @@ function mxPreviewShareOrigin() {
   if (domain && typeof domain.shareOrigin === 'function') return domain.shareOrigin();
   return window.location.origin;
 }
+function mxSafeShareImage(value) {
+  return typeof mxSafePosterUrl === 'function' ? mxSafePosterUrl(value) : String(value || '').trim();
+}
 function mxAppendFallbackShareMeta(url, item) {
   // IMDb metadata is fetched by api/watch.js. TMDB-native cards may not have
   // an IMDb id yet, so carry their public title/artwork as a crawler fallback
   // instead of letting the preview fall back to the generic app card.
   if (/^tt\d{5,12}$/i.test(String(item && item.id || ''))) return url;
   const title = String(item && item.title || '').trim().slice(0, 160);
-  const image = String(item && (item.backdrop || item.poster || item.image) || '').trim();
+  const image = mxSafeShareImage(item && item.backdrop) || mxSafeShareImage(item && item.poster) || mxSafeShareImage(item && item.image);
   const description = String(item && (item.synopsis || item.overview) || '').trim().slice(0, 300);
   if (title) url += `&title=${encodeURIComponent(title)}`;
   if (description) url += `&description=${encodeURIComponent(description)}`;
@@ -8554,7 +8674,7 @@ function updateShareMeta(item) {
   const yearPart = item.year ? ` (${item.year})` : '';
   const title = `${item.title}${yearPart} — Watch on MINEXUS TV`;
   const desc = String(item.synopsis || item.overview || 'Stream in full HD on MINEXUS TV.').slice(0, 200);
-  const image = item.backdrop || item.poster || item.image || '';
+  const image = mxSafeShareImage(item.backdrop) || mxSafeShareImage(item.poster) || mxSafeShareImage(item.image) || '';
   document.title = title;
 
   const setMeta = mxSetShareMeta;
@@ -8841,7 +8961,7 @@ function renderCastFilmography(filter) {
   }
   grid.innerHTML = items.slice(0, 36).map((m, i) => `
     <div class="cast-credit-card" data-credit-idx="${i}">
-      <img class="cast-credit-poster" src="${esc(m.poster || _fallbackPosterSvg)}" alt="${esc(m.title)}" width="300" height="450" loading="lazy" onerror="this.src='${_fallbackPosterSvg}'">
+      <img class="cast-credit-poster" src="${esc(mxSafePosterUrl(m.poster) || _fallbackPosterSvg)}" alt="${esc(m.title)}" width="300" height="450" loading="lazy" onerror="this.src='${_fallbackPosterSvg}'">
       <div class="cast-credit-info">
         <div class="cast-credit-title">${esc(m.title)}</div>
         <div class="cast-credit-sub">${m.year ? esc(m.year) : ''}${m.rating ? ` • ⭐ ${esc(m.rating)}` : ''}</div>
@@ -9508,9 +9628,11 @@ function buildPlayerUI() {
   document.getElementById('playerTopTitle').textContent = item.title;
   document.getElementById('playerTitleBig').textContent = item.title;
   const posterEl = document.getElementById('playerPoster');
+  const safePoster = mxSafePosterUrl(item.poster || '');
+  const safeBackdrop = mxSafePosterUrl(item.backdrop);
   posterEl.dataset.fallbackStage = '0';
-  posterEl.dataset.altPoster = `${IMGB}/poster/medium/${item.id}/img`;
-  posterEl.src = item.poster || posterEl.dataset.altPoster;
+  posterEl.dataset.altPoster = safePoster && safeBackdrop && safeBackdrop !== safePoster ? safeBackdrop : '';
+  posterEl.src = safePoster || safeBackdrop || _fallbackPosterSvg;
   document.getElementById('playerDesc').textContent = item.synopsis || '';
   document.getElementById('episodesSection').style.display = (item.type === 'series' || item.type === 'episode' || item._kind === 'series') ? 'block' : 'none';
 
@@ -12214,7 +12336,7 @@ function directPlay(rawId) {
   if (mxRequireAccount('direct', { kind: 'direct', id })) return;
   toast('Connecting to Firebase stream server...', 'info');
   API.detect(id).then(m => openPlayer(m)).catch(() => {
-    openPlayer({ id, title: `IMDb Stream (${id})`, type: 'movie', year: '', rating: '', genres: ['Cinema'], runtime: '', poster: `${IMGB}/poster/medium/${id}/img`, backdrop: `${IMGB}/background/medium/${id}/img`, synopsis: `Stream for ${id}` });
+    openPlayer({ id, title: `IMDb Stream (${id})`, type: 'movie', year: '', rating: '', genres: ['Cinema'], runtime: '', poster: '', backdrop: '', synopsis: `Stream for ${id}` });
   });
 }
 
@@ -12318,7 +12440,7 @@ function sxInstantStream(id) {
   toast('🔗 Opening title...', 'info');
   API.detect(id).then(m => openPlayer(m)).catch(() => openPlayer({
     id, title: `IMDb Stream (${id})`, type: 'movie', year: '', rating: '', genres: ['Cinema'],
-    runtime: '', poster: `${IMGB}/poster/medium/${id}/img`, backdrop: `${IMGB}/background/medium/${id}/img`,
+    runtime: '', poster: '', backdrop: '',
     synopsis: `Stream for ${id}`
   }));
 }
@@ -12797,7 +12919,8 @@ async function loadActorsNews() {
 }
 
 function axPoster(item) {
-  return item && item.poster_path ? `https://image.tmdb.org/t/p/w300${item.poster_path}` : _fallbackPosterSvg;
+  const poster = item && item.poster_path ? `https://image.tmdb.org/t/p/w300${item.poster_path}` : '';
+  return mxSafePosterUrl(poster) || _fallbackPosterSvg;
 }
 
 function axTitle(item) { return String((item && (item.title || item.name)) || ''); }
@@ -12994,7 +13117,7 @@ function handleLiveSearch(q, dropdownEl) {
         const key = registerItem(i);
         return `
         <div class="sdrop-item" data-key="${key}" data-close-dropdown="1">
-          <img class="sdrop-poster" src="${esc(i.poster)}" alt="" width="32" height="46" loading="lazy" decoding="async" onerror="this.style.display='none'">
+          <img class="sdrop-poster" src="${esc(mxSafePosterUrl(i.poster) || _fallbackPosterSvg)}" alt="" width="32" height="46" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <div class="sdrop-info">
             <div class="sdrop-title">${esc(i.title)} ${i.aiSuggested ? '<span style="font-size:9px;font-weight:800;color:#000;background:linear-gradient(135deg,var(--gold),#ffe27a);border-radius:5px;padding:1px 5px;margin-left:4px;vertical-align:middle">AI</span>' : ''}</div>
             <div class="sdrop-meta">${esc(i.year)} • ${i.type === 'series' ? 'TV' : 'Movie'}</div>
@@ -13245,7 +13368,7 @@ async function renderNewsMode(el) {
       const key = registerItem(n.mapped);
       return `
         <div class="news-card${n.mapped.notYetReleased ? ' news-card-soon' : ''}" data-key="${key}">
-          <img class="news-thumb" src="${esc(n.poster || _fallbackPosterSvg)}" alt="" width="70" height="100" loading="lazy" onerror="this.src='${_fallbackPosterSvg}'">
+          <img class="news-thumb" src="${esc(mxSafePosterUrl(n.poster) || _fallbackPosterSvg)}" alt="" width="70" height="100" loading="lazy" onerror="this.src='${_fallbackPosterSvg}'">
           <div class="news-body">
             <div class="news-badge">${esc(n.badge)}</div>
             <div class="news-headline">${esc(n.headline)}</div>
@@ -13593,11 +13716,12 @@ async function renderAccountView() {
    card, or a music art card), each with a small badge indicating which
    type it is so "All" view stays scannable. */
 function renderAccountItemCard(item) {
+  const poster = mxSafePosterUrl(item.poster);
   if (item._kind === 'live') {
     return `
       <div class="acc-unified-card" data-live-replay="${esc(item._liveChannel ? JSON.stringify(item._liveChannel) : '')}">
         <div class="acc-unified-art" style="display:flex;align-items:center;justify-content:center;background:var(--bg4)">
-          ${item.poster ? `<img src="${esc(item.poster)}" style="width:70%;height:70%;object-fit:contain">` : '<i class="fas fa-satellite-dish" style="font-size:22px;color:var(--text3)"></i>'}
+          ${poster ? `<img src="${esc(poster)}" style="width:70%;height:70%;object-fit:contain">` : '<i class="fas fa-satellite-dish" style="font-size:22px;color:var(--text3)"></i>'}
         </div>
         <div class="acc-unified-badge" style="background:#ff6b6b">LIVE TV</div>
         <div class="acc-unified-title">${esc(item.title)}</div>
@@ -13607,7 +13731,7 @@ function renderAccountItemCard(item) {
   if (item._kind === 'music') {
     return `
       <div class="acc-unified-card" data-music-play="${esc(JSON.stringify(item._song))}">
-        <div class="acc-unified-art"><img src="${esc(item.poster)}" onerror="this.style.opacity=0"></div>
+        <div class="acc-unified-art"><img src="${esc(poster || _fallbackPosterSvg)}" onerror="this.style.opacity=0"></div>
         <div class="acc-unified-badge" style="background:var(--cyan)">MUSIC</div>
         <div class="acc-unified-title">${esc(item.title)}</div>
       </div>
@@ -14989,8 +15113,8 @@ document.addEventListener('DOMContentLoaded', () => {
       openPlayer(withWatchCoordinates({
         id: watchId, title: `Stream (${watchId})`, type: watchType, year: '',
         rating: '', genres: ['Cinema'], runtime: '',
-        poster: isRealImdbId(watchId) ? `${IMGB}/poster/medium/${watchId}/img` : '',
-        backdrop: isRealImdbId(watchId) ? `${IMGB}/background/medium/${watchId}/img` : '',
+        poster: '',
+        backdrop: '',
         synopsis: `Stream for ${watchId}`
       }));
     });

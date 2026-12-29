@@ -75,6 +75,21 @@ test('title identifiers retain TMDB episode coordinates', () => {
   assert.equal(parseTitleIdentifier('tmdb-tv-123-S02E1234').episode, 1234);
 });
 
+test('dead Metahub hosts and sparse provider metadata never generate preview artwork', async (t) => {
+  assert.equal(safePreviewImage('https://live.metahub.space/poster/medium/tt1234567/img', ''), '');
+  assert.equal(safePreviewImage('https://live.metahub.space./poster/medium/tt1234567/img', ''), '');
+  const valid = 'https://images.metahub.space/poster/small/tt1375666/img';
+  assert.equal(safePreviewImage(valid, ''), valid);
+  assert.equal(safePreviewImage('https://image.tmdb.org/t/p/w500/poster.jpg', ''), 'https://image.tmdb.org/t/p/w500/poster.jpg');
+
+  const restore = mockFetch({ cinemeta: { name: 'Sparse Movie', year: 2026 } });
+  t.after(restore);
+  const meta = await fetchTitleMetadata('tt1234567', 'movie');
+  assert.equal(meta.poster, '', 'missing provider artwork stays empty');
+  assert.equal(meta.backdrop, '', 'missing provider backdrop stays empty');
+  assert.equal(meta.image, '', 'no Metahub URL is synthesized from the IMDb id');
+});
+
 test('episode metadata lookup honors exact query-string coordinates', async (t) => {
   const previousFetch = globalThis.fetch;
   const previousKey = process.env.TMDB_API_KEY;

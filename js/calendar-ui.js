@@ -10,6 +10,12 @@
   var TZ_STORAGE_KEY = 'mx_calendar_tz';
   var REMINDER_STORAGE_KEY = 'mx_cinema_reminders_v1';
 
+  function safePosterUrl(value) {
+    // The main document owns the provider-host guard. Keep this renderer safe
+    // when it is used standalone too, without emitting a known-dead URL.
+    return typeof win.mxSafePosterUrl === 'function' ? win.mxSafePosterUrl(value) : (value || '');
+  }
+
   var TIMEZONES = [
     { id: 'Asia/Karachi', label: 'Pakistan (Asia/Karachi)' },
     { id: 'Asia/Kolkata', label: 'India (Asia/Kolkata)' },
@@ -535,8 +541,9 @@
           '<div class="mc-cal-cards">' +
             byDate[dateKey].map(function (item) {
               var hasRem = Boolean(reminders[item.id]);
-              var posterHtml = item.poster
-                ? '<div class="mc-cal-poster-wrap"><img class="mc-cal-poster" src="' + esc(item.poster) + '" alt="' + esc(item.title) + ' poster" width="300" height="450" loading="lazy" decoding="async" onerror="this.parentNode.classList.add(\'no-img\');this.remove()"></div>'
+              var posterUrl = safePosterUrl(item.poster);
+              var posterHtml = posterUrl
+                ? '<div class="mc-cal-poster-wrap"><img class="mc-cal-poster" src="' + esc(posterUrl) + '" alt="' + esc(item.title) + ' poster" width="300" height="450" loading="lazy" decoding="async" onerror="this.parentNode.classList.add(\'no-img\');this.remove()"></div>'
                 : '<div class="mc-cal-poster-wrap no-img"><i class="fas fa-film"></i></div>';
               return (
                 '<article class="mc-cal-item" data-cal-id="' + esc(item.id) + '" tabindex="0" role="button" aria-label="' + esc(item.title + ' — ' + item.statusLabel) + '">' +
@@ -956,12 +963,13 @@
     var canPlay = item.status === 'released' && (item.imdbId || item.tmdbId);
     var reminders = loadReminders();
     var hasRem = Boolean(reminders[item.id]);
+    var posterUrl = safePosterUrl(item.poster);
 
     modal.innerHTML =
       '<div class="mc-modal-sheet">' +
         '<button type="button" class="mc-modal-close" id="mcCloseRelModal" aria-label="Close release details"><i class="fas fa-times"></i></button>' +
         '<div class="mc-rel-hero">' +
-          (item.poster ? '<img class="mc-rel-poster" src="' + esc(item.poster) + '" alt="' + esc(item.title) + ' poster">' : '') +
+          (posterUrl ? '<img class="mc-rel-poster" src="' + esc(posterUrl) + '" alt="' + esc(item.title) + ' poster">' : '') +
           '<div class="mc-rel-head">' +
             '<div class="mc-cal-badges">' +
               '<span class="mc-badge ' + statusBadgeClass(item.status) + '">' + esc(item.statusLabel) + '</span>' +

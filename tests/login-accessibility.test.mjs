@@ -18,7 +18,8 @@ test('login is a same-origin MINEXUS frame, never a Google Accounts frame', () =
   const frame = document.getElementById('mxLoginFrame');
   assert.ok(frame, 'account gate contains the login frame');
   assert.equal(frame.getAttribute('src'), '/login.html?embedded=1');
-  assert.equal(frame.getAttribute('allow'), 'popup');
+  assert.equal(frame.hasAttribute('allow'), false, 'no unrecognized popup Permissions Policy token');
+  assert.equal(frame.hasAttribute('sandbox'), false, 'same-origin frame remains unsandboxed so popups work by default');
   assert.ok(!document.querySelector('iframe[src*="google.com"]'), 'third-party Google UI is not embedded');
   const login = new JSDOM(loginHtml).window.document;
   assert.ok(login.getElementById('loginForm'));
