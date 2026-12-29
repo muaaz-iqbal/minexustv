@@ -38,12 +38,14 @@ test('leaderboard order preserved (podium before strip ad)', () => {
   assert.ok(view.indexOf('id="leaderPodium"') < view.indexOf('AD: Leaderboard strip'));
 });
 
-test('footer: static in-flow, never fixed over content', () => {
-  const start = html.indexOf('.site-footer{', html.indexOf('Static in-flow footer'));
-  assert.ok(start > -1);
+test('footer: fixed credit has reserved content clearance', () => {
+  const start = html.indexOf('/* ===== FIXED FOOTER');
+  assert.ok(start > -1, 'fixed footer stylesheet section exists');
   const block = html.slice(start, html.indexOf('}', start));
-  assert.ok(block.includes('position:static'), 'footer is static');
-  assert.ok(!block.includes('position:fixed'), 'footer is not fixed');
+  assert.ok(/position:\s*fixed/.test(block), 'footer remains visible while scrolling');
+  assert.ok(css.includes('--fixed-bottom-clearance'), 'mobile tab bar and footer share one clearance token');
+  assert.ok(/padding-bottom:\s*max\(/.test(css), 'document end reserves the fixed stack');
+  assert.ok(css.includes('bottom: var(--footer-offset)'), 'mobile footer stacks above the bottom bar');
 });
 
 test('tooltips: dark data-tip, no native title on theater/YT close buttons', () => {

@@ -4,7 +4,7 @@
    - Only caches verified HTTP 200 responses
    - Supports explicit SKIP_WAITING activation when user confirms update prompt */
 
-const CACHE_VERSION = 'minexus-cinema-v32-20261228ui';
+const CACHE_VERSION = 'minexus-cinema-v33-20261228auth';
 const STATIC_CACHE = CACHE_VERSION + '-static';
 
 const PRECACHE_ASSETS = [
@@ -15,7 +15,7 @@ const PRECACHE_ASSETS = [
 // Hosts/paths that must NEVER be cached or intercepted
 const BYPASS_PATTERNS = [
   '/admin', '/admin.html', '/admin-recover', '/admin-recover.html',
-  '/api/', 'minexustv.vercel.app/api/', '/ad-frame.html',
+  '/login', '/login.html', '/api/', 'minexustv.vercel.app/api/', '/ad-frame.html',
   'firebase', 'firebaseio', 'googleapis',
   'multiembed', 'autoembed', 'vidlink', 'vidsrc', 'smashystream', '2embed', 'kriss424',
   'youtube', 'ytimg', 'googlevideo',
@@ -64,7 +64,7 @@ self.addEventListener('fetch', (e) => {
   if (!sameOrigin) return;
 
   // Double-guard: never cache admin routes, API routes, or verification files
-  if (/^\/(admin|admin-recover|api\/|google[a-zA-Z0-9_-]+\.html)/i.test(pathname)) return;
+  if (/^\/(admin|admin-recover|login(?:\.html)?|api\/|google[a-zA-Z0-9_-]+\.html)/i.test(pathname)) return;
 
   const isHTML = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
   const isAppShell = pathname === '/' || pathname === '/index.html';

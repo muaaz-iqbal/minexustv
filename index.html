@@ -7,7 +7,7 @@
 <script>if(location.protocol==='http:'&&location.hostname!=='localhost'&&location.hostname!=='127.0.0.1'){location.replace('https:'+location.href.slice(5));}</script>
 <script src="/mx-domain.js?v=20261219f"></script>
 <script src="/js/seasonal-events.js?v=20261219f" defer></script>
-<script src="/js/calendar-ui.js?v=20261228ui" defer></script>
+<script src="/js/calendar-ui.js?v=20261228auth" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>MINEXUS CINEMA — Movies, Web Series, Verified Release Calendar &amp; Live TV</title>
 <meta name="description" content="Explore Pakistani, Indian, Punjabi &amp; international movies, web series, a trustworthy movies &amp; episodes release calendar, Live TV, Music and daily Quran ayat on MINEXUS CINEMA.">
@@ -135,7 +135,10 @@
   --card-radius:12px;
   --nav-h:56px;
   --bottom-h:64px;
-  --footer-h:26px;
+  --footer-h:58px;
+  /* The mobile tab bar owns the bottom safe area; the credit sits above it. */
+  --footer-offset:env(safe-area-inset-bottom, 0px);
+  --fixed-bottom-clearance:calc(var(--footer-h) + var(--footer-offset));
   --font:'Inter',sans-serif;
   --font2:'Space Grotesk',sans-serif;
 }
@@ -161,7 +164,7 @@ body{
   color:var(--text);
   min-height:100vh;
   overflow-x:clip;
-  padding-bottom:calc(var(--bottom-h) + var(--footer-h));
+  padding-bottom:calc(var(--footer-h) + var(--footer-offset, 0px));
   user-select:none;-webkit-user-select:none;
 }
 body.no-scroll{overflow:hidden!important}
@@ -180,7 +183,7 @@ input,select{font-family:inherit}
 
 /* ===== PWA INSTALL BANNER / OVERLAY ===== */
 .pwa-install-banner{
-  position:fixed;right:20px;bottom:calc(var(--footer-h, 28px) + 12px + env(safe-area-inset-bottom, 0px));left:auto;z-index:501;
+  position:fixed;right:20px;bottom:calc(var(--fixed-bottom-clearance, var(--footer-h, 28px)) + 12px);left:auto;z-index:501;
   background:rgba(16,18,29,.94);
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   border:1px solid rgba(0,210,255,0.38);border-radius:999px;
@@ -191,7 +194,7 @@ input,select{font-family:inherit}
 @media(max-width:768px){
   .pwa-install-banner{
     left:12px;right:12px;max-width:none;
-    bottom:calc(var(--bottom-h, 56px) + var(--footer-h, 28px) + 10px + env(safe-area-inset-bottom, 0px));
+    bottom:calc(var(--fixed-bottom-clearance, var(--footer-h, 28px)) + 10px);
   }
 }
 .pwa-install-banner.show{display:flex}
@@ -1162,11 +1165,12 @@ body.cinema-lights-off .player-frame-wrap{
 .playlist-pick-row.checked{background:rgba(0,210,255,.1)}
 
 .mini-player{
-  position:fixed;left:0;right:0;bottom:var(--footer-h,58px);z-index:60;
+  position:fixed;left:0;right:0;bottom:var(--fixed-bottom-clearance,var(--footer-h,58px));z-index:60;
   background:rgba(14,16,24,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   border-top:1px solid var(--border);box-shadow:0 -6px 24px rgba(0,0,0,.45);
 }
-@media(min-width:769px){ .mini-player{bottom:0} }
+@media(min-width:769px){ .mini-player{bottom:var(--fixed-bottom-clearance,var(--footer-h,58px))} }
+body.in-player .mini-player{bottom:0}
 .mini-player-progress{width:100%;height:2.5px;background:var(--bg4);cursor:pointer}
 .mini-player-download-progress{
   height:3px;background:linear-gradient(90deg,var(--green),var(--cyan));
@@ -1629,7 +1633,7 @@ body.cinema-lights-off .player-frame-wrap{
    bottom nav/footer on mobile, above the footer on desktop. */
 .pwa-nudge{
   position:fixed;left:12px;right:12px;z-index:500;
-  bottom:calc(var(--bottom-h) + 8px + env(safe-area-inset-bottom, 0px));
+  bottom:calc(var(--fixed-bottom-clearance) + 8px);
   background:rgba(16,18,29,.94);
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   border:1px solid rgba(0,210,255,.38);border-radius:999px;
@@ -1638,7 +1642,7 @@ body.cinema-lights-off .player-frame-wrap{
   animation:pwaNudgeIn .35s cubic-bezier(.2,.8,.2,1);
   max-width:460px;margin:0 auto;
 }
-@media(min-width:769px){ .pwa-nudge{ bottom:16px; left:auto; right:20px; width:auto; max-width:400px; } }
+@media(min-width:769px){ .pwa-nudge{ bottom:calc(var(--fixed-bottom-clearance) + 16px); left:auto; right:20px; width:auto; max-width:400px; } }
 /* Collapsible: shrink to a tiny icon chip so it NEVER covers cards/footers */
 .pwa-nudge.is-collapsed{ max-width:96px; padding:6px 8px; gap:6px; justify-content:center; }
 .pwa-nudge.is-collapsed .pwa-nudge-text,
@@ -1693,6 +1697,39 @@ body.cinema-lights-off .player-frame-wrap{
   display:flex;align-items:center;justify-content:center;gap:8px;
 }
 
+/* The login document is same-origin and owns its accessible forms. Keep the
+   parent overlay as a lightweight frame shell rather than duplicating auth UI. */
+.auth-lock-overlay{flex-direction:column;gap:12px;overflow:auto}
+.auth-lock-card-frame{
+  width:min(440px,100%);max-width:440px;max-height:calc(100dvh - 40px);
+  padding:0;overflow:hidden;text-align:left;display:flex;flex-direction:column;
+  background:#0e1322;border-color:rgba(98,230,255,.2);
+}
+.auth-frame-header{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px 18px;border-bottom:1px solid var(--border);
+  background:linear-gradient(135deg,rgba(229,9,20,.12),rgba(0,210,255,.04));
+}
+.auth-frame-header .auth-lock-title{font-size:15px;letter-spacing:.04em;margin:0 0 3px}
+.auth-frame-header .auth-lock-sub{font-size:10px;line-height:1.35;margin:0;max-width:310px}
+.auth-frame-close{
+  width:34px;height:34px;flex:0 0 auto;border-radius:10px;color:var(--text2);
+  display:grid;place-items:center;background:rgba(255,255,255,.06);font-size:15px;
+}
+.auth-frame-close:hover{color:var(--text);background:rgba(255,255,255,.12)}
+.mx-login-frame{
+  display:block;width:100%;height:min(680px,calc(100dvh - 150px));min-height:280px;
+  border:0;background:#080b14;color-scheme:dark;
+}
+@media(max-width:600px){
+  .auth-lock-overlay{padding:10px;gap:8px}
+  .auth-lock-card-frame{max-width:460px;max-height:calc(100dvh - 20px)}
+  .auth-frame-header{padding:11px 14px}
+  .auth-frame-header .auth-lock-sub{max-width:250px}
+  .mx-login-frame{height:calc(100dvh - 142px);min-height:0}
+}
+@media(max-height:560px){.mx-login-frame{min-height:0}}
+
 /* NOTIFICATIONS & UPDATE OVERLAYS */
 .notif-banner-popup{
   position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:9000;
@@ -1713,7 +1750,7 @@ body.cinema-lights-off .player-frame-wrap{
 
 /* TOASTS */
 .toast-wrap{
-  position:fixed;bottom:calc(var(--bottom-h) + 12px);left:50%;transform:translateX(-50%);
+  position:fixed;bottom:calc(var(--fixed-bottom-clearance) + 12px);left:50%;transform:translateX(-50%);
   z-index:900;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;
 }
 .toast{
@@ -1756,24 +1793,26 @@ body.cinema-lights-off .player-frame-wrap{
 }
 @media(min-width:769px){
   .bottom-bar{display:none!important}
-  body{padding-bottom:var(--footer-h)}
-  .toast-wrap{bottom:calc(var(--footer-h) + 16px)}
+  body{padding-bottom:calc(var(--footer-h) + var(--footer-offset, 0px))}
+  .toast-wrap{bottom:calc(var(--fixed-bottom-clearance) + 16px)}
   .nav-desktop-acc-btn{display:flex!important}
 }
 
-/* ===== FIXED MINI FOOTER (credit bar) ===== */
-/* Static in-flow footer: sits at the very end of the page flow and can
-   never float over posters/content while scrolling (was position:fixed,
-   which made the credit line look printed on top of movie cards). */
+/* ===== FIXED FOOTER (credit bar) ===== */
+/* The credit stays visible at the viewport bottom. The design layer below
+   adds the mobile bottom-navigation offset and reserves matching clearance. */
 .site-footer{
-  position:static;
+  position:fixed;
+  left:0;right:0;bottom:var(--footer-offset, 0px);
+  z-index:190;
+  box-sizing:border-box;
   min-height:var(--footer-h);
   display:flex;align-items:center;justify-content:center;gap:6px;
   background:rgba(4,5,8,0.98);
   border-top:1px solid var(--border);
   font-size:9.5px;color:var(--text3);letter-spacing:.2px;
-  padding:8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
-  margin-top:8px;
+  padding:8px 12px;
+  margin-top:0;
 }
 .site-footer strong{color:var(--text2);font-weight:700}
 .site-footer .footer-heart{color:var(--accent);font-size:8px}
@@ -3165,109 +3204,57 @@ html[data-mx-theme="oled"] body{background:#000000}
   <button class="pwa-nudge-close" id="pwaNudgeCloseBtn" aria-label="Dismiss"><i class="fas fa-times"></i></button>
 </div>
 <script>
-  /* Show the nudge immediately only on platforms that will NEVER fire
-     beforeinstallprompt (iOS Safari, or a browser lacking the API) — there
-     the click always falls back to manual instructions anyway, so there's
-     nothing to wait for. On Chrome/Edge/Android, where a REAL one-tap
-     install is possible, we hold off showing the button until either
-     beforeinstallprompt actually fires (handled later in the main script)
-     or a short grace period passes — otherwise the button renders before
-     Chrome has finished its installability check, deferredPrompt is still
-     null, and every tap silently falls back to "here's how to do it
-     manually" even when a real install was one tap away. This was the
-     "Install button only helps, never actually installs" bug. */
+  /* iOS needs manual instructions because it has no beforeinstallprompt.
+     Other browsers keep the native install banner: calling preventDefault()
+     here would suppress that banner and produce Chrome's "Banner not shown"
+     diagnostic. The main script only offers the custom pill as a fallback. */
   (function() {
     var dismissedUntil = 0;
-    try { dismissedUntil = Number(localStorage.getItem('mx_pwa_dismissed_until') || 0); } catch (_) {}
-    var inCooldown = dismissedUntil > Date.now();
-    if (window.__MINEXUS_PWA_OK__ || inCooldown || sessionStorage.getItem('pwaNudgeDismissed') || localStorage.getItem('minexus_pwa_installed')) return;
+    var sessionDismissed = false;
+    var installed = false;
+    try {
+      dismissedUntil = Number(localStorage.getItem('mx_pwa_dismissed_until') || 0);
+      sessionDismissed = sessionStorage.getItem('pwaNudgeDismissed') === '1';
+      installed = localStorage.getItem('minexus_pwa_installed') === '1';
+    } catch (_) {}
+    if (window.__MINEXUS_PWA_OK__ || dismissedUntil > Date.now() || sessionDismissed || installed) return;
     const ua = navigator.userAgent || '';
     const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
-    if (isIOS) {
-      document.getElementById('pwaInstallNudge').style.display = 'flex';
+    window.__MXShowPwaNudge = function() {
+      if (window.__MINEXUS_PWA_OK__ || window.__MINEXUS_PWA_NATIVE__) return;
+      var nudge = document.getElementById('pwaInstallNudge');
+      if (!nudge || nudge.style.display !== 'none') return;
+      nudge.style.display = 'flex';
       document.body.classList.add('pwa-nudge-visible');
+    };
+    if (isIOS) {
+      window.__MXShowPwaNudge();
     } else {
-      window.__MINEXUS_PWA_WAIT__ = true; // main script reveals it on beforeinstallprompt, or after the grace timeout below
+      window.__MINEXUS_PWA_WAIT__ = true;
+      // A late manual fallback is useful only when the native event never
+      // arrives. beforeinstallprompt cancels this timer's visible UI.
       setTimeout(() => {
-        var cd = 0;
-        try { cd = Number(localStorage.getItem('mx_pwa_dismissed_until') || 0); } catch (_) {}
-        if (!window.__MINEXUS_PWA_OK__ && cd <= Date.now() && !sessionStorage.getItem('pwaNudgeDismissed') && !localStorage.getItem('minexus_pwa_installed')) {
-          document.getElementById('pwaInstallNudge').style.display = 'flex';
-          document.body.classList.add('pwa-nudge-visible');
-        }
-      }, 3500);
+        if (!window.__MINEXUS_PWA_NATIVE__) window.__MXShowPwaNudge();
+      }, 5000);
     }
   })();
 </script>
 
-<!-- ===== MANDATORY AUTH LOCK SCREEN ===== -->
-<div class="auth-lock-overlay" id="authLockOverlay" style="display:none;">
-  <div class="auth-lock-card">
-    <div class="auth-lock-logo">M</div>
-    <h2 class="auth-lock-title">MINE<span>XUS</span> CINEMA</h2>
-    <p class="auth-lock-sub" id="authLockSub">Sign in to sync your Watchlist, Continue Watching &amp; Release Calendar</p>
-
-    <div class="auth-toggle-row">
-      <button class="auth-tbtn active" id="lockTabLogin">Login</button>
-      <button class="auth-tbtn" id="lockTabSignup">Register</button>
+<!-- ===== SAME-ORIGIN MINEXUS LOGIN ===== -->
+<!-- The frame hosts MINEXUS's own login.html. Google Accounts is never framed:
+     the login page uses a popup, with a top-level redirect fallback. -->
+<div class="auth-lock-overlay" id="authLockOverlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="authLockTitle">
+  <div class="auth-lock-card auth-lock-card-frame">
+    <div class="auth-frame-header">
+      <div>
+        <h2 class="auth-lock-title" id="authLockTitle">MINE<span>XUS</span> CINEMA</h2>
+        <p class="auth-lock-sub" id="authLockSub">Sign in to sync your Watchlist, Continue Watching &amp; Release Calendar</p>
+      </div>
+      <button type="button" class="auth-frame-close" id="lockCloseBtn" aria-label="Close sign in" title="Close sign in"><span aria-hidden="true">×</span></button>
     </div>
-
-
-    <div id="lockLoginForm">
-      <div class="auth-field-row">
-        <label>Email Address</label>
-        <input type="email" id="lockEmail" class="auth-input" placeholder="you@example.com" required>
-      </div>
-      <div class="auth-field-row">
-        <label>Password</label>
-        <input type="password" id="lockPassword" class="auth-input" placeholder="••••••••" required>
-      </div>
-      <button class="btn btn-lock-submit" id="lockLoginBtn"><i class="fas fa-right-to-bracket"></i> Sign In to MINEXUS</button>
-      <button class="btn-google-lock" id="lockGoogleBtn"><i class="fab fa-google" style="color:#4285f4"></i> Continue with Google</button>
-      <a href="#" id="lockForgotPasswordLink" style="display:block;text-align:center;font-size:11.5px;color:var(--text2);margin-top:14px;text-decoration:underline">Forgot your password?</a>
-    </div>
-
-    <div id="lockSignupForm" style="display:none;">
-      <div class="auth-field-row">
-        <label>Full Name</label>
-        <input type="text" id="lockSignName" class="auth-input" placeholder="Your Name">
-      </div>
-      <div class="auth-field-row">
-        <label>Email Address</label>
-        <input type="email" id="lockSignEmail" class="auth-input" placeholder="you@example.com" required>
-      </div>
-      <div class="auth-field-row">
-        <label>Password</label>
-        <input type="password" id="lockSignPass" class="auth-input" placeholder="Min 6 characters" required>
-      </div>
-      <label class="auth-terms-check">
-        <input type="checkbox" id="lockAcceptTerms">
-        <span>I agree to the <a href="/terms-of-service.html" target="_blank" onclick="event.stopPropagation()">Terms of Service</a> and <a href="/privacy-policy.html" target="_blank" onclick="event.stopPropagation()">Privacy Policy</a></span>
-      </label>
-      <button class="btn btn-lock-submit" id="lockSignupBtn"><i class="fas fa-user-plus"></i> Create Account</button>
-      <button class="btn-google-lock" id="lockGoogleSignBtn"><i class="fab fa-google" style="color:#4285f4"></i> Sign Up with Google</button>
-    </div>
-
-    <div id="lockForgotForm" style="display:none;">
-      <p style="font-size:12px;color:var(--text2);margin-bottom:16px;text-align:left;line-height:1.6">
-        Enter the email you signed up with — we'll send you a link to reset your password.
-      </p>
-      <div class="auth-field-row">
-        <label>Email Address</label>
-        <input type="email" id="lockForgotEmail" class="auth-input" placeholder="you@example.com" required>
-      </div>
-      <button class="btn btn-lock-submit" id="lockForgotSubmitBtn"><i class="fas fa-paper-plane"></i> Send Reset Link</button>
-      <a href="#" id="lockBackToLoginLink" style="display:block;text-align:center;font-size:11.5px;color:var(--text2);margin-top:14px;text-decoration:underline">← Back to Sign In</a>
-    </div>
-
-    <a href="#" id="lockGateBackLink" style="display:none;text-align:center;font-size:11.5px;color:var(--text2);margin-top:14px;text-decoration:underline">← Back to browsing (watching needs an account)</a>
-
-    <div style="display:flex;gap:8px;justify-content:center;margin-top:18px;padding-top:14px;border-top:1px solid var(--border)">
-      <a href="/privacy-policy.html" target="_blank" style="font-size:10.5px;color:var(--text3);text-decoration:underline">Privacy Policy</a>
-      <span style="color:var(--text3);font-size:10.5px">•</span>
-      <a href="/terms-of-service.html" target="_blank" style="font-size:10.5px;color:var(--text3);text-decoration:underline">Terms of Service</a>
-    </div>
+    <iframe class="mx-login-frame" id="mxLoginFrame" src="/login.html?embedded=1" title="MINEXUS CINEMA account sign in" allow="popup" referrerpolicy="same-origin"></iframe>
   </div>
+  <a href="#" id="lockGateBackLink" style="display:none;text-align:center;font-size:11.5px;color:var(--text2);margin-top:14px;text-decoration:underline">← Back to browsing (watching needs an account)</a>
 </div>
 
 <!-- ===== BROADCAST NOTIFICATION POPUP ===== -->
@@ -3415,7 +3402,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <div class="mx-trailer-bar" id="mxLatestTrailerBar" aria-label="Latest Trailer Spotlight">
     <div class="mx-trailer-bar-inner">
       <div class="mx-trailer-bar-thumb" id="mxTrailerBarThumbWrap" role="button" tabindex="0" aria-label="Play Latest Trailer">
-        <img id="mxTrailerBarThumb" src="" alt="Latest Trailer" loading="lazy">
+        <img id="mxTrailerBarThumb" src="/icons/icon-192.png" alt="Latest Trailer" width="320" height="180" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='/icons/icon-192.png'">
         <div class="mx-trailer-bar-playicon"><i class="fas fa-play"></i></div>
       </div>
       <div class="mx-trailer-bar-info" id="mxTrailerBarInfo" role="button" tabindex="0">
@@ -3494,7 +3481,8 @@ html[data-mx-theme="oled"] body{background:#000000}
     <div class="direct-bar">
       <div class="direct-bar-title"><i class="fas fa-bolt"></i> Instant IMDb Streamer (Firebase Servers)</div>
       <div class="direct-form">
-        <input type="text" class="direct-input" id="directInput" placeholder="Enter IMDb ID (e.g. tt1375666)...">
+        <label class="mx-sr-only" for="directInput">IMDb ID</label>
+        <input type="text" class="direct-input" id="directInput" placeholder="Enter IMDb ID (e.g. tt1375666)..." autocomplete="off">
         <button class="btn-direct" id="directPlayBtn"><i class="fas fa-play"></i> Stream</button>
       </div>
       <div class="chips-row">
@@ -4057,6 +4045,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       <button class="search-page-back" id="searchPageBackBtn"><i class="fas fa-arrow-left"></i></button>
       <div class="search-box-container" style="flex:1">
         <i class="fas fa-search search-box-icon"></i>
+        <label class="mx-sr-only" for="searchPageInput">Search movies, series and live TV</label>
         <input type="text" class="search-box-input" id="searchPageInput" placeholder="Search movies, series, live TV..." autocomplete="off">
         <button class="search-box-clear" id="searchPageClear"><i class="fas fa-times"></i></button>
       </div>
@@ -4113,7 +4102,7 @@ html[data-mx-theme="oled"] body{background:#000000}
 
     <div class="dev-hero">
       <div class="dev-hero-avatar" id="devHeroAvatar" data-mx-reveal>
-        <img src="https://i.ibb.co/ycDrk5Hp/file-00000000eca48208bff02ce8e3e3bdf0.png" alt="Muaaz Iqbal — Founder &amp; Lead Developer">
+        <img src="https://i.ibb.co/ycDrk5Hp/file-00000000eca48208bff02ce8e3e3bdf0.png" alt="Muaaz Iqbal — Founder &amp; Lead Developer" width="320" height="320" decoding="async" onerror="this.onerror=null;this.src='/icons/icon-192.png'">
       </div>
       <h2 class="dev-hero-name mx-dev-shine" id="devHeroName" data-mx-reveal style="--mx-reveal-delay:.08s">Muaaz Iqbal</h2>
       <p class="dev-hero-role" id="devHeroRole" data-mx-reveal style="--mx-reveal-delay:.16s">Founder &amp; Lead Developer • MINEXUS TV &amp; MiTV Network</p>
@@ -4131,7 +4120,7 @@ html[data-mx-theme="oled"] body{background:#000000}
 
     <div class="dev-section" id="devAboutSection" data-mx-reveal>
       <h3><i class="fas fa-user-pen" style="color:var(--accent)"></i> About the Founder</h3>
-      <img class="dev-cover-banner" src="https://i.ibb.co/0yqS66nD/Chat-GPT-Image-Aug-17-2026-04-45-52-AM.png" alt="MINEXUS TV by Muaaz Iqbal" loading="lazy">
+      <img class="dev-cover-banner" src="https://i.ibb.co/0yqS66nD/Chat-GPT-Image-Aug-17-2026-04-45-52-AM.png" alt="MINEXUS TV by Muaaz Iqbal" width="1200" height="630" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='/icons/icon-512.png'">
       <p id="devAboutText">Muaaz Iqbal is an independent developer, entrepreneur, educator, writer, and trader from Kasur, Punjab, Pakistan. Building MINEXUS TV &amp; MiTV Network to bring fast, free HD movies, web series, Pakistani live TV, dual-engine music, and daily Quran ayat to everyone.</p>
       <div class="dev-projects-pills">
         <span class="dev-project-pill"><i class="fas fa-clapperboard"></i> MINEXUS TV</span>
@@ -4334,7 +4323,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <!-- Series Episode Bar -->
   <div class="episodes-section" id="episodesSection" style="display:none">
     <div class="season-row">
-      <label style="font-size:11px;color:var(--text3);font-weight:700">Season:</label>
+      <label for="seasonSelect" style="font-size:11px;color:var(--text3);font-weight:700">Season:</label>
       <select class="season-select" id="seasonSelect"></select>
       <div class="ep-nav" style="margin-left:auto">
         <button class="ep-nav-btn" id="prevEpBtn"><i class="fas fa-backward-step"></i></button>
@@ -4379,6 +4368,7 @@ html[data-mx-theme="oled"] body{background:#000000}
           <span>Related YouTube Videos &amp; Shorts</span>
         </h3>
         <form class="yt-rel-search-row" id="ytRelSearchForm" onsubmit="event.preventDefault();runCustomMovieYouTubeSearch()">
+          <label class="mx-sr-only" for="ytRelSearchInput">Search related YouTube videos</label>
           <input type="text" class="yt-rel-search-input" id="ytRelSearchInput" placeholder="Search YouTube for this movie / clips..." autocomplete="off">
           <button type="submit" class="yt-rel-search-btn"><i class="fas fa-search"></i></button>
         </form>
@@ -4437,7 +4427,8 @@ html[data-mx-theme="oled"] body{background:#000000}
       <span id="liveStatusText">Connecting...</span>
     </div>
     <div class="player-pro-actions">
-      <select id="liveQualitySelect" class="live-quality-sel" title="Stream Quality" onchange="setLiveHlsQuality(this.value)">
+      <label class="mx-sr-only" for="liveQualitySelect">Live stream quality</label>
+      <select id="liveQualitySelect" class="live-quality-sel" title="Stream Quality" aria-label="Live stream quality" onchange="setLiveHlsQuality(this.value)">
         <option value="-1">Auto HD</option>
       </select>
       <select id="liveSpeedSelect" class="live-quality-sel" title="Playback speed" onchange="setLiveSpeed(this.value)" aria-label="Playback speed">
@@ -4488,6 +4479,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <div style="padding:0 14px 14px">
     <div class="search-box-container">
       <i class="fas fa-search search-box-icon"></i>
+      <label class="mx-sr-only" for="musicSearchInput">Search music, songs and artists</label>
       <input type="text" class="search-box-input" id="musicSearchInput" placeholder="Search any song, artist, naat, OST, or YouTube Music..." autocomplete="off">
       <button class="search-box-clear" id="musicSearchClear"><i class="fas fa-times"></i></button>
     </div>
@@ -4637,7 +4629,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <div class="mini-player-progress" id="miniPlayerProgressBar"><div class="mini-player-progress-fill" id="miniPlayerProgressFill"></div></div>
   <div class="mini-player-download-progress" id="miniPlayerDownloadProgress" style="display:none;width:0%"></div>
   <div class="mini-player-body">
-    <img class="mini-player-art" id="miniPlayerArt" src="" alt="">
+    <img class="mini-player-art" id="miniPlayerArt" src="/icons/icon-192.png" alt="" width="48" height="48" decoding="async" onerror="this.onerror=null;this.src='/icons/icon-192.png'">
     <div class="mini-player-info" id="miniPlayerInfo">
       <div class="mini-player-title">
         <span class="mx-eq-bars paused" id="miniPlayerEq"><i></i><i></i><i></i></span>
@@ -4724,13 +4716,13 @@ html[data-mx-theme="oled"] body{background:#000000}
 </nav>
 
 <!-- ===== DEVELOPER CREDIT / SAFE-AREA FOOTER ===== -->
-<footer class="site-footer" id="siteFooter" data-mx-reveal>
-  <a class="site-footer-credit" href="/blog/muaaz-iqbal-full-profile" aria-label="Muaaz Iqbal — Founder and Lead Developer. Open full profile">
+<footer class="site-footer" id="siteFooter">
+  <a class="site-footer-credit" href="/blog/muaaz-iqbal-full-profile" aria-label="Muaaz Iqbal — Founder and Lead Developer in Kasur, Punjab, Pakistan. Open full profile">
     <span>Developed by <strong>Muaaz Iqbal</strong> &amp; <strong>MI Org Partners</strong> <i class="fas fa-heart footer-heart"></i></span>
     <small>Founder &amp; Lead Developer · Kasur, Punjab, Pakistan</small>
   </a>
-  <button type="button" class="site-footer-profile" onclick="switchView('developer')">
-    About &amp; projects <i class="fas fa-arrow-right" aria-hidden="true"></i>
+  <button type="button" class="site-footer-profile" onclick="switchView('developer')" aria-label="About MINEXUS projects">
+    <span class="site-footer-profile-full">About &amp; projects</span><span class="site-footer-profile-short">About</span> <i class="fas fa-arrow-right" aria-hidden="true"></i>
   </button>
 </footer>
 
@@ -4753,11 +4745,67 @@ const firebaseConfig = {
   appId: "1:525018595285:web:d2c443e2734a66e357475c",
   measurementId: "G-TY14QWHQDJ"
 };
-firebase.initializeApp(firebaseConfig);
-const auth = firebase.auth();
-const db = firebase.database();
-const googleProvider = new firebase.auth.GoogleAuthProvider();
-window.addEventListener('load', () => { try { if (firebase.analytics) firebase.analytics(); } catch (_) {} });
+/* Keep browsing usable when a CDN is blocked or offline. The fallback is
+   deliberately inert: it never pretends to persist a user or write data. */
+function mxInstallOfflineFirebase() {
+  const snapshot = {
+    val: () => null, exists: () => false, forEach: () => false,
+    numChildren: () => 0, child: () => snapshot
+  };
+  const makeRef = (path = '') => new Proxy({ key: path ? String(path).split('/').pop() : 'offline', path }, {
+    get(target, property) {
+      if (property in target) return target[property];
+      if (property === 'once' || property === 'get') return () => Promise.resolve(snapshot);
+      if (property === 'set' || property === 'update' || property === 'remove') return () => Promise.resolve();
+      if (property === 'transaction') return () => Promise.resolve({ committed: false, snapshot });
+      if (property === 'push') return () => makeRef(path ? path + '/offline' : 'offline');
+      if (property === 'on' || property === 'off') return () => {};
+      return () => makeRef(path);
+    }
+  });
+  const offlineAuth = {
+    currentUser: null,
+    setPersistence: () => Promise.resolve(),
+    authStateReady: () => Promise.resolve(),
+    onAuthStateChanged: (callback) => { callback(null); return () => {}; },
+    signInAnonymously: () => Promise.resolve({ user: null }),
+    signOut: () => Promise.resolve(),
+    getRedirectResult: () => Promise.resolve(null),
+    signInWithRedirect: () => Promise.reject(Object.assign(new Error('Auth is offline'), { code: 'auth/network-request-failed' })),
+    signInWithPopup: () => Promise.reject(Object.assign(new Error('Auth is offline'), { code: 'auth/network-request-failed' }))
+  };
+  const authFactory = Object.assign(() => offlineAuth, {
+    GoogleAuthProvider: function OfflineGoogleProvider() {},
+    Auth: { Persistence: { LOCAL: 'local' } }
+  });
+  const databaseFactory = Object.assign(() => ({ ref: makeRef }), {
+    ServerValue: { TIMESTAMP: Date.now(), increment: (value) => value }
+  });
+  window.firebase = {
+    apps: [], initializeApp: () => {}, auth: authFactory, database: databaseFactory
+  };
+}
+
+const mxFirebaseSdkReady = !!(window.firebase &&
+  typeof window.firebase.initializeApp === 'function' &&
+  typeof window.firebase.auth === 'function' &&
+  typeof window.firebase.database === 'function');
+let auth;
+let db;
+let googleProvider;
+try {
+  if (!mxFirebaseSdkReady) mxInstallOfflineFirebase();
+  try { window.firebase.initializeApp(firebaseConfig); } catch (_) {}
+  auth = window.firebase.auth();
+  db = window.firebase.database();
+  googleProvider = new window.firebase.auth.GoogleAuthProvider();
+} catch (_) {
+  mxInstallOfflineFirebase();
+  auth = window.firebase.auth();
+  db = window.firebase.database();
+  googleProvider = new window.firebase.auth.GoogleAuthProvider();
+}
+window.addEventListener('load', () => { try { if (window.firebase.analytics) window.firebase.analytics(); } catch (_) {} });
 
 /* Forces Firebase Auth to persist the session in IndexedDB/localStorage
    (survives closing the tab, restarting the browser, and reopening the
@@ -4773,7 +4821,7 @@ window.addEventListener('load', () => { try { if (firebase.analytics) firebase.a
    a user action (see authLockOverlay usage below), so there's no
    flash-of-"please sign in" while this and the first onAuthStateChanged
    callback are still resolving. */
-auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(err => {
+auth.setPersistence(window.firebase.auth.Auth.Persistence.LOCAL).catch(err => {
   // Some privacy modes (Safari private browsing, some locked-down
   // corporate/managed browsers) block IndexedDB entirely, so this can
   // legitimately reject there — falling back to Firebase's default
@@ -4997,17 +5045,86 @@ function ensureAnalyticsIdentity() {
 
 /* ---- PWA SERVICE WORKER REGISTRATION & INSTALL PROMPT ---- */
 let deferredPrompt = null;
+let pwaPromptInFlight = false;
+
+function pwaStorageSet(key, value) {
+  try { localStorage.setItem(key, value); } catch (_) {}
+}
+function pwaSessionSet(key, value) {
+  try { sessionStorage.setItem(key, value); } catch (_) {}
+}
+function hidePwaUi() {
+  const banner = document.getElementById('pwaBanner');
+  const nudge = document.getElementById('pwaInstallNudge');
+  if (banner) { banner.style.display = 'none'; banner.classList.remove('show'); }
+  if (nudge) nudge.style.display = 'none';
+  document.body.classList.remove('pwa-visible', 'pwa-nudge-visible', 'mx-pwa-bar-visible');
+}
+function dismissPwaUi() {
+  hidePwaUi();
+  pwaStorageSet('mx_pwa_dismissed_until', String(Date.now() + 24 * 60 * 60 * 1000));
+  pwaSessionSet('pwaNudgeDismissed', '1');
+}
+function showManualInstallInstructions() {
+  const ua = navigator.userAgent || '';
+  if (/iPad|iPhone|iPod/.test(ua) && !window.MSStream) {
+    toast('Tap the Share icon, then "Add to Home Screen"', 'info');
+  } else if (/Edg/.test(ua)) {
+    toast('Open the browser menu (top-right) → "Install app" or "Add to Home screen"', 'info');
+  } else if (/Firefox/.test(ua)) {
+    toast('Open the browser menu → "Install" or add MINEXUS to your home screen', 'info');
+  } else {
+    toast('Open your browser menu and look for "Install App" or "Add to Home Screen"', 'info');
+  }
+}
+function waitForDeferredPrompt(timeoutMs) {
+  if (deferredPrompt) return Promise.resolve(deferredPrompt);
+  return new Promise((resolve) => {
+    let timer = null;
+    const cleanup = () => {
+      if (timer) clearTimeout(timer);
+      window.removeEventListener('beforeinstallprompt', onPrompt);
+    };
+    const onPrompt = (event) => {
+      cleanup();
+      deferredPrompt = event;
+      resolve(event);
+    };
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    timer = setTimeout(() => { cleanup(); resolve(null); }, timeoutMs);
+  });
+}
+async function promptPwaInstall() {
+  if (pwaPromptInFlight) return;
+  pwaPromptInFlight = true;
+  try {
+    const promptRef = deferredPrompt || await waitForDeferredPrompt(1200);
+    if (!promptRef) { showManualInstallInstructions(); return; }
+    // The event is single-use. Clear it before prompting so a double tap can
+    // never call prompt() twice or leave a stale prompt in memory.
+    deferredPrompt = null;
+    await promptRef.prompt();
+    const choice = await promptRef.userChoice;
+    if (choice && choice.outcome === 'accepted') {
+      hidePwaUi();
+      pwaStorageSet('minexus_pwa_installed', '1');
+    }
+  } catch (_) {
+    deferredPrompt = null;
+    showManualInstallInstructions();
+  } finally {
+    pwaPromptInFlight = false;
+  }
+}
+
+/* ---- PWA SERVICE WORKER REGISTRATION & NATIVE INSTALL PROMPT ---- */
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').then(reg => {
-    // Check for a new SW on every load; if one is waiting, activate it immediately
-    // so desktop/Android never get stuck on an old cached build.
     reg.addEventListener('updatefound', () => {
       const nw = reg.installing;
       if (!nw) return;
       nw.addEventListener('statechange', () => {
-        if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-          nw.postMessage('SKIP_WAITING');
-        }
+        if (nw.state === 'installed' && navigator.serviceWorker.controller) nw.postMessage('SKIP_WAITING');
       });
     });
     if (reg.waiting) reg.waiting.postMessage('SKIP_WAITING');
@@ -5022,181 +5139,45 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-window.addEventListener('beforeinstallprompt', e => {
-  e.preventDefault();
-  deferredPrompt = e;
-  const pwaBanner = document.getElementById('pwaBanner');
-  // Respect the user's dismissal for a 7-day cooldown (persisted in
-  // localStorage — see MXFX.initPwaPill in js/cinema-upgrade.js). Once the
-  // app is actually installed the banner never returns; a legacy permanent
-  // `true` from older builds is migrated to a fresh timestamp so it expires
-  // after one cooldown window instead of hiding the bar forever.
-  let pwaDismissed = false;
-  try {
-    const rawDismiss = localStorage.getItem('mx_pwa_dismissed');
-    if (rawDismiss === 'true') {
-      localStorage.setItem('mx_pwa_dismissed', JSON.stringify({ v: 1, ts: Date.now() }));
-      pwaDismissed = true;
-    } else if (rawDismiss) {
-      const d = JSON.parse(rawDismiss);
-      if (d && d.installed) pwaDismissed = true;
-      else if (d && Number(d.ts) && (Date.now() - Number(d.ts)) < 7 * 24 * 60 * 60 * 1000) pwaDismissed = true;
-    }
-  } catch (_) {}
-  if (pwaDismissed && pwaBanner) pwaBanner.remove();
-  else if (pwaBanner) {
-    pwaBanner.classList.add('show');
-    // Phones place this prompt in the active view's normal flow; desktop and
-    // player views use the measured floating-bar clearance (watch-layout.js).
-    document.body.classList.add('pwa-visible');
-  }
-  // A real one-tap install is now possible — reveal the nudge (if it was
-  // being held back waiting for this exact event) with a fully working button.
-  if (window.__MINEXUS_PWA_WAIT__) {
-    window.__MINEXUS_PWA_WAIT__ = false;
-    const nudge = document.getElementById('pwaInstallNudge');
-    const bannerShown = pwaBanner && pwaBanner.classList.contains('show');
-    if (bannerShown) {
-      // One prompt at a time — the real install prompt replaces the nudge.
-      if (nudge) nudge.style.display = 'none';
-      document.body.classList.remove('pwa-nudge-visible');
-    } else if (nudge && nudge.style.display === 'none' && !sessionStorage.getItem('pwaNudgeDismissed') && !localStorage.getItem('minexus_pwa_installed')) {
-      nudge.style.display = 'flex';
-      document.body.classList.add('pwa-nudge-visible');
-    }
-  }
+window.addEventListener('beforeinstallprompt', (event) => {
+  // Do not preventDefault here. Chrome then shows its own accessible install
+  // banner instead of logging "Banner not shown" after suppressing it. The
+  // event is retained for a fallback install button if the user opens one.
+  deferredPrompt = event;
+  window.__MINEXUS_PWA_WAIT__ = false;
+  window.__MINEXUS_PWA_NATIVE__ = true;
+  hidePwaUi();
 });
 
-document.getElementById('pwaBannerCloseBtn')?.addEventListener('click', () => {
-  const pb = document.getElementById('pwaBanner');
-  if (pb) { pb.style.display = 'none'; pb.classList.remove('show'); }
-  document.body.classList.remove('pwa-visible');
-  try { localStorage.setItem('mx_pwa_dismissed_until', String(Date.now() + 24 * 60 * 60 * 1000)); } catch (_) {}
-  try { sessionStorage.setItem('pwaNudgeDismissed', '1'); } catch (_) {}
-});
+document.getElementById('pwaBannerCloseBtn')?.addEventListener('click', dismissPwaUi);
+document.getElementById('pwaNudgeCloseBtn')?.addEventListener('click', dismissPwaUi);
+document.getElementById('btnPwaInstall')?.addEventListener('click', promptPwaInstall);
+document.getElementById('pwaNudgeInstallBtn')?.addEventListener('click', promptPwaInstall);
 
-document.getElementById('btnPwaInstall')?.addEventListener('click', async () => {
-  if (deferredPrompt) {
-    deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    if (outcome === 'accepted') {
-      const pb = document.getElementById('pwaBanner');
-      if (pb) { pb.style.display = 'none'; pb.classList.remove('show'); }
-      document.body.classList.remove('pwa-visible');
-    }
-    deferredPrompt = null;
-  }
-});
-
-/* ---- INSTALL NUDGE: optional, never blocking ----
-   Browser tab usage is fully supported — this only offers a one-tap install
-   for people who'd like the full-screen app experience. iOS has no
-   programmatic install API, so on iOS the button instead explains the
-   manual Share → Add to Home Screen steps via a toast.
-
-   FIX (was reported as "Install button only helps, never actually
-   installs"): the button used to fire its manual-instructions toast
-   whenever `deferredPrompt` was still null at the moment of the click —
-   which was almost always, because the nudge banner rendered on page load,
-   before Chrome had finished its installability check and fired
-   `beforeinstallprompt`. Two changes fix that:
-   1. The banner itself is now held back (see the inline <script> right
-      after #pwaInstallNudge) until beforeinstallprompt actually fires, so
-      by the time the button is visible on Chrome/Edge/Android it's already
-      backed by a real deferredPrompt.
-   2. As a safety net, a click that still finds deferredPrompt empty now
-      waits briefly for a late-arriving event before giving up and showing
-      manual steps, instead of giving up instantly. */
 (function setupPwaNudge() {
-  const ua = navigator.userAgent || '';
-  const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
   const nudge = document.getElementById('pwaInstallNudge');
-  const installBtn = document.getElementById('pwaNudgeInstallBtn');
-  const closeBtn = document.getElementById('pwaNudgeCloseBtn');
-
-  function waitForDeferredPrompt(timeoutMs) {
-    if (deferredPrompt) return Promise.resolve(deferredPrompt);
-    return new Promise(resolve => {
-      const started = Date.now();
-      const iv = setInterval(() => {
-        if (deferredPrompt || Date.now() - started > timeoutMs) {
-          clearInterval(iv);
-          resolve(deferredPrompt);
-        }
-      }, 150);
-    });
-  }
-
-  if (closeBtn) {
-    closeBtn.addEventListener('click', () => {
-      if (nudge) nudge.style.display = 'none';
-      document.body.classList.remove('pwa-nudge-visible');
-      try { localStorage.setItem('mx_pwa_dismissed_until', String(Date.now() + 24 * 60 * 60 * 1000)); } catch (_) {}
-      sessionStorage.setItem('pwaNudgeDismissed', '1');
-    });
-    const collapseBtn = document.getElementById('pwaNudgeCollapseBtn');
-    if (collapseBtn && nudge) {
-      collapseBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        nudge.classList.add('is-collapsed');
-        collapseBtn.setAttribute('aria-label', 'Expand install pill');
-      });
-      nudge.addEventListener('click', (e) => {
-        if (nudge.classList.contains('is-collapsed') && !e.target.closest('#pwaNudgeCloseBtn')) {
-          nudge.classList.remove('is-collapsed');
-          collapseBtn.setAttribute('aria-label', 'Collapse install pill');
-        }
-      });
+  const collapseBtn = document.getElementById('pwaNudgeCollapseBtn');
+  if (!nudge || !collapseBtn) return;
+  collapseBtn.addEventListener('click', (event) => {
+    event.stopPropagation();
+    nudge.classList.add('is-collapsed');
+    collapseBtn.setAttribute('aria-label', 'Expand install pill');
+  });
+  nudge.addEventListener('click', (event) => {
+    if (nudge.classList.contains('is-collapsed') && !event.target.closest('#pwaNudgeCloseBtn')) {
+      nudge.classList.remove('is-collapsed');
+      collapseBtn.setAttribute('aria-label', 'Collapse install pill');
     }
-  }
-
-  if (installBtn) {
-    installBtn.addEventListener('click', async () => {
-      if (isIOS) {
-        toast('Tap the Share icon, then "Add to Home Screen"', 'info');
-        return;
-      }
-      if (!deferredPrompt) {
-        installBtn.classList.add('pwa-nudge-btn-waiting');
-        await waitForDeferredPrompt(1800);
-        installBtn.classList.remove('pwa-nudge-btn-waiting');
-      }
-      if (deferredPrompt) {
-        const promptRef = deferredPrompt;
-        deferredPrompt = null;
-        promptRef.prompt();
-        const { outcome } = await promptRef.userChoice;
-        if (outcome === 'accepted' && nudge) {
-          nudge.style.display = 'none';
-          document.body.classList.remove('pwa-nudge-visible');
-        }
-      } else {
-        // Genuinely unsupported here (or already installed) — give a
-        // precise fallback path instead of a vague message.
-        const isChrome = /Chrome/.test(ua) && !/Edg|OPR|Brave/.test(ua);
-        const isEdge = /Edg/.test(ua);
-        const isFirefox = /Firefox/.test(ua);
-        if (isChrome || isEdge) {
-          toast('Tap ⋮ (menu, top-right) → "Install app" or "Add to Home screen"', 'info');
-        } else if (isFirefox) {
-          toast('Tap ⋮ (menu) → "Install" (Firefox for Android 130+) or add via ⊕ in the address bar on desktop', 'info');
-        } else {
-          toast('Open your browser menu and look for "Install App" or "Add to Home Screen"', 'info');
-        }
-      }
-    });
-  }
-
-  window.addEventListener('appinstalled', () => {
-    toast('✅ App installed!', 'success');
-    if (nudge) nudge.style.display = 'none';
-    document.body.classList.remove('pwa-nudge-visible');
-    try {
-      localStorage.setItem('minexus_pwa_installed', '1');
-      localStorage.setItem('mx_pwa_dismissed', 'true'); // installed → never nag again
-    } catch (e) {}
   });
 })();
+
+window.addEventListener('appinstalled', () => {
+  deferredPrompt = null;
+  hidePwaUi();
+  pwaStorageSet('minexus_pwa_installed', '1');
+  pwaStorageSet('mx_pwa_dismissed', 'true');
+  toast('✅ App installed!', 'success');
+});
 
 /* ---- FIREBASE-ONLY STREAMING SERVERS ----
    All legacy hardcoded built-in servers (server1..server29) were removed and
@@ -5627,7 +5608,10 @@ const _MX_AUTH_LOCK_SUB_DEFAULT = 'Sign in to sync your Watchlist, Continue Watc
 function mxStorePendingPlayback(p) {
   _mxPendingPlayback = p;
   try {
-    if (p && ['player', 'direct', 'live', 'theater'].includes(p.kind)) {
+    // Persist every gated kind, not just the movie player. Google's top-level
+    // redirect reloads this document, so an in-memory-only queue would lose
+    // music, Live TV and theater playback before sign-in can resume it.
+    if (p && typeof p === 'object') {
       sessionStorage.setItem(_MX_PENDING_PLAYBACK_KEY, JSON.stringify(p));
     }
   } catch (_) {}
@@ -6731,7 +6715,7 @@ function buildCard(item, size = 'standard') {
   return `
     <div class="card ${size}" data-key="${key}" tabindex="0" role="button"
       aria-label="${esc(item.title)} — ${item.type === 'series' ? 'series' : 'movie'}${item.year ? ', ' + esc(item.year) : ''}">
-      <img class="card-poster" src="${esc(primaryPoster)}" alt="${esc(item.title)}" loading="lazy" decoding="async"
+      <img class="card-poster" src="${esc(primaryPoster)}" alt="${esc(item.title)}" width="300" height="450" loading="lazy" decoding="async"
         data-fallback-stage="0"
         onerror="posterFallback(this, '${esc(altPoster)}')">
       <div class="card-overlay"><div class="card-play-icon"><i class="fas fa-play"></i></div></div>
@@ -6937,7 +6921,7 @@ function renderHomeLivePreview() {
       return `
       <div class="channel-card" data-key="${key}" style="flex-shrink:0;width:150px;scroll-snap-align:start" data-home-live-key="${key}">
         <div class="channel-logo-wrap">
-          ${ch.logo ? `<img class="channel-logo" src="${esc(ch.logo)}" alt="${esc(ch.name)}" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
+          ${ch.logo ? `<img class="channel-logo" src="${esc(ch.logo)}" alt="${esc(ch.name)}" width="96" height="96" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
           <div class="channel-logo-fallback">${esc((ch.name || '?').slice(0, 3).toUpperCase())}</div>
           <div class="channel-live-badge">LIVE</div>
         </div>
@@ -6980,7 +6964,7 @@ async function loadHomeMusicPreview() {
       const pieces = songs.map((s, i) => `
         <div class="music-card" data-home-music-idx="${i}" style="scroll-snap-align:start">
           <div class="music-card-art-wrap">
-            <img src="${esc(s.image)}" alt="" loading="lazy" decoding="async" onerror="this.style.opacity=0">
+            <img src="${esc(s.image)}" alt="" width="118" height="118" loading="lazy" decoding="async" onerror="this.style.opacity=0">
             <div class="music-card-playbtn"><i class="fas fa-play"></i></div>
           </div>
           <div class="music-card-title">${esc(s.title)}</div>
@@ -7115,7 +7099,7 @@ function _renderLiveChannelsGrid(grid, channels) {
     <div class="channel-card" data-key="${key}">
       <button type="button" class="ch-pin" data-pin-name="${esc(ch.name || '')}" aria-pressed="false" aria-label="Pin ${esc(ch.name || 'channel')} to favorites" title="Pin channel"><i class="fas fa-star"></i></button>
       <div class="channel-logo-wrap">
-        ${ch.logo ? `<img class="channel-logo" src="${esc(ch.logo)}" alt="${esc(ch.name)}" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
+        ${ch.logo ? `<img class="channel-logo" src="${esc(ch.logo)}" alt="${esc(ch.name)}" width="96" height="96" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
         <div class="channel-logo-fallback">${esc((ch.name || '?').slice(0, 3).toUpperCase())}</div>
         <div class="channel-live-badge">LIVE</div>
       </div>
@@ -7332,7 +7316,7 @@ function renderLiveQuickZapper(activeCh) {
   strip.innerHTML = list.map((c, idx) => {
     const isActive = c === activeCh || (c._key && activeCh && c._key === activeCh._key) || c.name === activeCh?.name;
     return `<button type="button" class="live-zapper-chip${isActive ? ' active' : ''}" data-zap-idx="${idx}">
-      ${c.logo ? `<img src="${esc(c.logo)}" alt="" loading="lazy" onerror="this.style.display='none'">` : '<i class="fas fa-tv"></i>'}
+      ${c.logo ? `<img src="${esc(c.logo)}" alt="" width="20" height="20" loading="lazy" onerror="this.style.display='none'">` : '<i class="fas fa-tv"></i>'}
       <span>${esc(c.name)}</span>
     </button>`;
   }).join('');
@@ -7937,7 +7921,7 @@ function mdvCard(v) {
   return `
     <button type="button" class="mdv-card${v.isShort ? ' mdv-is-short' : ''}" data-mdv="${idx}" aria-label="Play ${esc(v.title || 'video')}">
       <span class="mdv-thumb">
-        <img src="${esc(v.thumbHq || v.thumb || '')}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">
+        <img src="${esc(v.thumbHq || v.thumb || '')}" alt="" width="320" height="180" loading="lazy" decoding="async" onerror="this.style.display='none'">
         <span class="mdv-badge ${badgeCls}">${esc(badge)}</span>
         <span class="mdv-later-btn${inLater ? ' active' : ''}" data-media-later="${idx}" role="button" tabindex="0" aria-label="Save ${esc(v.title || 'video')} to Watch Later" title="Watch Later"><i class="far fa-clock"></i></span>
         ${dur ? `<span class="mdv-dur">${esc(dur)}</span>` : ''}
@@ -8780,7 +8764,7 @@ async function loadCastSection(meta) {
   // so tap-to-profile wiring below is unchanged.
   const castCardHtml = ({ c, idx }) => `
     <div class="cast-card" role="button" tabindex="0" data-cast-idx="${idx}" title="View ${esc(c.name)} profile &amp; filmography">
-      <img class="cast-photo" src="${esc(c.photo || _fallbackPosterSvg)}" alt="${esc(c.name)}" loading="lazy"
+      <img class="cast-photo" src="${esc(c.photo || _fallbackPosterSvg)}" alt="${esc(c.name)}" width="72" height="72" loading="lazy"
         onerror="this.src='${_fallbackPosterSvg}'">
       <div class="cast-name">${esc(c.name)}</div>
       <div class="cast-char">${esc(c.character || '')}</div>
@@ -8856,7 +8840,7 @@ function renderCastFilmography(filter) {
   }
   grid.innerHTML = items.slice(0, 36).map((m, i) => `
     <div class="cast-credit-card" data-credit-idx="${i}">
-      <img class="cast-credit-poster" src="${esc(m.poster || _fallbackPosterSvg)}" alt="${esc(m.title)}" loading="lazy" onerror="this.src='${_fallbackPosterSvg}'">
+      <img class="cast-credit-poster" src="${esc(m.poster || _fallbackPosterSvg)}" alt="${esc(m.title)}" width="300" height="450" loading="lazy" onerror="this.src='${_fallbackPosterSvg}'">
       <div class="cast-credit-info">
         <div class="cast-credit-title">${esc(m.title)}</div>
         <div class="cast-credit-sub">${m.year ? esc(m.year) : ''}${m.rating ? ` • ⭐ ${esc(m.rating)}` : ''}</div>
@@ -8955,7 +8939,7 @@ async function openCastProfile(personId, fallbackName, fallbackPhoto) {
         ${p.photos.length > 1 ? `
           <h3 style="font-size:13.5px;font-weight:800;margin-bottom:8px;color:#fff"><i class="fas fa-images" style="color:var(--gold)"></i> Photos</h3>
           <div class="cast-gallery-strip">
-            ${p.photos.map(ph => `<img class="cast-gallery-img" src="${esc(ph)}" alt="${esc(p.name)}" loading="lazy">`).join('')}
+            ${p.photos.map(ph => `<img class="cast-gallery-img" src="${esc(ph)}" alt="${esc(p.name)}" width="84" height="118" loading="lazy">`).join('')}
           </div>
         ` : ''}
         <h3 style="font-size:14px;font-weight:800;margin-bottom:10px;color:#fff"><i class="fas fa-film" style="color:var(--accent)"></i> Known For &amp; Filmography (${p.credits.length})</h3>
@@ -9041,7 +9025,7 @@ async function loadMovieRelatedYouTube(item, tab = 'all', customQuery = '') {
         shortsStrip.innerHTML = shorts.map((s, i) => `
           <div class="yt-short-card" data-ytshort-idx="${i}">
             <div class="yt-short-thumb-wrap">
-              <img class="yt-short-thumb" src="${esc(s.thumbHq || s.thumb)}" alt="${esc(s.title)}" loading="lazy">
+              <img class="yt-short-thumb" src="${esc(s.thumbHq || s.thumb)}" alt="${esc(s.title)}" width="180" height="320" loading="lazy">
               <div class="yt-short-grad"></div>
               <span class="yt-short-badge"><i class="fas fa-bolt"></i> SHORT</span>
               <span class="yt-short-play"><i class="fas fa-play"></i></span>
@@ -9076,7 +9060,7 @@ async function loadMovieRelatedYouTube(item, tab = 'all', customQuery = '') {
     grid.innerHTML = interleaveAdCards(videos.map((v, i) => `
       <div class="yt-vid-card" data-ytvid-idx="${i}">
         <div class="yt-vid-thumb-wrap">
-          <img class="yt-vid-thumb" src="${esc(v.thumbHq || v.thumb)}" alt="${esc(v.title)}" loading="lazy">
+          <img class="yt-vid-thumb" src="${esc(v.thumbHq || v.thumb)}" alt="${esc(v.title)}" width="320" height="180" loading="lazy">
           ${v.durationText ? `<span class="yt-vid-dur">${esc(v.durationText)}</span>` : ''}
           <span class="yt-vid-play-pill"><i class="fas fa-play"></i></span>
         </div>
@@ -10319,7 +10303,7 @@ async function playYouTubeAutoServer(item, token) {
         const blocked = chanKeyOf(c) && S._ytBlockedChannels.has(chanKeyOf(c));
         return `
         <button type="button" class="mx-yt-pick" onclick="mxYtPlayCandidate(${i})" aria-label="Play ${esc(c.title || 'video')}">
-          <img src="${esc(c.thumb || c.thumbHq || `https://i.ytimg.com/vi/${c.videoId}/mqdefault.jpg`)}" alt="" loading="lazy" onerror="this.style.display='none'">
+          <img src="${esc(c.thumb || c.thumbHq || `https://i.ytimg.com/vi/${c.videoId}/mqdefault.jpg`)}" alt="" width="320" height="180" loading="lazy" onerror="this.style.display='none'">
           ${blocked ? '<span class="mx-yt-pick-badge">Embed blocked</span>' : ''}
           <span class="mx-yt-pick-title">${esc(c.title || 'YouTube video')}</span>
           <span class="mx-yt-pick-meta">${esc(c.channel || '')}${c.views ? ' • ' + esc(c.views) : ''}${c.durationText ? ' • ' + esc(c.durationText) : ''}</span>
@@ -10854,7 +10838,7 @@ function mxArtistInitials(name) {
 function mxArtistChipArt(name, image, cls) {
   const initials = `<span class="${esc(cls || 'artist-chip-art')} mx-artist-initials" aria-hidden="true" style="${image ? 'display:none' : 'display:inline-flex'}">${esc(mxArtistInitials(name))}</span>`;
   if (!image) return initials;
-  return `<img class="${esc(cls || 'artist-chip-art')}" src="${esc(image)}" alt="${esc(name)}" loading="lazy" decoding="async" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex'">${initials}`;
+  return `<img class="${esc(cls || 'artist-chip-art')}" src="${esc(image)}" alt="${esc(name)}" width="64" height="64" loading="lazy" decoding="async" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex'">${initials}`;
 }
 
 function normalizeSong(raw) {
@@ -11186,7 +11170,7 @@ async function loadTrendingSongs() {
         <div class="music-banner-row">
           ${featured.map((s, i) => `
             <div class="music-banner-card" data-play-idx="${featuredStart + i}">
-              <img src="${esc(s.image)}" alt="" loading="lazy" decoding="async" onerror="this.style.opacity=0">
+              <img src="${esc(s.image)}" alt="" width="200" height="110" loading="lazy" decoding="async" onerror="this.style.opacity=0">
               <div class="music-banner-card-overlay">
                 <div class="music-banner-card-title">${esc(s.title)}</div>
                 <div class="music-banner-card-artist">${esc(s.artist)}</div>
@@ -11226,7 +11210,7 @@ async function loadTrendingSongs() {
               return `
               <div class="music-card" data-play-idx="${genreQueueIndex.get(mxSongKey(s))}">
                 <div class="music-card-art-wrap">
-                  <img src="${esc(s.image)}" alt="" loading="lazy" decoding="async" onerror="this.style.opacity=0">
+                  <img src="${esc(s.image)}" alt="" width="118" height="118" loading="lazy" decoding="async" onerror="this.style.opacity=0">
                   <div class="music-card-playbtn"><i class="fas fa-play"></i></div>
                 </div>
                 <div class="music-card-title">${esc(s.title)}</div>
@@ -11472,7 +11456,7 @@ function renderMusicGroupBy(mode) {
   const groupList = Object.values(groups).sort((a, b) => b.songs.length - a.songs.length);
   list.innerHTML = groupList.map(g => `
     <div class="music-item" data-group-play="${g.songs[0]}">
-      <img class="music-item-art" src="${esc(g.image)}" alt="" loading="lazy" decoding="async" onerror="this.style.opacity=0" style="border-radius:${mode === 'artist' ? '50%' : '9px'}">
+      <img class="music-item-art" src="${esc(g.image)}" alt="" width="48" height="48" loading="lazy" decoding="async" onerror="this.style.opacity=0" style="border-radius:${mode === 'artist' ? '50%' : '9px'}">
       <div class="music-item-info">
         <div class="music-item-title">${esc(g.name)}</div>
         <div class="music-item-artist">${g.songs.length} song${g.songs.length > 1 ? 's' : ''}</div>
@@ -11493,7 +11477,7 @@ function renderSongRow(s, i) {
   const isYt = s.source === 'youtube' || (!s.audioUrl && !!s.videoId);
   return `
     <div class="music-item${musicState.index === i && musicState.playing ? ' playing' : ''}" data-idx="${i}" data-song-id="${esc(s.id)}" style="position:relative;overflow:hidden">
-      <img class="music-item-art" src="${esc(s.image)}" alt="" loading="lazy" decoding="async" onerror="this.style.opacity=0">
+      <img class="music-item-art" src="${esc(s.image)}" alt="" width="48" height="48" loading="lazy" decoding="async" onerror="this.style.opacity=0">
       <div class="music-item-info">
         <div class="music-item-title">${esc(s.title)} ${isYt ? '<span class="music-source-badge"><i class="fab fa-youtube"></i> YT MUSIC</span>' : ''} ${s.isPreviewOnly ? '<span style="font-size:9px;font-weight:800;color:#000;background:var(--gold);border-radius:5px;padding:1px 5px;margin-left:4px;vertical-align:middle">30s PREVIEW</span>' : ''} ${offline ? '<span class="music-item-badge-offline"><i class="fas fa-download"></i> Offline</span>' : ''}</div>
         <div class="music-item-artist">${esc(s.artist)}${s.durationText ? ` • ${esc(s.durationText)}` : ''}${downloading ? ' <span style="color:var(--cyan)">• Downloading...</span>' : ''}</div>
@@ -11750,9 +11734,14 @@ async function playMusicAt(idx) {
     window._mxActiveArtBlobUrl = artSrc;
   }
   document.getElementById('miniPlayer').style.display = 'block';
-  document.getElementById('miniPlayerArt').src = artSrc;
-  document.getElementById('miniPlayerArt').onerror = function () { this.style.opacity = '0'; };
-  document.getElementById('miniPlayerArt').onload = function () { this.style.opacity = '1'; };
+  const miniPlayerArt = document.getElementById('miniPlayerArt');
+  miniPlayerArt.src = artSrc || '/icons/icon-192.png';
+  miniPlayerArt.onerror = function () {
+    this.onerror = null;
+    this.src = '/icons/icon-192.png';
+    this.style.opacity = '1';
+  };
+  miniPlayerArt.onload = function () { this.style.opacity = '1'; };
   document.getElementById('miniPlayerTitle').textContent = song.title;
   document.getElementById('miniPlayerArtist').textContent = (!song.audioBlob && !song.audioUrl && song.videoId)
     ? `${song.artist} • Loading fast MP3 stream...`
@@ -12559,7 +12548,7 @@ function renderSearchPageResults() {
     parts.push(`<div class="sx-group-head"><i class="fas fa-users"></i> Actors <span>${a.length}</span></div>`);
     parts.push(`<div class="sx-row">` + a.map(p => `
       <button type="button" class="sx-person-card" data-sx-actor="${p.id}" aria-label="Open actor ${esc(p.name)}">
-        ${p.profile ? `<img src="${esc(p.profile)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : `<span class="sx-person-fallback"><i class="fas fa-user"></i></span>`}
+        ${p.profile ? `<img src="${esc(p.profile)}" alt="" width="64" height="64" loading="lazy" decoding="async" onerror="this.style.display='none'">` : `<span class="sx-person-fallback"><i class="fas fa-user"></i></span>`}
         <span class="sx-person-name">${esc(p.name)}</span>
         ${p.known ? `<span class="sx-person-known">${esc(p.known)}</span>` : ''}
       </button>`).join('') + `</div>`);
@@ -12582,7 +12571,7 @@ function renderSearchPageResults() {
     parts.push(`<div class="sx-group-head"><i class="fas fa-music"></i> Music <span>${cache.music.length}</span></div>`);
     parts.push(`<div class="sx-list">` + cache.music.map(s => `
       <button type="button" class="sx-list-row" data-sx-music="${esc(s.title || 'music')}">
-        ${s.image ? `<img class="sx-list-thumb" src="${esc(s.image)}" alt="" loading="lazy" onerror="this.style.display='none'">` : `<span class="sx-list-thumb sx-list-thumb-fb"><i class="fas fa-music"></i></span>`}
+        ${s.image ? `<img class="sx-list-thumb" src="${esc(s.image)}" alt="" width="38" height="38" loading="lazy" onerror="this.style.display='none'">` : `<span class="sx-list-thumb sx-list-thumb-fb"><i class="fas fa-music"></i></span>`}
         <span class="sx-list-title">${esc(s.title || 'Song')}</span>
         <span class="sx-list-sub">${esc(s.artist || '')}</span>
         <span class="sx-list-cta"><i class="fas fa-play"></i> Play</span>
@@ -12714,7 +12703,7 @@ function paintActorRails(el, people, labelOverride) {
         const img = p.profile_path ? `https://image.tmdb.org/t/p/w185${p.profile_path}` : '';
         return `
         <button type="button" class="ax-actor-card" data-actor-id="${p.id}" aria-label="Open ${esc(p.name)}">
-          ${img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">`
+          ${img ? `<img src="${esc(img)}" alt="" width="74" height="74" loading="lazy" decoding="async" onerror="this.style.display='none'">`
                 : `<span class="ax-actor-fb"><i class="fas fa-user"></i></span>`}
           <span class="ax-actor-name">${esc(p.name)}</span>
           <span class="ax-actor-dept">${esc(dept)}</span>
@@ -12786,7 +12775,7 @@ async function loadActorsNews() {
         <div class="sx-group-head"><i class="fas ${g.icon}"></i> ${esc(g.label)} <span>${items.length}</span></div>
         <div class="sx-list">${items.map(v => `
           <button type="button" class="sx-list-row" data-actor-news="${esc(v.videoId)}" data-actor-news-title="${esc(v.title || g.label)}">
-            ${v.thumb || v.thumbHq ? `<img class="sx-list-thumb" src="${esc(v.thumbHq || v.thumb)}" alt="" loading="lazy" onerror="this.style.display='none'">`
+            ${v.thumb || v.thumbHq ? `<img class="sx-list-thumb" src="${esc(v.thumbHq || v.thumb)}" alt="" width="38" height="38" loading="lazy" onerror="this.style.display='none'">`
               : `<span class="sx-list-thumb sx-list-thumb-fb"><i class="fas fa-film"></i></span>`}
             <span class="sx-list-title">${esc(v.title || g.label)}</span>
             <span class="sx-list-sub">${esc(v.channel || '')}${v.views ? ' • ' + esc(v.views) : ''}</span>
@@ -12911,7 +12900,7 @@ async function openActor(tmdbId) {
 
     const filmCard = (item, idx, roleLine) => `
       <div class="ax-film-card">
-        <img class="ax-film-poster" src="${esc(axPoster(item))}" alt="${esc(axTitle(item))} poster" loading="lazy" decoding="async" onerror="this.src='${_fallbackPosterSvg}'">
+        <img class="ax-film-poster" src="${esc(axPoster(item))}" alt="${esc(axTitle(item))} poster" width="300" height="450" loading="lazy" decoding="async" onerror="this.src='${_fallbackPosterSvg}'">
         <div class="ax-film-title">${esc(axTitle(item))}${axYear(item) ? ` <span>${esc(axYear(item))}</span>` : ''}</div>
         <div class="ax-film-role">${esc(roleLine)}</div>
         <div class="ax-film-actions">
@@ -12923,7 +12912,7 @@ async function openActor(tmdbId) {
     el.innerHTML = `
       <button type="button" class="filter-pill ax-back" id="axBackBtn"><i class="fas fa-arrow-left"></i> Actors Hub</button>
       <div class="ax-hero">
-        ${profile ? `<img class="ax-profile" src="${esc(profile)}" alt="${esc(person.name)}" loading="lazy" decoding="async">`
+        ${profile ? `<img class="ax-profile" src="${esc(profile)}" alt="${esc(person.name)}" width="168" height="224" loading="lazy" decoding="async">`
                   : `<span class="ax-profile ax-profile-fb"><i class="fas fa-user"></i></span>`}
         <div class="ax-hero-body">
           <h2 class="ax-name">${esc(person.name)}</h2>
@@ -13004,7 +12993,7 @@ function handleLiveSearch(q, dropdownEl) {
         const key = registerItem(i);
         return `
         <div class="sdrop-item" data-key="${key}" data-close-dropdown="1">
-          <img class="sdrop-poster" src="${esc(i.poster)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">
+          <img class="sdrop-poster" src="${esc(i.poster)}" alt="" width="32" height="46" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <div class="sdrop-info">
             <div class="sdrop-title">${esc(i.title)} ${i.aiSuggested ? '<span style="font-size:9px;font-weight:800;color:#000;background:linear-gradient(135deg,var(--gold),#ffe27a);border-radius:5px;padding:1px 5px;margin-left:4px;vertical-align:middle">AI</span>' : ''}</div>
             <div class="sdrop-meta">${esc(i.year)} • ${i.type === 'series' ? 'TV' : 'Movie'}</div>
@@ -13255,7 +13244,7 @@ async function renderNewsMode(el) {
       const key = registerItem(n.mapped);
       return `
         <div class="news-card${n.mapped.notYetReleased ? ' news-card-soon' : ''}" data-key="${key}">
-          <img class="news-thumb" src="${esc(n.poster || _fallbackPosterSvg)}" alt="" loading="lazy" onerror="this.src='${_fallbackPosterSvg}'">
+          <img class="news-thumb" src="${esc(n.poster || _fallbackPosterSvg)}" alt="" width="70" height="100" loading="lazy" onerror="this.src='${_fallbackPosterSvg}'">
           <div class="news-body">
             <div class="news-badge">${esc(n.badge)}</div>
             <div class="news-headline">${esc(n.headline)}</div>
@@ -13372,7 +13361,7 @@ function renderLeaderboard() {
     // Synced profile photo (Google) covers the letter fallback, so the
     // podium avatar always matches the signed-in account's picture.
     const avatarHtml = (u) => esc(u.name.charAt(0).toUpperCase()) +
-      ((u.avatar && /^https?:\/\//i.test(u.avatar)) ? `<img class="podium-avatar-img" src="${esc(u.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : '');
+      ((u.avatar && /^https?:\/\//i.test(u.avatar)) ? `<img class="podium-avatar-img" src="${esc(u.avatar)}" alt="" width="96" height="96" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : '');
 
     podiumEl.innerHTML = `
       ${top2 ? `
@@ -14522,7 +14511,10 @@ auth.onAuthStateChanged(user => {
     // by mxRequireAccount when the admin account-required setting is on
     // (the default), and account features (watchlist, likes, history sync)
     // prompt for sign-in at the point of use.
-    lock.style.display = 'none';
+    // A null auth-state callback must not dismiss a gate the guest just
+    // opened while Firebase was still restoring/confirming the session.
+    // The overlay starts hidden; only a confirmed user (or an explicit
+    // close/back action) should close an open account prompt.
     S.watchlist = {}; S.likes = {}; S.history = {};
     document.getElementById('accAvatar').textContent = 'G';
     document.getElementById('accName').textContent = 'Guest';
@@ -14828,119 +14820,42 @@ document.addEventListener('DOMContentLoaded', () => {
     e.preventDefault();
     _mxPendingPlayback = null; mxClearPendingPlayback(); mxHideAuthGate();
   });
-  document.getElementById('lockTabLogin').addEventListener('click', () => {
-    document.getElementById('lockLoginForm').style.display = 'block';
-    document.getElementById('lockSignupForm').style.display = 'none';
-    document.getElementById('lockForgotForm').style.display = 'none';
-    document.getElementById('lockTabLogin').classList.add('active');
-    document.getElementById('lockTabSignup').classList.remove('active');
-  });
-  document.getElementById('lockTabSignup').addEventListener('click', () => {
-    document.getElementById('lockLoginForm').style.display = 'none';
-    document.getElementById('lockSignupForm').style.display = 'block';
-    document.getElementById('lockForgotForm').style.display = 'none';
-    document.getElementById('lockTabSignup').classList.add('active');
-    document.getElementById('lockTabLogin').classList.remove('active');
+  document.getElementById('lockCloseBtn')?.addEventListener('click', () => {
+    // Closing the account prompt must not discard a playback the guest intended to watch.
+    mxHideAuthGate();
   });
 
-  // ---- Forgot Password ----
-  document.getElementById('lockForgotPasswordLink').addEventListener('click', (e) => {
-    e.preventDefault();
-    document.getElementById('lockLoginForm').style.display = 'none';
-    document.getElementById('lockSignupForm').style.display = 'none';
-    document.getElementById('lockForgotForm').style.display = 'block';
-    // Prefill with whatever email they'd already typed in the login form
-    const typedEmail = document.getElementById('lockEmail').value.trim();
-    if (typedEmail) document.getElementById('lockForgotEmail').value = typedEmail;
-  });
-  document.getElementById('lockBackToLoginLink').addEventListener('click', (e) => {
-    e.preventDefault();
-    document.getElementById('lockTabLogin').click();
-  });
-  document.getElementById('lockForgotSubmitBtn').addEventListener('click', async () => {
-    const email = document.getElementById('lockForgotEmail').value.trim();
-    if (!email) { toast('Please enter your email address', 'error'); return; }
-    const btn = document.getElementById('lockForgotSubmitBtn');
-    btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
-    try {
-      await auth.sendPasswordResetEmail(email);
-      toast('✅ Reset link sent! Check your email inbox (and spam folder).', 'success');
-      document.getElementById('lockTabLogin').click();
-    } catch (e) {
-      // Deliberately vague for unknown-email errors to avoid confirming
-      // which addresses have accounts — but surface genuinely useful
-      // errors like a malformed email address.
-      if (e.code === 'auth/invalid-email') {
-        toast('Please enter a valid email address', 'error');
+  /* The iframe is MINEXUS's own /login.html, never a Google Accounts page.
+     Firebase Auth persists the session across these same-origin frames. The
+     parent verifies the message origin/source before using it, and only the
+     parent's confirmed Firebase user can release the playback gate. */
+  const loginFrame = document.getElementById('mxLoginFrame');
+  async function syncLoginFrameAuth() {
+    try { if (auth && typeof auth.authStateReady === 'function') await auth.authStateReady(); } catch (_) {}
+    const current = auth && auth.currentUser;
+    if (current && !current.isAnonymous) S.user = current;
+    if (!S.user) return;
+    mxHideAuthGate();
+    try { mxResumePendingPlayback(); } catch (_) {}
+  }
+  window.addEventListener('message', (event) => {
+    if (!loginFrame || event.origin !== window.location.origin || event.source !== loginFrame.contentWindow) return;
+    const data = event.data || {};
+    if (data.source !== 'minexus-login') return;
+    if (data.type === 'mx-google-redirect') {
+      // OAuth redirects must navigate the top-level page, not the iframe.
+      if (auth && googleProvider && typeof auth.signInWithRedirect === 'function') {
+        auth.signInWithRedirect(googleProvider).catch((error) => toast('❌ ' + error.message, 'error'));
       } else {
-        toast('✅ If that email has an account, a reset link has been sent.', 'success');
-        document.getElementById('lockTabLogin').click();
+        toast('Google sign-in is unavailable. Please use email sign-in.', 'error');
       }
-    } finally {
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fas fa-paper-plane"></i> Send Reset Link';
+    } else if (data.type === 'mx-auth-success') {
+      syncLoginFrameAuth().catch(() => {});
+    } else if (data.type === 'mx-login-close') {
+      mxHideAuthGate();
     }
   });
 
-  document.getElementById('lockLoginBtn').addEventListener('click', async () => {
-    const btn = document.getElementById('lockLoginBtn');
-    btn.disabled = true; btn.textContent = 'Signing in...';
-    try {
-      await auth.signInWithEmailAndPassword(
-        document.getElementById('lockEmail').value,
-        document.getElementById('lockPassword').value
-      );
-      toast('✅ Welcome back to MINEXUS TV!', 'success');
-    } catch (e) {
-      toast('❌ ' + e.message, 'error');
-    } finally {
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fas fa-right-to-bracket"></i> Sign In to MINEXUS';
-    }
-  });
-
-  document.getElementById('lockSignupBtn').addEventListener('click', async () => {
-    if (!document.getElementById('lockAcceptTerms').checked) {
-      toast('Please accept the Terms of Service and Privacy Policy to continue', 'error');
-      return;
-    }
-    const btn = document.getElementById('lockSignupBtn');
-    btn.disabled = true; btn.textContent = 'Creating...';
-    try {
-      const cred = await auth.createUserWithEmailAndPassword(
-        document.getElementById('lockSignEmail').value,
-        document.getElementById('lockSignPass').value
-      );
-      const nameVal = document.getElementById('lockSignName').value;
-      if (nameVal) await cred.user.updateProfile({ displayName: nameVal });
-      toast('✅ Account Created! Welcome to MINEXUS TV!', 'success');
-    } catch (e) {
-      toast('❌ ' + e.message, 'error');
-    } finally {
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fas fa-user-plus"></i> Create Account';
-    }
-  });
-
-  /* ---- GOOGLE SIGN-IN: redirect flow, not popup ----
-     signInWithPopup opens a separate browser window/tab to complete OAuth.
-     That reliably fails or hangs inside an installed standalone PWA and in
-     many mobile WebViews (no proper popup context to return the result to)
-     — this was the "Google sign-in doesn't work properly" issue. signIn
-     WithRedirect instead navigates the whole page to Google and back,
-     which works identically in a normal browser tab, a standalone PWA, and
-     mobile WebViews. The result is picked up by getRedirectResult() below,
-     which runs once on every page load. */
-  document.getElementById('lockGoogleBtn').addEventListener('click', () => {
-    auth.signInWithRedirect(googleProvider).catch(e => toast('❌ ' + e.message, 'error'));
-  });
-  document.getElementById('lockGoogleSignBtn').addEventListener('click', () => {
-    if (!document.getElementById('lockAcceptTerms').checked) {
-      toast('Please accept the Terms of Service and Privacy Policy to continue', 'error');
-      return;
-    }
-    auth.signInWithRedirect(googleProvider).catch(e => toast('❌ ' + e.message, 'error'));
-  });
   document.getElementById('accountLogoutBtn').addEventListener('click', async () => {
     // Final leaderboard sync BEFORE sign-out — guarantees podium rank,
     // avatar and YOU badge stay accurate even if the stats listener lagged.
@@ -15325,7 +15240,7 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
        Theater + floating mini dock, ambient dominant-color glow, carousel
        arrows, shorts rail, music pills, Live TV fallback, Continue Watching,
        local Watchlist + Firebase sync hooks, countdown/remind wiring. -->
-<link rel="stylesheet" href="/css/cinema-grade.css?v=20261228ui">
+<link rel="stylesheet" href="/css/cinema-grade.css?v=20261228auth">
 <link rel="stylesheet" href="/css/ad-slot-states.css?v=20261228d">
 <script>
 /* ================= ANIMATION ENGINE (intro upgrade) =====================
@@ -15532,7 +15447,7 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
 })();
 </script>
 <script src="/js/watch-layout.js?v=20261225b"></script>
-<script src="/js/cinema-upgrade.js?v=20261228ui"></script>
-<script src="/js/studios-ui.js?v=20261228d"></script>
+<script src="/js/cinema-upgrade.js?v=20261228auth"></script>
+<script src="/js/studios-ui.js?v=20261228auth"></script>
 </body>
 </html>

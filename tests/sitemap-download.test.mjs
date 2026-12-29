@@ -310,7 +310,7 @@ test('UI polish: glass command bars, sort/dedupe/suggestions, PWA pill, Actors c
   // 3) PWA: compact dismissible/collapsible pill + reserved safe space + one prompt at a time
   assert.ok(html.includes('id="pwaNudgeCollapseBtn"'), 'collapsible nudge');
   assert.ok(html.includes('pwa-nudge-visible'), 'nudge reserves bottom space');
-  assert.ok(html.includes('One prompt at a time'), 'banner replaces nudge (no double overlap)');
+  assert.ok(html.includes('window.__MINEXUS_PWA_NATIVE__ = true'), 'native banner replaces the custom nudge (no double overlap)');
   assert.ok(css.includes('body.pwa-nudge-visible'), 'css reserves space for nudge');
   assert.ok(css.includes('border-radius: 999px'), 'pill shape');
   assert.ok(!css.includes('padding-bottom: 112px'), 'old bulky reservation removed');

@@ -536,7 +536,7 @@
             byDate[dateKey].map(function (item) {
               var hasRem = Boolean(reminders[item.id]);
               var posterHtml = item.poster
-                ? '<div class="mc-cal-poster-wrap"><img class="mc-cal-poster" src="' + esc(item.poster) + '" alt="' + esc(item.title) + ' poster" loading="lazy" decoding="async" onerror="this.parentNode.classList.add(\'no-img\');this.remove()"></div>'
+                ? '<div class="mc-cal-poster-wrap"><img class="mc-cal-poster" src="' + esc(item.poster) + '" alt="' + esc(item.title) + ' poster" width="300" height="450" loading="lazy" decoding="async" onerror="this.parentNode.classList.add(\'no-img\');this.remove()"></div>'
                 : '<div class="mc-cal-poster-wrap no-img"><i class="fas fa-film"></i></div>';
               return (
                 '<article class="mc-cal-item" data-cal-id="' + esc(item.id) + '" tabindex="0" role="button" aria-label="' + esc(item.title + ' — ' + item.statusLabel) + '">' +

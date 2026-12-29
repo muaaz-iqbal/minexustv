@@ -139,8 +139,9 @@ test('carousel controls: per-row [<][>] inside fixed-height rail wraps', () => {
   assert.ok(gradeCss.includes('@media (hover: none){.mx-feed-nav{display:none}}'), 'touch relies on swipe');
 });
 
-test('install bar clearance: #viewHome safe-area bottom padding', () => {
-  assert.ok(gradeCss.includes('#viewHome{padding-bottom:calc(var(--bottom-h) + var(--footer-h) + 108px + env(safe-area-inset-bottom,0px))}'));
+test('install bar clearance: Home and Studios share measured safe-area padding', () => {
+  assert.match(gradeCss, /#viewStudios,\s*#viewHome\s*\{[^}]*--mx-install-clearance/s);
+  assert.ok(gradeCss.includes('--fixed-bottom-clearance'), 'fixed nav/footer clearance is not added twice');
   assert.ok(gradeCss.includes('body.pwa-visible #viewHome .footer,body.pwa-nudge-visible #viewHome .footer{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}'));
   assert.ok(index.includes('Developed by Muaaz Iqbal &amp; MI Org Partners'), 'footer credit line present to protect');
 });

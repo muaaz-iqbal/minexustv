@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#080b14">
+  <title>Sign in · MINEXUS CINEMA</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f5f7ff;
+      --muted: #9ba5bb;
+      --line: rgba(255, 255, 255, .11);
+      --panel: rgba(15, 20, 35, .94);
+      --red: #ed1c2e;
+      --cyan: #62e6ff;
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(237, 28, 46, .24), transparent 38%),
+        radial-gradient(circle at 92% 100%, rgba(40, 184, 255, .13), transparent 42%),
+        #080b14;
+      color: var(--ink);
+      font: 14px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button { cursor: pointer; }
+    a { color: inherit; }
+    .shell {
+      width: min(100%, 460px);
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: 28px 20px calc(22px + env(safe-area-inset-bottom));
+      display: grid;
+      place-items: center;
+    }
+    .card {
+      width: 100%;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: linear-gradient(145deg, rgba(24, 31, 51, .97), var(--panel));
+      box-shadow: 0 28px 80px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 255, 255, .06);
+    }
+    .hero {
+      position: relative;
+      padding: 26px 26px 22px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(135deg, rgba(237, 28, 46, .16), transparent 65%);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .mark {
+      width: 42px;
+      height: 42px;
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #ff4054, #a90818);
+      box-shadow: 0 8px 24px rgba(237, 28, 46, .28);
+      font-size: 23px;
+      font-weight: 900;
+    }
+    .brand-name { font-size: 12px; font-weight: 800; letter-spacing: .16em; }
+    .brand-name span { color: #ff5264; }
+    .brand-sub { margin-top: 1px; color: var(--muted); font-size: 10px; letter-spacing: .08em; }
+    h1 { margin: 24px 0 7px; font-size: clamp(25px, 7vw, 32px); line-height: 1.12; letter-spacing: -.035em; }
+    .intro { margin: 0; color: var(--muted); font-size: 13px; }
+    .content { padding: 22px 26px 24px; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 4px; margin-bottom: 21px; border: 1px solid var(--line); border-radius: 12px; background: rgba(0, 0, 0, .18); }
+    .tab { padding: 9px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 750; }
+    .tab[aria-selected="true"] { background: rgba(255, 255, 255, .1); color: var(--ink); box-shadow: 0 2px 8px rgba(0, 0, 0, .18); }
+    form[hidden], [hidden] { display: none !important; }
+    .field { margin-bottom: 15px; }
+    label { display: block; margin: 0 0 6px; color: #c5cddd; font-size: 11px; font-weight: 700; letter-spacing: .025em; }
+    input {
+      width: 100%;
+      min-height: 45px;
+      padding: 11px 13px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      outline: none;
+      background: rgba(4, 8, 18, .56);
+      color: var(--ink);
+      transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+    }
+    input::placeholder { color: #68738b; }
+    input:focus { border-color: rgba(98, 230, 255, .75); box-shadow: 0 0 0 3px rgba(98, 230, 255, .11); background: rgba(4, 8, 18, .8); }
+    .primary {
+      width: 100%;
+      min-height: 46px;
+      margin-top: 3px;
+      border: 0;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #f02639, #bd0c20);
+      color: white;
+      font-weight: 800;
+      box-shadow: 0 8px 22px rgba(237, 28, 46, .2);
+      transition: transform .16s ease, filter .16s ease;
+    }
+    .primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .primary:active { transform: translateY(0); }
+    .primary:disabled { cursor: wait; opacity: .6; transform: none; }
+    .google {
+      width: 100%;
+      min-height: 45px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: rgba(255, 255, 255, .07);
+      color: var(--ink);
+      font-weight: 700;
+      transition: background-color .16s ease, border-color .16s ease;
+    }
+    .google:hover { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .22); }
+    .google:disabled { cursor: wait; opacity: .6; }
+    .google svg { width: 18px; height: 18px; flex: 0 0 auto; }
+    .divider { display: flex; align-items: center; gap: 10px; margin: 18px 0; color: #68738b; font-size: 10px; text-transform: uppercase; letter-spacing: .12em; }
+    .divider::before, .divider::after { content: ""; height: 1px; flex: 1; background: var(--line); }
+    .text-button { display: block; margin: 15px auto 0; padding: 3px; border: 0; background: none; color: var(--cyan); font-size: 12px; }
+    .terms { display: flex; align-items: flex-start; gap: 9px; margin: 2px 0 17px; color: var(--muted); font-size: 11px; }
+    .terms input { width: 16px; min-height: 16px; height: 16px; flex: 0 0 auto; margin: 2px 0 0; accent-color: var(--red); }
+    .terms a { color: var(--cyan); text-decoration: underline; }
+    .status { min-height: 20px; margin: 14px 0 0; color: var(--muted); font-size: 12px; text-align: center; }
+    .status.error { color: #ff9aa5; }
+    .status.success { color: #7cf2b4; }
+    .foot { padding: 15px 26px 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; text-align: center; }
+    .foot a { color: #c5cddd; text-decoration: underline; text-underline-offset: 3px; }
+    .foot p { margin: 5px 0 0; }
+    button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+    @media (max-width: 380px) {
+      .shell { padding: 12px; }
+      .hero { padding: 21px 20px 18px; }
+      .content { padding: 18px 20px 20px; }
+      .foot { padding-left: 20px; padding-right: 20px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+      .primary:hover { transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="card" aria-labelledby="loginTitle">
+      <header class="hero">
+        <div class="brand">
+          <div class="mark" aria-hidden="true">M</div>
+          <div>
+            <div class="brand-name">MINE<span>XUS</span> CINEMA</div>
+            <div class="brand-sub">YOUR CINEMA. YOUR COLLECTION.</div>
+          </div>
+        </div>
+        <h1 id="loginTitle">Welcome to your cinema.</h1>
+        <p class="intro">Sign in to sync your Watchlist, Continue Watching and Release Calendar.</p>
+      </header>
+
+      <div class="content">
+        <div class="tabs" role="tablist" aria-label="Account access">
+          <button class="tab" id="loginTab" type="button" role="tab" aria-selected="true" aria-controls="loginForm">Sign in</button>
+          <button class="tab" id="signupTab" type="button" role="tab" aria-selected="false" aria-controls="signupForm">Create account</button>
+        </div>
+
+        <form id="loginForm" aria-label="Sign in to MINEXUS">
+          <div class="field">
+            <label for="loginEmail">Email address</label>
+            <input id="loginEmail" name="email" type="email" autocomplete="username" placeholder="you@example.com" required>
+          </div>
+          <div class="field">
+            <label for="loginPassword">Password</label>
+            <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Your password" required>
+          </div>
+          <button class="primary" id="loginSubmit" type="submit">Sign in to MINEXUS</button>
+        </form>
+
+        <form id="signupForm" aria-label="Create a MINEXUS account" hidden>
+          <div class="field">
+            <label for="signupName">Full name</label>
+            <input id="signupName" name="name" type="text" autocomplete="name" placeholder="Your name" required>
+          </div>
+          <div class="field">
+            <label for="signupEmail">Email address</label>
+            <input id="signupEmail" name="email" type="email" autocomplete="username" placeholder="you@example.com" required>
+          </div>
+          <div class="field">
+            <label for="signupPassword">Password</label>
+            <input id="signupPassword" name="password" type="password" autocomplete="new-password" placeholder="At least 6 characters" minlength="6" required>
+          </div>
+          <label class="terms" for="acceptTerms">
+            <input id="acceptTerms" name="terms" type="checkbox" required>
+            <span>I agree to the <a href="/terms-of-service.html" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a href="/privacy-policy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</span>
+          </label>
+          <button class="primary" id="signupSubmit" type="submit">Create my account</button>
+        </form>
+
+        <form id="resetForm" aria-label="Reset your MINEXUS password" hidden>
+          <div class="field">
+            <label for="resetEmail">Email address</label>
+            <input id="resetEmail" name="email" type="email" autocomplete="username" placeholder="you@example.com" required>
+          </div>
+          <button class="primary" id="resetSubmit" type="submit">Send reset link</button>
+          <button class="text-button" id="resetBack" type="button">← Back to sign in</button>
+        </form>
+
+        <div id="googleArea">
+          <div class="divider">or continue with</div>
+          <button class="google" id="googleSignIn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.23c0-.68-.06-1.36-.18-2.02H12v3.83h5.38a4.6 4.6 0 0 1-2 3.02v2.48h3.24c1.9-1.75 2.98-4.32 2.98-7.31Z"/><path fill="#34A853" d="M12 22c2.7 0 4.98-.9 6.63-2.43l-3.24-2.48c-.9.6-2.05.96-3.39.96-2.61 0-4.82-1.76-5.61-4.13H3.05v2.56A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.39 13.92A6 6 0 0 1 6.07 12c0-.67.12-1.32.31-1.92V7.52H3.05A10 10 0 0 0 2 12c0 1.61.39 3.14 1.05 4.48l3.34-2.56Z"/><path fill="#EA4335" d="M12 5.95c1.47 0 2.79.5 3.82 1.5l2.87-2.87A9.62 9.62 0 0 0 12 2a10 10 0 0 0-8.95 5.52l3.34 2.56C7.18 7.71 9.39 5.95 12 5.95Z"/></svg>
+            Continue with Google
+          </button>
+        </div>
+        <button class="text-button" id="forgotPassword" type="button">Forgot your password?</button>
+        <p class="status" id="loginStatus" role="status" aria-live="polite"></p>
+      </div>
+      <footer class="foot">
+        <a href="/" target="_top">← Back to MINEXUS CINEMA</a>
+        <p>Secure sign-in powered by Firebase Authentication.</p>
+      </footer>
+    </section>
+  </main>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script>
+    (() => {
+      'use strict';
+      const embedded = new URLSearchParams(location.search).get('embedded') === '1' && window.parent !== window;
+      const config = {
+        apiKey: 'AIzaSyAgjxJcPAhqtT2AlmE4xSyfzzA1f9b7IcY',
+        authDomain: 'minexustvs.firebaseapp.com',
+        databaseURL: 'https://minexustvs-default-rtdb.asia-southeast1.firebasedatabase.app',
+        projectId: 'minexustvs',
+        storageBucket: 'minexustvs.firebasestorage.app',
+        messagingSenderId: '525018595285',
+        appId: '1:525018595285:web:d2c443e2734a66e357475c'
+      };
+      const $ = (id) => document.getElementById(id);
+      const status = $('loginStatus');
+      const loginForm = $('loginForm');
+      const signupForm = $('signupForm');
+      const resetForm = $('resetForm');
+      const googleArea = $('googleArea');
+      let auth = null;
+      let provider = null;
+      let authReady = Promise.resolve();
+      let busy = false;
+
+      function notify(type) {
+        if (!embedded) return;
+        try { window.parent.postMessage({ source: 'minexus-login', type }, location.origin); } catch (_) {}
+      }
+      function message(text, kind) {
+        status.textContent = text || '';
+        status.className = 'status' + (kind ? ' ' + kind : '');
+      }
+      function errorText(error) {
+        const code = error && error.code;
+        const messages = {
+          'auth/invalid-credential': 'That email or password is not correct. Please try again.',
+          'auth/wrong-password': 'That email or password is not correct. Please try again.',
+          'auth/user-not-found': 'We could not find an account with those details.',
+          'auth/email-already-in-use': 'An account already exists for this email. Try signing in.',
+          'auth/weak-password': 'Please choose a password with at least 6 characters.',
+          'auth/invalid-email': 'Please enter a valid email address.',
+          'auth/too-many-requests': 'Too many attempts. Please wait a moment and try again.',
+          'auth/popup-closed-by-user': 'The Google window was closed. You can try again.',
+          'auth/network-request-failed': 'The network is unavailable. Check your connection and try again.'
+        };
+        return messages[code] || (error && error.message) || 'Something went wrong. Please try again.';
+      }
+      function setBusy(value) {
+        busy = value;
+        ['loginSubmit', 'signupSubmit', 'resetSubmit', 'googleSignIn'].forEach((id) => { if ($(id)) $(id).disabled = value; });
+      }
+      function showPanel(panel) {
+        loginForm.hidden = panel !== 'login';
+        signupForm.hidden = panel !== 'signup';
+        resetForm.hidden = panel !== 'reset';
+        googleArea.hidden = panel === 'reset';
+        $('forgotPassword').hidden = panel !== 'login';
+        $('loginTab').setAttribute('aria-selected', String(panel === 'login'));
+        $('signupTab').setAttribute('aria-selected', String(panel === 'signup'));
+        message('');
+        const first = panel === 'login' ? $('loginEmail') : panel === 'signup' ? $('signupName') : $('resetEmail');
+        if (first) first.focus({ preventScroll: true });
+      }
+
+      $('loginTab').addEventListener('click', () => showPanel('login'));
+      $('signupTab').addEventListener('click', () => showPanel('signup'));
+      $('forgotPassword').addEventListener('click', () => {
+        $('resetEmail').value = $('loginEmail').value;
+        showPanel('reset');
+      });
+      $('resetBack').addEventListener('click', () => showPanel('login'));
+
+      const sdkReady = !!(window.firebase && typeof window.firebase.initializeApp === 'function' && typeof window.firebase.auth === 'function');
+      if (sdkReady) {
+        try {
+          if (!window.firebase.apps || !window.firebase.apps.length) window.firebase.initializeApp(config);
+          auth = window.firebase.auth();
+          provider = new window.firebase.auth.GoogleAuthProvider();
+          provider.setCustomParameters({ prompt: 'select_account' });
+          authReady = auth.setPersistence(window.firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+          auth.onAuthStateChanged((user) => {
+            if (user && !user.isAnonymous) {
+              message('Signed in. Taking you back to MINEXUS…', 'success');
+              notify('mx-auth-success');
+            }
+          });
+          auth.getRedirectResult().then((result) => {
+            if (result && result.user) notify('mx-auth-success');
+          }).catch(() => {});
+        } catch (error) {
+          auth = null;
+          message(errorText(error), 'error');
+        }
+      } else {
+        message('Sign-in is unavailable right now. Check your connection and try again.', 'error');
+      }
+
+      loginForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (busy) return;
+        if (!auth) { message('Sign-in is unavailable right now. Check your connection and try again.', 'error'); return; }
+        setBusy(true); message('Signing you in…');
+        try {
+          await authReady;
+          await auth.signInWithEmailAndPassword($('loginEmail').value.trim(), $('loginPassword').value);
+          notify('mx-auth-success');
+          message('Welcome back. Taking you to MINEXUS…', 'success');
+        } catch (error) { message(errorText(error), 'error'); }
+        finally { setBusy(false); }
+      });
+
+      signupForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (busy) return;
+        if (!auth) { message('Sign-in is unavailable right now. Check your connection and try again.', 'error'); return; }
+        if (!$('acceptTerms').checked) { message('Please accept the Terms of Service and Privacy Policy.', 'error'); return; }
+        setBusy(true); message('Creating your account…');
+        try {
+          await authReady;
+          const credential = await auth.createUserWithEmailAndPassword($('signupEmail').value.trim(), $('signupPassword').value);
+          if ($('signupName').value.trim()) await credential.user.updateProfile({ displayName: $('signupName').value.trim() });
+          notify('mx-auth-success');
+          message('Your account is ready. Welcome to MINEXUS!', 'success');
+        } catch (error) { message(errorText(error), 'error'); }
+        finally { setBusy(false); }
+      });
+
+      $('resetForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (busy) return;
+        if (!auth) { message('Sign-in is unavailable right now. Check your connection and try again.', 'error'); return; }
+        setBusy(true); message('Sending your reset link…');
+        try {
+          await authReady;
+          await auth.sendPasswordResetEmail($('resetEmail').value.trim());
+          message('If that email has an account, a reset link has been sent.', 'success');
+        } catch (error) { message(errorText(error), 'error'); }
+        finally { setBusy(false); }
+      });
+
+      $('googleSignIn').addEventListener('click', async () => {
+        if (busy) return;
+        if (!auth || !provider) { message('Google sign-in is unavailable right now. Please try email instead.', 'error'); return; }
+        setBusy(true); message('Opening Google sign-in…');
+        try {
+          await authReady;
+          if (embedded) {
+            try {
+              await auth.signInWithPopup(provider);
+              notify('mx-auth-success');
+              message('Google sign-in complete.', 'success');
+            } catch (error) {
+              const code = error && error.code;
+              if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+                // A frame cannot safely complete a top-level OAuth redirect itself.
+                // Ask the parent to perform it, preserving the pending playback in sessionStorage.
+                notify('mx-google-redirect');
+                message('Opening secure Google sign-in in this tab…');
+              } else {
+                message(errorText(error), 'error');
+              }
+            }
+          } else {
+            await auth.signInWithRedirect(provider);
+          }
+        } catch (error) { message(errorText(error), 'error'); }
+        finally { setBusy(false); }
+      });
+    })();
+  </script>
+</body>
+</html>
