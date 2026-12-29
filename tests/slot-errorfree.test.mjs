@@ -46,6 +46,9 @@ test('footer: fixed credit has reserved content clearance', () => {
   assert.ok(css.includes('--fixed-bottom-clearance'), 'mobile tab bar and footer share one clearance token');
   assert.ok(/padding-bottom:\s*max\(/.test(css), 'document end reserves the fixed stack');
   assert.ok(css.includes('bottom: var(--footer-offset)'), 'mobile footer stacks above the bottom bar');
+  assert.ok(html.includes('--footer-h:28px'), 'fixed credit uses a compact footer height');
+  assert.ok(/\.site-footer-credit\s*\{[^}]*flex-direction:\s*row/.test(css), 'credit stays on one line');
+  assert.ok(/\.site-footer-credit small\s*\{[^}]*display:\s*none/.test(css), 'secondary footer line is hidden');
 });
 
 test('tooltips: dark data-tip, no native title on theater/YT close buttons', () => {

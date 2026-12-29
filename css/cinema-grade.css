@@ -3277,7 +3277,7 @@ body {
      measured install pill uses max() because it is already a full viewport
      clearance, not an additional nav/footer offset. */
   padding-bottom: max(
-    calc(var(--fixed-bottom-clearance, var(--footer-h, 58px)) + 12px),
+    calc(var(--fixed-bottom-clearance, var(--footer-h, 28px)) + 12px),
     calc(var(--mx-install-clearance, 0px) + 12px)
   ) !important;
 }
@@ -3308,12 +3308,12 @@ body.in-player .view.active#viewLivePlayer {
    reserve the matching document clearance and measured install-pill space. */
 :root {
   --footer-offset: env(safe-area-inset-bottom, 0px);
-  --fixed-bottom-clearance: calc(var(--footer-h, 58px) + var(--footer-offset));
+  --fixed-bottom-clearance: calc(var(--footer-h, 28px) + var(--footer-offset));
 }
 @media (max-width: 768px) {
   :root {
     --footer-offset: calc(var(--bottom-h, 64px) + env(safe-area-inset-bottom, 0px));
-    --fixed-bottom-clearance: calc(var(--footer-h, 58px) + var(--footer-offset));
+    --fixed-bottom-clearance: calc(var(--footer-h, 28px) + var(--footer-offset));
   }
 }
 .site-footer {
@@ -3326,11 +3326,11 @@ body.in-player .view.active#viewLivePlayer {
   justify-content: space-between;
   gap: 8px 18px;
   box-sizing: border-box;
-  height: var(--footer-h, 58px);
-  min-height: var(--footer-h, 58px);
+  height: var(--footer-h, 28px);
+  min-height: var(--footer-h, 28px);
   margin-top: 0;
-  padding-top: 8px;
-  padding-bottom: 8px;
+  padding-top: 3px;
+  padding-bottom: 3px;
   padding-left: max(14px, env(safe-area-inset-left, 0px));
   padding-right: max(14px, env(safe-area-inset-right, 0px));
   background: linear-gradient(180deg, rgba(8, 12, 22, .98), rgba(4, 5, 8, .98));
@@ -3340,8 +3340,9 @@ body.in-player .view.active#viewLivePlayer {
 .site-footer-credit {
   display: inline-flex;
   flex: 1 1 auto;
-  flex-direction: column;
-  gap: 2px;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
   min-width: 0;
   color: inherit;
   text-align: left;
@@ -3355,6 +3356,7 @@ body.in-player .view.active#viewLivePlayer {
   text-overflow: ellipsis;
 }
 .site-footer-credit small {
+  display: none;
   color: var(--text3);
   font-size: 9.5px;
   line-height: 1.3;
@@ -3375,12 +3377,13 @@ body.in-player .view.active#viewLivePlayer {
   justify-content: center;
   gap: 6px;
   flex: 0 0 auto;
-  padding: 6px 10px;
+  padding: 2px 8px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: rgba(255, 255, 255, .045);
   color: var(--text2);
-  font-size: 10px;
+  font-size: 9px;
+  line-height: 1.2;
   font-weight: 700;
   transition: color .16s ease, border-color .16s ease, background-color .16s ease, transform .16s var(--mx-ease-out);
 }
@@ -3400,22 +3403,22 @@ body.in-player .view.active#viewLivePlayer {
 @media (max-width: 600px) {
   .site-footer {
     gap: 6px;
-    padding-top: 6px;
-    padding-bottom: 6px;
+    padding-top: 2px;
+    padding-bottom: 2px;
     padding-left: max(10px, env(safe-area-inset-left, 0px));
     padding-right: max(10px, env(safe-area-inset-right, 0px));
   }
-  .site-footer-credit { gap: 1px; }
+  .site-footer-credit { gap: 4px; }
   .site-footer-credit > span { font-size: 9px; }
   .site-footer-credit small { font-size: 8px; }
-  .site-footer-profile { padding: 6px 8px; font-size: 9px; gap: 4px; }
+  .site-footer-profile { padding: 2px 7px; font-size: 8px; gap: 4px; }
 }
 @media (max-width: 380px) {
   /* Keep the complete credit and the About action on one fixed row. The
      secondary location line remains in the credit link's accessible text. */
   .site-footer-credit small { display: none; }
   .site-footer-credit > span { font-size: 8px; }
-  .site-footer-profile { padding: 5px 7px; font-size: 8px; }
+  .site-footer-profile { padding: 2px 6px; font-size: 8px; }
   .site-footer-profile-full { display: none; }
   .site-footer-profile-short { display: inline; }
   .site-footer-profile i { display: none; }

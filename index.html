@@ -135,7 +135,7 @@
   --card-radius:12px;
   --nav-h:56px;
   --bottom-h:64px;
-  --footer-h:58px;
+  --footer-h:28px;
   /* The mobile tab bar owns the bottom safe area; the credit sits above it. */
   --footer-offset:env(safe-area-inset-bottom, 0px);
   --fixed-bottom-clearance:calc(var(--footer-h) + var(--footer-offset));
@@ -1165,11 +1165,11 @@ body.cinema-lights-off .player-frame-wrap{
 .playlist-pick-row.checked{background:rgba(0,210,255,.1)}
 
 .mini-player{
-  position:fixed;left:0;right:0;bottom:var(--fixed-bottom-clearance,var(--footer-h,58px));z-index:60;
+  position:fixed;left:0;right:0;bottom:var(--fixed-bottom-clearance,var(--footer-h,28px));z-index:60;
   background:rgba(14,16,24,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   border-top:1px solid var(--border);box-shadow:0 -6px 24px rgba(0,0,0,.45);
 }
-@media(min-width:769px){ .mini-player{bottom:var(--fixed-bottom-clearance,var(--footer-h,58px))} }
+@media(min-width:769px){ .mini-player{bottom:var(--fixed-bottom-clearance,var(--footer-h,28px))} }
 body.in-player .mini-player{bottom:0}
 .mini-player-progress{width:100%;height:2.5px;background:var(--bg4);cursor:pointer}
 .mini-player-download-progress{
@@ -1806,12 +1806,13 @@ body.in-player .mini-player{bottom:0}
   left:0;right:0;bottom:var(--footer-offset, 0px);
   z-index:190;
   box-sizing:border-box;
+  height:var(--footer-h);
   min-height:var(--footer-h);
   display:flex;align-items:center;justify-content:center;gap:6px;
   background:rgba(4,5,8,0.98);
   border-top:1px solid var(--border);
   font-size:9.5px;color:var(--text3);letter-spacing:.2px;
-  padding:8px 12px;
+  padding:3px 12px;
   margin-top:0;
 }
 .site-footer strong{color:var(--text2);font-weight:700}
@@ -4719,7 +4720,7 @@ html[data-mx-theme="oled"] body{background:#000000}
 <footer class="site-footer" id="siteFooter">
   <a class="site-footer-credit" href="/blog/muaaz-iqbal-full-profile" aria-label="Muaaz Iqbal — Founder and Lead Developer in Kasur, Punjab, Pakistan. Open full profile">
     <span>Developed by <strong>Muaaz Iqbal</strong> &amp; <strong>MI Org Partners</strong> <i class="fas fa-heart footer-heart"></i></span>
-    <small>Founder &amp; Lead Developer · Kasur, Punjab, Pakistan</small>
+    <small hidden>Founder &amp; Lead Developer · Kasur, Punjab, Pakistan</small>
   </a>
   <button type="button" class="site-footer-profile" onclick="switchView('developer')" aria-label="About MINEXUS projects">
     <span class="site-footer-profile-full">About &amp; projects</span><span class="site-footer-profile-short">About</span> <i class="fas fa-arrow-right" aria-hidden="true"></i>
@@ -15240,7 +15241,7 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
        Theater + floating mini dock, ambient dominant-color glow, carousel
        arrows, shorts rail, music pills, Live TV fallback, Continue Watching,
        local Watchlist + Firebase sync hooks, countdown/remind wiring. -->
-<link rel="stylesheet" href="/css/cinema-grade.css?v=20261228auth">
+<link rel="stylesheet" href="/css/cinema-grade.css?v=20261228footer">
 <link rel="stylesheet" href="/css/ad-slot-states.css?v=20261228d">
 <script>
 /* ================= ANIMATION ENGINE (intro upgrade) =====================
