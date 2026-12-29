@@ -215,11 +215,11 @@ html.light-theme .hero-btns { background: rgba(255, 255, 255, .6); border-color:
 
 /* ===== 5. CARDS: RING GLOW, ELEVATION, DELAYED QUICK-PREVIEW DRAWER ======== */
 .card {
-  transition: transform .3s var(--mx-ease-out), box-shadow .3s ease, border-color .3s ease;
+  transition: transform .18s var(--mx-ease-out), box-shadow .18s ease, border-color .18s ease;
 }
 .card:hover,
 .card:focus-visible {
-  transform: translateY(-6px) scale(1.03);
+  transform: translate3d(0, -2px, 0) scale(1.01);
   border-color: rgba(255, 255, 255, .22);
   box-shadow:
     0 18px 42px rgba(0, 0, 0, .5),
@@ -2402,12 +2402,12 @@ body:has(#miniPlayer[style*="block"]) .pwa-nudge {
    Brand shelves, company chips, catalog header/toolbar, sort bar and
    Marvel timeline badges. Bottom padding keeps the last card row clear
    of the floating Install nudge, bottom nav and fixed credit footer. */
-#viewStudios{padding-bottom:calc(var(--bottom-h) + var(--footer-h) + 108px + env(safe-area-inset-bottom,0px))}
-/* Home feed: same unconditional safe-area clearance as Studios, so the
-   floating Install MINEXUS CINEMA bar (either pill) can never overlap the
-   footer credit line ("Developed by Muaaz Iqbal & MI Org Partners") or
-   the last cards — even if a body.pwa-* class toggle is missed. */
-#viewHome{padding-bottom:calc(var(--bottom-h) + var(--footer-h) + 108px + env(safe-area-inset-bottom,0px))}
+#viewStudios,
+#viewHome {
+  /* These views keep an explicit install clearance; the body owns the fixed
+     tab-bar + credit-footer stack so the two clearances are not added twice. */
+  padding-bottom: max(24px, calc(var(--mx-install-clearance, 0px) + 12px)) !important;
+}
 #viewHome .footer{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 body.pwa-visible #viewHome .footer,body.pwa-nudge-visible #viewHome .footer{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .mx-studios-wrap{display:flex;flex-direction:column;gap:14px}
@@ -2693,15 +2693,15 @@ body.mx-pwa-bar-visible .footer{padding-bottom:96px}
   --mx-ease-out: cubic-bezier(.22, 1, .36, 1);
   --mx-ease-spring: cubic-bezier(.34, 1.56, .64, 1);
 }
-.view.active { animation: mxViewIn .38s var(--mx-ease-out) both; }
+.view.active { animation: mxViewIn .22s var(--mx-ease-out) both; }
 @keyframes mxViewIn {
-  from { opacity: 0; transform: translateY(12px) scale(.998); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 html.mx-reveal-ready [data-mx-reveal] {
   opacity: 0;
-  transform: translateY(18px);
-  transition: opacity .6s var(--mx-ease-out), transform .6s var(--mx-ease-out);
+  transform: translate3d(0, 10px, 0);
+  transition: opacity .28s var(--mx-ease-out), transform .28s var(--mx-ease-out);
   transition-delay: var(--mx-reveal-delay, 0s);
   will-change: opacity, transform;
 }
@@ -3273,14 +3273,19 @@ body.mx-lights-out #viewLivePlayer .live-pro-bar {
    It used to apply to the player views only, so on Home/Movies/Series the
    fixed bar covered the last card row and the bottom ad boundary. */
 body {
+  /* Reserve the complete fixed stack at the end of the document. The
+     measured install pill uses max() because it is already a full viewport
+     clearance, not an additional nav/footer offset. */
   padding-bottom: max(
-    calc(var(--bottom-h, 64px) + var(--footer-h, 0px) + env(safe-area-inset-bottom, 0px)),
+    calc(var(--fixed-bottom-clearance, var(--footer-h, 58px)) + 12px),
     calc(var(--mx-install-clearance, 0px) + 12px)
   ) !important;
 }
 .view.active {
+  /* In-flow install prompts occupy their own space. Floating prompts use
+     the measured clearance here as well as on the body. */
   padding-bottom: max(
-    calc(var(--bottom-h, 64px) + 18px + env(safe-area-inset-bottom, 0px)),
+    24px,
     calc(var(--mx-install-clearance, 0px) + 12px)
   ) !important;
 }
@@ -3296,33 +3301,36 @@ body.in-player .view.active#viewLivePlayer {
 .view.active > .ad-pair:last-of-type {
   margin-bottom: calc(var(--mx-install-clearance, 0px) + 14px);
 }
+/* ===== FIXED CREDIT FOOTER, SAFE AREAS & MOTION ===========================
+   #siteFooter is always visible outside the player. On phones it sits above
+   the fixed tab bar; --footer-offset includes the tab bar and safe area so
+   the two controls never share the same pixels. The body/view rules above
+   reserve the matching document clearance and measured install-pill space. */
+:root {
+  --footer-offset: env(safe-area-inset-bottom, 0px);
+  --fixed-bottom-clearance: calc(var(--footer-h, 58px) + var(--footer-offset));
+}
 @media (max-width: 768px) {
-  body {
-    padding-bottom: max(
-      calc(var(--bottom-h, 56px) + env(safe-area-inset-bottom, 0px)),
-      calc(var(--mx-install-clearance, 0px) + 12px)
-    ) !important;
+  :root {
+    --footer-offset: calc(var(--bottom-h, 64px) + env(safe-area-inset-bottom, 0px));
+    --fixed-bottom-clearance: calc(var(--footer-h, 58px) + var(--footer-offset));
   }
 }
-
-/* ===== UI/UX RECONCILIATION — footer, safe areas & motion ==================
-   The credit is part of the document flow, not a second fixed overlay. Home
-   already has an in-flow home footer and an optional in-flow install prompt;
-   reserving the floating-bar clearance here as well creates a large blank
-   gap before the credit. The body keeps its measured clearance so the fixed
-   desktop pill and mobile tab bar can still be scrolled clear. */
-#viewHome.active {
-  padding-bottom: max(24px, env(safe-area-inset-bottom, 0px)) !important;
-}
-
 .site-footer {
-  position: static;
-  flex-wrap: wrap;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--footer-offset);
+  z-index: 190;
+  flex-wrap: nowrap;
   justify-content: space-between;
   gap: 8px 18px;
   box-sizing: border-box;
+  height: var(--footer-h, 58px);
+  min-height: var(--footer-h, 58px);
   margin-top: 0;
-  padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding-top: 8px;
+  padding-bottom: 8px;
   padding-left: max(14px, env(safe-area-inset-left, 0px));
   padding-right: max(14px, env(safe-area-inset-right, 0px));
   background: linear-gradient(180deg, rgba(8, 12, 22, .98), rgba(4, 5, 8, .98));
@@ -3331,20 +3339,29 @@ body.in-player .view.active#viewLivePlayer {
 }
 .site-footer-credit {
   display: inline-flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
   color: inherit;
   text-align: left;
   border-radius: 8px;
-  transition: color .2s ease, transform .2s var(--mx-ease-out);
+  transition: color .16s ease, transform .16s var(--mx-ease-out);
 }
-.site-footer-credit > span { line-height: 1.45; }
+.site-footer-credit > span {
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .site-footer-credit small {
   color: var(--text3);
   font-size: 9.5px;
-  line-height: 1.4;
+  line-height: 1.3;
   letter-spacing: .02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .site-footer-credit:hover { color: var(--text); transform: translateY(-1px); }
 .site-footer-credit:focus-visible,
@@ -3365,8 +3382,9 @@ body.in-player .view.active#viewLivePlayer {
   color: var(--text2);
   font-size: 10px;
   font-weight: 700;
-  transition: color .2s ease, border-color .2s ease, background-color .2s ease, transform .2s var(--mx-ease-out);
+  transition: color .16s ease, border-color .16s ease, background-color .16s ease, transform .16s var(--mx-ease-out);
 }
+.site-footer-profile-short { display: none; }
 .site-footer-profile:hover {
   color: var(--text);
   border-color: rgba(0, 210, 255, .45);
@@ -3380,10 +3398,45 @@ body.in-player .view.active#viewLivePlayer {
 .site-footer-credit:hover .footer-heart { animation: mxFooterHeart .65s ease; }
 
 @media (max-width: 600px) {
-  .site-footer { justify-content: center; text-align: center; }
-  .site-footer-credit { align-items: center; text-align: center; }
-  .site-footer-profile { padding: 7px 12px; }
+  .site-footer {
+    gap: 6px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    padding-left: max(10px, env(safe-area-inset-left, 0px));
+    padding-right: max(10px, env(safe-area-inset-right, 0px));
+  }
+  .site-footer-credit { gap: 1px; }
+  .site-footer-credit > span { font-size: 9px; }
+  .site-footer-credit small { font-size: 8px; }
+  .site-footer-profile { padding: 6px 8px; font-size: 9px; gap: 4px; }
 }
+@media (max-width: 380px) {
+  /* Keep the complete credit and the About action on one fixed row. The
+     secondary location line remains in the credit link's accessible text. */
+  .site-footer-credit small { display: none; }
+  .site-footer-credit > span { font-size: 8px; }
+  .site-footer-profile { padding: 5px 7px; font-size: 8px; }
+  .site-footer-profile-full { display: none; }
+  .site-footer-profile-short { display: inline; }
+  .site-footer-profile i { display: none; }
+}
+
+/* Keep other fixed controls above the same stack instead of letting the new
+   credit cover them. In-flow phone install prompts ignore these bottom offsets. */
+body:not(.in-player) .pwa-install-banner,
+body:not(.in-player) .pwa-nudge {
+  bottom: calc(var(--fixed-bottom-clearance) + 12px);
+}
+body:not(.in-player):has(#miniPlayer[style*="block"]) .pwa-install-banner,
+body:not(.in-player):has(#miniPlayer[style*="block"]) .pwa-nudge {
+  bottom: calc(var(--fixed-bottom-clearance) + 76px);
+}
+.mini-player { bottom: var(--fixed-bottom-clearance); }
+body.in-player .mini-player { bottom: 0; }
+.toast-wrap { bottom: calc(var(--fixed-bottom-clearance) + 12px); }
+body.in-player .toast-wrap { bottom: 12px; }
+.mx-dock { bottom: calc(var(--fixed-bottom-clearance) + 20px); }
+body.in-player .mx-dock { bottom: 20px; }
 
 /* One final accessibility guard for every animation in this design layer. */
 @media (prefers-reduced-motion: reduce) {
@@ -3397,5 +3450,21 @@ body.in-player .view.active#viewLivePlayer {
   .hero-content > * {
     opacity: 1 !important;
     transform: none !important;
+    transition: none !important;
   }
+  .view.active { animation: none !important; }
+  .card,
+  .card:hover,
+  .card:focus-visible,
+  .site-footer-credit,
+  .site-footer-profile {
+    transition: none !important;
+  }
+  .card:hover,
+  .card:focus-visible,
+  .site-footer-credit:hover,
+  .site-footer-profile:hover {
+    transform: none !important;
+  }
+  .site-footer-credit:hover .footer-heart { animation: none !important; }
 }

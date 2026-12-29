@@ -762,7 +762,7 @@
     var title = isAgg
       ? '<span class="mx-feed-agg-title">' + escHtml(row.label) + '</span>'
       : '<button type="button" class="mx-feed-row-title" data-mxstudio="' + slug + '" data-mxstudio-media="' + escHtml(row.media) + '" aria-label="Open ' + escHtml(row.name) + ' catalog">' +
-        '<img class="mx-feed-logo" data-mxlogo="' + slug + '" alt="' + escHtml(row.name) + ' logo" loading="lazy" referrerpolicy="no-referrer">' +
+        '<img class="mx-feed-logo" data-mxlogo="' + slug + '" alt="' + escHtml(row.name) + ' logo" width="118" height="20" loading="lazy" referrerpolicy="no-referrer">' +
         '<span class="mx-feed-emoji">' + escHtml((row.emoji) || '🎬') + '</span><span>' + escHtml(row.label) + '</span></button>';
     var seeAll = isAgg
       ? '<button type="button" class="see-all" data-mxfeed-all="' + escHtml(row.sort) + '" data-mxfeed-allmedia="' + escHtml(row.media) + '">View all →</button>'
@@ -1020,7 +1020,7 @@
     var label = KIND_LABELS[entry.kind] || (entry.custom ? 'Custom' : 'Studio');
     return '<button type="button" class="mx-brand-card' + (big ? ' mx-brand-big' : '') + '" data-mxstudio="' + escHtml(entry.slug) + '"' +
       ' style="--mx-brand:' + escHtml(entry.color || '#f5c518') + '" aria-label="Open ' + escHtml(entry.name) + ' catalog">' +
-      '<span class="mx-brand-logo-slot"><img class="mx-brand-logo" data-mxlogo="' + escHtml(entry.slug) + '" alt="' + escHtml(entry.name) + ' logo" loading="lazy" referrerpolicy="no-referrer"><span class="mx-brand-emoji">' + escHtml(entry.emoji || '🎬') + '</span></span>' +
+      '<span class="mx-brand-logo-slot"><img class="mx-brand-logo" data-mxlogo="' + escHtml(entry.slug) + '" alt="' + escHtml(entry.name) + ' logo" width="142" height="30" loading="lazy" referrerpolicy="no-referrer"><span class="mx-brand-emoji">' + escHtml(entry.emoji || '🎬') + '</span></span>' +
       '<span class="mx-brand-name">' + escHtml(entry.name) + '</span>' +
       '<span class="mx-brand-kind">' + escHtml(label) + '</span>' +
       '</button>';
@@ -1054,7 +1054,7 @@
     chipsEl.innerHTML = state.entries.map(function (e) {
       var active = state.entry && state.entry.slug === e.slug;
       return '<button type="button" class="mx-studio-chip' + (active ? ' active' : '') + '" data-mxstudio="' + escHtml(e.slug) + '">' +
-        '<span class="mx-chip-emoji">' + escHtml(e.emoji || '🎬') + '</span><img class="mx-chip-logo" data-mxlogo="' + escHtml(e.slug) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' + escHtml(e.name) + '</button>';
+        '<span class="mx-chip-emoji">' + escHtml(e.emoji || '🎬') + '</span><img class="mx-chip-logo" data-mxlogo="' + escHtml(e.slug) + '" alt="" width="66" height="15" loading="lazy" referrerpolicy="no-referrer">' + escHtml(e.name) + '</button>';
     }).join('');
     applyHubSearch();
     hydrateLogos(document);
@@ -1073,7 +1073,7 @@
   function networkResultChip(entry) {
     return '<button type="button" class="mx-net-result" data-mxstudio="' + escHtml(entry.slug) + '">' +
       '<span class="mx-net-result-emoji">' + escHtml(entry.emoji || '📺') + '</span>' +
-      '<img class="mx-net-result-logo" data-mxlogo="' + escHtml(entry.slug) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' +
+      '<img class="mx-net-result-logo" data-mxlogo="' + escHtml(entry.slug) + '" alt="" width="92" height="20" loading="lazy" referrerpolicy="no-referrer">' +
       '<span class="mx-net-result-name">' + escHtml(entry.name) + '</span>' +
       '<span class="mx-net-result-kind">' + escHtml(KIND_LABELS[entry.kind] || 'Network') + '</span></button>';
   }

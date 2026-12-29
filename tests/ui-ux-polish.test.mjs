@@ -63,7 +63,8 @@ test('footer keeps the credit and exposes verified founder details', () => {
   assert.ok(text.includes('Kasur, Punjab, Pakistan'));
   assert.equal(footer.querySelector('a').getAttribute('href'), '/blog/muaaz-iqbal-full-profile');
   assert.ok(document.getElementById('homeFooter').textContent.includes('Developed by Muaaz Iqbal & MI Org Partners'));
-  assert.ok(gradeCss.includes('#viewHome.active'));
+  assert.ok(gradeCss.includes('.view.active'), 'active views retain their motion/clearance rules');
+  assert.ok(gradeCss.includes('--fixed-bottom-clearance'));
   assert.ok(gradeCss.includes('prefers-reduced-motion: reduce'));
 });
 

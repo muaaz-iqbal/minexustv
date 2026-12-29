@@ -73,7 +73,6 @@
       dashLoading: null,
       dockNode: null,
       dockSnap: 'br',
-      dockLift: false,
       dockOffsets: { x: 0, y: 0 },
       spotlightTimer: null,
       feedsCat: 'foryou',
@@ -839,7 +838,7 @@
           const poster = t.poster || '';
           html += `
           <div class="mx-pal-row" id="mxPalRow-${idx}" role="option" aria-selected="false" tabindex="-1" data-row-idx="${idx}">
-            ${poster ? `<img class="mx-pal-poster" src="${esc(poster)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">`
+            ${poster ? `<img class="mx-pal-poster" src="${esc(poster)}" alt="" width="40" height="56" loading="lazy" decoding="async" onerror="this.style.display='none'">`
                     : `<div class="mx-pal-poster"></div>`}
             <div class="mx-pal-info">
               <div class="mx-pal-title">${esc(t.title)}
@@ -881,7 +880,7 @@
           const idx = rows.indexOf(rows.find((r) => r.kind === 'music' && r.item === s));
           html += `
           <div class="mx-pal-row" id="mxPalRow-${idx}" role="option" aria-selected="false" tabindex="-1" data-row-idx="${idx}">
-            ${s.image ? `<img class="mx-pal-poster round" src="${esc(s.image)}" alt="" loading="lazy" onerror="this.style.display='none'">`
+            ${s.image ? `<img class="mx-pal-poster round" src="${esc(s.image)}" alt="" width="44" height="44" loading="lazy" onerror="this.style.display='none'">`
                      : `<div class="mx-pal-poster round" style="display:flex;align-items:center;justify-content:center;background:rgba(0,210,255,.14);color:var(--cyan)"><i class="fas fa-music"></i></div>`}
             <div class="mx-pal-info">
               <div class="mx-pal-title">${esc(s.title)}</div>
@@ -899,7 +898,7 @@
           const idx = rows.indexOf(rows.find((r) => r.kind === 'yt' && r.item === v));
           html += `
           <div class="mx-pal-row" id="mxPalRow-${idx}" role="option" aria-selected="false" tabindex="-1" data-row-idx="${idx}">
-            ${v.thumbHq ? `<img class="mx-pal-poster" src="${esc(v.thumbHq)}" alt="" loading="lazy" onerror="this.style.display='none'">`
+            ${v.thumbHq ? `<img class="mx-pal-poster" src="${esc(v.thumbHq)}" alt="" width="40" height="56" loading="lazy" onerror="this.style.display='none'">`
               : `<div class="mx-pal-poster" style="display:flex;align-items:center;justify-content:center;background:rgba(255,0,51,.16);color:#ff3b5c"><i class="fab fa-youtube"></i></div>`}
             <div class="mx-pal-info">
               <div class="mx-pal-title">${esc(v.title || 'YouTube video')}</div>
@@ -1195,8 +1194,10 @@
     }
     function applyDockTransform() {
       const off = MXFX._state.dockOffsets || { x: 0, y: 0 };
-      const lift = MXFX._state.dockLift ? -84 : 0;
-      dock.style.transform = `translate(${off.x}px, ${off.y + lift}px)`;
+      // The fixed footer and tab bar are already reserved by --fixed-bottom-
+      // clearance in CSS. A second footer IntersectionObserver lift would
+      // fire permanently because the footer is always in the viewport.
+      dock.style.transform = `translate(${off.x}px, ${off.y}px)`;
     }
 
     /* --- public open ------------------------------------------------------ */
@@ -1289,7 +1290,7 @@
       wrap.className = 'mx-theater-fallback';
       wrap.setAttribute('role', 'alert');
       wrap.innerHTML = `
-        <img src="https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.style.display='none'">
+        <img src="https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg" alt="" width="320" height="180" loading="lazy" onerror="this.style.display='none'">
         <div class="mx-tfb-body">
           <div class="mx-tfb-badge"><i class="fas fa-circle-exclamation"></i> Embed unavailable${reason ? ` — ${esc(String(reason))}` : ''}</div>
           <div class="mx-tfb-title">${esc(T.title || 'YouTube video')}</div>
@@ -1592,17 +1593,6 @@
       head.addEventListener('pointercancel', endDrag);
     })();
 
-    /* --- footer avoidance: lift the dock above the visible footer -------- */
-    try {
-      const pageFooter = document.querySelector('footer');
-      if (pageFooter && 'IntersectionObserver' in window) {
-        new IntersectionObserver((entries) => {
-          MXFX._state.dockLift = !!(entries[0] && entries[0].isIntersecting);
-          applyDockTransform();
-        }, { threshold: 0.01 }).observe(pageFooter);
-      }
-    } catch (_) {}
-
     /* --- keyboard --------------------------------------------------------- */
     document.addEventListener('keydown', (e) => {
       if (T.docked && (e.key === 'm' || e.key === 'M')) { restoreDock(); return; }
@@ -1852,7 +1842,7 @@
       rail.innerHTML = items.map((s, i) => `
         <div class="mx-short-card" role="listitem" tabindex="0" data-short-idx="${i}"
           aria-label="Play short: ${esc(s.title)}">
-          <img src="${esc(s.thumbHq || s.thumb || '')}" alt="${esc(s.title)}" loading="lazy" decoding="async" onerror="this.style.display='none'">
+          <img src="${esc(s.thumbHq || s.thumb || '')}" alt="${esc(s.title)}" width="180" height="320" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <div class="mx-short-grad"></div>
           <span class="mx-short-badge"><i class="fas fa-bolt"></i> SHORT</span>
           <span class="mx-short-play"><i class="fas fa-play"></i></span>
@@ -2246,7 +2236,7 @@
         <div class="mx-feed-thumb">
           ${badge}
           <a class="mx-feed-open" href="${watch}" target="_blank" rel="noopener noreferrer" aria-label="Open on YouTube" title="Open on YouTube (safe fallback)"><i class="fas fa-arrow-up-right-from-square"></i></a>
-          ${thumb ? `<img src="${esc(thumb)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
+          ${thumb ? `<img src="${esc(thumb)}" alt="" width="320" height="180" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
           <div class="mx-feed-play"><span><i class="fas fa-play"></i></span></div>
         </div>
         <div class="mx-feed-meta">
@@ -2547,7 +2537,7 @@
       return `
       <div class="mx-cw-card" role="button" tabindex="0" data-cw-key="${esc(key)}" data-cw-id="${esc(it.id)}"
         aria-label="Continue watching ${esc(it.title)}">
-        ${poster ? `<img src="${esc(poster)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
+        ${poster ? `<img src="${esc(poster)}" alt="" width="300" height="450" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
         <div class="mx-cw-grad"></div>
         <span class="mx-cw-play"><i class="fas fa-play"></i></span>
         <div class="mx-cw-info">

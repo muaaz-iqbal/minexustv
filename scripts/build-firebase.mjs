@@ -19,6 +19,7 @@ const RTDB = 'https://minexustvs-default-rtdb.asia-southeast1.firebasedatabase.a
 
 const STATIC_FILES = [
   'index.html',
+  'login.html',
   'admin.html',
   'admin-recover.html',
   'about.html',

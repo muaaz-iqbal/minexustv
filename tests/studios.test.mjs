@@ -201,7 +201,8 @@ test('admin: custom company manager wired to RTDB node', () => {
 });
 
 test('CSS: safe-area bottom spacing keeps Install bar clear of last row', () => {
-  assert.ok(gradeCss.includes('#viewStudios{padding-bottom:calc(var(--bottom-h) + var(--footer-h) + 108px'));
+  assert.match(gradeCss, /#viewStudios,\s*#viewHome\s*\{[^}]*--mx-install-clearance/s);
+  assert.ok(gradeCss.includes('--fixed-bottom-clearance'), 'fixed footer and mobile nav have shared clearance');
   assert.ok(gradeCss.includes('.mx-pos-badge{position:absolute;top:26px;left:6px'));
   assert.ok(gradeCss.includes('.mx-brand-card{'));
 });
