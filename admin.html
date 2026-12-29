@@ -1771,6 +1771,7 @@ tr:hover td{background:var(--bg-card-hover)}
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               <input type="password" class="form-control" id="aiApiKey" placeholder="AIzaSy…" autocomplete="off" style="flex:1;min-width:240px">
               <button type="button" class="btn btn-outline" id="aiTestBtn"><i class="fas fa-bolt"></i> Test Connection</button>
+              <button type="button" class="btn btn-outline" id="aiDiagnoseBtn" style="border-color:rgba(139,92,246,.55);color:#c4b5fd"><i class="fas fa-stethoscope"></i> Diagnose Key</button>
               <button type="button" class="btn btn-outline" id="aiClearKeyBtn"><i class="fas fa-trash-can"></i> Remove Key</button>
             </div>
             <div style="font-size:11px;color:var(--text-muted);margin-top:5px">
@@ -5720,6 +5721,50 @@ document.getElementById('aiClearKeyBtn')?.addEventListener('click', async () => 
     toast('Gemini key removed');
     _aiRefreshStatus();
   } catch (err) { toast('Could not remove key: ' + (err && err.message ? err.message : err), 'error'); }
+});
+
+document.getElementById('aiDiagnoseBtn')?.addEventListener('click', async () => {
+  const btn = document.getElementById('aiDiagnoseBtn');
+  const out = document.getElementById('aiTestResult');
+  if (btn) btn.disabled = true;
+  if (out) out.innerHTML = '<span style="color:var(--text-muted)"><i class="fas fa-spinner fa-spin"></i> Asking Google whether the configured key works…</span>';
+  try {
+    const r = await fetch(_aiEndpoint() + '&action=diagnose', { credentials: 'omit' });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d || !d.ok) {
+      const msg = (d && (d.error || d.detail)) ? (d.error + ' — ' + d.detail) : ('HTTP ' + r.status);
+      if (out) out.innerHTML = '<div style="padding:11px 14px;border-radius:11px;background:rgba(255,107,107,.09);border:1px solid rgba(255,107,107,.32)"><strong style="color:#ff6b6b">❌ Diagnose failed</strong><br><span style="color:#ffdcdc;font-size:11.5px">' + String(msg).slice(0, 400) + '</span></div>';
+      if (btn) btn.disabled = false;
+      return;
+    }
+    const probe = d.probe || {};
+    const good = probe.ok;
+    const rows = [
+      ['Key source', d.keySource === 'env' ? 'Vercel env var (GEMINI_API_KEY)' : d.keySource === 'database' ? 'Database (private_config/ai)' : 'None configured'],
+      ['Key length', String(d.keyLength || 0) + ' chars'],
+      ['Key format', d.keyLooksLike || 'unknown'],
+      ['Model', d.model || '—'],
+      ['Feature enabled', d.enabled ? 'yes' : 'no'],
+      ['Google response', (probe.status || '—') + ' · ' + (probe.message || '')]
+    ];
+    if (probe.ok && probe.configuredModelAvailable === false) {
+      rows.push(['⚠ Model check', 'Google lists models, but "' + (d.model || '') + '" was not in the list — pick another model.']);
+    }
+    if (probe.ok && probe.models && probe.models.length) {
+      rows.push(['Available models', probe.models.slice(0, 12).join(', ')]);
+    }
+    if (out) out.innerHTML =
+      '<div style="padding:12px 15px;border-radius:11px;background:' + (good ? 'rgba(126,231,135,.09);border:1px solid rgba(126,231,135,.32)' : 'rgba(255,107,107,.09);border:1px solid rgba(255,107,107,.32)') + '">' +
+      '<strong style="color:' + (good ? '#7ee787' : '#ff6b6b') + '">' + (good ? '✅ The configured key works with Google.' : '❌ The configured key is NOT working.') + '</strong>' +
+      '<table style="width:100%;margin-top:9px;font-size:11.5px;border-collapse:collapse">' +
+      rows.map(function (row) {
+        return '<tr><td style="padding:3px 8px 3px 0;color:#9ea4b8;vertical-align:top;white-space:nowrap">' + row[0] + '</td><td style="padding:3px 0;color:#e6edf3">' + String(row[1]).replace(/</g, '&lt;') + '</td></tr>';
+      }).join('') +
+      '</table></div>';
+  } catch (err) {
+    if (out) out.innerHTML = '<div style="padding:11px 14px;border-radius:11px;background:rgba(255,107,107,.09);border:1px solid rgba(255,107,107,.32)"><strong style="color:#ff6b6b">❌ Could not reach the endpoint</strong><br><span style="color:#ffdcdc;font-size:11.5px">' + (err && err.message ? err.message : err) + '</span></div>';
+  }
+  if (btn) btn.disabled = false;
 });
 
 document.getElementById('aiTestBtn')?.addEventListener('click', async () => {

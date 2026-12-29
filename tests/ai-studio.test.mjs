@@ -120,7 +120,7 @@ test('AI styles are present with a reduced-motion fallback', () => {
 
 test('service worker cache was bumped for the AI Studio release', () => {
   const src = read('sw.js');
-  assert.match(src, /mizanflix-cinema-v37-20261229aifix/);
+  assert.match(src, /mizanflix-cinema-v38-20261229aidiag/);
 });
 
 test('hidden AI layers never swallow clicks (the [hidden] display guard)', () => {
@@ -178,4 +178,34 @@ test('Gemini auth / quota / model failures are reported distinctly', () => {
   for (const code of ['ai_auth', 'ai_quota', 'ai_model']) {
     assert.ok(ui.includes(`'${code}'`), `frontend must explain ${code}`);
   }
+});
+
+test('a diagnose action probes the key without ever returning it', () => {
+  const core = read('lib/ai.js');
+  assert.match(core, /export async function diagnoseAi/);
+  assert.match(core, /keyLooksLike/);
+  assert.match(core, /keyLength/);
+  assert.match(core, /configuredModelAvailable/);
+  // the raw key must never be part of the report
+  const diag = core.slice(core.indexOf('export async function diagnoseAi'));
+  assert.ok(!/key:\s*key/.test(diag), 'diagnose must not echo the raw key');
+  assert.ok(!/key:\s*encodeURIComponent/.test(diag));
+
+  const api = read('api/seo-verify.js');
+  assert.match(api, /action === 'diagnose'/);
+  assert.match(api, /ai-diagnose/, 'diagnose needs its own stricter rate-limit bucket');
+});
+
+test('the overlay surfaces Google\'s own error wording', () => {
+  const src = read('js/ai-search.js');
+  assert.match(src, /function errorHtml\(err, query, detail\)/);
+  assert.match(src, /Google says:/);
+  assert.match(src, /ai && \(ai\.detail \|\| ai\.message\)/);
+});
+
+test('the admin panel can run the key diagnosis', () => {
+  const html = read('admin.html');
+  assert.match(html, /id="aiDiagnoseBtn"/);
+  assert.match(html, /action=diagnose/);
+  assert.match(html, /Key source/);
 });
