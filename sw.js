@@ -1,10 +1,10 @@
-/* MINEXUS CINEMA — Service Worker v13 (2026 Security & PWA Upgrade)
+/* MINEXUS CINEMA — Service Worker v14 (2026 UI/UX reconciliation)
    - Network-first for public app shell with clean offline fallback
    - STRICTLY NEVER caches /admin, /admin-recover, /api/*, auth, or private data
    - Only caches verified HTTP 200 responses
    - Supports explicit SKIP_WAITING activation when user confirms update prompt */
 
-const CACHE_VERSION = 'minexus-cinema-v31-20261229c';
+const CACHE_VERSION = 'minexus-cinema-v32-20261228ui';
 const STATIC_CACHE = CACHE_VERSION + '-static';
 
 const PRECACHE_ASSETS = [

@@ -949,7 +949,7 @@
       trailerHtml =
         '<div class="mc-rel-block">' +
           '<h4>Official Trailer (' + esc(tr.name) + ')</h4>' +
-          '<div class="mc-trailer-frame"><iframe src="https://www.youtube-nocookie.com/embed/' + esc(tr.key) + '?rel=0" title="' + esc(tr.name) + '" allowfullscreen loading="lazy"></iframe></div>' +
+          '<div class="mc-trailer-frame"><iframe src="https://www.youtube-nocookie.com/embed/' + esc(tr.key) + '?rel=0" title="' + esc(tr.name) + '" allow="fullscreen" loading="lazy"></iframe></div>' +
         '</div>';
     }
 

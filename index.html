@@ -7,7 +7,7 @@
 <script>if(location.protocol==='http:'&&location.hostname!=='localhost'&&location.hostname!=='127.0.0.1'){location.replace('https:'+location.href.slice(5));}</script>
 <script src="/mx-domain.js?v=20261219f"></script>
 <script src="/js/seasonal-events.js?v=20261219f" defer></script>
-<script src="/js/calendar-ui.js?v=20261229c" defer></script>
+<script src="/js/calendar-ui.js?v=20261228ui" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>MINEXUS CINEMA — Movies, Web Series, Verified Release Calendar &amp; Live TV</title>
 <meta name="description" content="Explore Pakistani, Indian, Punjabi &amp; international movies, web series, a trustworthy movies &amp; episodes release calendar, Live TV, Music and daily Quran ayat on MINEXUS CINEMA.">
@@ -2850,7 +2850,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     <div class="mx-splash-founder" id="mxSplashFounder" aria-label="A Muaaz Iqbal experience">
       <span class="mx-splash-founder-ring" aria-hidden="true">M</span>
       <span class="mx-splash-founder-text">
-        <strong>MUAZ IQBAL</strong>
+        <strong>MUAAZ IQBAL</strong>
         <small>Founder &amp; Lead Developer · Kasur, Pakistan</small>
       </span>
     </div>
@@ -2863,7 +2863,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
   </div>
   <div class="mx-splash-bar mx-splash-bar-bot">
-    <span class="mx-splash-hud-hide-sm">HOST: <span class="mx-hud-red">MINEXUSTVS.WEB.APP</span></span>
+    <span class="mx-splash-hud-hide-sm">HOST: <span class="mx-hud-red">MINEXUS CINEMA · ONLINE</span></span>
     <button type="button" class="mx-splash-skip" id="mxSplashSkipBtn">Skip Intro <i class="fas fa-forward"></i></button>
   </div>
 </div>
@@ -3013,7 +3013,7 @@ html[data-mx-theme="oled"] body{background:#000000}
         if (elapsed < 850) phaseEl.textContent = 'LOCKING RED CORE...';
         else if (elapsed < 2050) phaseEl.textContent = 'DECODING MINEXUS STREAM...';
         else if (elapsed < 2850) phaseEl.textContent = 'SYNCING CINEMA ENGINE...';
-        else if (elapsed < 3250) phaseEl.textContent = 'PRESENTED BY MUAZ IQBAL...';
+        else if (elapsed < 3250) phaseEl.textContent = 'PRESENTED BY MUAAZ IQBAL...';
         else phaseEl.textContent = 'SYSTEM ONLINE // READY';
       }
 
@@ -3292,7 +3292,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       <button type="button" class="mx-trailer-close-btn" id="mxTrailerCloseBtn" aria-label="Close Trailer"><i class="fas fa-times"></i></button>
     </div>
     <div class="mx-trailer-stage">
-      <iframe id="mxTrailerIframe" src="" title="MINEXUS Latest Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <iframe id="mxTrailerIframe" src="" title="MINEXUS Latest Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
       <button type="button" class="mx-trailer-sound-pill" id="mxTrailerSoundBtn" aria-label="Toggle Sound">
         <i class="fas fa-volume-xmark"></i><span>Tap for Sound</span>
       </button>
@@ -3701,7 +3701,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       <div class="logo-icon">M</div>
       <div class="logo-name">MINE<span>XUS</span> CINEMA</div>
     </div>
-    <p class="footer-desc">MINEXUS CINEMA — Movies, Pakistani &amp; Indian Web Series, Verified Release Calendar, Live TV &amp; Music on <strong>minexustvs.web.app</strong>.</p>
+    <p class="footer-desc">MINEXUS CINEMA — Movies, Pakistani &amp; Indian Web Series, Verified Release Calendar, Live TV &amp; Music. One cinema, two independent hosting destinations.</p>
     <!-- Real <a> links (not JS-only handlers) for clear, crawlable site
          navigation — visible and functional even without JavaScript,
          which keeps navigation usable for visitors and search engines. -->
@@ -4149,9 +4149,8 @@ html[data-mx-theme="oled"] body{background:#000000}
       <div class="mx-skill-row"><div class="mx-skill-head"><span>Streaming Platforms</span><span>Multi-Server • Live TV</span></div><div class="mx-skill-track"><div class="mx-skill-fill" style="--mx-w:90%"></div></div></div>
       <div class="mx-skill-row"><div class="mx-skill-head"><span>Trading Systems &amp; Bots</span><span>Signals • Automation</span></div><div class="mx-skill-track"><div class="mx-skill-fill" style="--mx-w:85%"></div></div></div>
       <div class="mx-skill-row"><div class="mx-skill-head"><span>Content &amp; Community</span><span>Blog • Education</span></div><div class="mx-skill-track"><div class="mx-skill-fill" style="--mx-w:88%"></div></div></div>
-    </div>
-      <div style="margin-top:12px">
-        <a href="/blog/muaaz-iqbal" style="font-size:12.5px;font-weight:700;color:var(--cyan);text-decoration:none">
+      <div class="dev-profile-link" style="margin-top:12px">
+        <a href="/blog/muaaz-iqbal-full-profile" style="font-size:12.5px;font-weight:700;color:var(--cyan);text-decoration:none">
           <i class="fas fa-arrow-up-right-from-square"></i> Read Full Founder Biography &amp; Profile
         </a>
       </div>
@@ -4253,7 +4252,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       <span class="mx-connect-elapsed" id="mxConnectElapsed">0s</span>
       <span class="mx-connect-hint" id="mxConnectHint">If this server is slow we will switch automatically (10s).</span>
     </div>
-    <iframe id="cinemaFrame" src="" title="MINEXUS Cinema Player" allowfullscreen
+    <iframe id="cinemaFrame" src="" title="MINEXUS Cinema Player"
       allow="autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write; screen-wake-lock; display-capture"
       referrerpolicy="origin"></iframe>
     <button class="player-fullscreen-btn" id="playerFullscreenBtn" title="Fullscreen">
@@ -4529,7 +4528,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       </div>
     </div>
     <div class="yt-music-frame-box">
-      <iframe id="ytMusicFrame" src="" title="YouTube Music Player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <iframe id="ytMusicFrame" src="" title="YouTube Music Player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
     </div>
   </div>
 
@@ -4619,7 +4618,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       <button type="button" class="yt-music-ctrl-btn" onclick="closeYtRelModal()" aria-label="Close" data-tip="Close"><i class="fas fa-xmark"></i></button>
     </div>
     <div class="yt-lightbox-frame-wrap">
-      <iframe id="ytRelModalFrame" src="" title="YouTube Video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <iframe id="ytRelModalFrame" src="" title="YouTube Video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
     </div>
     <div class="yt-lightbox-foot">
       <div style="font-size:11.5px;color:var(--text3)" id="ytRelModalChannel">—</div>
@@ -4724,9 +4723,15 @@ html[data-mx-theme="oled"] body{background:#000000}
   </button>
 </nav>
 
-<!-- ===== FIXED MINI FOOTER ===== -->
-<footer class="site-footer" id="siteFooter" style="cursor:pointer">
-  <span>Developed by <strong>Muaaz Iqbal</strong> &amp; <strong>MI Org</strong> Partners <i class="fas fa-heart footer-heart"></i></span>
+<!-- ===== DEVELOPER CREDIT / SAFE-AREA FOOTER ===== -->
+<footer class="site-footer" id="siteFooter" data-mx-reveal>
+  <a class="site-footer-credit" href="/blog/muaaz-iqbal-full-profile" aria-label="Muaaz Iqbal — Founder and Lead Developer. Open full profile">
+    <span>Developed by <strong>Muaaz Iqbal</strong> &amp; <strong>MI Org Partners</strong> <i class="fas fa-heart footer-heart"></i></span>
+    <small>Founder &amp; Lead Developer · Kasur, Punjab, Pakistan</small>
+  </a>
+  <button type="button" class="site-footer-profile" onclick="switchView('developer')">
+    About &amp; projects <i class="fas fa-arrow-right" aria-hidden="true"></i>
+  </button>
 </footer>
 
 <div class="toast-wrap" id="toastWrap"></div>
@@ -4779,7 +4784,7 @@ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(err => {
 </script>
 <script src="/js/player-core.js?v=20261225f"></script>
 <script src="/js/ad-grid.js?v=20261228c"></script>
-<script src="/js/ad-controller.js?v=20261228c"></script>
+<script src="/js/ad-controller.js?v=20261228ui"></script>
 <script>
 // Wire up the shared frame controller (see js/ad-controller.js) now that Firebase is
 // ready — this replaces the old inline Monetag/Adsterra loading logic
@@ -6539,14 +6544,25 @@ function mxAdSlotInspector() {
   let enabled = false;
   try { enabled = new URLSearchParams(location.search).get('addebug') === '1'; } catch (_) {}
   if (!enabled) return;
-  // The shared controller owns the query-param debug panel on every page.
-  // Keep this fallback for a missing controller, but never show two panels.
-  if (window.MinexusAdController && document.getElementById('mxAdControllerDebug')) return;
+  // Delegate to the shared controller whenever it is available. The fallback
+  // uses the same panel id so a late-loading controller can never create a
+  // second overlay alongside this inspector.
+  const activeEngine = window.MinexusAdController;
+  if (activeEngine && typeof activeEngine.renderDebug === 'function') {
+    activeEngine.renderDebug();
+    return;
+  }
+  if (document.getElementById('mxAdControllerDebug')) return;
   const panel = document.createElement('div');
-  panel.id = 'mxAdSlotInspector';
+  panel.id = 'mxAdControllerDebug';
+  panel.className = 'mx-ad-debug-panel';
   panel.style.cssText = 'position:fixed;right:8px;bottom:calc(var(--bottom-h,64px) + 8px);z-index:99998;max-width:min(420px,92vw);max-height:46vh;overflow:auto;background:rgba(9,11,18,.96);color:#cfd4e6;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;font:11px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;box-shadow:0 16px 44px rgba(0,0,0,.55)';
   const render = () => {
     const engine = window.MinexusAdController;
+    if (engine && typeof engine.renderDebug === 'function') {
+      engine.renderDebug();
+      return;
+    }
     if (!engine || typeof engine.slotReport !== 'function') {
       panel.innerHTML = '<b>MINEXUS ad slots</b><br>engine not loaded yet…';
       return;
@@ -9749,8 +9765,6 @@ async function playStream(isAutoFallback, noResolver) {
   const newFrame = document.createElement('iframe');
   newFrame.id = 'cinemaFrame';
   newFrame.title = 'MINEXUS Cinema Player';
-  newFrame.allowFullscreen = true;
-  newFrame.setAttribute('allowfullscreen', '');
   newFrame.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write; screen-wake-lock; display-capture');
   newFrame.setAttribute('referrerpolicy', 'origin');
   // NOTE: deliberately NO `sandbox` attribute — the third-party embeds need
@@ -10090,8 +10104,6 @@ function mxMountYtIframe(videoId, token, item, onFail, onPlay) {
   const frame = document.createElement('iframe');
   frame.id = 'cinemaFrame';
   frame.title = 'MINEXUS YT Player';
-  frame.allowFullscreen = true;
-  frame.setAttribute('allowfullscreen', '');
   frame.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write');
   frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
   let origin = '';
@@ -14555,7 +14567,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Footer tap opens the Developer/About page.
   const footerEl = document.getElementById('siteFooter');
-  if (footerEl) footerEl.addEventListener('click', () => switchView('developer'));
+  if (footerEl) footerEl.addEventListener('click', (event) => {
+    // Keep the profile link and About button as their own accessible actions.
+    if (event.target && typeof event.target.closest === 'function' && event.target.closest('a, button')) return;
+    switchView('developer');
+  });
 
   // Dedicated fullscreen button in the player
   const fsBtn = document.getElementById('playerFullscreenBtn');
@@ -15309,7 +15325,7 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
        Theater + floating mini dock, ambient dominant-color glow, carousel
        arrows, shorts rail, music pills, Live TV fallback, Continue Watching,
        local Watchlist + Firebase sync hooks, countdown/remind wiring. -->
-<link rel="stylesheet" href="/css/cinema-grade.css?v=20261228c">
+<link rel="stylesheet" href="/css/cinema-grade.css?v=20261228ui">
 <link rel="stylesheet" href="/css/ad-slot-states.css?v=20261228d">
 <script>
 /* ================= ANIMATION ENGINE (intro upgrade) =====================
@@ -15516,7 +15532,7 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
 })();
 </script>
 <script src="/js/watch-layout.js?v=20261225b"></script>
-<script src="/js/cinema-upgrade.js?v=20261228d"></script>
+<script src="/js/cinema-upgrade.js?v=20261228ui"></script>
 <script src="/js/studios-ui.js?v=20261228d"></script>
 </body>
 </html>

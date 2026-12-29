@@ -356,7 +356,8 @@ test('Media resilience: embed detector + next-clip, offline vs API errors, chips
   assert.ok(fx.includes('mx-tfb-next'), 'next button in fallback');
   assert.ok(fx.includes('Open on YouTube') && fx.includes('mx-tfb-retry'), 'open + retry kept');
   assert.ok(fx.includes('i.ytimg.com'), 'poster preview kept');
-  assert.ok(fx.includes('allowFullscreen = true'), 'native YouTube controls kept intact');
+  assert.ok(/f\.allow\s*=\s*'[^']*fullscreen/.test(fx), 'native YouTube fullscreen permission kept in allow');
+  assert.ok(!fx.includes('allowFullscreen = true'), 'legacy fullscreen attribute does not conflict with allow');
   assert.ok(fx.includes('armTheaterGuard'), 'timeout guard kept');
 
   // 2) Media search: real offline vs API/quota/CORS + cached fallback
