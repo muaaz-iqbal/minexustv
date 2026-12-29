@@ -371,6 +371,7 @@ tr:hover td{background:var(--bg-card-hover)}
     <button class="nav-item" data-tab="games"><i class="fas fa-gamepad" style="color:var(--cyan)"></i> Games Manager</button>
     <button class="nav-item" data-tab="devpage"><i class="fas fa-id-card" style="color:var(--cyan)"></i> Developer Page</button>
     <button class="nav-item" data-tab="seo"><i class="fas fa-magnifying-glass-chart" style="color:var(--green)"></i> SEO &amp; Search Console</button>
+    <button class="nav-item" data-tab="ai"><i class="fas fa-wand-magic-sparkles" style="color:#a78bfa"></i> AI Studio (Gemini)</button>
     <button class="nav-item" data-tab="health"><i class="fas fa-heart-pulse" style="color:var(--cyan)"></i> System Health &amp; Audit</button>
     <button class="nav-item" data-tab="users"><i class="fas fa-users"></i> Registered Users</button>
   </nav>
@@ -1725,6 +1726,107 @@ tr:hover td{background:var(--bg-card-hover)}
     </div>
 
     <!-- RELEASE CALENDAR & VERIFIED OVERRIDES MANAGER -->
+    <div class="tab-content" id="tab-ai">
+      <div class="card" style="border-color:rgba(139,92,246,.4);background:linear-gradient(160deg, rgba(139,92,246,.07), rgba(15,15,22,.9))">
+        <div class="card-header">
+          <h2 class="card-title"><i class="fas fa-wand-magic-sparkles" style="color:#a78bfa"></i> AI Search &amp; AI Explain — Gemini Control</h2>
+        </div>
+        <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:16px;line-height:1.7">
+          Powers the full-screen <strong>AI Search</strong> (natural language &rarr; catalog matches) and <strong>AI Explain</strong> (spoiler-free title breakdown) on Mizanflix Cinema.
+          Runs through Google's <strong>Gemini API</strong> using Google's <strong>latest free models</strong>.
+          <br><br>
+          The API key is <strong style="color:#7ee787">never</strong> exposed to browsers — it is stored in
+          <code>private_config/ai</code> (admin-only) and read server-side by <code>/api/seo-verify?mode=ai</code>.
+          Public settings live in <code>app_config/ai</code>.
+        </p>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+          <div style="flex:1;min-width:200px;padding:12px 14px;border-radius:11px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)">
+            <div style="font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:5px">Key Source</div>
+            <div id="aiKeySource" style="font-size:12.5px;font-weight:800;color:#fff">Checking…</div>
+          </div>
+          <div style="flex:1;min-width:200px;padding:12px 14px;border-radius:11px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)">
+            <div style="font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:5px">Endpoint</div>
+            <div style="font-size:12.5px;font-weight:800;color:#7ee787"><code>/api/seo-verify?mode=ai</code></div>
+          </div>
+          <div style="flex:1;min-width:200px;padding:12px 14px;border-radius:11px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)">
+            <div style="font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:5px">Rate Limit</div>
+            <div style="font-size:12.5px;font-weight:800;color:#fff">20 requests / 60s / IP</div>
+          </div>
+        </div>
+
+        <form id="aiConfigForm" class="form-grid">
+          <div class="form-group" style="grid-column:1/-1">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:11px 14px;border-radius:10px;background:rgba(139,92,246,.09);border:1px solid rgba(139,92,246,.3)">
+              <input type="checkbox" id="aiEnabled" style="width:18px;height:18px;accent-color:#8b5cf6">
+              <span>
+                <strong style="color:#fff">Enable AI Search &amp; AI Explain on the public site</strong><br>
+                <span style="font-size:11.5px;color:var(--text-muted);font-weight:400">Turn off to instantly hide the AI button, the overlay and the Explain modal from every visitor (no redeploy needed).</span>
+              </span>
+            </label>
+          </div>
+
+          <div class="form-group" style="grid-column:1/-1">
+            <label>Gemini API Key <span style="color:#7ee787;font-weight:700">(secret — stored in private_config/ai)</span></label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <input type="password" class="form-control" id="aiApiKey" placeholder="AIzaSy…" autocomplete="off" style="flex:1;min-width:240px">
+              <button type="button" class="btn btn-outline" id="aiTestBtn"><i class="fas fa-bolt"></i> Test Connection</button>
+              <button type="button" class="btn btn-outline" id="aiClearKeyBtn"><i class="fas fa-trash-can"></i> Remove Key</button>
+            </div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:5px">
+              Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--cyan)">aistudio.google.com/apikey</a>.
+              Alternatively set <code>GEMINI_API_KEY</code> / <code>GOOGLE_AI_API_KEY</code> as a Vercel environment variable — that always takes priority over the database value.
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Gemini Model <span style="color:#7ee787;font-weight:700">(free tier)</span></label>
+            <select class="form-control" id="aiModel">
+              <option value="gemini-3.8-flash">gemini-3.8-flash — newest free Flash (recommended)</option>
+              <option value="gemini-4-hydrogen">gemini-4-hydrogen — newest free, 1M context</option>
+              <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite — cheapest</option>
+              <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Max Suggestions Returned</label>
+            <input type="number" class="form-control" id="aiMaxResults" min="2" max="8" step="1" value="5">
+          </div>
+
+          <div class="form-group">
+            <label>Temperature <span style="color:var(--text-muted);font-weight:400">(0 = precise, 1 = creative)</span></label>
+            <input type="number" class="form-control" id="aiTemperature" min="0" max="1" step="0.05" value="0.35">
+          </div>
+
+          <div class="form-group">
+            <label>Max Output Tokens</label>
+            <input type="number" class="form-control" id="aiMaxTokens" min="128" max="2048" step="64" value="900">
+          </div>
+
+          <div class="form-group" style="grid-column:1/-1">
+            <label>AI Persona / Style Instruction</label>
+            <textarea class="form-control" id="aiPersona" rows="2" placeholder="Describe how the AI should talk to your viewers"></textarea>
+          </div>
+
+          <div class="form-group" style="grid-column:1/-1">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)">
+              <input type="checkbox" id="aiAllowExplain" style="width:18px;height:18px;accent-color:#8b5cf6">
+              <span><strong style="color:#fff">Allow AI Explain button on movie &amp; series detail pages</strong></span>
+            </label>
+          </div>
+
+          <div style="grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <button type="submit" class="btn btn-primary" id="saveAiBtn" style="background:linear-gradient(135deg,#8b5cf6,#4f46e5);border-color:transparent"><i class="fas fa-save"></i> Save AI Settings</button>
+            <span id="aiSaveStatus" style="font-size:12px;color:var(--text-muted)"></span>
+          </div>
+        </form>
+
+        <div id="aiTestResult" style="margin-top:14px;font-size:12px;line-height:1.7"></div>
+      </div>
+    </div>
+
     <div class="tab-content" id="tab-calendar-admin">
       <div class="card" style="border-color:rgba(212,175,55,.35)">
         <div class="card-header">
@@ -5493,6 +5595,158 @@ document.getElementById('studioCustomForm').addEventListener('submit', async (e)
     toast(`Studio "${name}" ${_mxStudioEditingSlug ? 'updated' : 'added'} — live in the Studios hub now!`);
     _mxResetStudioForm();
   } catch (err) { toast(`Could not save studio: ${err.message || err}`, 'error'); }
+});
+
+// ================= AI STUDIO (Gemini) — load, save, test =================
+const MX_AI_FREE_MODELS = [
+  'gemini-3.8-flash',
+  'gemini-4-hydrogen',
+  'gemini-3.6-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+];
+
+function _aiEndpoint() {
+  let origin = '';
+  try { origin = (window.MX_DOMAIN && window.MX_DOMAIN.apiBase) || ''; } catch (_) { origin = ''; }
+  if (!origin) {
+    try {
+      const raw = localStorage.getItem('mx_domain_config') || '';
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.backendOrigin) origin = parsed.backendOrigin;
+    } catch (_) { /* no stored config */ }
+  }
+  return (origin ? origin.replace(/\/+$/, '') : '') + '/api/seo-verify?mode=ai';
+}
+
+function _aiSetKeySource(text, color) {
+  const el = document.getElementById('aiKeySource');
+  if (el) { el.textContent = text; el.style.color = color || '#fff'; }
+}
+
+async function _aiRefreshStatus() {
+  try {
+    const r = await fetch(_aiEndpoint() + '&action=status', { credentials: 'omit' });
+    const data = await r.json().catch(() => ({}));
+    if (data && data.ok) {
+      const src = data.keySource === 'database' ? 'RTDB private_config/ai' : (data.keySource === 'env' ? 'Vercel env var' : 'No key configured');
+      _aiSetKeySource(src + (data.enabled ? ' · live' : ' · disabled'), data.keySource === 'none' ? '#ffb84d' : '#7ee787');
+      if (data.model) {
+        const sel = document.getElementById('aiModel');
+        if (sel && !sel.value) sel.value = data.model;
+      }
+      return data;
+    }
+  } catch (_) { /* offline */ }
+  _aiSetKeySource('Could not reach the AI endpoint', '#ffb84d');
+  return null;
+}
+
+function _aiLoadSettings() {
+  const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = (val === undefined || val === null) ? '' : val; };
+  const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = Boolean(val); };
+  db.ref('app_config/ai').on('value', snap => {
+    const cfg = snap.val() || {};
+    setChk('aiEnabled', cfg.enabled !== false);
+    setVal('aiMaxResults', cfg.maxResults || 5);
+    setVal('aiTemperature', cfg.temperature !== undefined ? cfg.temperature : 0.35);
+    setVal('aiMaxTokens', cfg.maxTokens || 900);
+    setVal('aiPersona', cfg.persona || '');
+    setChk('aiAllowExplain', cfg.allowExplain !== false);
+    const sel = document.getElementById('aiModel');
+    if (sel && cfg.model && MX_AI_FREE_MODELS.includes(cfg.model)) sel.value = cfg.model;
+  });
+  db.ref('private_config/ai/geminiKey').on('value', snap => {
+    const el = document.getElementById('aiApiKey');
+    if (!el || document.activeElement === el) return;
+    const v = snap.val() || '';
+    el.value = v;
+    el.placeholder = v ? 'Key saved (hidden) — leave as-is to keep it' : 'AIzaSy…';
+  });
+}
+
+_aiLoadSettings();
+_aiRefreshStatus();
+
+document.getElementById('aiConfigForm')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('saveAiBtn');
+  const statusEl = document.getElementById('aiSaveStatus');
+  const key = (document.getElementById('aiApiKey')?.value || '').trim();
+  const model = document.getElementById('aiModel')?.value || 'gemini-3.8-flash';
+  const enabled = Boolean(document.getElementById('aiEnabled')?.checked);
+  const maxResults = Math.min(8, Math.max(2, parseInt(document.getElementById('aiMaxResults')?.value || '5', 10) || 5));
+  const temperature = Math.min(1, Math.max(0, parseFloat(document.getElementById('aiTemperature')?.value || '0.35') || 0.35));
+  const maxTokens = Math.min(2048, Math.max(128, parseInt(document.getElementById('aiMaxTokens')?.value || '900', 10) || 900));
+  const persona = (document.getElementById('aiPersona')?.value || '').trim();
+  const allowExplain = Boolean(document.getElementById('aiAllowExplain')?.checked);
+
+  if (key && key.length < 12) {
+    if (statusEl) statusEl.innerHTML = '<span style="color:#ff6b6b">❌ That does not look like a Gemini API key</span>';
+    toast('Invalid Gemini API key', 'error');
+    return;
+  }
+
+  if (btn) btn.disabled = true;
+  if (statusEl) statusEl.textContent = 'Saving AI Studio settings...';
+  try {
+    await db.ref('app_config/ai').set({
+      enabled,
+      model,
+      maxResults,
+      temperature,
+      maxTokens,
+      persona,
+      allowExplain,
+      provider: 'gemini',
+    });
+    if (key) await db.ref('private_config/ai').set({ geminiKey: key });
+    if (statusEl) statusEl.innerHTML = '<span style="color:#7ee787">✅ Saved — live on Mizanflix Cinema instantly</span>';
+    toast('AI Studio settings saved!');
+    _aiRefreshStatus();
+  } catch (err) {
+    if (statusEl) statusEl.innerHTML = '<span style="color:#ff6b6b">❌ ' + (err && err.message ? err.message : 'Save failed') + '</span>';
+    toast('Could not save AI settings', 'error');
+  }
+  if (btn) btn.disabled = false;
+});
+
+document.getElementById('aiClearKeyBtn')?.addEventListener('click', async () => {
+  if (!confirm('Remove the saved Gemini API key from the database? The AI Search will stop working until a new key is saved.')) return;
+  try {
+    await db.ref('private_config/ai').set({ geminiKey: '' });
+    const el = document.getElementById('aiApiKey');
+    if (el) { el.value = ''; el.placeholder = 'AIzaSy…'; }
+    toast('Gemini key removed');
+    _aiRefreshStatus();
+  } catch (err) { toast('Could not remove key: ' + (err && err.message ? err.message : err), 'error'); }
+});
+
+document.getElementById('aiTestBtn')?.addEventListener('click', async () => {
+  const btn = document.getElementById('aiTestBtn');
+  const out = document.getElementById('aiTestResult');
+  const key = (document.getElementById('aiApiKey')?.value || '').trim();
+  const model = document.getElementById('aiModel')?.value || 'gemini-3.8-flash';
+  if (btn) btn.disabled = true;
+  if (out) out.innerHTML = '<span style="color:var(--text-muted)"><i class="fas fa-spinner fa-spin"></i> Sending a test prompt to ' + model + '…</span>';
+  try {
+    const url = _aiEndpoint() + '&action=search&q=' + encodeURIComponent('suggest one great Pakistani movie to watch tonight');
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: key || undefined, model }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (r.ok && data && data.ok) {
+      if (out) out.innerHTML = '<div style="padding:11px 14px;border-radius:11px;background:rgba(126,231,135,.09);border:1px solid rgba(126,231,135,.32)"><strong style="color:#7ee787">✅ ' + model + ' is working.</strong><br><span style="color:#dbe7db">' + (data.answer || 'OK') + '</span></div>';
+    } else {
+      const msg = (data && (data.error || data.detail)) ? (data.error + ' — ' + data.detail) : ('HTTP ' + r.status);
+      if (out) out.innerHTML = '<div style="padding:11px 14px;border-radius:11px;background:rgba(255,107,107,.09);border:1px solid rgba(255,107,107,.32)"><strong style="color:#ff6b6b">❌ Test failed</strong><br><span style="color:#ffdcdc;font-size:11.5px">' + String(msg).slice(0, 400) + '</span></div>';
+    }
+  } catch (err) {
+    if (out) out.innerHTML = '<div style="padding:11px 14px;border-radius:11px;background:rgba(255,107,107,.09);border:1px solid rgba(255,107,107,.32)"><strong style="color:#ff6b6b">❌ Could not reach the endpoint</strong><br><span style="color:#ffdcdc;font-size:11.5px">' + (err && err.message ? err.message : err) + '</span></div>';
+  }
+  if (btn) btn.disabled = false;
 });
 
 // Logout button (added to sidebar bottom — see markup) 

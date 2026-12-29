@@ -1,7 +1,9 @@
 import { getSeoRuntimeConfig, resolveSameHostSiteUrl, setCorsHeaders } from '../lib/domain.js';
+import { checkRateLimit, getClientIp } from '../lib/security.js';
+import { aiStatus, aiSearch, aiExplain } from '../lib/ai.js';
 
 export default async function handler(req, res) {
-  setCorsHeaders(res, 'GET, OPTIONS');
+  setCorsHeaders(res, 'GET, POST, OPTIONS');
   if (req.method === 'OPTIONS') {
     res.status(204).end();
     return;
@@ -31,6 +33,68 @@ export default async function handler(req, res) {
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
     res.status(200).send(lines.join('\n') + '\n');
+    return;
+  }
+
+  /* ---- AI Studio (Google Gemini) ------------------------------------
+     ?mode=ai&action=status
+     ?mode=ai&action=search&q=...&lang=...
+     ?mode=ai&action=explain&title=...&year=...&type=movie|series
+     POST accepts the same fields as a JSON body. The Gemini key is resolved
+     server-side only (env var, else the admin-only RTDB private_config node)
+     and is never returned to the client. */
+  if (mode === 'ai') {
+    const limit = checkRateLimit(getClientIp(req), 'ai', 20, 60_000);
+    if (!limit.allowed) {
+      res.status(429).json({ ok: false, error: 'rate_limited' });
+      return;
+    }
+
+    const action = String(
+      Array.isArray(req.query.action) ? req.query.action[0] : req.query.action || ''
+    ).toLowerCase();
+
+    let body = req.body;
+    if (typeof body === 'string') {
+      try { body = JSON.parse(body); } catch (_) { body = {}; }
+    }
+    if (!body || typeof body !== 'object') body = {};
+    const pick = (k) => {
+      const fromBody = body[k];
+      if (fromBody != null && String(fromBody).trim()) return String(fromBody).trim();
+      const q = Array.isArray(req.query[k]) ? req.query[k][0] : req.query[k];
+      return String(q == null ? '' : q).trim();
+    };
+
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      if (action === 'status') {
+        res.status(200).json(await aiStatus());
+        return;
+      }
+      if (action === 'search') {
+        const out = await aiSearch({ query: pick('q') || pick('query'), language: pick('lang') });
+        res.status(out.ok ? 200 : (out.error === 'no_key' ? 503 : 400)).json(out);
+        return;
+      }
+      if (action === 'explain') {
+        const out = await aiExplain({
+          title: pick('title'),
+          year: pick('year'),
+          type: pick('type'),
+          language: pick('lang')
+        });
+        res.status(out.ok ? 200 : (out.error === 'no_key' ? 503 : 400)).json(out);
+        return;
+      }
+      res.status(400).json({ ok: false, error: 'unknown_action' });
+    } catch (e) {
+      res.status(502).json({
+        ok: false,
+        error: 'ai_error',
+        message: String((e && e.message) || e).slice(0, 200)
+      });
+    }
     return;
   }
 
