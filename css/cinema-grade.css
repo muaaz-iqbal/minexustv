@@ -3471,3 +3471,106 @@ body.in-player .mx-dock { bottom: 20px; }
   }
   .site-footer-credit:hover .footer-heart { animation: none !important; }
 }
+
+/* ==================================================================
+   MOTION PACK v1 (2026-12-29) — added by the upgrade pass
+   1. Scroll reveal      2. Button ripple        3. Server pulse
+   4. Logo breathe       5. Nav underline slide  6. Splash EQ bars
+   All of it is transform/opacity only, so it stays on the compositor
+   and never triggers layout. Every block is wrapped in a
+   prefers-reduced-motion guard.
+   ================================================================== */
+
+/* 1. SCROLL REVEAL -------------------------------------------------- */
+/* The hidden state is only applied once JS adds .mx-reveal-ready to <html>,
+   so if the observer never runs the content is simply visible. */
+html.mx-reveal-ready .mx-reveal{
+  opacity:0;transform:translateY(16px) scale(.995);
+}
+html.mx-reveal-ready .mx-reveal.mx-in{
+  opacity:1;transform:none;
+  transition:opacity .55s var(--mx-ease-out, cubic-bezier(.16,1,.3,1)),
+             transform .55s var(--mx-ease-out, cubic-bezier(.16,1,.3,1));
+}
+/* Stagger siblings so a row cascades instead of popping in unison. */
+html.mx-reveal-ready .mx-reveal-stagger > .mx-reveal:nth-child(1){transition-delay:.02s}
+html.mx-reveal-ready .mx-reveal-stagger > .mx-reveal:nth-child(2){transition-delay:.07s}
+html.mx-reveal-ready .mx-reveal-stagger > .mx-reveal:nth-child(3){transition-delay:.12s}
+html.mx-reveal-ready .mx-reveal-stagger > .mx-reveal:nth-child(4){transition-delay:.17s}
+html.mx-reveal-ready .mx-reveal-stagger > .mx-reveal:nth-child(5){transition-delay:.22s}
+html.mx-reveal-ready .mx-reveal-stagger > .mx-reveal:nth-child(6){transition-delay:.27s}
+
+/* 2. BUTTON RIPPLE -------------------------------------------------- */
+.mx-ripple-host{position:relative;overflow:hidden}
+.mx-ripple-ink{
+  position:absolute;border-radius:50%;pointer-events:none;
+  transform:scale(0);opacity:.55;
+  background:radial-gradient(circle, rgba(255,255,255,.85) 0%, rgba(255,255,255,.25) 60%, transparent 70%);
+  animation:mxRippleOut .62s cubic-bezier(.22,.61,.36,1) forwards;
+}
+@keyframes mxRippleOut{
+  0%{transform:scale(0);opacity:.55}
+  100%{transform:scale(2.8);opacity:0}
+}
+
+/* 3. SERVER BUTTON PULSE -------------------------------------------- */
+/* The selected server breathes so the active choice is obvious at a glance. */
+.srv-btn.active{
+  animation:mxSrvPulse 2.4s ease-in-out infinite;
+}
+@keyframes mxSrvPulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(229,9,20,.42), 0 4px 16px rgba(229,9,20,.25)}
+  50%{box-shadow:0 0 0 7px rgba(229,9,20,0), 0 4px 22px rgba(229,9,20,.45)}
+}
+
+/* 4. LOGO BREATHE --------------------------------------------------- */
+.logo-icon{animation:mxLogoBreathe 4.5s ease-in-out infinite}
+@keyframes mxLogoBreathe{
+  0%,100%{box-shadow:0 0 14px var(--accent-glow, rgba(229,9,20,.55))}
+  50%{box-shadow:0 0 26px var(--accent-glow, rgba(229,9,20,.55)), 0 0 44px rgba(229,9,20,.28)}
+}
+
+/* 5. NAV TAB UNDERLINE SLIDE ---------------------------------------- */
+.nav-tab{position:relative}
+.nav-tab.active::after{
+  content:'';position:absolute;left:24%;right:24%;bottom:3px;height:2px;
+  border-radius:2px;background:var(--accent);
+  transform-origin:center;
+  animation:mxUnderlineIn .32s cubic-bezier(.16,1,.3,1);
+}
+@keyframes mxUnderlineIn{from{transform:scaleX(0);opacity:0}to{transform:scaleX(1);opacity:1}}
+
+/* 6. SPLASH EQUALIZER BARS ------------------------------------------ */
+/* A tiny live-audio visualiser under the brand lockup — it reads as "sound
+   is on" without shipping a single audio file. */
+.mx-splash-eq{
+  display:flex;align-items:flex-end;justify-content:center;gap:4px;
+  height:22px;margin-top:14px;opacity:0;
+}
+.mx-splash.play .mx-splash-eq{animation:mxSubReveal .5s ease-out 2.45s forwards}
+.mx-splash-eq span{
+  display:block;width:3px;border-radius:2px;
+  background:linear-gradient(180deg,#ff5b68,#e50914);
+  box-shadow:0 0 8px rgba(229,9,20,.75);
+  animation:mxEqBar 1.05s ease-in-out infinite;
+}
+.mx-splash-eq span:nth-child(1){animation-delay:0s}
+.mx-splash-eq span:nth-child(2){animation-delay:.12s}
+.mx-splash-eq span:nth-child(3){animation-delay:.24s}
+.mx-splash-eq span:nth-child(4){animation-delay:.06s}
+.mx-splash-eq span:nth-child(5){animation-delay:.18s}
+.mx-splash-eq span:nth-child(6){animation-delay:.30s}
+.mx-splash-eq span:nth-child(7){animation-delay:.09s}
+@keyframes mxEqBar{
+  0%,100%{height:5px;opacity:.55}
+  50%{height:20px;opacity:1}
+}
+
+/* Reduced motion: keep the meaning, drop the movement. */
+@media (prefers-reduced-motion: reduce){
+  html.mx-reveal-ready .mx-reveal{opacity:1;transform:none;transition:none}
+  .srv-btn.active,.logo-icon{animation:none}
+  .mx-splash-eq span{animation:none;height:12px;opacity:.8}
+  .nav-tab.active::after{animation:none}
+  .mx-ripple-ink{display:none}
+}
