@@ -9,6 +9,7 @@
 <script src="/mx-domain.js?v=20261219f"></script>
 <script src="/js/sound-fx.js?v=20261229sfx" defer></script>
 <script src="/js/mx-motion.js?v=20261229motion" defer></script>
+<script src="/js/ai-search.js?v=20261229ai1" defer></script>
 <script src="/js/seasonal-events.js?v=20261219f" defer></script>
 <script src="/js/calendar-ui.js?v=20261228auth" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -3393,7 +3394,15 @@ html[data-mx-theme="oled"] body{background:#000000}
       <span class="mx-kbd-hint" aria-hidden="true"><kbd>Ctrl</kbd><kbd>K</kbd></span>
       <button class="search-box-clear" id="homeSearchClear"><i class="fas fa-times"></i></button>
       <div class="search-dropdown" id="homeSearchDropdown"></div>
+      <button class="mxai-inline" id="mxAiInline" data-mxai-open-search aria-label="Open Mizanflix AI search">
+        <i class="fas fa-wand-magic-sparkles"></i><span>AI</span>
+      </button>
     </div>
+  </div>
+  <div class="mxai-inline-hint" id="mxAiInlineHint">
+    <button type="button" class="mxai-inline-hint-chip" data-mxai-q="Feel-good Pakistani family movies to watch with kids tonight"><i class="fas fa-wand-magic-sparkles"></i> Pakistani family movies for tonight</button>
+    <button type="button" class="mxai-inline-hint-chip" data-mxai-q="Dark crime thrillers similar to Money Heist"><i class="fas fa-user-secret"></i> Crime thrillers like Money Heist</button>
+    <button type="button" class="mxai-inline-hint-chip" data-mxai-q="Best Hollywood sci-fi movies of the 2020s"><i class="fas fa-rocket"></i> Best sci-fi of the 2020s</button>
   </div>
 
   <!-- QUICK BROWSE STRIP -->
@@ -3453,6 +3462,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       <div class="hero-btns" role="group" aria-label="Spotlight actions">
         <button class="btn btn-primary" id="heroPlayBtn"><i class="fas fa-play"></i> Watch Now</button>
         <button class="btn btn-secondary" id="heroTrailerBtn"><i class="fas fa-film"></i> Trailer</button>
+        <button class="btn btn-secondary mxai-hero-btn" id="heroAiBtn" data-mxai-explain title="AI Explain — spoiler-free summary"><i class="fas fa-wand-magic-sparkles"></i> AI Explain</button>
         <button class="btn btn-secondary" id="heroWlBtn"><i class="far fa-bookmark"></i> Save</button>
         <button class="btn-icon" id="heroLikeBtn" title="Like" aria-label="Like"><i class="far fa-heart"></i></button>
       </div>
@@ -6937,6 +6947,13 @@ function renderHero() {
     if (window.MXFX && typeof MXFX.playTrailer === 'function') MXFX.playTrailer(item);
     else openCurrentMovieTrailer();
   };
+  const heroAiBtn = document.getElementById('heroAiBtn');
+  if (heroAiBtn) {
+    heroAiBtn.onclick = () => {
+      if (window.MX_AI && typeof MX_AI.explain === 'function') MX_AI.explain(item);
+      else if (window.MXFX && typeof MXFX.openPalette === 'function') MXFX.openPalette(item.title);
+    };
+  }
   document.getElementById('heroWlBtn').onclick = () => toggleWatchlist(item, document.getElementById('heroWlBtn'));
   document.getElementById('heroLikeBtn').onclick = () => toggleLike(item, document.getElementById('heroLikeBtn'));
 
