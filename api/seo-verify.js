@@ -1,6 +1,6 @@
 import { getSeoRuntimeConfig, resolveSameHostSiteUrl, setCorsHeaders } from '../lib/domain.js';
 import { checkRateLimit, getClientIp } from '../lib/security.js';
-import { aiStatus, aiSearch, aiExplain } from '../lib/ai.js';
+import { aiStatus, aiSearch, aiExplain, diagnoseAi } from '../lib/ai.js';
 
 export default async function handler(req, res) {
   setCorsHeaders(res, 'GET, POST, OPTIONS');
@@ -70,6 +70,18 @@ export default async function handler(req, res) {
     try {
       if (action === 'status') {
         res.status(200).json(await aiStatus());
+        return;
+      }
+      if (action === 'diagnose') {
+        /* Stricter limit than search: each call spends a real request against
+           the configured key, so keep it to a handful per IP. */
+        const d = checkRateLimit(getClientIp(req), 'ai-diagnose', 5, 300000);
+        if (!d.allowed) {
+          res.status(429).json({ ok: false, error: 'rate_limited', retryAfter: d.retryAfter });
+          return;
+        }
+        res.setHeader('Cache-Control', 'no-store');
+        res.status(200).json(await diagnoseAi());
         return;
       }
       if (action === 'search') {

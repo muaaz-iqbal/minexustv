@@ -233,7 +233,7 @@
     '</button>';
   }
 
-  function errorHtml(err, query) {
+  function errorHtml(err, query, detail) {
     var msg = 'Something went wrong reaching the AI.';
     var hint = 'Please try again in a moment.';
     if (err === 'no_key') {
@@ -257,6 +257,11 @@
     } else if (err === 'ai_model') {
       msg = 'That Gemini model is not available.';
       hint = 'The site owner should pick another model in Admin Control Room → AI Studio.';
+    }
+    /* Google's own wording is the fastest way to tell "invalid key" from
+       "key restricted to other APIs" from "quota exhausted". */
+    if (detail && (err === 'ai_auth' || err === 'ai_error' || err === 'ai_quota' || err === 'ai_model')) {
+      hint += ' Google says: "' + String(detail).replace(/\s+/g, ' ').slice(0, 180) + '"';
     }
     return '<div class="mxai-notice error">' +
       '<div class="mxai-notice-icon"><i class="fas fa-triangle-exclamation"></i></div>' +
@@ -306,7 +311,7 @@
         if (seq !== state.seq) return;
         if (!ai || !ai.ok) {
           state.busy = false;
-          body.innerHTML = errorHtml(ai && ai.error, q);
+          body.innerHTML = errorHtml(ai && ai.error, q, ai && (ai.detail || ai.message));
           if (sub) sub.textContent = 'Ask in your own words — Urdu, Roman Urdu or English';
           return;
         }
@@ -409,7 +414,7 @@
       .then(function (j) {
         var bodyEl = $('mxAiExplainBody');
         if (!j || !j.ok) {
-          bodyEl.innerHTML = errorHtml(j && j.error, '');
+          bodyEl.innerHTML = errorHtml(j && j.error, '', j && (j.detail || j.message));
           return;
         }
         bodyEl.innerHTML =
