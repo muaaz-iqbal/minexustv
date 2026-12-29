@@ -18,7 +18,7 @@
 <!-- PWA Manifest & Icons -->
 <link rel="manifest" href="/manifest.json">
 <link rel="alternate" type="application/rss+xml" title="Mizanflix Cinema Feed" href="/feed.xml">
-<link rel="preconnect" href="https://minexustv.vercel.app" crossorigin>
+<link rel="preconnect" href="https://mizanflix.vercel.app" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://images.metahub.space" crossorigin>
 <link rel="preconnect" href="https://v3-cinemeta.strem.io" crossorigin>
@@ -3722,7 +3722,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       </div>
       <p class="mx-status-line" id="mxOrgStatusLine"><i class="fas fa-server"></i> Mizanflix Cinema is part of the Mizanora Org ecosystem. Live TV and stream servers are third-party feeds — if one is unavailable, try MIZANFLIX YT in the player.</p>
       <p class="mx-org-disclaimer">Mizanflix Cinema aggregates publicly available metadata and embeds from third-party providers; it does not host or store media files. All titles, artwork and streams remain the property of their respective owners. Live TV availability and release dates may change without notice — see the Release Calendar for verified dates.</p>
-      <p style="font-size:10.5px;color:var(--text3);margin-top:6px">Also live on <strong>minexustv.vercel.app</strong> • <strong>minexustvs.web.app</strong></p>
+      <p style="font-size:10.5px;color:var(--text3);margin-top:6px">Also live on <strong>mizanflix.vercel.app</strong> • <strong>minexustvs.web.app</strong></p>
     </div>
   </footer>
 </div>
@@ -5417,7 +5417,7 @@ function mxIsBrokenMetahubPoster(value) {
   const raw = String(value || '').trim();
   if (!raw) return false;
   try {
-    const base = typeof window !== 'undefined' && window.location ? window.location.href : 'https://minexustv.vercel.app/';
+    const base = typeof window !== 'undefined' && window.location ? window.location.href : 'https://mizanflix.vercel.app/';
     return new URL(raw, base).hostname.toLowerCase().replace(/\.$/, '') === 'live.metahub.space';
   } catch (_) {
     return /^(?:https?:)?\/\/live\.metahub\.space\.?(?::\d+)?(?:\/|$)/i.test(raw);
@@ -5428,7 +5428,7 @@ function mxSafePosterUrl(value) {
   if (!raw || mxIsBrokenMetahubPoster(raw)) return '';
   if (/^(?:data:image\/|blob:)/i.test(raw)) return raw;
   try {
-    const base = typeof window !== 'undefined' && window.location ? window.location.href : 'https://minexustv.vercel.app/';
+    const base = typeof window !== 'undefined' && window.location ? window.location.href : 'https://mizanflix.vercel.app/';
     const url = new URL(raw, base);
     const sameOrigin = typeof window !== 'undefined' && window.location && url.origin === window.location.origin;
     if (url.protocol === 'https:' || (sameOrigin && url.protocol === 'http:')) return url.toString();
@@ -6635,7 +6635,7 @@ function interleaveAdCards(htmlPieces) {
    the controller knows about: the size it asked for, the size it actually
    mounted, the (masked) Adsterra key, and why it is empty
    (idle / observing / loading / filled / empty / duplicate / disabled).
-   Example: https://minexustv.vercel.app/?addebug=1
+   Example: https://mizanflix.vercel.app/?addebug=1
    It never creates an ad, never changes a toggle and is not loaded at all
    unless the query parameter is present. */
 function mxAdSlotInspector() {
@@ -15026,7 +15026,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // window.location.pathname to decide which view to show — S.view always
   // hardcoded to 'home' (see the S state object above) regardless of what
   // URL was actually requested. That's why a direct link to
-  // https://minexustv.vercel.app/series (from the sitemap, a shared link,
+  // https://mizanflix.vercel.app/series (from the sitemap, a shared link,
   // a bookmark, or someone just typing the URL) always landed on the Home
   // view instead of Series — vercel.json's catch-all correctly served
   // index.html for that path, but nothing inside index.html ever looked at

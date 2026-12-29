@@ -19,7 +19,7 @@ const buildCardSource = sourceBetween('function buildCard(item, size', '\n\n/* P
 function posterHarness() {
   const dom = new JSDOM('<!doctype html><body></body>', {
     runScripts: 'outside-only',
-    url: 'https://minexustv.vercel.app/'
+    url: 'https://mizanflix.vercel.app/'
   });
   const w = dom.window;
   w._fallbackPosterSvg = 'data:image/svg+xml,placeholder';

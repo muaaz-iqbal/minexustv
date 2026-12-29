@@ -147,7 +147,7 @@ test('install bar clearance: Home and Studios share measured safe-area padding',
 });
 
 test('multi-host: both Mizanora Org deployments stay valid', () => {
-  assert.ok(index.includes('minexustv.vercel.app'), 'Vercel host referenced');
+  assert.ok(index.includes('mizanflix.vercel.app'), 'Vercel host referenced');
   assert.ok(index.includes('minexustvs.web.app'), 'Firebase host referenced');
   const vercel = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
   const firebase = JSON.parse(fs.readFileSync('firebase.json', 'utf8')).hosting;

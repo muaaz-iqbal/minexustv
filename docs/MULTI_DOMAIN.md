@@ -7,11 +7,11 @@ remove either:
 | Host | Role |
 | --- | --- |
 | `https://minexustvs.web.app` | Firebase Hosting (static `firebase-dist`). Primary canonical domain. |
-| `https://minexustv.vercel.app` | Vercel. Serves `/api/*` serverless functions **and** the full site. Backend origin for Firebase Hosting. |
+| `https://mizanflix.vercel.app` | Vercel. Serves `/api/*` serverless functions **and** the full site. Backend origin for Firebase Hosting. |
 
 ## How traffic flows
 
-- **Vercel** (`minexustv.vercel.app`) serves everything: static pages plus the
+- **Vercel** (`mizanflix.vercel.app`) serves everything: static pages plus the
   `/api/*` serverless functions (`vercel.json`).
 - **Firebase Hosting** (`minexustvs.web.app`) serves the static build
   (`firebase-dist`, produced by `node scripts/build-firebase.mjs`) and
@@ -56,7 +56,7 @@ their `<head>`; the app shell computes its canonical at runtime per host.
 ```js
 PRODUCTION_ORIGINS = [
   'https://minexustvs.web.app',
-  'https://minexustv.vercel.app',
+  'https://mizanflix.vercel.app',
 ]
 ```
 
@@ -88,7 +88,7 @@ them whenever domains change:
 
 1. **Authentication → Settings → Authorized domains**: must contain BOTH
    - `minexustvs.web.app`
-   - `minexustv.vercel.app`
+   - `mizanflix.vercel.app`
    (Otherwise sign-in popups/redirects fail on the missing host.)
 2. **Authentication providers**: Google (and any enabled provider) must be
    allowed for both hosts — same Authorized domains list governs this.

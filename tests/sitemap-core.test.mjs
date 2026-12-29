@@ -46,7 +46,7 @@ test('core blog sitemap only contains /blog routes', () => {
 
 test('repo robots.txt declares sitemaps for BOTH production domains', () => {
   const robots = fs.readFileSync(new URL('../robots.txt', import.meta.url), 'utf8');
-  for (const host of ['https://minexustvs.web.app', 'https://minexustv.vercel.app']) {
+  for (const host of ['https://minexustvs.web.app', 'https://mizanflix.vercel.app']) {
     for (const file of ['sitemap.xml', 'sitemap-index.xml', 'sitemap-movies.xml', 'sitemap-actors.xml', 'sitemap-blog.xml']) {
       assert.ok(robots.includes(`${host}/${file}`), `robots.txt missing ${host}/${file}`);
     }

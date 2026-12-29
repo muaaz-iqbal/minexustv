@@ -1,5 +1,5 @@
 /* Mizanflix Cinema — Hybrid Firebase Domain (minexustvs.web.app) <-> Vercel Edge Backend Runtime
-   - Frontend can run on https://minexustvs.web.app (Firebase Hosting CDN) OR https://minexustv.vercel.app
+   - Frontend can run on https://minexustvs.web.app (Firebase Hosting CDN) OR https://mizanflix.vercel.app
    - ALL /api/* serverless calls automatically hit the ultra-fast Vercel Edge Backend with CORS
    - Canonical tags, sitemaps, share links & optional Vercel -> Firebase domain cover stay 100% synced
      from Firebase RTDB app_config/seo (Admin Control Room -> SEO & Domain Bridge). */
@@ -7,7 +7,11 @@
   'use strict';
 
   var DEFAULT_PRIMARY = 'https://minexustvs.web.app';
-  var DEFAULT_BACKEND = 'https://minexustv.vercel.app';
+  var DEFAULT_BACKEND = 'https://mizanflix.vercel.app';
+  // The Vercel project was renamed minexustv -> mizanflix (2026-12). A stale
+  // backendOrigin cached in localStorage or served by RTDB app_config/seo is
+  // rewritten to the current backend so /api/* never targets a dead host.
+  var LEGACY_BACKENDS = ['https://minexustv.vercel.app'];
   var STORAGE_KEY = 'mx_domain_cfg';
 
   function normOrigin(raw, fallback) {
@@ -35,10 +39,15 @@
   }
 
   var cached = readCached();
+  function resolveBackend(raw) {
+    var o = normOrigin(raw, DEFAULT_BACKEND);
+    return LEGACY_BACKENDS.indexOf(o) !== -1 ? DEFAULT_BACKEND : o;
+  }
+
   var state = {
     primaryDomain: normOrigin(cached.primaryDomain, DEFAULT_PRIMARY),
-    backendOrigin: normOrigin(cached.backendOrigin, DEFAULT_BACKEND),
-    // OWNER DIRECTIVE (2026-12): minexustv.vercel.app must NOT auto-redirect.
+    backendOrigin: resolveBackend(cached.backendOrigin),
+    // OWNER DIRECTIVE (2026-12): mizanflix.vercel.app must NOT auto-redirect.
     // Both domains (vercel.app + web.app) serve the full site independently;
     // only /api/* keeps bridging to the Vercel edge backend either way.
     // Flag stays readable for SEO/share logic, but the redirect is disabled
@@ -67,7 +76,7 @@
       var backendHost = new URL(state.backendOrigin).hostname.toLowerCase();
       return h === backendHost;
     } catch (_) {
-      return h === 'minexustv.vercel.app';
+      return h === 'mizanflix.vercel.app' || h === 'minexustv.vercel.app';
     }
   }
 
@@ -118,7 +127,7 @@
   }
 
   function shouldBridgeToPrimary() {
-    // DISABLED: never bounce visitors off minexustv.vercel.app — both
+    // DISABLED: never bounce visitors off mizanflix.vercel.app — both
     // domains work standalone (web.app stays reachable for those who can
     // open it, vercel.app stays reachable for those who can't). Re-enable
     // only on explicit owner request.
@@ -126,7 +135,7 @@
     /* eslint-disable no-unreachable */
     if (!state.redirectToPrimaryDomain) return false;
     if (isLocalHost() || isPrimaryHost()) return false;
-    // Only bridge the exact production Vercel domain (minexustv.vercel.app) so
+    // Only bridge the exact production Vercel domain (mizanflix.vercel.app) so
     // PR Preview URLs (*-git-*.vercel.app) remain directly testable on Vercel!
     if (!isProductionVercelHost()) return false;
     var path = (win.location && win.location.pathname) || '/';
@@ -149,12 +158,12 @@
   }
 
   /* BOTH production hosts are intentional (Mizanora Org brief):
-     minexustvs.web.app (Firebase) and minexustv.vercel.app (Vercel) are
+     minexustvs.web.app (Firebase) and mizanflix.vercel.app (Vercel) are
      independently valid deployments — NOT a redirect bug. Canonical tags
      are therefore PER-TARGET: whichever production host is actually serving
      the page canonicalizes to itself; preview/local hosts fall back to the
      configured primary. Mirrors lib/domain.js resolvePerTargetCanonical(). */
-  var PRODUCTION_HOSTS = ['minexustvs.web.app', 'minexustv.vercel.app'];
+  var PRODUCTION_HOSTS = ['minexustvs.web.app', 'mizanflix.vercel.app'];
   function canonicalOrigin() {
     var h = String((win.location && win.location.hostname) || '').toLowerCase();
     if (PRODUCTION_HOSTS.indexOf(h) !== -1) return 'https://' + h;
@@ -179,7 +188,7 @@
   function applyRuntimeConfig(seo) {
     if (!seo || typeof seo !== 'object') return;
     state.primaryDomain = normOrigin(seo.primaryDomain, DEFAULT_PRIMARY);
-    state.backendOrigin = normOrigin(seo.backendOrigin, DEFAULT_BACKEND);
+    state.backendOrigin = resolveBackend(seo.backendOrigin);
     if (typeof seo.redirectToPrimaryDomain === 'boolean') {
       state.redirectToPrimaryDomain = seo.redirectToPrimaryDomain;
     }
