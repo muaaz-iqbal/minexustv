@@ -2737,13 +2737,13 @@ html[data-mx-theme="oled"] body{background:#000000}
 .mx-splash.play .mx-splash-kicker{animation:mxSubReveal .5s ease-out .12s forwards}
 
 .mx-splash-brand-row{
-  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  display:inline-flex;align-items:center;justify-content:center;gap:2px;
   font-family:var(--font2,system-ui,-apple-system,sans-serif);
   font-size:clamp(30px,8.5vw,68px);font-weight:900;line-height:1;
 }
 .mx-splash-mi{
   position:relative;display:inline-flex;align-items:center;justify-content:center;
-  padding:8px 16px;border-radius:16px;overflow:hidden;
+  padding:8px 10px 8px 16px;border-radius:16px;overflow:hidden;
   background:linear-gradient(145deg,#ff2e3b 0%,#e50914 52%,#8d0008 100%);
   color:#ffffff;letter-spacing:2px;
   text-shadow:0 3px 16px rgba(0,0,0,.45);
@@ -3091,7 +3091,7 @@ html[data-mx-theme="oled"] body{background:#000000}
         }
         ctx.restore();
 
-        // Holographic Counter-Rotating Tech Rings behind MI + NEXUS
+        // Holographic Counter-Rotating Tech Rings behind MI + ZANFLIX
         ctx.save();
         ctx.translate(cx, cy - 8);
         var ringR = Math.min(W, H) * 0.24;
