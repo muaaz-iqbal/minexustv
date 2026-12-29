@@ -1,4 +1,4 @@
-# MINEXUS advertising — naya frame controller
+# MIZANFLIX advertising — naya frame controller
 
 **Current system (2026-12-28):** `js/ad-controller.js` + `ad-frame.html`.
 The old `ads-engine.js`, `js/ad-slot-manager.js`, `js/adsterra-slot.js`,
@@ -12,7 +12,7 @@ integration code.
 /admin → app_config/adsterra + adToggles + adDensity + adPlacement
                          │
                          ▼
-              MinexusAdController.scan()
+              MizanflixAdController.scan()
                          │
                          ▼
         real same-origin /ad-frame.html?key=…&unit=…&token=…
@@ -66,9 +66,9 @@ live instructions.
 Open any advertising page with `?addebug=1`, or run in its Console:
 
 ```js
-console.table(MinexusAdController.slotReport())
-MinexusAdController.providerReport()
-MinexusAdController.adConfigReport()
+console.table(MizanflixAdController.slotReport())
+MizanflixAdController.providerReport()
+MizanflixAdController.adConfigReport()
 ```
 
 `slotReport()` includes the real `/ad-frame.html` URL, state, size, placement,
@@ -85,7 +85,7 @@ the production browser (incognito is useful):
 2. Console output showing the new controller and any errors.
 3. Network/HAR showing `/ad-frame.html`, the provider `/22/<key>` request, and
    the nested creative response.
-4. `MinexusAdController.slotReport()` showing `filled` for that same slot.
+4. `MizanflixAdController.slotReport()` showing `filled` for that same slot.
 
 If the provider returns an error or an empty creative, verify the current GET
 CODE and website approval in the Adsterra dashboard; do not invent additional

@@ -58,10 +58,10 @@ function cascadeHarness() {
   window.eval(coreSource);
   const item = { id: 'tt1234567', title: 'Mannat', type: 'series', season: 2, episode: 3 };
   window.SERVERS = {
-    pro: { name: 'MINEXUS PRO', order: 0 },
-    one: { name: 'MINEXUS 1', order: 1 },
+    pro: { name: 'MIZANFLIX PRO', order: 0 },
+    one: { name: 'MIZANFLIX 1', order: 1 },
     other: { name: 'Other Admin Embed', order: 2 },
-    minexus_yt: { name: 'MINEXUS YT', order: 9999, isYouTube: true }
+    mizanflix_yt: { name: 'MIZANFLIX YT', order: 9999, isYouTube: true }
   };
   window.S = { activeItem: item, activeServer: 'pro', _triedServers: new Set(), _autoCascadeActive: false };
   window.played = [];
@@ -79,19 +79,19 @@ function cascadeHarness() {
   return { dom, window, item };
 }
 
-test('automatic playback follows PRO, MINEXUS 1, MINEXUS YT, then direct YouTube', (t) => { if (!requiresDom(t)) return;
+test('automatic playback follows PRO, MIZANFLIX 1, MIZANFLIX YT, then direct YouTube', (t) => { if (!requiresDom(t)) return;
   const { dom, window, item } = cascadeHarness();
   try {
     window.autoAdvanceServer(item, 'timeout');
     assert.deepEqual(window.played, ['one']);
     window.S.activeServer = 'one';
     window.autoAdvanceServer(item, 'timeout');
-    assert.deepEqual(window.played, ['one', 'minexus_yt']);
-    window.S.activeServer = 'minexus_yt';
+    assert.deepEqual(window.played, ['one', 'mizanflix_yt']);
+    window.S.activeServer = 'mizanflix_yt';
     window.autoAdvanceServer(item, 'embed-blocked');
     assert.equal(window.directFallback.source, item);
     assert.equal(window.directFallback.reason, 'embed-blocked');
-    assert.deepEqual(window.played, ['one', 'minexus_yt']);
+    assert.deepEqual(window.played, ['one', 'mizanflix_yt']);
   } finally { dom.window.close(); }
 });
 

@@ -1,4 +1,4 @@
-/* MINEXUS TV — Hybrid Firebase Domain (minexustvs.web.app) <-> Vercel Edge Backend Runtime
+/* Mizanflix Cinema — Hybrid Firebase Domain (minexustvs.web.app) <-> Vercel Edge Backend Runtime
    - Frontend can run on https://minexustvs.web.app (Firebase Hosting CDN) OR https://minexustv.vercel.app
    - ALL /api/* serverless calls automatically hit the ultra-fast Vercel Edge Backend with CORS
    - Canonical tags, sitemaps, share links & optional Vercel -> Firebase domain cover stay 100% synced

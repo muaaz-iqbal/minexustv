@@ -1,6 +1,6 @@
-# MINEXUS CINEMA — Emergency Rollback & Fix
+# Mizanflix Cinema — Emergency Rollback & Fix
 
-**Date:** 2026-12-25 · **Branch:** `arena/57458cae-minexustv` (base `e88f857`) · **Scope:** Adsterra-only enforcement, grid/carousel restoration, MINEXUS YT repair.
+**Date:** 2026-12-25 · **Branch:** `arena/57458cae-minexustv` (base `e88f857`) · **Scope:** Adsterra-only enforcement, grid/carousel restoration, MIZANFLIX YT repair.
 
 **Verification status:** `npm test` → **290 / 290 passing** (42 suites + new `tests/adsterra-rollback.test.mjs`, 7 contract tests).
 Every changed block is real, wired code — no placeholders, no TODOs, no disabled stubs.
@@ -18,7 +18,7 @@ Asset URLs bumped to `?v=20261225f` on every page that loads a changed file, so 
 | G2 | The grid ad card was sized by the **creative**, not by the poster | `gridCard.style.aspectRatio = \`${width}/${height}\`` and a per-creative `min-height` | A `300x250` cell (1.2:1) next to `2/3` posters made the row heights fight each other; `min-height` from a `728x90` forced a 106 px row inside a poster grid → **mixed row heights, cards jumping on scroll** |
 | G3 | Shelves rendered with **no result-count guard** | `studios-ui.js` rendered whatever the feed returned | `total_results = 0/1` rows (Sony LIV / SET / Geo PK) drew a rail with one card and a huge empty track → the "empty shelf" look |
 | G4 | **Duplicate `ADVERTISEMENT` wrappers** per boundary | `.ad-pair` + a stacked `.ad-banner-slot-native` sibling; two slots inside one boundary | Only one slot can ever fill → the second one paints the `::before` "Advertisement" label over a reserved 266 px box → **empty ad boxes** |
-| G5 | Install-bar clearance existed **only for player views**, and was **additive** | `--mx-install-clearance` used on `#viewPlayer` / `#viewLivePlayer`; body used `--bottom-h + --footer-h` | On Home / Movies / Series the fixed `Install MINEXUS CINEMA` bar covered the last card row and the bottom ad boundary. `${bottom-h} + ${footer-h} + ${clearance}` counted the fixed tab bar twice → ~120 px of dead space once clearance was added |
+| G5 | Install-bar clearance existed **only for player views**, and was **additive** | `--mx-install-clearance` used on `#viewPlayer` / `#viewLivePlayer`; body used `--bottom-h + --footer-h` | On Home / Movies / Series the fixed `Install Mizanflix Cinema` bar covered the last card row and the bottom ad boundary. `${bottom-h} + ${footer-h} + ${clearance}` counted the fixed tab bar twice → ~120 px of dead space once clearance was added |
 
 ### 1.2 Why non-Adsterra providers bled through
 
@@ -29,7 +29,7 @@ Asset URLs bumped to `?v=20261225f` on every page that loads a changed file, so 
 | A3 | The house `SPONSORED` promo could fill **any** failed Adsterra slot | A mismatched creative appeared inside an Adsterra box (and made an empty-looking box look "filled") |
 | A4 | Duplicate Adsterra **keys** across sizes | Adsterra reads a page-global `atOptions`; the second `invoke.js` for the same key overwrote the first size's `atOptions` → the 320x50 slot served a 468x60 creative (the "wrong ad size / duplicate ADVERTISEMENT" symptom) |
 
-### 1.3 Why MINEXUS YT showed `Video Not Found !` / the wrong episode
+### 1.3 Why MIZANFLIX YT showed `Video Not Found !` / the wrong episode
 
 | # | Root cause | Old behaviour |
 |---|---|---|
@@ -49,7 +49,7 @@ Asset URLs bumped to `?v=20261225f` on every page that loads a changed file, so 
   Sole-provider enforcement. Adsterra is primary when **any** of its three surfaces is on **and that surface has a real unit configured** (`_resolvedAdsterraUnits().length`, `nativeScriptSrc`, `socialBarScriptSrc`). While primary, `_isOn('monetag')` and `_isOn('customSlots')` are `false` regardless of their own (default-on) switches. Banners-OFF + Native-ON still counts as Adsterra-only. `allowMultiProvider` is the **only** opt-in back to multi-provider, and `housePromos` is a separate opt-in.
 - **`_purgeThirdPartyProviders()`** — runs on every sync pass while Adsterra is primary: removes `[data-monetag-raw]`, `script[data-monetag-zone|kind]`, `[data-mx-third-party-ad]`, and steps down the Monetag zone bookkeeping. A config written by an older admin cannot outlive the toggle.
 - **`_resolveAdsterraUnits()` / `_resolvedAdsterraUnits()` / `_cacheAdsterraUnits()` / `_adsterraDroppedUnits`** — deterministic size order `320x50, 468x60, 300x250, 336x280, 160x300, 728x90, 970x250, 300x600`; **the first declared size owns a duplicated key**, every later size is dropped *before* `invoke.js` runs. `_configuredSizeForKey(key) !== size` → `_clearSlot` so a key can never execute at a second size.
-- **`renderBanner()`** — one `srcdoc` iframe **per slot**, with its own `var atOptions = {key, format:'iframe', height, width, params:{}}`, `sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms"` (no `allow-same-origin` → opaque origin, cannot read the host document or a sibling frame), `referrerpolicy="no-referrer"`, a parent-side fill probe, `postMessage{source:'minexus-adsterra', unitId}` verified against `frame.contentWindow`, `SLOT_TIMEOUT_MS = 4000` → retry once → purge → collapse.
+- **`renderBanner()`** — one `srcdoc` iframe **per slot**, with its own `var atOptions = {key, format:'iframe', height, width, params:{}}`, `sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms"` (no `allow-same-origin` → opaque origin, cannot read the host document or a sibling frame), `referrerpolicy="no-referrer"`, a parent-side fill probe, `postMessage{source:'mizanflix-adsterra', unitId}` verified against `frame.contentWindow`, `SLOT_TIMEOUT_MS = 4000` → retry once → purge → collapse.
 - **`_fitGridAd()`** — the ad **card** is always `2/3` (`aspect-ratio: 2/3`), the creative is letterboxed inside it with `--mx-ad-grid-scale = min(1, cellW/creativeW, cellH/creativeH)`. Never the reverse.
 - **`_dedupeBoundarySlots()`** — one live slot per `.ad-pair` / `.mx-ad-boundary` / `.ad-grid-card` / `.mx-studio-sponsored`; siblings get `data-ad-duplicate="1"` + `mx-ad-watch-capped` and are collapsed. `_syncSlot`, `_prepareSlotForObservation`, `_managerAllows` and `AdSlotManager.mountSlot` all refuse a duplicate, so no second `atOptions`/`invoke.js` can be created.
 - **`_managerFail()` / `_collapseFailedSlot()` / `_capSlot()`** — a failed slot collapses (`display:none`, `data-ad-state="empty"`, no reserved height, no label) instead of borrowing a sponsor creative. `MAX_ACTIVE_INLINE_ADS = 6`.
@@ -79,11 +79,11 @@ Asset URLs bumped to `?v=20261225f` on every page that loads a changed file, so 
 - **Carousels are cards-only.** `buildRowWithAds(items, size)` → `items.map(item => buildCard(item, size))`; `interleaveAdCards(pieces)` → `pieces.join('')`. Applied to Trending/Featured, Live, Music, and the vertical list. Ads now exist only at **section boundaries** (`#mxAdBoundaryHomeTop/HomeMid/HomeWide`, 19 `.ad-pair.mx-ad-boundary` blocks) and inside **2D grids** via `buildGridWithAds` → `AdGrid.interleaveHtml({ rail:false, every:4 })`.
 - **Every boundary is single-slot**: the stacked native sibling was removed from each pair, so one boundary = one creative = no orphan label (`G4`).
 - **Uniform card contract** for all rows (Trending, Top Rated, Netflix, Hulu, Disney+, HBO, Prime Video, Apple TV+, Paramount+, Peacock, Sony LIV / SET, Geo PK) — `buildCard` emits one pill of fixed height and one truncated title line.
-- **MINEXUS YT (3-tier ladder, `~9610`–`10250`)**:
+- **MIZANFLIX YT (3-tier ladder, `~9610`–`10250`)**:
   1. `mxYtVerifiedGet(item)` — verified cache keyed **`imdbId:season:episode:networkId`** (`mx_yt_verified_v2`, 30-day TTL, 400-entry LRU cap; movies use `1:1`). Written only when the iframe **actually played** (`mxMountYtIframe(..., onPlay)` → `mxYtVerifiedSet`), deleted on embed failure (`mxYtVerifiedForget`) — including manual picks from the "Top matches" list.
   2. Channel-parameterised exact query (`title + network + SxxExx / Season s Episode e`, `requireExactEpisode:true`).
   3. The same exact-episode query with the network parameter dropped (never the exact-episode rule).
-  Zero candidates ⇒ `S._ytLastEmpty` is recorded, the status line says `MINEXUS YT has no exact S2E3 upload — switching server…`, and `autoAdvanceServer(item,'source-offline')` continues **PRO → MINEXUS 1 → MINEXUS YT → clean direct-YouTube card** (search + official channel + Retry). No dead `Video Not Found !` wall, no infinite spinner.
+  Zero candidates ⇒ `S._ytLastEmpty` is recorded, the status line says `MIZANFLIX YT has no exact S2E3 upload — switching server…`, and `autoAdvanceServer(item,'source-offline')` continues **PRO → MIZANFLIX 1 → MIZANFLIX YT → clean direct-YouTube card** (search + official channel + Retry). No dead `Video Not Found !` wall, no infinite spinner.
 - Policy-page parity for `.ad-slot-policy` labels (see below).
 
 ### `js/player-core.js` · `lib/player-core.mjs` (`api/youtube.js` shares the bundle)
@@ -151,10 +151,10 @@ Density caps: `MAX_ACTIVE_INLINE_ADS = 6`, `AdSlotManager.HARD_MAX_MOUNTED = 6`,
 **Browser console on https://minexustv.vercel.app (hard refresh, Ctrl/Cmd-Shift-R)**
 
 ```js
-MinexusAdsEngine.providerReport()
+MizanflixAdsEngine.providerReport()
 // { primary: 'adsterra', adsterraBanners: true, monetag: false, customSlots: false, housePromos: false, allowMultiProvider: false }
 
-MinexusAdsEngine.adConfigReport().droppedUnits   // [] → no duplicate key, no size conflict
+MizanflixAdsEngine.adConfigReport().droppedUnits   // [] → no duplicate key, no size conflict
 
 document.querySelectorAll('script[data-monetag-kind],[data-monetag-raw]').length   // 0
 document.querySelectorAll('.h-scroll .ad-banner-slot, .h-scroll .ad-grid-card').length // 0
@@ -162,9 +162,9 @@ document.querySelectorAll('[data-ad-duplicate="1"]').length                     
 [...document.querySelectorAll('.ad-banner-slot')].filter(el => el.dataset.adState !== 'empty' && !el.querySelector('iframe,script')).length // 0 (no empty husks)
 ```
 
-**Visual pass** — Home / Movies / Series / Studios: every rail is a single row of equal `2/3` posters, one-line titles, equal `Released` badges; no ad card inside any carousel; the bottom row and the last ad boundary sit above the `Install MINEXUS CINEMA` bar; the page does not end in a large empty gap.
+**Visual pass** — Home / Movies / Series / Studios: every rail is a single row of equal `2/3` posters, one-line titles, equal `Released` badges; no ad card inside any carousel; the bottom row and the last ad boundary sit above the `Install Mizanflix Cinema` bar; the page does not end in a large empty gap.
 
-**MINEXUS YT pass** — open a series episode, watch the status line: `MINEXUS YT 1/3 …` → plays; the coordinate appears in `localStorage.mx_yt_verified_v2` as `tt1234567:2:3:815`. Re-open → it uses the verified upload immediately. Force an empty search (obscure title) → status line says `…no exact S2E3 upload — switching server…` and playback continues on **MINEXUS PRO / MINEXUS 1**, ending on the direct-YouTube card — never `Video Not Found !`, never a spinner that never ends. Confirm E1 never plays an E195 upload.
+**MIZANFLIX YT pass** — open a series episode, watch the status line: `MIZANFLIX YT 1/3 …` → plays; the coordinate appears in `localStorage.mx_yt_verified_v2` as `tt1234567:2:3:815`. Re-open → it uses the verified upload immediately. Force an empty search (obscure title) → status line says `…no exact S2E3 upload — switching server…` and playback continues on **MIZANFLIX PRO / MIZANFLIX 1**, ending on the direct-YouTube card — never `Video Not Found !`, never a spinner that never ends. Confirm E1 never plays an E195 upload.
 
 ---
 

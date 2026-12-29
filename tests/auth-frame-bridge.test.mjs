@@ -86,7 +86,7 @@ test('iframe auth messages require the same origin and exact frame window', asyn
   };
   const context = {
     window: {
-      location: { origin: 'https://minexus.test' },
+      location: { origin: 'https://mizanflix.test' },
       addEventListener: (type, handler) => { if (type === 'message') messageHandler = handler; }
     },
     document: { getElementById: (id) => elements[id] || null },
@@ -104,11 +104,11 @@ test('iframe auth messages require the same origin and exact frame window', asyn
   vm.runInContext(index.slice(start, end), context);
   assert.equal(typeof messageHandler, 'function');
 
-  const send = (data, origin = 'https://minexus.test', source = frameWindow) => {
-    messageHandler({ origin, source, data: { source: 'minexus-login', ...data } });
+  const send = (data, origin = 'https://mizanflix.test', source = frameWindow) => {
+    messageHandler({ origin, source, data: { source: 'mizanflix-login', ...data } });
   };
   send({ type: 'mx-google-redirect' }, 'https://attacker.test');
-  send({ type: 'mx-google-redirect' }, 'https://minexus.test', {});
+  send({ type: 'mx-google-redirect' }, 'https://mizanflix.test', {});
   assert.equal(redirects.length, 0, 'spoofed messages cannot start OAuth');
 
   send({ type: 'mx-google-redirect' });

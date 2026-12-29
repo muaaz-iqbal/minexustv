@@ -15,9 +15,9 @@ test('public debug overlay needs an explicit opt-in, not a saved admin preferenc
   });
   const { window } = dom;
   t.after(() => window.close());
-  window.localStorage.setItem('minexus.admin', '1');
+  window.localStorage.setItem('mizanflix.admin', '1');
   window.eval(controllerSource);
-  const controller = window.MinexusAdController;
+  const controller = window.MizanflixAdController;
 
   assert.equal(controller._debugEnabled(), false, 'saved admin preference is ignored on a public page');
   assert.equal(controller.renderDebug(), null);
@@ -85,7 +85,7 @@ test('fullscreen iframes use allow without the conflicting legacy attribute', ()
 });
 
 test('visible splash and footer labels are domain-neutral and name-correct', () => {
-  assert.ok(html.includes('MINEXUS CINEMA · ONLINE'));
+  assert.ok(html.includes('Mizanflix Cinema · ONLINE'));
   assert.ok(!html.includes('HOST: <span class="mx-hud-red">MINEXUSTVS.WEB.APP</span>'));
   assert.ok(!html.includes('MUAZ IQBAL'));
   assert.ok(html.includes('MUAAZ IQBAL'));

@@ -1,4 +1,4 @@
-/* MINEXUS CINEMA — install-bar and watch-page layout safety
+/* Mizanflix Cinema — install-bar and watch-page layout safety
  *
  * On phones the optional install prompt is placed in the active non-player
  * view's normal flow. A fixed pill always covers whatever happens to be under

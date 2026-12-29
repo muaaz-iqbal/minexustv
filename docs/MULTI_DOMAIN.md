@@ -1,6 +1,6 @@
-# MINEXUS CINEMA — Multi-Domain Deployment
+# Mizanflix Cinema — Multi-Domain Deployment
 
-MINEXUS CINEMA runs on **two production hosts at the same time**. Both are
+Mizanflix Cinema runs on **two production hosts at the same time**. Both are
 intentional, active deployments — never redirect one to the other and never
 remove either:
 

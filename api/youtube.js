@@ -16,7 +16,7 @@ const REQUEST_HEADERS = {
 
 // In-memory response cache (per warm instance): repeat searches for the
 // same title/episode return instantly instead of re-scraping YouTube.
-// Combined with the s-maxage CDN headers this makes the MINEXUS YT server
+// Combined with the s-maxage CDN headers this makes the MIZANFLIX YT server
 // feel instant after the first hit. Only successful, non-empty payloads
 // are cached so a transient YouTube hiccup never poisons the cache.
 const _ytCache = new Map(); // key -> { data, expires }
@@ -232,7 +232,7 @@ export default async function handler(req, res) {
   const yearPart = /^\d{4}$/.test(year) ? ` ${year}` : '';
   const mediaWord = (type === 'series' || type === 'episode') ? 'series' : 'movie';
 
-  // MINEXUS YT (YouTube Auto server) parameters:
+  // MIZANFLIX YT (YouTube Auto server) parameters:
   //   kind=episode|movie  - exact-episode mode searches
   //                         "{series} Season {s} Episode {e}" / "S{ss}E{ee}"
   //   season= / episode=  - episode coordinates (implies kind=episode)
@@ -297,7 +297,7 @@ export default async function handler(req, res) {
     let shorts = [];
 
     if (isEpisodeMode && season > 0 && episode > 0) {
-      // MINEXUS YT exact-episode search: try the two most-exact query forms
+      // MIZANFLIX YT exact-episode search: try the two most-exact query forms
       // in parallel, merge, drop shorts/edits/reactions, rank best-first.
       // The client auto-plays `videos[0]` and fails over through the rest,
       // then to a direct "Watch on YouTube" link (see playYouTubeAutoServer
@@ -371,7 +371,7 @@ export default async function handler(req, res) {
         if (shorts.length >= limit) break;
       }
     } else if (tab === 'full') {
-      // Full-movie mode (also the MINEXUS YT movie search): run the exact
+      // Full-movie mode (also the MIZANFLIX YT movie search): run the exact
       // "{title} {year} full movie" query AND its first fallback in parallel
       // (wall time ~= one fetch, not two), merge, drop shorts/edits by
       // default, then rank so the most plausible + most-watched full upload

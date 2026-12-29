@@ -1,5 +1,5 @@
 // Studios in the Home feed (v12/v13): mid-feed section placement,
-// MINEXUS-style Trending + Top Rated rows per network (movies AND series),
+// MIZANFLIX-style Trending + Top Rated rows per network (movies AND series),
 // featured studio poster rows, real TMDB company/network logos with emoji
 // fallback + localStorage caching, and network search.
 import { test } from 'node:test';
@@ -37,12 +37,12 @@ test('home feed: Studios section sits mid-feed (after Series, before Live TV)', 
   assert.ok(index.indexOf('id="mxHomeStudiosRow"') > shelf, 'brand logo row inside section');
 });
 
-test('home feed rows: MINEXUS-style Trending + Top Rated, every network, no inline ads', () => {
+test('home feed rows: MIZANFLIX-style Trending + Top Rated, every network, no inline ads', () => {
   // The old hard-coded 4-studio shortlist (marvel/pixar/netflix/indian) is
   // gone: the plan derives from the full catalog via buildHomeFeedPlan().
   assert.ok(!ui.includes("var HOME_FEED = ['marvel', 'pixar', 'netflix', 'indian'];"));
   assert.ok(ui.includes('function homeFeedEntries(entries)'));
-  assert.ok(ui.includes('function buildHomeFeedPlan(entries)'), 'MINEXUS-style plan builder');
+  assert.ok(ui.includes('function buildHomeFeedPlan(entries)'), 'MIZANFLIX-style plan builder');
   assert.ok(ui.includes('function renderHomeFeed()'));
   assert.ok(ui.includes('function loadHomeFeedRows()'));
   assert.ok(ui.includes('mx-feed-posters'), 'poster row container');
@@ -50,10 +50,10 @@ test('home feed rows: MINEXUS-style Trending + Top Rated, every network, no inli
   // Sponsored items never interleave into studio poster rails any more.
   assert.ok(!ui.includes('buildRowWithAds'), 'no ad cards inside studio rails');
   assert.ok(ui.includes("return buildCard(x, 'standard');"), 'plain standard feed cards');
-  // MINEXUS home feed parity: aggregate Trending + Top Rated rows, then a
+  // MIZANFLIX home feed parity: aggregate Trending + Top Rated rows, then a
   // Trending AND a Top Rated shelf per network for series and movies.
   assert.ok(ui.includes('function fetchAllNetworkFeed(sort, limit)'), 'aggregate all-networks row');
-  assert.ok(ui.includes('function fetchGlobalFeed(sort, media, limit)'), 'MINEXUS trending/top_rated endpoints');
+  assert.ok(ui.includes('function fetchGlobalFeed(sort, media, limit)'), 'MIZANFLIX trending/top_rated endpoints');
   assert.ok(ui.includes("sort === 'topRated' ? 'top_rated' : 'trending/'"), 'uses the real TMDB endpoints');
   assert.ok(ui.includes('function fetchHomeFeedItems(entry, media, sort)'), 'media + sort aware fallback chain');
   assert.ok(ui.includes('FEED_SORTS'), 'trending / topRated sort definitions');
@@ -86,9 +86,9 @@ test('studios-ui remains syntactically valid after logo/feed additions', () => {
   assert.doesNotThrow(() => new Function(ui));
 });
 
-// MINEXUS-style network feed (v13): the reported bug was that the Studios
+// MIZANFLIX-style network feed (v13): the reported bug was that the Studios
 // home feed never showed network movies/shows, and showed no Trending or
-// Top Rated rows like the MINEXUS home feed. These lock the fix in place.
+// Top Rated rows like the MIZANFLIX home feed. These lock the fix in place.
 test('networks: catalog carries every major network and Pakistani channel', () => {
   const nets = STUDIO_CATALOG.filter((e) => e.kind === 'network');
   const slugs = nets.map((e) => e.slug);
@@ -158,7 +158,7 @@ test('network search: networks are findable by name, slug and alias', () => {
   assert.ok(!networkMatchesQuery(geo, 'marvel'));
 });
 
-test('browser UI mirrors the MINEXUS feed plan + network search', () => {
+test('browser UI mirrors the MIZANFLIX feed plan + network search', () => {
   assert.ok(ui.includes('function buildHomeFeedPlan(entries)'));
   assert.ok(ui.includes('function feedMediaPlan(entry)'));
   assert.ok(ui.includes('function networkMatchesQuery(entry, query)'));
@@ -177,7 +177,7 @@ test('browser UI mirrors the MINEXUS feed plan + network search', () => {
 });
 
 // Regression guards for the silent-disappearing-shelf bugs found while
-// verifying the MINEXUS network feed in a real DOM simulation.
+// verifying the MIZANFLIX network feed in a real DOM simulation.
 test('feed rows never die silently: rail is recreated, meta has a fallback', () => {
   assert.ok(ui.includes('function ensureFeedRail(rowEl)'),
     'missing poster rail is recreated instead of dropping the shelf');

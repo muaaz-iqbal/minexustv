@@ -29,8 +29,8 @@ test('player: 10s timeout + idle|connecting|playing|timeout|error|blocked state 
   // Native (resolver) player participates in the same machine
   assert.ok(cinema.includes("window.mxMarkServerPlaying(src.key)"), 'native ready → playing');
   assert.ok(cinema.includes("why === 'timeout' ? 'timeout' : 'error'"), 'native failure classified');
-  // MINEXUS YT participates too
-  assert.ok(idx.includes("mxServerSetState('minexus_yt', mxServerStateForReason(why), why)"), 'YT embed failure classified');
+  // MIZANFLIX YT participates too
+  assert.ok(idx.includes("mxServerSetState('mizanflix_yt', mxServerStateForReason(why), why)"), 'YT embed failure classified');
   assert.ok(idx.includes('recordServerSuccess(item, serverKey)'), 'success path retained');
 });
 

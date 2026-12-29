@@ -36,10 +36,10 @@ export default async function handler(req, res) {
   const name = person?.name || suppliedName || `Actor ${id}`;
   const image = person?.image || suppliedImage || DEFAULT_PREVIEW_IMAGE;
   const description = cleanPreviewText(
-    person?.description || suppliedDescription || `${name} — cast, crew and filmography on MINEXUS CINEMA.`,
+    person?.description || suppliedDescription || `${name} — cast, crew and filmography on Mizanflix Cinema.`,
     300
   );
-  const title = `${name} — Actor & Filmography | MINEXUS CINEMA`;
+  const title = `${name} — Actor & Filmography | Mizanflix Cinema`;
   const target = `/?actor=${encodeURIComponent(id)}`;
   const canonicalParams = new URLSearchParams();
   if (suppliedName) canonicalParams.set('name', suppliedName);
@@ -56,7 +56,7 @@ export default async function handler(req, res) {
     url: canonicalUrl,
     type: 'profile',
     target,
-    targetLabel: 'View profile on MINEXUS TV',
+    targetLabel: 'View profile on Mizanflix Cinema',
     autoRedirect: !isSocialCrawlerRequest(req)
   });
 

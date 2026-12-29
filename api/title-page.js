@@ -71,7 +71,7 @@ export default async function handler(req, res) {
   const rating = meta.rating ? String(meta.rating) : '';
   const genres = Array.isArray(meta.genres) ? meta.genres.filter(Boolean).slice(0, 5) : [];
   const synopsis = cleanPreviewText(
-    meta.description || suppliedDescription || `Explore & stream ${title} on MINEXUS CINEMA.`,
+    meta.description || suppliedDescription || `Explore & stream ${title} on Mizanflix Cinema.`,
     280
   );
 
@@ -98,7 +98,7 @@ export default async function handler(req, res) {
   const redirectTarget = `${targetOrigin}/?${targetParams.toString()}`;
 
   const yearSuffix = year ? ` (${year})` : '';
-  const ogTitle = `${title}${yearSuffix} — MINEXUS CINEMA`;
+  const ogTitle = `${title}${yearSuffix} — Mizanflix Cinema`;
   const ldJson = {
     '@context': 'https://schema.org',
     '@type': isSeries ? 'TVSeries' : 'Movie',
@@ -119,7 +119,7 @@ export default async function handler(req, res) {
     url: canonicalUrl,
     type: isSeries ? 'video.tv_show' : 'video.movie',
     target: redirectTarget,
-    targetLabel: 'Watch Now on MINEXUS TV',
+    targetLabel: 'Watch Now on Mizanflix Cinema',
     autoRedirect: !isSocialCrawlerRequest(req)
   }).replace('</head>', `<script type="application/ld+json">${safeLdJson}</script>\n</head>`);
 

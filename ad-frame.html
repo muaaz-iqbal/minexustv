@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>MINEXUS advertisement frame</title>
+  <title>MIZANFLIX advertisement frame</title>
   <style>
     html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
     body{display:flex;align-items:center;justify-content:center}
@@ -52,7 +52,7 @@
   function send(type, extra) {
     if (type === 'filled' && sent) return;
     if (type === 'filled') sent = true;
-    var message = { source: 'minexus-adsterra-v2', unitId: unit, token: token, type: type };
+    var message = { source: 'mizanflix-adsterra-v2', unitId: unit, token: token, type: type };
     if (extra) Object.keys(extra).forEach(function (k) { message[k] = extra[k]; });
     try { if (window.parent && window.parent !== window) window.parent.postMessage(message, '*'); }
     catch (_) {}

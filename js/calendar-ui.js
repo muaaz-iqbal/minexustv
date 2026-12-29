@@ -1,4 +1,4 @@
-/* MINEXUS CINEMA — Trustworthy Release Calendar UI
+/* Mizanflix Cinema — Trustworthy Release Calendar UI
    - Month Grid & Agenda views, Prev / Next / Today navigation
    - Filters: Type, Region, Language, Status, Search, Sort, Timezone (default Asia/Karachi)
    - Honest badges: Released, Coming on DD MMM YYYY, Date TBA, Delayed, Cancelled, Admin Verified

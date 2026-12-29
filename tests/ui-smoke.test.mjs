@@ -55,14 +55,14 @@ test('all API, lib, client js, and script modules pass node --check', () => {
   }
 });
 
-test('MINEXUS CINEMA branding is applied cleanly without fabricated 4K claims or misleading fallbacks', () => {
+test('Mizanflix Cinema branding is applied cleanly without fabricated 4K claims or misleading fallbacks', () => {
   const idx = fs.readFileSync('index.html', 'utf8');
   const adm = fs.readFileSync('admin.html', 'utf8');
   const man = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
 
-  assert.ok(idx.includes('MINEXUS CINEMA'), 'index.html should feature MINEXUS CINEMA brand');
-  assert.ok(adm.includes('MINEXUS CINEMA'), 'admin.html should feature MINEXUS CINEMA brand');
-  assert.equal(man.short_name, 'MINEXUS CINEMA');
+  assert.ok(idx.includes('Mizanflix Cinema'), 'index.html should feature Mizanflix Cinema brand');
+  assert.ok(adm.includes('Mizanflix Cinema'), 'admin.html should feature Mizanflix Cinema brand');
+  assert.equal(man.short_name, 'Mizanflix Cinema');
 
   assert.equal(/\b4K\b/i.test(idx), false, 'index.html must not contain unverified 4K claims');
   assert.equal(/\b4K\b/i.test(JSON.stringify(man)), false, 'manifest.json must not contain unverified 4K claims');

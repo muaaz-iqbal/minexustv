@@ -1,5 +1,5 @@
 /* ============================================================================
-   MINEXUS CINEMA — FLAGSHIP UPGRADE MODULE (js/cinema-upgrade.js)
+   Mizanflix Cinema — FLAGSHIP UPGRADE MODULE (js/cinema-upgrade.js)
    ----------------------------------------------------------------------------
    Classic (non-module) script loaded AFTER the main inline app script, so it
    can safely read the app's top-level globals (S, API, esc, toast, db, auth,
@@ -455,7 +455,7 @@
 
     return `
     <div class="mx-palette-overlay" id="mxPaletteOverlay" hidden>
-      <div class="mx-palette" role="dialog" aria-modal="true" aria-label="Deep Search — MINEXUS CINEMA">
+      <div class="mx-palette" role="dialog" aria-modal="true" aria-label="Deep Search — Mizanflix Cinema">
         <div class="mx-palette-head">
           <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
           <input type="text" id="mxPaletteInput" role="combobox" aria-expanded="true"
@@ -1209,7 +1209,7 @@
     function buildFrame(videoId) {
       const f = document.createElement('iframe');
       f.src = embedUrl(videoId);
-      f.title = T.title ? `${T.title} — MINEXUS Theater` : 'MINEXUS Theater Player';
+      f.title = T.title ? `${T.title} — MIZANFLIX Theater` : 'MIZANFLIX Theater Player';
       f.loading = 'lazy';
       f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen';
       f.referrerPolicy = 'strict-origin-when-cross-origin';
@@ -1312,8 +1312,8 @@
       const f = (stage && stage.querySelector('iframe')) || (dockFrame && dockFrame.querySelector('iframe'));
       if (!f || !f.contentWindow) return null;
       try {
-        f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'minexus-theater' }), '*');
-        f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'getPlayerState', args: [], id: 'minexus-theater' }), '*');
+        f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'mizanflix-theater' }), '*');
+        f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'getPlayerState', args: [], id: 'mizanflix-theater' }), '*');
       } catch (_) {}
       return f;
     }
@@ -1355,7 +1355,7 @@
         <div class="mx-tfb-body">
           <div class="mx-tfb-badge"><i class="fas fa-circle-exclamation"></i> Embed unavailable${reason ? ` — ${esc(String(reason))}` : ''}</div>
           <div class="mx-tfb-title">${esc(T.title || 'YouTube video')}</div>
-          <div class="mx-tfb-sub">This video can't play inside MINEXUS right now (creator embedding restriction). Everything else keeps playing normally.</div>
+          <div class="mx-tfb-sub">This video can't play inside MIZANFLIX right now (creator embedding restriction). Everything else keeps playing normally.</div>
           <div class="mx-tfb-actions">
             <a class="mx-tfb-open" href="https://www.youtube.com/watch?v=${encodeURIComponent(id)}" target="_blank" rel="noopener"><i class="fab fa-youtube"></i> Open on YouTube</a>
             <button type="button" class="mx-tfb-next" title="Play the next available clip or trailer for this title"><i class="fas fa-forward-step"></i> Next Available Clip / Trailer</button>
@@ -1841,7 +1841,7 @@
           mxCloseReportModal();
         });
       }
-      // Server dropdown from the player's live registry (incl. MINEXUS YT).
+      // Server dropdown from the player's live registry (incl. MIZANFLIX YT).
       let servers = {};
       try { servers = (typeof SERVERS !== 'undefined' && SERVERS) || {}; } catch (_) {}
       const active = String((typeof S !== 'undefined' && S.activeServer) || '');
@@ -2871,7 +2871,7 @@
   function initAccountBackup() {
     const buildPayload = () => ({
       v: 1,
-      app: 'MINEXUS CINEMA',
+      app: 'Mizanflix Cinema',
       exportedAt: new Date().toISOString(),
       watchlist: (typeof S !== 'undefined' && S.watchlist) || {},
       history: (typeof S !== 'undefined' && S.history) || {},
@@ -2892,7 +2892,7 @@
           const blob = new Blob([JSON.stringify(buildPayload(), null, 2)], { type: 'application/json' });
           const a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
-          a.download = `minexus-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          a.download = `mizanflix-backup-${new Date().toISOString().slice(0, 10)}.json`;
           document.body.appendChild(a);
           a.click();
           setTimeout(() => { try { URL.revokeObjectURL(a.href); } catch (_) {} a.remove(); }, 1500);
@@ -2916,12 +2916,12 @@
           const targetPath = `${location.pathname}#wl=${b64}`;
           const target = targetPath;
           const first = S.watchlist && S.watchlist[ids[0]];
-          const title = ids.length === 1 && first && first.title ? first.title : `My MINEXUS Watchlist (${ids.length} titles)`;
+          const title = ids.length === 1 && first && first.title ? first.title : `My MIZANFLIX Watchlist (${ids.length} titles)`;
           const url = typeof buildGenericShareUrl === 'function' && target.length <= 900
             ? buildGenericShareUrl('watchlist', 'list', {
                 title,
                 image: first && (first.backdrop || first.poster || first.image) || '',
-                description: ids.length === 1 ? `Watch ${title} on MINEXUS CINEMA.` : `A shared MINEXUS watchlist with ${ids.length} titles.`,
+                description: ids.length === 1 ? `Watch ${title} on Mizanflix Cinema.` : `A shared MIZANFLIX watchlist with ${ids.length} titles.`,
                 target
               })
             : `${location.origin}${targetPath}`;
@@ -2967,7 +2967,7 @@
           }
           toast(`Imported \u2014 ${wl + local} watchlist, ${hist} history, ${likes} likes added`, 'success');
           logEv('account_import', { wl, hist, likes });
-        } catch (_) { toast('That file isn\u2019t a valid MINEXUS backup', 'error'); }
+        } catch (_) { toast('That file isn\u2019t a valid MIZANFLIX backup', 'error'); }
         fileIn.value = '';
       };
       reader.readAsText(f);
@@ -3170,7 +3170,7 @@
      tryDirectSource() asks /api/resolver to probe the ENABLED servers' direct
      HLS/MP4/DASH patterns in failover order (server-side probing, so CORS
      never blocks discovery). mountNativePlayer() binds the first playable
-     source into ONE native <video> inside the MINEXUS player frame — no
+     source into ONE native <video> inside the MIZANFLIX player frame — no
      external tabs, no embed page. When the browser refuses a source
      (DRM/CORS/unsupported), the chain advances through the remaining
      resolver sources and finally hands control back to the existing embed

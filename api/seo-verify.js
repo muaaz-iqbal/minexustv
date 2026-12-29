@@ -40,7 +40,7 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     res.status(200).json({
       ok: true,
-      service: 'MINEXUS TV Edge Backend',
+      service: 'Mizanflix Cinema Edge Backend',
       primaryDomain: seo.primaryDomain,
       backendOrigin: seo.backendOrigin,
       redirectToPrimaryDomain: seo.redirectToPrimaryDomain,

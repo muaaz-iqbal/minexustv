@@ -413,16 +413,16 @@ test('Resolver + native Custom Player: ordered candidates skip disabled servers,
         json: async () => ({
           ok: true, embed: false,
           sources: [
-            { url: 'https://cdn1.example.com/tt0000001/master.m3u8', type: 'hls', server: 'MINEXUS PRO', key: 'pro' },
-            { url: 'https://cdn2.example.com/tt0000001/master.m3u8', type: 'hls', server: 'MINEXUS 1', key: 'one' }
+            { url: 'https://cdn1.example.com/tt0000001/master.m3u8', type: 'hls', server: 'MIZANFLIX PRO', key: 'pro' },
+            { url: 'https://cdn2.example.com/tt0000001/master.m3u8', type: 'hls', server: 'MIZANFLIX 1', key: 'one' }
           ]
         })
       };
     };
 
     w.SERVERS = {
-      pro: { name: 'MINEXUS PRO', idType: 'imdb', order: 0, directMovie: 'https://cdn1.example.com/{id}/master.m3u8', buildUrl: () => '' },
-      one: { name: 'MINEXUS 1', idType: 'imdb', order: 1, directMovie: 'https://cdn2.example.com/{id}/master.m3u8', buildUrl: () => '' },
+      pro: { name: 'MIZANFLIX PRO', idType: 'imdb', order: 0, directMovie: 'https://cdn1.example.com/{id}/master.m3u8', buildUrl: () => '' },
+      one: { name: 'MIZANFLIX 1', idType: 'imdb', order: 1, directMovie: 'https://cdn2.example.com/{id}/master.m3u8', buildUrl: () => '' },
       off: { name: 'Disabled Server', idType: 'imdb', order: 2, directMovie: 'https://cdn3.example.com/{id}/master.m3u8', buildUrl: () => '' }
     };
     w.MXFX._state.serverToggles = { off: false };

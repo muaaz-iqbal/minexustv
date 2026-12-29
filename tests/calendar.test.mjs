@@ -154,7 +154,7 @@ test('mergeReleaseOverride protects admin-verified dates and sanitizes unsafe so
     region: 'PK',
     sourceUrl: 'https://www.themoviedb.org/movie/533535',
     reason: 'Distributor confirmed holiday date',
-    updatedBy: 'MINEXUS.ADMIN@GMAIL.COM',
+    updatedBy: 'MIZANFLIX.ADMIN@GMAIL.COM',
     updatedAt: 1700000000000
   }, 'Asia/Karachi', now);
 

@@ -9,15 +9,15 @@
 <script src="/js/seasonal-events.js?v=20261219f" defer></script>
 <script src="/js/calendar-ui.js?v=20261228auth" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>MINEXUS CINEMA — Movies, Web Series, Verified Release Calendar &amp; Live TV</title>
-<meta name="description" content="Explore Pakistani, Indian, Punjabi &amp; international movies, web series, a trustworthy movies &amp; episodes release calendar, Live TV, Music and daily Quran ayat on MINEXUS CINEMA.">
-<meta name="keywords" content="MINEXUS CINEMA, MINEXUS TV, minexustvs, release calendar, Pakistani movies, Urdu drama, Hindi web series, Punjabi movies, upcoming movies calendar, live TV, daily Quran ayat, Muaaz Iqbal, MiTV Network">
+<title>Mizanflix Cinema — Movies, Web Series, Verified Release Calendar &amp; Live TV</title>
+<meta name="description" content="Explore Pakistani, Indian, Punjabi &amp; international movies, web series, a trustworthy movies &amp; episodes release calendar, Live TV, Music and daily Quran ayat on Mizanflix Cinema.">
+<meta name="keywords" content="mizanflix, mizanflix cinema, Mizanflix Cinema, mizanflix movies, mizanflix web series, release calendar, Pakistani movies, Urdu drama, Hindi web series, Punjabi movies, upcoming movies calendar, live TV, daily Quran ayat, Muaaz Iqbal, MiTV Network">
 <meta name="author" content="Muaaz Iqbal">
 <meta name="theme-color" content="#070709">
 <link rel="canonical" href="https://minexustvs.web.app/">
 <!-- PWA Manifest & Icons -->
 <link rel="manifest" href="/manifest.json">
-<link rel="alternate" type="application/rss+xml" title="MINEXUS CINEMA Feed" href="/feed.xml">
+<link rel="alternate" type="application/rss+xml" title="Mizanflix Cinema Feed" href="/feed.xml">
 <link rel="preconnect" href="https://minexustv.vercel.app" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
 <link rel="preconnect" href="https://images.metahub.space" crossorigin>
@@ -34,19 +34,20 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="MINEXUS CINEMA">
+<meta name="apple-mobile-web-app-title" content="Mizanflix Cinema">
 
 <!-- Open Graph / SEO Meta -->
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://minexustvs.web.app/">
-<meta property="og:title" content="MINEXUS CINEMA — Movies, Web Series, Release Calendar &amp; Live TV">
-<meta property="og:description" content="Explore Pakistani, Indian, Punjabi &amp; international movies, web series, verified release dates &amp; episodes calendar, Live TV and Music on MINEXUS CINEMA.">
+<meta property="og:site_name" content="Mizanflix Cinema">
+<meta property="og:title" content="Mizanflix Cinema — Movies, Web Series, Release Calendar &amp; Live TV">
+<meta property="og:description" content="Explore Pakistani, Indian, Punjabi &amp; international movies, web series, verified release dates &amp; episodes calendar, Live TV and Music on Mizanflix Cinema.">
 <meta property="og:image" content="https://i.ibb.co/0yqS66nD/Chat-GPT-Image-Aug-17-2026-04-45-52-AM.png">
 
 <!-- Twitter Card Meta (also updated per-movie for share previews) -->
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="MINEXUS CINEMA — Movies, Web Series, Release Calendar &amp; Live TV">
-<meta name="twitter:description" content="Explore Pakistani, Indian, Punjabi &amp; international movies, web series, verified release dates &amp; episodes calendar, Live TV and Music on MINEXUS CINEMA.">
+<meta name="twitter:title" content="Mizanflix Cinema — Movies, Web Series, Release Calendar &amp; Live TV">
+<meta name="twitter:description" content="Explore Pakistani, Indian, Punjabi &amp; international movies, web series, verified release dates &amp; episodes calendar, Live TV and Music on Mizanflix Cinema.">
 <meta name="twitter:image" content="https://i.ibb.co/0yqS66nD/Chat-GPT-Image-Aug-17-2026-04-45-52-AM.png">
 
 <!-- Schema.org JSON-LD for Google Search Engine -->
@@ -54,8 +55,8 @@
 {
   "@context": "https://schema.org",
   "@type": "WebSite",
-  "name": "MINEXUS CINEMA",
-  "alternateName": ["MINEXUS TV", "MiTV Network"],
+  "name": "Mizanflix Cinema",
+  "alternateName": ["Mizanflix", "Mizanflix TV", "MiTV Network"],
   "url": "https://minexustvs.web.app/",
   "potentialAction": {
     "@type": "SearchAction",
@@ -68,8 +69,8 @@
 {
   "@context": "https://schema.org",
   "@type": "Organization",
-  "name": "MINEXUS CINEMA",
-  "alternateName": ["MINEXUS TV", "MiTV Network", "MI NEXUS"],
+  "name": "Mizanflix Cinema",
+  "alternateName": ["Mizanflix", "Mizanflix TV", "MiTV Network"],
   "url": "https://minexustvs.web.app/",
   "logo": "https://i.ibb.co/0yqS66nD/Chat-GPT-Image-Aug-17-2026-04-45-52-AM.png",
   "email": "muaaziqbal.vip@gmail.com",
@@ -1827,9 +1828,9 @@ body.in-player .mini-player{bottom:0}
 // returning visitor never sees a flash of the wrong theme.
 (function() {
   try {
-    var saved = localStorage.getItem('minexus_cinema_theme');
+    var saved = localStorage.getItem('mizanflix_cinema_theme');
     if (!saved) {
-      saved = localStorage.getItem('minexus_theme') === 'light' ? 'daylight' : 'crimson';
+      saved = localStorage.getItem('mizanflix_theme') === 'light' ? 'daylight' : 'crimson';
     }
     document.documentElement.setAttribute('data-mx-theme', saved);
     if (saved === 'daylight') document.documentElement.classList.add('light-theme');
@@ -1871,7 +1872,7 @@ body{overscroll-behavior-y:none}
 .isl-ref{font-size:11px;color:var(--cyan);font-weight:800;margin-top:8px;display:flex;justify-content:space-between;align-items:center}
 .isl-btn{display:block;margin:14px auto;padding:10px 22px;border-radius:24px;background:var(--cyan);color:#06121f;font-weight:800}
 
-/* ===== MINEXUS CINEMA PRO v12 — FLAGSHIP VISUAL BEAUTY ===== */
+/* ===== Mizanflix Cinema PRO v12 — FLAGSHIP VISUAL BEAUTY ===== */
 body{
   background:
     radial-gradient(900px 420px at 15% -80px, rgba(229,9,20,0.16), transparent 65%),
@@ -2173,7 +2174,7 @@ html.light-theme .navbar{background:rgba(255,255,255,0.88);border-bottom:1px sol
 }
 .mini-pro-chip:hover,.mini-pro-chip.active{background:var(--cyan);color:#04111e;border-color:var(--cyan)}
 
-/* ===== MINEXUS CINEMA PREMIUM THEME & ACCESSIBILITY ===== */
+/* ===== Mizanflix Cinema PREMIUM THEME & ACCESSIBILITY ===== */
 :root{
   --bg:#08090d;--bg2:#101219;--bg3:#171a23;
   --gold:#d4af37;--accent:#d62828;
@@ -2191,7 +2192,7 @@ html.light-theme .navbar{background:rgba(255,255,255,0.88);border-bottom:1px sol
 .card-release-pill.st-tba{background:rgba(255,255,255,.07);color:var(--text2);border-color:rgba(255,255,255,.15)}
 .card-release-pill.st-delayed,.card-release-pill.st-cancelled{background:rgba(255,71,87,.14);color:#ff8f99;border-color:rgba(255,71,87,.32)}
 
-/* ===== MINEXUS CINEMA RELEASE CALENDAR (.mc-*) — FULL CINEMA-GRADE STYLING ===== */
+/* ===== Mizanflix Cinema RELEASE CALENDAR (.mc-*) — FULL CINEMA-GRADE STYLING ===== */
 .calendar-wrap{max-width:1360px;margin:0 auto;padding:10px 14px 48px}
 .calendar-header{margin-bottom:14px}
 .calendar-title{font-size:22px;font-weight:900;display:flex;align-items:center;gap:9px;margin-bottom:4px}
@@ -2408,7 +2409,7 @@ button,a,.navbar,.bottom-nav,.nav-tab,.tab-btn,.home-quick-pill,.cal-tab,.mc-cal
 .home-rel-tab:hover{color:var(--text)}
 .home-rel-tab.active{background:var(--accent);color:#fff}
 
-/* ===== MINEXUS LATEST TRAILER SPOTLIGHT BAR & FIRST-VISIT AUTOPLAY MODAL ===== */
+/* ===== MIZANFLIX LATEST TRAILER SPOTLIGHT BAR & FIRST-VISIT AUTOPLAY MODAL ===== */
 .mx-trailer-bar{
   display:none;max-width:1360px;margin:10px auto 2px;padding:0 16px;
 }
@@ -2567,7 +2568,7 @@ button,a,.navbar,.bottom-nav,.nav-tab,.tab-btn,.home-quick-pill,.cal-tab,.mc-cal
   display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;box-shadow:0 16px 40px rgba(0,0,0,.6);font-size:12px;
 }
 
-/* ===== MINEXUS CINEMA 6-THEME LUXURY PALETTES (RED / DARK / LIGHT / MORE) ===== */
+/* ===== Mizanflix Cinema 6-THEME LUXURY PALETTES (RED / DARK / LIGHT / MORE) ===== */
 html[data-mx-theme="crimson"]{
   --bg:#070709;--bg2:#111116;--bg3:#1a1a22;--bg4:#242430;
   --gold:#f5c518;--accent:#e50914;--accent-glow:rgba(229,9,20,.55);--cyan:#ff5a65;
@@ -2677,7 +2678,7 @@ html[data-mx-theme="oled"] body{background:#000000}
 .home-quick-pill:hover{border-color:var(--accent);color:var(--text);transform:translateY(-1px)}
 .home-quick-pill.hot{background:linear-gradient(135deg,rgba(229,9,20,.2),rgba(229,9,20,.08));border-color:rgba(229,9,20,.45);color:var(--text)}
 
-/* ===== RED & WHITE SCI-FI TECHNOLOGY TRAILER SPLASH SCREEN (RED "MI" + WHITE TYPING "NEXUS") ===== */
+/* ===== RED & WHITE SCI-FI TECHNOLOGY TRAILER SPLASH SCREEN (RED "MI" + WHITE TYPING "ZANFLIX") ===== */
 .mx-splash{
   position:fixed;inset:0;z-index:2147483000;background:#040407;display:none;flex-direction:column;
   align-items:center;justify-content:center;overflow:hidden;
@@ -2738,7 +2739,7 @@ html[data-mx-theme="oled"] body{background:#000000}
 .mx-splash-brand-row{
   display:inline-flex;align-items:center;justify-content:center;gap:10px;
   font-family:var(--font2,system-ui,-apple-system,sans-serif);
-  font-size:clamp(40px,10.5vw,86px);font-weight:900;line-height:1;
+  font-size:clamp(30px,8.5vw,68px);font-weight:900;line-height:1;
 }
 .mx-splash-mi{
   position:relative;display:inline-flex;align-items:center;justify-content:center;
@@ -2761,7 +2762,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   display:inline-flex;align-items:center;min-height:1em;
 }
 .mx-splash-nexus{
-  color:#ffffff;white-space:nowrap;letter-spacing:5px;font-weight:900;
+  color:#ffffff;white-space:nowrap;letter-spacing:4px;font-weight:900;
   text-shadow:0 0 24px rgba(255,255,255,.55),0 0 42px rgba(229,9,20,.55);
 }
 .mx-splash-cursor{
@@ -2865,8 +2866,8 @@ html[data-mx-theme="oled"] body{background:#000000}
 </head>
 <body>
 <a class="skip-link" href="#viewHome" onclick="mxSkipToContent(event)">Skip to content</a>
-<!-- ===== MINEXUS CINEMA RED & WHITE SCI-FI TECHNOLOGY TRAILER SPLASH SCREEN ===== -->
-<div class="mx-splash active" id="mxCinemaSplash" role="dialog" aria-modal="true" aria-label="MINEXUS CINEMA Tech Intro">
+<!-- ===== Mizanflix Cinema RED & WHITE SCI-FI TECHNOLOGY TRAILER SPLASH SCREEN ===== -->
+<div class="mx-splash active" id="mxCinemaSplash" role="dialog" aria-modal="true" aria-label="Mizanflix Cinema Tech Intro">
   <canvas id="mxSplashCanvas" aria-hidden="true"></canvas>
   <div class="mx-splash-scanlines" aria-hidden="true"></div>
   <div class="mx-splash-vignette" aria-hidden="true"></div>
@@ -2875,13 +2876,13 @@ html[data-mx-theme="oled"] body{background:#000000}
   <div class="mx-hud-corner mx-hud-bl" aria-hidden="true"></div>
   <div class="mx-hud-corner mx-hud-br" aria-hidden="true"></div>
   <div class="mx-splash-bar mx-splash-bar-top">
-    <span><span class="mx-hud-dot"></span><span class="mx-hud-red">SYS.BOOT</span> // MINEXUS ENGINE v14</span>
+    <span><span class="mx-hud-dot"></span><span class="mx-hud-red">SYS.BOOT</span> // MIZANFLIX ENGINE v14</span>
     <span class="mx-splash-hud-hide-sm">SIGNAL: <span class="mx-hud-red">LOCKED</span> • RED-WHITE CORE</span>
   </div>
   <div class="mx-splash-laser" aria-hidden="true"></div>
   <div class="mx-splash-stage">
     <div class="mx-splash-kicker">// NEXT-GEN STREAMING ARCHITECTURE //</div>
-    <div class="mx-splash-brand-row" aria-label="MINEXUS">
+    <div class="mx-splash-brand-row" aria-label="MIZANFLIX">
       <span class="mx-splash-mi">MI</span>
       <span class="mx-splash-nexus-wrap">
         <span class="mx-splash-nexus" id="mxSplashNexusText"></span><span class="mx-splash-cursor" id="mxSplashCursor" aria-hidden="true"></span>
@@ -2906,7 +2907,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
   </div>
   <div class="mx-splash-bar mx-splash-bar-bot">
-    <span class="mx-splash-hud-hide-sm">HOST: <span class="mx-hud-red">MINEXUS CINEMA · ONLINE</span></span>
+    <span class="mx-splash-hud-hide-sm">HOST: <span class="mx-hud-red">Mizanflix Cinema · ONLINE</span></span>
     <button type="button" class="mx-splash-skip" id="mxSplashSkipBtn">Skip Intro <i class="fas fa-forward"></i></button>
   </div>
 </div>
@@ -2975,7 +2976,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     el.classList.add('play');
 
     if (reduced) {
-      if (nexusEl) nexusEl.textContent = 'NEXUS';
+      if (nexusEl) nexusEl.textContent = 'ZANFLIX';
       if (cursorEl) cursorEl.className = 'mx-splash-cursor done';
       if (fillEl) fillEl.style.width = '100%';
       if (pctEl) pctEl.textContent = '100%';
@@ -3013,7 +3014,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       });
     }
 
-    var WORD = 'NEXUS';
+    var WORD = 'ZANFLIX';
     var GLYPHS = '01X#<>/-+=Z9';
     var TOTAL_MS = 3550;
     var TYPE_START = 920;
@@ -3026,7 +3027,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       var elapsed = now - t0;
       var progress = Math.min(1, elapsed / TOTAL_MS);
 
-      // 1. Cyber Letter-by-Letter Decode Typing of WHITE "NEXUS" right in front of RED "MI"
+      // 1. Cyber Letter-by-Letter Decode Typing of WHITE "ZANFLIX" right in front of RED "MI"
       if (nexusEl) {
         if (elapsed < TYPE_START) {
           nexusEl.textContent = '';
@@ -3054,7 +3055,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       if (pctEl) pctEl.textContent = (pct < 10 ? '0' : '') + pct + '%';
       if (phaseEl) {
         if (elapsed < 850) phaseEl.textContent = 'LOCKING RED CORE...';
-        else if (elapsed < 2050) phaseEl.textContent = 'DECODING MINEXUS STREAM...';
+        else if (elapsed < 2050) phaseEl.textContent = 'DECODING MIZANFLIX STREAM...';
         else if (elapsed < 2850) phaseEl.textContent = 'SYNCING CINEMA ENGINE...';
         else if (elapsed < 3250) phaseEl.textContent = 'PRESENTED BY MUAAZ IQBAL...';
         else phaseEl.textContent = 'SYSTEM ONLINE // READY';
@@ -3189,7 +3190,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       window.navigator.standalone === true || // iOS Safari "Add to Home Screen"
       document.referrer.includes('android-app://');
   }
-  window.__MINEXUS_PWA_OK__ = isStandalone();
+  window.__MIZANFLIX_PWA_OK__ = isStandalone();
 })();
 </script>
 
@@ -3200,7 +3201,7 @@ html[data-mx-theme="oled"] body{background:#000000}
 <div class="pwa-nudge" id="pwaInstallNudge" style="display:none;">
   <div class="pwa-nudge-icon"><i class="fas fa-mobile-screen-button"></i></div>
   <div class="pwa-nudge-text">
-    <strong>Install MINEXUS CINEMA</strong>
+    <strong>Install Mizanflix Cinema</strong>
     <span>Faster loading &amp; a full-screen experience</span>
   </div>
   <button class="pwa-nudge-collapse" id="pwaNudgeCollapseBtn" aria-label="Collapse install pill" title="Collapse"><i class="fas fa-chevron-down"></i></button>
@@ -3219,13 +3220,13 @@ html[data-mx-theme="oled"] body{background:#000000}
     try {
       dismissedUntil = Number(localStorage.getItem('mx_pwa_dismissed_until') || 0);
       sessionDismissed = sessionStorage.getItem('pwaNudgeDismissed') === '1';
-      installed = localStorage.getItem('minexus_pwa_installed') === '1';
+      installed = localStorage.getItem('mizanflix_pwa_installed') === '1';
     } catch (_) {}
-    if (window.__MINEXUS_PWA_OK__ || dismissedUntil > Date.now() || sessionDismissed || installed) return;
+    if (window.__MIZANFLIX_PWA_OK__ || dismissedUntil > Date.now() || sessionDismissed || installed) return;
     const ua = navigator.userAgent || '';
     const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
     window.__MXShowPwaNudge = function() {
-      if (window.__MINEXUS_PWA_OK__ || window.__MINEXUS_PWA_NATIVE__) return;
+      if (window.__MIZANFLIX_PWA_OK__ || window.__MIZANFLIX_PWA_NATIVE__) return;
       var nudge = document.getElementById('pwaInstallNudge');
       if (!nudge || nudge.style.display !== 'none') return;
       nudge.style.display = 'flex';
@@ -3234,31 +3235,31 @@ html[data-mx-theme="oled"] body{background:#000000}
     if (isIOS) {
       window.__MXShowPwaNudge();
     } else {
-      window.__MINEXUS_PWA_WAIT__ = true;
+      window.__MIZANFLIX_PWA_WAIT__ = true;
       // A late manual fallback is useful only when the native event never
       // arrives. beforeinstallprompt cancels this timer's visible UI.
       setTimeout(() => {
-        if (!window.__MINEXUS_PWA_NATIVE__) window.__MXShowPwaNudge();
+        if (!window.__MIZANFLIX_PWA_NATIVE__) window.__MXShowPwaNudge();
       }, 5000);
     }
   })();
 </script>
 
-<!-- ===== SAME-ORIGIN MINEXUS LOGIN ===== -->
-<!-- The frame hosts MINEXUS's own login.html. Google Accounts is never framed:
+<!-- ===== SAME-ORIGIN MIZANFLIX LOGIN ===== -->
+<!-- The frame hosts MIZANFLIX's own login.html. Google Accounts is never framed:
      the login page uses a popup, with a top-level redirect fallback. -->
 <div class="auth-lock-overlay" id="authLockOverlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="authLockTitle">
   <div class="auth-lock-card auth-lock-card-frame">
     <div class="auth-frame-header">
       <div>
-        <h2 class="auth-lock-title" id="authLockTitle">MINE<span>XUS</span> CINEMA</h2>
+        <h2 class="auth-lock-title" id="authLockTitle">MIZAN<span>FLIX</span> CINEMA</h2>
         <p class="auth-lock-sub" id="authLockSub">Sign in to sync your Watchlist, Continue Watching &amp; Release Calendar</p>
       </div>
       <button type="button" class="auth-frame-close" id="lockCloseBtn" aria-label="Close sign in" title="Close sign in"><span aria-hidden="true">×</span></button>
     </div>
     <!-- This frame is same-origin and unsandboxed, so popups work by default.
          Do not add an unrecognized popup Permissions Policy token. -->
-    <iframe class="mx-login-frame" id="mxLoginFrame" src="/login.html?embedded=1" title="MINEXUS CINEMA account sign in" referrerpolicy="same-origin"></iframe>
+    <iframe class="mx-login-frame" id="mxLoginFrame" src="/login.html?embedded=1" title="Mizanflix Cinema account sign in" referrerpolicy="same-origin"></iframe>
   </div>
   <a href="#" id="lockGateBackLink" style="display:none;text-align:center;font-size:11.5px;color:var(--text2);margin-top:14px;text-decoration:underline">← Back to browsing (watching needs an account)</a>
 </div>
@@ -3280,12 +3281,12 @@ html[data-mx-theme="oled"] body{background:#000000}
     <div class="mx-trailer-head">
       <div class="mx-trailer-head-left">
         <span class="mx-trailer-pill"><span class="mx-trailer-dot"></span><span id="mxTrailerModalBadge">LATEST TRAILER</span></span>
-        <h2 class="mx-trailer-modal-title" id="mxTrailerModalTitle">MINEXUS CINEMA — Official Trailer</h2>
+        <h2 class="mx-trailer-modal-title" id="mxTrailerModalTitle">Mizanflix Cinema — Official Trailer</h2>
       </div>
       <button type="button" class="mx-trailer-close-btn" id="mxTrailerCloseBtn" aria-label="Close Trailer"><i class="fas fa-times"></i></button>
     </div>
     <div class="mx-trailer-stage">
-      <iframe id="mxTrailerIframe" src="" title="MINEXUS Latest Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <iframe id="mxTrailerIframe" src="" title="Mizanflix Latest Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
       <button type="button" class="mx-trailer-sound-pill" id="mxTrailerSoundBtn" aria-label="Toggle Sound">
         <i class="fas fa-volume-xmark"></i><span>Tap for Sound</span>
       </button>
@@ -3294,7 +3295,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       <div class="mx-trailer-foot-sub" id="mxTrailerModalSub">Watch our newest premiere spotlight in full cinema quality.</div>
       <div class="mx-trailer-foot-btns">
         <a href="#" id="mxTrailerYtLink" class="mx-trailer-btn-ghost" target="_blank" rel="noopener noreferrer"><i class="fab fa-youtube" style="color:#ff3040"></i> YouTube</a>
-        <button type="button" class="mx-trailer-btn-cta" id="mxTrailerCtaBtn"><i class="fas fa-arrow-right"></i> <span>Enter MINEXUS</span></button>
+        <button type="button" class="mx-trailer-btn-cta" id="mxTrailerCtaBtn"><i class="fas fa-arrow-right"></i> <span>Enter Mizanflix</span></button>
       </div>
     </div>
   </div>
@@ -3305,7 +3306,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <div class="force-update-card">
     <div style="font-size:36px;color:var(--gold);margin-bottom:12px"><i class="fas fa-arrows-rotate fa-spin"></i></div>
     <h2 style="font-size:18px;font-weight:900;margin-bottom:6px">App Update Available</h2>
-    <p id="forceUpdateMsg" style="font-size:12px;color:var(--text2);margin-bottom:18px">Please update MINEXUS TV to the latest version.</p>
+    <p id="forceUpdateMsg" style="font-size:12px;color:var(--text2);margin-bottom:18px">Please update Mizanflix Cinema to the latest version.</p>
     <a href="#" id="forceUpdateDownloadBtn" class="btn btn-primary" style="display:inline-flex;width:100%;justify-content:center"><i class="fas fa-download"></i> Download Update</a>
   </div>
 </div>
@@ -3317,9 +3318,9 @@ html[data-mx-theme="oled"] body{background:#000000}
 <header class="navbar">
   <div class="nav-inner">
     <div class="nav-left">
-      <div class="logo" id="logoBtn" role="button" tabindex="0" aria-label="MINEXUS CINEMA Home">
+      <div class="logo" id="logoBtn" role="button" tabindex="0" aria-label="Mizanflix Cinema Home">
         <div class="logo-icon">M</div>
-        <div><div class="logo-name">MINE<span>XUS</span></div><span class="logo-cinema-tag">CINEMA</span></div>
+        <div><div class="logo-name">MIZAN<span>FLIX</span></div><span class="logo-cinema-tag">CINEMA</span></div>
       </div>
 
       <nav class="nav-tabs" aria-label="Primary Navigation">
@@ -3334,7 +3335,7 @@ html[data-mx-theme="oled"] body{background:#000000}
         <button class="nav-tab" data-view="calendar"><i class="fas fa-calendar-days" style="color:var(--gold)"></i>Calendar</button>
         <button class="nav-tab" data-view="islamic"><i class="fas fa-moon" style="color:#7ee8b5"></i>Islamic</button>
         <button class="nav-tab" data-view="leaderboard"><i class="fas fa-trophy" style="color:var(--gold)"></i>Leaderboard</button>
-        <a class="nav-tab nav-admin-link" href="/admin.html" title="Open minexus.admin Control Room"><i class="fas fa-shield-halved" style="color:var(--cyan)"></i>minexus.admin</a>
+        <a class="nav-tab nav-admin-link" href="/admin.html" title="Open mizanflix.admin Control Room"><i class="fas fa-shield-halved" style="color:var(--cyan)"></i>mizanflix.admin</a>
       </nav>
     </div>
 
@@ -3368,7 +3369,7 @@ html[data-mx-theme="oled"] body{background:#000000}
 <!-- ===== PWA 1-CLICK INSTALL PROMPT BANNER ===== -->
 <div class="pwa-install-banner" id="pwaBanner">
   <div class="pwa-banner-text">
-    <strong><i class="fas fa-laptop" style="color:var(--cyan);margin-right:6px"></i> Install MINEXUS CINEMA App</strong>
+    <strong><i class="fas fa-laptop" style="color:var(--cyan);margin-right:6px"></i> Install Mizanflix Cinema App</strong>
     <span>Install for quick home-screen access, offline shell &amp; full-screen cinema view</span>
   </div>
   <div style="display:flex;gap:6px">
@@ -3413,7 +3414,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       </div>
       <div class="mx-trailer-bar-info" id="mxTrailerBarInfo" role="button" tabindex="0">
         <span class="mx-trailer-pill"><span class="mx-trailer-dot"></span><span id="mxTrailerBarBadge">LATEST TRAILER</span></span>
-        <div class="mx-trailer-bar-title" id="mxTrailerBarTitle">MINEXUS CINEMA — Latest Trailer</div>
+        <div class="mx-trailer-bar-title" id="mxTrailerBarTitle">Mizanflix Cinema — Latest Trailer</div>
         <div class="mx-trailer-bar-sub" id="mxTrailerBarSub">Tap to watch the newest official trailer.</div>
       </div>
       <div class="mx-trailer-bar-actions">
@@ -3435,7 +3436,7 @@ html[data-mx-theme="oled"] body{background:#000000}
         <span class="badge badge-gold" id="heroRatingBadge"><i class="fas fa-star"></i> <span id="heroRating">—</span></span>
         <span class="badge badge-outline" id="heroTypeBadge">MOVIE</span>
       </div>
-      <h1 class="hero-title" id="heroTitle">MINEXUS CINEMA</h1>
+      <h1 class="hero-title" id="heroTitle">Mizanflix Cinema</h1>
       <div class="hero-meta" id="heroMeta">
         <span id="heroYear">Cinema</span>
         <span class="dot">•</span>
@@ -3443,7 +3444,7 @@ html[data-mx-theme="oled"] body{background:#000000}
         <span class="dot">•</span>
         <span id="heroGenre">Verified Releases</span>
       </div>
-      <p class="hero-synopsis" id="heroSynopsis">Explore movies, web series, verified release dates, Live TV &amp; Music on MINEXUS CINEMA.</p>
+      <p class="hero-synopsis" id="heroSynopsis">Explore movies, web series, verified release dates, Live TV &amp; Music on Mizanflix Cinema.</p>
       <div class="hero-btns" role="group" aria-label="Spotlight actions">
         <button class="btn btn-primary" id="heroPlayBtn"><i class="fas fa-play"></i> Watch Now</button>
         <button class="btn btn-secondary" id="heroTrailerBtn"><i class="fas fa-film"></i> Trailer</button>
@@ -3693,9 +3694,9 @@ html[data-mx-theme="oled"] body{background:#000000}
   <footer class="footer" id="homeFooter">
     <div class="footer-logo logo">
       <div class="logo-icon">M</div>
-      <div class="logo-name">MINE<span>XUS</span> CINEMA</div>
+      <div class="logo-name">MIZAN<span>FLIX</span> CINEMA</div>
     </div>
-    <p class="footer-desc">MINEXUS CINEMA — Movies, Pakistani &amp; Indian Web Series, Verified Release Calendar, Live TV &amp; Music. One cinema, two independent hosting destinations.</p>
+    <p class="footer-desc">Mizanflix Cinema — Movies, Pakistani &amp; Indian Web Series, Verified Release Calendar, Live TV &amp; Music. One cinema, two independent hosting destinations.</p>
     <!-- Real <a> links (not JS-only handlers) for clear, crawlable site
          navigation — visible and functional even without JavaScript,
          which keeps navigation usable for visitors and search engines. -->
@@ -3705,12 +3706,12 @@ html[data-mx-theme="oled"] body{background:#000000}
       <a href="/privacy-policy.html" style="color:var(--text2);text-decoration:underline">Privacy Policy</a>
       <a href="/terms-of-service.html" style="color:var(--text2);text-decoration:underline">Terms of Service</a>
       <a href="/contact" style="color:var(--text2);text-decoration:underline">Contact</a>
-      <a href="https://t.me/minexuscinema" target="_blank" rel="noopener" style="color:var(--text2);text-decoration:underline"><i class="fas fa-brands fa-telegram"></i> Telegram @minexuscinema</a>
+      <a href="https://t.me/mizanflixcinema" target="_blank" rel="noopener" style="color:var(--text2);text-decoration:underline"><i class="fas fa-brands fa-telegram"></i> Telegram @mizanflixcinema</a>
       <a href="/disclaimer" style="color:var(--text2);text-decoration:underline">Disclaimer</a>
       <a href="/dmca" style="color:var(--text2);text-decoration:underline">DMCA</a>
     </nav>
     <div class="footer-bottom">
-      <span>© 2026 MINEXUS CINEMA</span>
+      <span>© 2026 Mizanflix Cinema</span>
       <span>Developed by Muaaz Iqbal &amp; MI Org Partners</span>
     </div>
     <div class="mx-org-footer">
@@ -3719,8 +3720,8 @@ html[data-mx-theme="oled"] body{background:#000000}
         <a class="mx-org-link" href="https://mizanora.vercel.app/" target="_blank" rel="noopener"><i class="fas fa-globe"></i> Mizanora</a>
         <a class="mx-org-link" href="/about"><i class="fas fa-circle-info"></i> About &amp; Status</a>
       </div>
-      <p class="mx-status-line" id="mxOrgStatusLine"><i class="fas fa-server"></i> MINEXUS CINEMA is part of the Mizanora Org ecosystem. Live TV and stream servers are third-party feeds — if one is unavailable, try MINEXUS YT in the player.</p>
-      <p class="mx-org-disclaimer">MINEXUS CINEMA aggregates publicly available metadata and embeds from third-party providers; it does not host or store media files. All titles, artwork and streams remain the property of their respective owners. Live TV availability and release dates may change without notice — see the Release Calendar for verified dates.</p>
+      <p class="mx-status-line" id="mxOrgStatusLine"><i class="fas fa-server"></i> Mizanflix Cinema is part of the Mizanora Org ecosystem. Live TV and stream servers are third-party feeds — if one is unavailable, try MIZANFLIX YT in the player.</p>
+      <p class="mx-org-disclaimer">Mizanflix Cinema aggregates publicly available metadata and embeds from third-party providers; it does not host or store media files. All titles, artwork and streams remain the property of their respective owners. Live TV availability and release dates may change without notice — see the Release Calendar for verified dates.</p>
       <p style="font-size:10.5px;color:var(--text3);margin-top:6px">Also live on <strong>minexustv.vercel.app</strong> • <strong>minexustvs.web.app</strong></p>
     </div>
   </footer>
@@ -4073,7 +4074,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     <div class="search-page-results" id="searchPageResults">
       <div style="text-align:center;padding:40px 20px;color:var(--text3)">
         <i class="fas fa-magnifying-glass" style="font-size:32px;opacity:.3;margin-bottom:10px;display:block"></i>
-        Start typing to search MINEXUS TV's full catalog.
+        Start typing to search Mizanflix Cinema's full catalog.
       </div>
     </div>
   </div>
@@ -4111,7 +4112,7 @@ html[data-mx-theme="oled"] body{background:#000000}
         <img src="https://i.ibb.co/ycDrk5Hp/file-00000000eca48208bff02ce8e3e3bdf0.png" alt="Muaaz Iqbal — Founder &amp; Lead Developer" width="320" height="320" decoding="async" onerror="this.onerror=null;this.src='/icons/icon-192.png'">
       </div>
       <h2 class="dev-hero-name mx-dev-shine" id="devHeroName" data-mx-reveal style="--mx-reveal-delay:.08s">Muaaz Iqbal</h2>
-      <p class="dev-hero-role" id="devHeroRole" data-mx-reveal style="--mx-reveal-delay:.16s">Founder &amp; Lead Developer • MINEXUS TV &amp; MiTV Network</p>
+      <p class="dev-hero-role" id="devHeroRole" data-mx-reveal style="--mx-reveal-delay:.16s">Founder &amp; Lead Developer • Mizanflix Cinema &amp; MiTV Network</p>
       <div class="dev-verified-chip" data-mx-reveal style="--mx-reveal-delay:.24s"><i class="fas fa-circle-check"></i> Verified Founder • Kasur, Punjab, Pakistan</div>
       <div class="mx-dev-stats" data-mx-reveal style="--mx-reveal-delay:.32s" aria-label="Muaaz Iqbal at a glance">
         <div class="mx-dev-stat"><strong><span data-mx-count="6" data-mx-suffix="+">0</span></strong><span>Projects Built</span></div>
@@ -4126,10 +4127,10 @@ html[data-mx-theme="oled"] body{background:#000000}
 
     <div class="dev-section" id="devAboutSection" data-mx-reveal>
       <h3><i class="fas fa-user-pen" style="color:var(--accent)"></i> About the Founder</h3>
-      <img class="dev-cover-banner" src="https://i.ibb.co/0yqS66nD/Chat-GPT-Image-Aug-17-2026-04-45-52-AM.png" alt="MINEXUS TV by Muaaz Iqbal" width="1200" height="630" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='/icons/icon-512.png'">
-      <p id="devAboutText">Muaaz Iqbal is an independent developer, entrepreneur, educator, writer, and trader from Kasur, Punjab, Pakistan. Building MINEXUS TV &amp; MiTV Network to bring fast, free HD movies, web series, Pakistani live TV, dual-engine music, and daily Quran ayat to everyone.</p>
+      <img class="dev-cover-banner" src="https://i.ibb.co/0yqS66nD/Chat-GPT-Image-Aug-17-2026-04-45-52-AM.png" alt="Mizanflix Cinema by Muaaz Iqbal" width="1200" height="630" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='/icons/icon-512.png'">
+      <p id="devAboutText">Muaaz Iqbal is an independent developer, entrepreneur, educator, writer, and trader from Kasur, Punjab, Pakistan. Building Mizanflix Cinema &amp; MiTV Network to bring fast, free HD movies, web series, Pakistani live TV, dual-engine music, and daily Quran ayat to everyone.</p>
       <div class="dev-projects-pills">
-        <span class="dev-project-pill"><i class="fas fa-clapperboard"></i> MINEXUS TV</span>
+        <span class="dev-project-pill"><i class="fas fa-clapperboard"></i> Mizanflix Cinema</span>
         <span class="dev-project-pill"><i class="fas fa-satellite-dish"></i> MiTV Network</span>
         <span class="dev-project-pill"><i class="fas fa-chart-line"></i> MI Trade Master</span>
         <span class="dev-project-pill"><i class="fas fa-robot"></i> MI NEXUS AI &amp; Signal Bots</span>
@@ -4140,7 +4141,7 @@ html[data-mx-theme="oled"] body{background:#000000}
 
     <div class="dev-section mx-dev-expertise" data-mx-reveal>
       <h3><i class="fas fa-bolt" style="color:var(--gold)"></i> Expertise</h3>
-      <div class="mx-skill-row"><div class="mx-skill-head"><span>Web App Engineering</span><span>MINEXUS CINEMA</span></div><div class="mx-skill-track"><div class="mx-skill-fill" style="--mx-w:92%"></div></div></div>
+      <div class="mx-skill-row"><div class="mx-skill-head"><span>Web App Engineering</span><span>Mizanflix Cinema</span></div><div class="mx-skill-track"><div class="mx-skill-fill" style="--mx-w:92%"></div></div></div>
       <div class="mx-skill-row"><div class="mx-skill-head"><span>Streaming Platforms</span><span>Multi-Server • Live TV</span></div><div class="mx-skill-track"><div class="mx-skill-fill" style="--mx-w:90%"></div></div></div>
       <div class="mx-skill-row"><div class="mx-skill-head"><span>Trading Systems &amp; Bots</span><span>Signals • Automation</span></div><div class="mx-skill-track"><div class="mx-skill-fill" style="--mx-w:85%"></div></div></div>
       <div class="mx-skill-row"><div class="mx-skill-head"><span>Content &amp; Community</span><span>Blog • Education</span></div><div class="mx-skill-track"><div class="mx-skill-fill" style="--mx-w:88%"></div></div></div>
@@ -4167,7 +4168,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
 
     <div class="dev-footer-note">
-      <i class="fas fa-heart" style="color:var(--accent)"></i> MINEXUS TV — Built with passion for great cinema.
+      <i class="fas fa-heart" style="color:var(--accent)"></i> Mizanflix Cinema — Built with passion for great cinema.
     </div>
   </div>
 </div>
@@ -4236,7 +4237,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     <button class="player-back" id="playerBackBtn"><i class="fas fa-arrow-left"></i></button>
     <div class="player-topbar-info">
       <div class="player-topbar-title" id="playerTopTitle">—</div>
-      <div class="player-topbar-meta">MINEXUS CINEMA MULTI-SERVER</div>
+      <div class="player-topbar-meta">Mizanflix Cinema MULTI-SERVER</div>
     </div>
   </div>
 
@@ -4247,7 +4248,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       <span class="mx-connect-elapsed" id="mxConnectElapsed">0s</span>
       <span class="mx-connect-hint" id="mxConnectHint">If this server is slow we will switch automatically (10s).</span>
     </div>
-    <iframe id="cinemaFrame" src="" title="MINEXUS Cinema Player"
+    <iframe id="cinemaFrame" src="" title="Mizanflix Cinema Player"
       allow="autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write; screen-wake-lock; display-capture"
       referrerpolicy="origin"></iframe>
     <button class="player-fullscreen-btn" id="playerFullscreenBtn" title="Fullscreen">
@@ -4312,16 +4313,16 @@ html[data-mx-theme="oled"] body{background:#000000}
     <div class="server-label"><i class="fas fa-server"></i> Active Stream Server: <span id="serverCount" style="color:var(--text3);font-weight:400"></span></div>
     <div class="servers-row" id="serversRow"></div>
     <div class="mx-yt-override-row" id="ytOverrideRow" style="display:none">
-      <span style="font-size:11.5px;font-weight:800;color:#ff8fa0"><i class="fab fa-youtube"></i> MINEXUS YT</span>
+      <span style="font-size:11.5px;font-weight:800;color:#ff8fa0"><i class="fab fa-youtube"></i> MIZANFLIX YT</span>
       <input type="text" id="ytOverrideInput" placeholder="Paste a YouTube link or video ID for this title/episode (optional override)" autocomplete="off" aria-label="YouTube URL or video ID override" onkeydown="if(event.key==='Enter'){event.preventDefault();mxYtOverridePlay();}">
       <button type="button" class="player-pro-btn" onclick="mxYtOverridePlay()"><i class="fas fa-play"></i> Play Link</button>
       <button type="button" class="player-pro-btn" onclick="mxYtClearOverride()" title="Forget saved YouTube link for this title"><i class="fas fa-trash"></i></button>
     </div>
-    <p class="mx-yt-server-note" id="ytServerNote" style="display:none">MINEXUS YT auto-searches YouTube for the full movie / exact episode and filters out shorts, edits and reactions. If an embed is blocked it retries the next upload, then offers a direct YouTube link.</p>
+    <p class="mx-yt-server-note" id="ytServerNote" style="display:none">MIZANFLIX YT auto-searches YouTube for the full movie / exact episode and filters out shorts, edits and reactions. If an embed is blocked it retries the next upload, then offers a direct YouTube link.</p>
   </div>
 
   <!-- AD SLOT: Player (below server picker, never covers the video — highest natural engagement zone).
-       Watch-view ad caps (MinexusAdController): exactly ONE below-player slot may mount
+       Watch-view ad caps (MizanflixAdController): exactly ONE below-player slot may mount
        (one Adsterra banner per player zone) instead of stacking broken/duplicate boxes. -->
   <div class="ad-slot-adsterra mx-ad-slot-watch mx-ad-fixed" id="adsterraSlot468x60" data-adslot="watch-below-adsterra" style="display:none;min-height:60px" data-mx-azone="player"></div>
   <div class="ad-banner-slot-300x600 mx-ad-slot-watch" data-adslot="watch-skyscraper-300x600" role="complementary" aria-label="Player adjacent advertisement" style="display:none" data-mx-azone="player"></div>
@@ -4401,7 +4402,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     <button class="player-back" id="livePlayerBack"><i class="fas fa-arrow-left"></i></button>
     <div class="player-topbar-info">
       <div class="player-topbar-title" id="livePlayerTitle">—</div>
-      <div class="player-topbar-meta">MINEXUS ULTRA-FAST LOW-LATENCY LIVE TV</div>
+      <div class="player-topbar-meta">MIZANFLIX ULTRA-FAST LOW-LATENCY LIVE TV</div>
     </div>
     <div class="badge badge-accent" style="display:flex;align-items:center;gap:4px">
       <span class="live-dot" style="width:6px;height:6px;background:#fff"></span> LIVE
@@ -4479,7 +4480,7 @@ html[data-mx-theme="oled"] body{background:#000000}
 <!-- ===== MUSIC VIEW ===== -->
 <div class="view" id="viewMusic">
   <div class="live-header">
-    <div class="live-title"><i class="fas fa-music" style="color:var(--cyan)"></i> MINEXUS Music <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(255,0,51,.18);color:#ff6b78;border:1px solid rgba(255,0,51,.35);vertical-align:middle;margin-left:6px">PRO + YT MUSIC</span></div>
+    <div class="live-title"><i class="fas fa-music" style="color:var(--cyan)"></i> MIZANFLIX Music <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(255,0,51,.18);color:#ff6b78;border:1px solid rgba(255,0,51,.35);vertical-align:middle;margin-left:6px">PRO + YT MUSIC</span></div>
     <p class="live-sub">Pakistani, Bollywood, Punjabi &amp; World Music — Direct HD Audio + YouTube Music Embeds</p>
   </div>
   <div style="padding:0 14px 14px">
@@ -4664,7 +4665,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     <div class="section-header" style="margin-bottom:4px">
       <h2 class="section-title"><span class="accent" style="color:#ff3040"><i class="fab fa-youtube"></i></span> Media</h2>
     </div>
-    <p class="actors-sub">YouTube-only feed — trailers, cinema shorts, interviews &amp; entertainment news. Everything plays in the MINEXUS theater (Shorts open in the 9:16 modal).</p>
+    <p class="actors-sub">YouTube-only feed — trailers, cinema shorts, interviews &amp; entertainment news. Everything plays in the Mizanflix theater (Shorts open in the 9:16 modal).</p>
     <!-- AD: Media header pair -->
     <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
       <div class="ad-banner-slot" data-mx-azone="media"></div>
@@ -4727,7 +4728,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     <span>Developed by <strong>Muaaz Iqbal</strong> &amp; <strong>MI Org Partners</strong> <i class="fas fa-heart footer-heart"></i></span>
     <small hidden>Founder &amp; Lead Developer · Kasur, Punjab, Pakistan</small>
   </a>
-  <button type="button" class="site-footer-profile" onclick="switchView('developer')" aria-label="About MINEXUS projects">
+  <button type="button" class="site-footer-profile" onclick="switchView('developer')" aria-label="About Mizanflix projects">
     <span class="site-footer-profile-full">About &amp; projects</span><span class="site-footer-profile-short">About</span> <i class="fas fa-arrow-right" aria-hidden="true"></i>
   </button>
 </footer>
@@ -4849,7 +4850,7 @@ auth.setPersistence(window.firebase.auth.Auth.Persistence.LOCAL).catch(err => {
   // legitimately reject there — falling back to Firebase's default
   // in that case is the best available option, so this is deliberately
   // non-fatal and never blocks the rest of the app from loading.
-  console.warn('[MINEXUS] Could not set LOCAL auth persistence, using default:', err);
+  console.warn('[MIZANFLIX] Could not set LOCAL auth persistence, using default:', err);
 });
 </script>
 <script src="/js/player-core.js?v=20261225f"></script>
@@ -4862,7 +4863,7 @@ auth.setPersistence(window.firebase.auth.Auth.Persistence.LOCAL).catch(err => {
 // Service (which load the same js/ad-controller.js) stay in sync automatically
 // whenever ad logic is updated, instead of three separate copies drifting
 // apart over time.
-if (window.MinexusAdController) window.MinexusAdController.init(db);
+if (window.MizanflixAdController) window.MizanflixAdController.init(db);
 </script>
 <script>
 'use strict';
@@ -5094,7 +5095,7 @@ function showManualInstallInstructions() {
   } else if (/Edg/.test(ua)) {
     toast('Open the browser menu (top-right) → "Install app" or "Add to Home screen"', 'info');
   } else if (/Firefox/.test(ua)) {
-    toast('Open the browser menu → "Install" or add MINEXUS to your home screen', 'info');
+    toast('Open the browser menu → "Install" or add Mizanflix to your home screen', 'info');
   } else {
     toast('Open your browser menu and look for "Install App" or "Add to Home Screen"', 'info');
   }
@@ -5129,7 +5130,7 @@ async function promptPwaInstall() {
     const choice = await promptRef.userChoice;
     if (choice && choice.outcome === 'accepted') {
       hidePwaUi();
-      pwaStorageSet('minexus_pwa_installed', '1');
+      pwaStorageSet('mizanflix_pwa_installed', '1');
     }
   } catch (_) {
     deferredPrompt = null;
@@ -5166,8 +5167,8 @@ window.addEventListener('beforeinstallprompt', (event) => {
   // banner instead of logging "Banner not shown" after suppressing it. The
   // event is retained for a fallback install button if the user opens one.
   deferredPrompt = event;
-  window.__MINEXUS_PWA_WAIT__ = false;
-  window.__MINEXUS_PWA_NATIVE__ = true;
+  window.__MIZANFLIX_PWA_WAIT__ = false;
+  window.__MIZANFLIX_PWA_NATIVE__ = true;
   hidePwaUi();
 });
 
@@ -5196,7 +5197,7 @@ document.getElementById('pwaNudgeInstallBtn')?.addEventListener('click', promptP
 window.addEventListener('appinstalled', () => {
   deferredPrompt = null;
   hidePwaUi();
-  pwaStorageSet('minexus_pwa_installed', '1');
+  pwaStorageSet('mizanflix_pwa_installed', '1');
   pwaStorageSet('mx_pwa_dismissed', 'true');
   toast('✅ App installed!', 'success');
 });
@@ -5204,7 +5205,7 @@ window.addEventListener('appinstalled', () => {
 /* ---- FIREBASE-ONLY STREAMING SERVERS ----
    All legacy hardcoded built-in servers (server1..server29) were removed and
    archived in backups/legacy-builtin-servers-backup.json.
-   MINEXUS CINEMA loads movie & series servers EXCLUSIVELY from Firebase RTDB
+   Mizanflix Cinema loads movie & series servers EXCLUSIVELY from Firebase RTDB
    (`custom_servers/{key}`), managed live from Admin Panel → App Config & Backups.
    A lightweight localStorage snapshot (`mx_firebase_servers_cache`) hydrates
    known Firebase servers synchronously on boot while live Firebase sync updates
@@ -5248,12 +5249,12 @@ function mergeCustomServers(customServersObj, fromLiveFirebase) {
     };
   });
 
-  // MINEXUS YT (YouTube Auto) is always available alongside the Firebase
+  // MIZANFLIX YT (YouTube Auto) is always available alongside the Firebase
   // servers — it is not stored in Firebase, never toggled off by admin
   // server switches, and sorts last so the auto-failover cascade tries
   // Firebase embeds first, then YouTube uploads, before giving up.
-  SERVERS['minexus_yt'] = {
-    name: 'MINEXUS YT',
+  SERVERS['mizanflix_yt'] = {
+    name: 'MIZANFLIX YT',
     idType: 'imdb',
     order: 9999,
     isYouTube: true,
@@ -5716,7 +5717,7 @@ function mapMeta(m, type) {
     // use the local placeholder instead of issuing a request guaranteed to 404.
     poster,
     backdrop,
-    synopsis: m.description || 'Watch now in full HD on MINEXUS TV.',
+    synopsis: m.description || 'Watch now in full HD on Mizanflix Cinema.',
     videos: m.videos || []
   };
 }
@@ -5765,7 +5766,7 @@ function mapTmdb(m, type) {
     runtime: type === 'series' ? (Array.isArray(m.episode_run_time) && m.episode_run_time[0] ? `${m.episode_run_time[0]}m/ep` : '') : (m.runtime ? `${m.runtime}m` : ''),
     poster: m.poster_path ? `${TMDB_IMG}/w342${m.poster_path}` : '',
     backdrop: m.backdrop_path ? `${TMDB_IMG}/w1280${m.backdrop_path}` : '',
-    synopsis: m.overview || 'Watch now in full HD on MINEXUS TV.',
+    synopsis: m.overview || 'Watch now in full HD on Mizanflix Cinema.',
     videos: []
   };
 }
@@ -6322,9 +6323,9 @@ const S = {
   // App settings — persisted locally per-device (not per-account, since a
   // display preference shouldn't force-sync across someone's phone and TV).
   settings: {
-    theme: localStorage.getItem('minexus_theme') || 'dark',
-    autoRotate: localStorage.getItem('minexus_autorotate') !== 'off', // default ON
-    dataSaver: localStorage.getItem('minexus_datasaver') === 'on'    // default OFF
+    theme: localStorage.getItem('mizanflix_theme') || 'dark',
+    autoRotate: localStorage.getItem('mizanflix_autorotate') !== 'off', // default ON
+    dataSaver: localStorage.getItem('mizanflix_datasaver') === 'on'    // default OFF
   }
 };
 
@@ -6586,7 +6587,7 @@ function buildGridWithAds(items, size, everyN) {
   // Cadence comes from the admin placement config (app_config/adPlacement →
   // gridInterval); falls back to every 4th card when the module is absent.
   if (!everyN) {
-    try { everyN = window.MinexusAdController.getPlacementConfig().gridInterval || 4; } catch (_) { everyN = 4; }
+    try { everyN = window.MizanflixAdController.getPlacementConfig().gridInterval || 4; } catch (_) { everyN = 4; }
   }
   const pieces = (items || []).map(item => buildCard(item, size));
   if (window.AdGrid && typeof window.AdGrid.interleaveHtml === 'function') {
@@ -6644,7 +6645,7 @@ function mxAdSlotInspector() {
   // Delegate to the shared controller whenever it is available. The fallback
   // uses the same panel id so a late-loading controller can never create a
   // second overlay alongside this inspector.
-  const activeEngine = window.MinexusAdController;
+  const activeEngine = window.MizanflixAdController;
   if (activeEngine && typeof activeEngine.renderDebug === 'function') {
     activeEngine.renderDebug();
     return;
@@ -6655,13 +6656,13 @@ function mxAdSlotInspector() {
   panel.className = 'mx-ad-debug-panel';
   panel.style.cssText = 'position:fixed;right:8px;bottom:calc(var(--bottom-h,64px) + 8px);z-index:99998;max-width:min(420px,92vw);max-height:46vh;overflow:auto;background:rgba(9,11,18,.96);color:#cfd4e6;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;font:11px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;box-shadow:0 16px 44px rgba(0,0,0,.55)';
   const render = () => {
-    const engine = window.MinexusAdController;
+    const engine = window.MizanflixAdController;
     if (engine && typeof engine.renderDebug === 'function') {
       engine.renderDebug();
       return;
     }
     if (!engine || typeof engine.slotReport !== 'function') {
-      panel.innerHTML = '<b>MINEXUS ad slots</b><br>engine not loaded yet…';
+      panel.innerHTML = '<b>MIZANFLIX ad slots</b><br>engine not loaded yet…';
       return;
     }
     const rows = engine.slotReport();
@@ -6675,7 +6676,7 @@ function mxAdSlotInspector() {
       : state === 'empty' ? '#f87171' : '#94a3b8';
     panel.innerHTML = `
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px">
-        <b style="color:#fff">MINEXUS · ${rows.length} slots · ${filled} filled</b>
+        <b style="color:#fff">MIZANFLIX · ${rows.length} slots · ${filled} filled</b>
         <button type="button" data-addebug-refresh style="background:#1c2130;color:#cfd4e6;border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:2px 7px;font:11px ui-monospace,monospace;cursor:pointer">↻</button>
       </div>
       <div style="color:#8b93ab;margin-bottom:6px">provider: <b style="color:${provider.primary === 'adsterra' ? '#4ade80' : '#fbbf24'}">${provider.primary || '?'}</b> · Adsterra banners only</div>
@@ -6892,7 +6893,7 @@ function renderHero() {
   const bg = mxSafePosterUrl(item.backdrop) || mxSafePosterUrl(item.poster) || '';
   document.getElementById('heroBg').style.backgroundImage = bg ? `url("${bg.replace(/"/g, '\\"')}")` : 'none';
   document.getElementById('heroTitle').textContent = item.title;
-  document.getElementById('heroSynopsis').textContent = item.synopsis || 'Stream on MINEXUS TV.';
+  document.getElementById('heroSynopsis').textContent = item.synopsis || 'Stream on Mizanflix Cinema.';
   // Metadata line: a • separator renders ONLY between two non-empty
   // fields (fixes "2026 • • Sci-Fi" when runtime/rating is missing).
   (() => {
@@ -6907,7 +6908,7 @@ function renderHero() {
     if (genre) parts.push({ id: 'heroGenre', v: genre });
     metaEl.innerHTML = parts.length
       ? parts.map(pt => `<span id="${pt.id}">${esc(pt.v)}</span>`).join('<span class="dot">•</span>')
-      : '<span>MINEXUS CINEMA</span>';
+      : '<span>Mizanflix Cinema</span>';
   })();
   { const _hr = document.getElementById('heroRating'); const _hb = document.getElementById('heroRatingBadge'); const _rv = mxCleanRatingVal(item.rating); if (_hr) _hr.textContent = _rv || '—'; if (_hb) _hb.style.display = _rv ? '' : 'none'; }
   document.getElementById('heroTypeBadge').textContent = item.type === 'series' ? 'SERIES' : 'MOVIE';
@@ -7576,10 +7577,10 @@ async function shareLiveChannel(ch) {
   const url = buildGenericShareUrl('live', id, {
     title: ch.name,
     image: ch.logo || '',
-    description: `${ch.country || 'Live TV'} — live channel on MINEXUS CINEMA.`,
+    description: `${ch.country || 'Live TV'} — live channel on Mizanflix Cinema.`,
     target
   });
-  const text = `📡 ${ch.name} — Watch Live on MINEXUS TV 👇`;
+  const text = `📡 ${ch.name} — Watch Live on Mizanflix Cinema 👇`;
   return sharePreviewLink({ title: ch.name, text, url, successMessage: '🔗 Channel link copied!' });
 }
 
@@ -8063,7 +8064,7 @@ function wireMediaCards(root) {
     if (v.isShort && window.MXFX && typeof MXFX.openShort === 'function') {
       MXFX.openShort(v, _mdvList, i);
     } else if (window.MXFX && typeof MXFX.openTheater === 'function') {
-      MXFX.openTheater({ videoId: v.videoId, title: v.title || 'Media', sub: [v.channel, v.views].filter(Boolean).join(' • ') || 'YouTube • MINEXUS Theater' });
+      MXFX.openTheater({ videoId: v.videoId, title: v.title || 'Media', sub: [v.channel, v.views].filter(Boolean).join(' • ') || 'YouTube • Mizanflix Theater' });
     }
   }));
 }
@@ -8113,7 +8114,7 @@ async function renderMediaView() {
       return `<section class="mdv-row" aria-label="${esc(r.title)}">
         <div class="mdv-row-head">
           <h3 class="mdv-row-title"><i class="fas ${r.icon}"></i> ${esc(r.title)}</h3>
-          <span class="mdv-row-sub">YouTube • plays in the MINEXUS theater</span>
+          <span class="mdv-row-sub">YouTube • plays in the Mizanflix theater</span>
         </div>
         <div class="mdv-scroll">${items.map(v => mdvCard(v)).join('')}</div>
       </section>`;
@@ -8294,15 +8295,15 @@ async function mxStartDownload() {
     return;
   }
   if (src.type !== 'mp4') {
-    mDlFallback('This source is an adaptive ' + String(src.type || 'stream').toUpperCase() + ' stream — single-file download isn\'t available. Playback keeps working in the MINEXUS Player.');
+    mDlFallback('This source is an adaptive ' + String(src.type || 'stream').toUpperCase() + ' stream — single-file download isn\'t available. Playback keeps working in the MIZANFLIX Player.');
     return;
   }
   await mDlRun(src);
 }
 
 async function mDlRun(src) {
-  const rawTitle = String((S.activeItem && S.activeItem.title) || 'minexus-video');
-  const safeTitle = (rawTitle.replace(/[^\w ().\-]+/g, '').trim().slice(0, 60) || 'minexus-video') + '.mp4';
+  const rawTitle = String((S.activeItem && S.activeItem.title) || 'mizanflix-video');
+  const safeTitle = (rawTitle.replace(/[^\w ().\-]+/g, '').trim().slice(0, 60) || 'mizanflix-video') + '.mp4';
   const show = (t, busy) => mDlLabels(t, busy);
   _dlAbort = new AbortController();
   show('0%', true);
@@ -8467,7 +8468,7 @@ async function openPlayer(item, forceRestart) {
   playStream();
   loadPlayerMeta(item);
   loadMovieRelatedYouTube(item, 'all');
-  mxPrefetchYtCandidates(item); // warm MINEXUS YT results in background — switching to that server is then instant
+  mxPrefetchYtCandidates(item); // warm MIZANFLIX YT results in background — switching to that server is then instant
   updateShareableUrl(item);
   applyAutoRotate(true);
   if (!_quick) {
@@ -8595,7 +8596,7 @@ function saveWatchProgress(item) {
    2) Updates page <title> and Open Graph / Twitter meta tags so pasting the
       link into WhatsApp, Telegram, Facebook, X, etc. shows the movie's own
       poster as the preview image with its title/synopsis — not a generic
-      MINEXUS TV card for every link.
+      Mizanflix Cinema card for every link.
    3) Is what buildShareUrl()/copyShareLink() use for the in-app Share button. */
 function mxIsSeriesItem(item) {
   return Boolean(item && (item.type === 'series' || item.type === 'episode' || item._kind === 'series'));
@@ -8672,8 +8673,8 @@ function mxSetShareMeta(selector, attr, value) {
 
 function updateShareMeta(item) {
   const yearPart = item.year ? ` (${item.year})` : '';
-  const title = `${item.title}${yearPart} — Watch on MINEXUS TV`;
-  const desc = String(item.synopsis || item.overview || 'Stream in full HD on MINEXUS TV.').slice(0, 200);
+  const title = `${item.title}${yearPart} — Watch on Mizanflix Cinema`;
+  const desc = String(item.synopsis || item.overview || 'Stream in full HD on Mizanflix Cinema.').slice(0, 200);
   const image = mxSafeShareImage(item.backdrop) || mxSafeShareImage(item.poster) || mxSafeShareImage(item.image) || '';
   document.title = title;
 
@@ -8691,8 +8692,8 @@ function updateShareMeta(item) {
 }
 
 function resetShareMeta() {
-  const title = 'MINEXUS CINEMA — Movies, Web Series, Release Calendar & Live TV';
-  const description = 'Explore Pakistani, Indian, Punjabi & international movies, web series, verified release dates & episodes calendar, Live TV and Music on MINEXUS CINEMA.';
+  const title = 'Mizanflix Cinema — Movies, Web Series, Release Calendar & Live TV';
+  const description = 'Explore Pakistani, Indian, Punjabi & international movies, web series, verified release dates & episodes calendar, Live TV and Music on Mizanflix Cinema.';
   const image = 'https://i.ibb.co/0yqS66nD/Chat-GPT-Image-Aug-17-2026-04-45-52-AM.png';
   document.title = title;
   const url = new URL(window.location.href);
@@ -8720,10 +8721,10 @@ async function shareVideo(video) {
   const url = buildGenericShareUrl('video', id, {
     title,
     image,
-    description: `${title}${video.channel ? ` — ${video.channel}` : ''} on MINEXUS Theater.`,
+    description: `${title}${video.channel ? ` — ${video.channel}` : ''} on MIZANFLIX Theater.`,
     target: video.watchUrl || `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`
   });
-  return sharePreviewLink({ title, text: `▶ ${title} — Watch on MINEXUS Theater 👇`, url, successMessage: '🔗 Video link copied!' });
+  return sharePreviewLink({ title, text: `▶ ${title} — Watch on MIZANFLIX Theater 👇`, url, successMessage: '🔗 Video link copied!' });
 }
 
 function shareCurrentYtVideo() {
@@ -8734,10 +8735,10 @@ async function shareAyat(ref) {
   const title = `Quran ${ref}`;
   const url = buildGenericShareUrl('ayat', ref, {
     title,
-    description: `Read and listen to Quran ${ref} on MINEXUS CINEMA.`,
+    description: `Read and listen to Quran ${ref} on Mizanflix Cinema.`,
     target: `/islamic?ayat=${encodeURIComponent(ref)}`
   });
-  return sharePreviewLink({ title, text: `${title} — MINEXUS CINEMA 👇`, url, successMessage: '🔗 Ayat link copied!' });
+  return sharePreviewLink({ title, text: `${title} — Mizanflix Cinema 👇`, url, successMessage: '🔗 Ayat link copied!' });
 }
 
 function buildActorShareUrl(person) {
@@ -8759,7 +8760,7 @@ async function shareActor(person) {
   const url = buildActorShareUrl(person);
   if (!url) return;
   const name = String(person.name || 'Actor');
-  const text = `${name} — cast, crew and filmography on MINEXUS CINEMA 👇`;
+  const text = `${name} — cast, crew and filmography on Mizanflix Cinema 👇`;
   return sharePreviewLink({ title: name, text, url, successMessage: '🔗 Actor profile link copied!' });
 }
 
@@ -8816,7 +8817,7 @@ async function copyShareLink(item) {
   if (item.rating) bits.push(`⭐ ${item.rating}`);
   if (item.genres && item.genres.length) bits.push(item.genres.slice(0, 2).join(', '));
   const metaLine = bits.length ? ` (${bits.join(' • ')})` : '';
-  const shareText = `🎬 ${item.title}${metaLine}\nWatch now in HD on MINEXUS TV 👇`;
+  const shareText = `🎬 ${item.title}${metaLine}\nWatch now in HD on Mizanflix Cinema 👇`;
 
   try {
     if (navigator.share) {
@@ -9289,8 +9290,8 @@ function initServerButtons() {
   const countEl = document.getElementById('serverCount');
   if (!row) return;
   const keys = Object.keys(SERVERS);
-  const _fbCount = keys.filter((k) => k !== 'minexus_yt').length;
-  if (countEl) countEl.textContent = `(${_fbCount} Firebase source${_fbCount === 1 ? '' : 's'} + MINEXUS YT)`;
+  const _fbCount = keys.filter((k) => k !== 'mizanflix_yt').length;
+  if (countEl) countEl.textContent = `(${_fbCount} Firebase source${_fbCount === 1 ? '' : 's'} + MIZANFLIX YT)`;
   if (!keys.length) {
     row.innerHTML = `<span style="font-size:12px;color:var(--text2);padding:6px 10px">${_customServersLoaded ? 'No Firebase servers configured yet — add servers in Admin Panel.' : 'Loading Firebase servers...'}</span>`;
     return;
@@ -9306,7 +9307,7 @@ function initServerButtons() {
     return `
     <button class="srv-btn${k === S.activeServer ? ' active' : ''}${needsTmdbButOff ? ' srv-btn-limited' : ''}" data-server="${k}" data-health-state="${healthState}" title="${esc(healthTitle)}" aria-label="Server ${esc(SERVERS[k].name)}, status ${healthState}">
       <span class="mx-srv-health mx-srv-health-${healthState}" data-health-for="${k}" aria-hidden="true"></span>
-      <i class="${k === 'minexus_yt' ? 'fab fa-youtube' : (k === S.defaultServer ? 'fas fa-star' : 'fas fa-server')}"></i> ${esc(SERVERS[k].name)}${k === S.defaultServer ? ' (Default)' : ''}${needsTmdbButOff ? ' <i class="fas fa-triangle-exclamation" style="font-size:9px;color:#ffb648"></i>' : ''}
+      <i class="${k === 'mizanflix_yt' ? 'fab fa-youtube' : (k === S.defaultServer ? 'fas fa-star' : 'fas fa-server')}"></i> ${esc(SERVERS[k].name)}${k === S.defaultServer ? ' (Default)' : ''}${needsTmdbButOff ? ' <i class="fas fa-triangle-exclamation" style="font-size:9px;color:#ffb648"></i>' : ''}
     </button>
   `;
   }).join('');
@@ -9340,7 +9341,7 @@ function initServerButtons() {
      title starts on a server already known to be working right now,
      rather than everyone re-discovering the same dead server one at a time. */
 /* ---- SERVER STATE MACHINE + 10s CONNECT TIMEOUT (all servers) ----
-   Every playback server (MINEXUS PRO / MINEXUS 1 / MINEXUS YT / every
+   Every playback server (MIZANFLIX PRO / MIZANFLIX 1 / MIZANFLIX YT / every
    Firebase custom_servers source) moves through exactly these states:
      idle | connecting | playing | timeout | error | blocked
    A single 10-second deadline is armed the moment playStream() starts an
@@ -9400,7 +9401,7 @@ function mxLogStreamError(serverKey, state, reason) {
     ms: S._mxPlayStartedAt ? (Date.now() - S._mxPlayStartedAt) : null,
     ts: Date.now()
   };
-  try { console.warn('[MINEXUS player]', payload); } catch (_) {}
+  try { console.warn('[MIZANFLIX player]', payload); } catch (_) {}
   try {
     window.__MX_STREAM_ERRORS__ = window.__MX_STREAM_ERRORS__ || [];
     window.__MX_STREAM_ERRORS__.push(payload);
@@ -9412,7 +9413,7 @@ function mxLogStreamError(serverKey, state, reason) {
       db.ref('stream_error_logs').push(payload).catch(() => {});
     }
   } catch (_) {}
-  try { document.dispatchEvent(new CustomEvent('minexus:stream-error', { detail: payload })); } catch (_) {}
+  try { document.dispatchEvent(new CustomEvent('mizanflix:stream-error', { detail: payload })); } catch (_) {}
   return payload;
 }
 function mxPaintServerHealth() {
@@ -9799,7 +9800,7 @@ async function playStream(isAutoFallback, noResolver) {
     loader.innerHTML = `<div class="spinner"></div><span>${isAutoFallback ? `Trying ${esc(srv.name)}...` : `Connecting to ${esc(srv.name)}...`}</span><span class="mx-connect-elapsed" id="mxConnectElapsed">0s</span><span class="mx-connect-hint" id="mxConnectHint">If this server is slow we will switch automatically (10s).</span>`;
   }
   setPlayerStatus(false, `${isAutoFallback ? 'Switching to' : 'Connecting:'} ${srv.name}...`);
-  if (serverKey === 'minexus_yt' || srv.isYouTube) {
+  if (serverKey === 'mizanflix_yt' || srv.isYouTube) {
     if (typeof mxToggleYtOverrideRow === 'function') mxToggleYtOverrideRow(true);
     await playYouTubeAutoServer(item, token);
     return;
@@ -9841,7 +9842,7 @@ async function playStream(isAutoFallback, noResolver) {
   const mediaType = (item.type === 'series' || item.type === 'episode' || item._kind === 'series') ? 'series' : 'movie';
   const url = srv.buildUrl(ids, mediaType, S.activeSeason, S.activeEpisode);
 
-  // --- MINEXUS Custom Player: probe the edge resolver for direct sources -----
+  // --- MIZANFLIX Custom Player: probe the edge resolver for direct sources -----
   // The resolver returns normalized HLS/MP4/DASH URLs behind the ENABLED
   // servers, in order. If the browser can play one, the native <video> takes
   // over — no embed page, no external tab. DRM/CORS-blocked sources error out
@@ -9871,7 +9872,7 @@ async function playStream(isAutoFallback, noResolver) {
 
   const newFrame = document.createElement('iframe');
   newFrame.id = 'cinemaFrame';
-  newFrame.title = 'MINEXUS Cinema Player';
+  newFrame.title = 'MIZANFLIX Cinema Player';
   newFrame.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write; screen-wake-lock; display-capture');
   newFrame.setAttribute('referrerpolicy', 'origin');
   // NOTE: deliberately NO `sandbox` attribute — the third-party embeds need
@@ -9908,7 +9909,7 @@ async function playStream(isAutoFallback, noResolver) {
 
 
 /* ==========================================================================
-   MINEXUS YT — YouTube Auto server (movies + exact series episodes)
+   MIZANFLIX YT — YouTube Auto server (movies + exact series episodes)
    Search: movies "{title} {year} full movie" (+ hindi/urdu/english
    fallbacks server-side via /api/youtube?tab=full), series episodes
    "{series} Season {s} Episode {e}" / "S{ss}E{ee}" (kind=episode).
@@ -10066,7 +10067,7 @@ function mxYtIsUnofficial(v) { return window.MXPlayerCore.isUnofficialCandidate(
 function mxYtScore(v, item) {
   return window.MXPlayerCore.scoreYouTubeCandidate(v, mxYtCandidateOptions(item));
 }
-/* MINEXUS YT candidate cache: one entry per content + season + episode +
+/* MIZANFLIX YT candidate cache: one entry per content + season + episode +
    network, not one entry per title. Memory and sessionStorage expire after
    15 minutes; a failed/empty response is never turned into a permanent cache
    entry. */
@@ -10103,7 +10104,7 @@ function mxPrefetchYtCandidates(item) {
   } catch (_) {}
 }
 
-/* MINEXUS YT lookup order (strict — never guesses):
+/* MIZANFLIX YT lookup order (strict — never guesses):
      1. saved / verified per-episode override or cache
         (imdbId:season:episode:networkId)
      2. channel-parameterised exact-episode search
@@ -10113,7 +10114,7 @@ function mxPrefetchYtCandidates(item) {
         exact SxxExx / Episode N), which is what a drama uploaded by a fan
         archive channel needs
    An empty result is a normal, fast answer — the caller fails over to
-   MINEXUS PRO / MINEXUS 1 instead of hanging on "no match found". */
+   MIZANFLIX PRO / MIZANFLIX 1 instead of hanging on "no match found". */
 async function mxFetchYtCandidates(item) {
   const ctx = mxYtContext(item);
   const options = mxYtCandidateOptions(item);
@@ -10189,7 +10190,7 @@ function mxYtOverridePlay() {
   const id = mxExtractYtId(inp ? inp.value : '');
   if (!id) { toast('Paste a valid YouTube link or 11-character video ID', 'error'); return; }
   mxYtSetOverride(item, id);
-  S.activeServer = 'minexus_yt';
+  S.activeServer = 'mizanflix_yt';
   toast('Saved YouTube link for this title/episode', 'success');
   playStream(false);
 }
@@ -10200,7 +10201,7 @@ function mxYtClearOverride() {
   const inp = document.getElementById('ytOverrideInput');
   if (inp) inp.value = '';
   toast('Saved YouTube link removed — auto-search will run again', 'info');
-  if (S.activeServer === 'minexus_yt') playStream(false);
+  if (S.activeServer === 'mizanflix_yt') playStream(false);
 }
 function mxMountYtIframe(videoId, token, item, onFail, onPlay) {
   const loader = document.getElementById('playerLoader');
@@ -10210,7 +10211,7 @@ function mxMountYtIframe(videoId, token, item, onFail, onPlay) {
   oldFrame.src = 'about:blank';
   const frame = document.createElement('iframe');
   frame.id = 'cinemaFrame';
-  frame.title = 'MINEXUS YT Player';
+  frame.title = 'MIZANFLIX YT Player';
   frame.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write');
   frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
   let origin = '';
@@ -10231,7 +10232,7 @@ function mxMountYtIframe(videoId, token, item, onFail, onPlay) {
     // Classify for the health badge + structured log; the caller decides
     // whether the next candidate / next server is tried (it always stops
     // at the error card with Retry / Switch / Trailer once exhausted).
-    try { mxServerSetState('minexus_yt', mxServerStateForReason(why), why); } catch (_) {}
+    try { mxServerSetState('mizanflix_yt', mxServerStateForReason(why), why); } catch (_) {}
     if (typeof onFail === 'function') onFail(why);
   };
   const succeed = () => {
@@ -10240,8 +10241,8 @@ function mxMountYtIframe(videoId, token, item, onFail, onPlay) {
     cleanup();
     if (S.playToken !== token || S.activeItem !== item) return;
     if (loader) loader.style.display = 'none';
-    setPlayerStatus(true, 'HD Live • MINEXUS YT');
-    recordServerSuccess(item, 'minexus_yt'); // marks MINEXUS YT 'playing', clears 10s deadline
+    setPlayerStatus(true, 'HD Live • MIZANFLIX YT');
+    recordServerSuccess(item, 'mizanflix_yt'); // marks MIZANFLIX YT 'playing', clears 10s deadline
     if (typeof S !== 'undefined') S._autoCascadeActive = false;
     // Tier-1 cache: this upload really played for this exact
     // imdbId:season:episode:networkId coordinate — reuse it next time
@@ -10257,8 +10258,8 @@ function mxMountYtIframe(videoId, token, item, onFail, onPlay) {
   const handshake = () => {
     try {
       if (!frame.contentWindow) return;
-      frame.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'minexus-yt' }), '*');
-      frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'getPlayerState', args: [], id: 'minexus-yt' }), '*');
+      frame.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'mizanflix-yt' }), '*');
+      frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'getPlayerState', args: [], id: 'mizanflix-yt' }), '*');
     } catch (_) {}
   };
   const onMsg = (e) => {
@@ -10350,9 +10351,9 @@ function mxPlaybackServerOrder() {
     .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const rank = (key) => {
     const name = nameKey(key);
-    if (name === 'minexus pro') return 0;
-    if (name === 'minexus 1') return 1;
-    if (name === 'minexus yt' || (SERVERS[key] && SERVERS[key].isYouTube)) return 3;
+    if (name === 'mizanflix pro') return 0;
+    if (name === 'mizanflix 1') return 1;
+    if (name === 'mizanflix yt' || (SERVERS[key] && SERVERS[key].isYouTube)) return 3;
     return 2;
   };
   const hasNamedPrimary = entries.some((key) => rank(key) < 2);
@@ -10375,13 +10376,13 @@ async function playYouTubeAutoServer(item, token) {
   const isSeries = ctx.type === 'series';
   const season = ctx.season || 1;
   const episode = ctx.episode || 1;
-  document.querySelectorAll('.srv-btn').forEach((b) => b.classList.toggle('active', b.dataset.server === 'minexus_yt'));
+  document.querySelectorAll('.srv-btn').forEach((b) => b.classList.toggle('active', b.dataset.server === 'mizanflix_yt'));
   let progressTimer = null;
   const stopProgress = () => { if (progressTimer) { clearInterval(progressTimer); progressTimer = null; } };
   const startedAt = Date.now();
   const searchDesc = isSeries ? `“${esc(item.title)}” S${season}E${episode}` : `“${esc(item.title)}”`;
-  showLoader(`<div class="spinner"></div><span>MINEXUS YT searching YouTube for ${searchDesc}… <span id="ytSearchElapsed" style="color:var(--text3)">0s</span></span><span style="font-size:11px;color:var(--text3)">Top matches by views usually arrive in 1–3s</span>`);
-  setPlayerStatus(false, 'MINEXUS YT searching…');
+  showLoader(`<div class="spinner"></div><span>MIZANFLIX YT searching YouTube for ${searchDesc}… <span id="ytSearchElapsed" style="color:var(--text3)">0s</span></span><span style="font-size:11px;color:var(--text3)">Top matches by views usually arrive in 1–3s</span>`);
+  setPlayerStatus(false, 'MIZANFLIX YT searching…');
   // Ticking elapsed timer so the wait never looks frozen; after 6s we say
   // so explicitly (slow network) instead of leaving a dead "searching…".
   progressTimer = setInterval(() => {
@@ -10389,7 +10390,7 @@ async function playYouTubeAutoServer(item, token) {
     const secs = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
     const el = document.getElementById('ytSearchElapsed');
     if (el) el.textContent = secs + 's';
-    if (secs >= 6) setPlayerStatus(false, `MINEXUS YT still searching… ${secs}s — slow network, hang tight`);
+    if (secs >= 6) setPlayerStatus(false, `MIZANFLIX YT still searching… ${secs}s — slow network, hang tight`);
   }, 500);
   let candidates = [];
   const overrideId = mxExtractYtId(mxYtGetOverride(item));
@@ -10405,12 +10406,12 @@ async function playYouTubeAutoServer(item, token) {
   if (!candidates.length) {
     // No exact match is a normal, fast outcome: never a terminal
     // "no match found" wall. Say what happened and hand the SAME cascade to
-    // MINEXUS PRO → MINEXUS 1 → the clean direct-YouTube card.
+    // MIZANFLIX PRO → MIZANFLIX 1 → the clean direct-YouTube card.
     S._ytLastEmpty = { key: mxYtVerifiedKey(item), at: Date.now() };
-    mxServerSetState('minexus_yt', 'error', 'source-offline');
+    mxServerSetState('mizanflix_yt', 'error', 'source-offline');
     mxClearServerTimeout();
     try {
-      setPlayerStatus(false, `MINEXUS YT has no exact ${isSeries ? `S${season}E${episode}` : 'full-title'} upload — switching server…`);
+      setPlayerStatus(false, `MIZANFLIX YT has no exact ${isSeries ? `S${season}E${episode}` : 'full-title'} upload — switching server…`);
     } catch (_) {}
     autoAdvanceServer(item, 'source-offline');
     return;
@@ -10437,7 +10438,7 @@ async function playYouTubeAutoServer(item, token) {
     if (S.playToken !== token || S.activeItem !== item) return;
     S._ytPicksHtml = makePicksHtml();
     const blockedState = mxServerStateForReason(why);
-    mxServerSetState('minexus_yt', blockedState === 'timeout' ? 'timeout' : 'blocked', why || 'embed-blocked');
+    mxServerSetState('mizanflix_yt', blockedState === 'timeout' ? 'timeout' : 'blocked', why || 'embed-blocked');
     mxClearServerTimeout();
     // Preserve the candidate list for manual picks, but do not strand the
     // viewer on a terminal YT card while another configured server remains.
@@ -10453,7 +10454,7 @@ async function playYouTubeAutoServer(item, token) {
     const c = candidates[idx];
     mounts += 1;
     showLoader(`<div class="spinner"></div><span>Playing best match: “${esc(c.title || 'YouTube video')}”${c.channel ? ` — ${esc(c.channel)}` : ''}${c.views ? ` • ${esc(c.views)}` : ''}</span>`);
-    setPlayerStatus(false, `MINEXUS YT ${idx + 1}/${candidates.length}: ${esc(c.channel || 'YouTube')}`);
+    setPlayerStatus(false, `MIZANFLIX YT ${idx + 1}/${candidates.length}: ${esc(c.channel || 'YouTube')}`);
     mxMountYtIframe(c.videoId, token, item, (why) => {
       if (/yt-error-(101|150|153|100)/.test(String(why || '')) && chanKeyOf(c)) S._ytBlockedChannels.add(chanKeyOf(c));
       { const _m = String(why || '').match(/yt-error-(\d+)/); if (_m) logAnalyticsEvent('yt_embed_error', { code: _m[1], title: String(item.title || '').slice(0, 80) }); }
@@ -10489,18 +10490,18 @@ function mxYtPlayCandidate(i) {
   if (chKey && blockedChs.has(chKey)) {
     // This channel disables embedding everywhere — don't mount a dead
     // iframe again; send the viewer straight to YouTube for this pick.
-    mxServerSetState('minexus_yt', 'blocked', 'embed-blocked');
+    mxServerSetState('mizanflix_yt', 'blocked', 'embed-blocked');
     mxClearServerTimeout();
-    showLoader(`<span style="color:#ffb648">Embed Blocked — “${esc(c.channel)}” blocks embedding on MINEXUS — this upload only plays on YouTube itself.</span>
+    showLoader(`<span style="color:#ffb648">Embed Blocked — “${esc(c.channel)}” blocks embedding on MIZANFLIX — this upload only plays on YouTube itself.</span>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;justify-content:center">
         <a class="filter-pill" href="${esc(direct)}" target="_blank" rel="noopener"><i class="fab fa-youtube"></i> Watch on YouTube</a>
       </div>${(typeof S !== 'undefined' && S._ytPicksHtml) || ''}`);
-    setPlayerStatus(false, 'MINEXUS YT: channel blocks embeds');
+    setPlayerStatus(false, 'MIZANFLIX YT: channel blocks embeds');
     return;
   }
   showLoader(`<div class="spinner"></div><span>Playing your pick: “${esc(c.title || 'YouTube video')}”</span>`);
-  try { mxArmServerTimeout(item, 'minexus_yt', (typeof S !== 'undefined' && S.playToken) || 0); } catch (_) {}
-  setPlayerStatus(false, 'MINEXUS YT playing your pick…');
+  try { mxArmServerTimeout(item, 'mizanflix_yt', (typeof S !== 'undefined' && S.playToken) || 0); } catch (_) {}
+  setPlayerStatus(false, 'MIZANFLIX YT playing your pick…');
   mxMountYtIframe(c.videoId, (typeof S !== 'undefined' && S.playToken) || 0, item, (why) => {
     if (/yt-error-(101|150|153|100)/.test(String(why || '')) && chKey && typeof S !== 'undefined') {
       S._ytBlockedChannels = S._ytBlockedChannels || new Set();
@@ -10588,7 +10589,7 @@ function autoAdvanceServer(item, reason) {
   } catch (_) {}
 
   // The product fallback is deliberately deterministic, not health-ranked:
-  // MINEXUS PRO → MINEXUS 1 → MINEXUS YT → direct YouTube. Custom-only
+  // MIZANFLIX PRO → MIZANFLIX 1 → MIZANFLIX YT → direct YouTube. Custom-only
   // configurations retain their Admin order before YT.
   const fallbackOrder = mxPlaybackServerOrder();
   const currentIndex = fallbackOrder.indexOf(leavingKey);
@@ -10613,10 +10614,10 @@ function autoAdvanceServer(item, reason) {
 }
 
 function mxYtTrailerFallback() {
-  if (!SERVERS['minexus_yt']) { toast('MINEXUS YT is turned off by Admin right now', 'info'); return; }
+  if (!SERVERS['mizanflix_yt']) { toast('MIZANFLIX YT is turned off by Admin right now', 'info'); return; }
   S._triedServers = new Set();
   S._autoCascadeActive = false;
-  S.activeServer = 'minexus_yt';
+  S.activeServer = 'mizanflix_yt';
   playStream(true);
 }
 window.mxYtTrailerFallback = mxYtTrailerFallback;
@@ -10675,7 +10676,7 @@ const musicState = {
    app. IndexedDB (rather than the Cache API) is used because it holds
    large binary blobs reliably across both iOS Safari and Android Chrome
    PWA contexts and survives app updates the same way Cache Storage does. */
-const MUSIC_DB_NAME = 'minexus-music-offline';
+const MUSIC_DB_NAME = 'mizanflix-music-offline';
 const MUSIC_DB_STORE = 'songs';
 let _musicDbPromise = null;
 
@@ -11728,7 +11729,7 @@ function updateMediaSessionMetadata(song) {
   navigator.mediaSession.metadata = new MediaMetadata({
     title: song.title,
     artist: song.artist,
-    album: 'MINEXUS Music',
+    album: 'MIZANFLIX Music',
     artwork: song.image ? [
       { src: song.image, sizes: '96x96', type: 'image/jpeg' },
       { src: song.image, sizes: '512x512', type: 'image/jpeg' }
@@ -11994,14 +11995,14 @@ function syncMiniPlayerPlayIcon() {
 
 async function shareSong(song) {
   if (!song) return;
-  const text = `🎵 ${song.title} — ${song.artist}\nListen on MINEXUS Music 👇`;
+  const text = `🎵 ${song.title} — ${song.artist}\nListen on MIZANFLIX Music 👇`;
   const id = String(song.id || song.videoId || song.title || 'song').replace(/[^a-zA-Z0-9_.:-]/g, '-').slice(0, 120) || 'song';
   const videoId = String(song.videoId || '').replace(/[^a-zA-Z0-9_-]/g, '');
   const artwork = song.image || (videoId ? `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/hqdefault.jpg` : '');
   const url = buildGenericShareUrl('music', id, {
     title: `${song.title}${song.artist ? ` — ${song.artist}` : ''}`,
     image: artwork,
-    description: `Listen to ${song.title}${song.artist ? ` by ${song.artist}` : ''} on MINEXUS Music.`,
+    description: `Listen to ${song.title}${song.artist ? ` by ${song.artist}` : ''} on MIZANFLIX Music.`,
     target: song.permaUrl || '/music'
   });
   return sharePreviewLink({ title: song.title, text, url, successMessage: '🔗 Song link copied!' });
@@ -12587,7 +12588,7 @@ async function runSearchPageQuery(q, skipCorrection) {
     const quickTags = ['Dune', 'Oppenheimer', 'Maula Jatt', 'Mirzapur', 'Breaking Bad', 'Stranger Things', 'Jawan', 'Interstellar'];
     resultsEl.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:34px 16px;color:var(--text2)">
       <i class="fas fa-magnifying-glass" style="font-size:32px;color:var(--accent);opacity:.65;margin-bottom:10px;display:block"></i>
-      <div style="font-size:14px;font-weight:700;margin-bottom:6px">Search MINEXUS CINEMA's full catalog</div>
+      <div style="font-size:14px;font-weight:700;margin-bottom:6px">Search Mizanflix Cinema's full catalog</div>
       <div style="font-size:11.5px;color:var(--text3);margin-bottom:14px">Typos auto-fix (<b>parzad</b> → <b>Parizaad</b>) • IMDb ids instant-stream (<b>tt1375666</b>) • <b>"... live"</b> jumps to Live TV</div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:520px;margin:0 auto">
         ${quickTags.map(t => `<button type="button" class="mc-cal-btn" onclick="openSearchPage(${JSON.stringify(t)})"><i class="fas fa-search" style="font-size:10px;color:var(--accent)"></i> ${t}</button>`).join('')}
@@ -12707,7 +12708,7 @@ function renderSearchPageResults() {
       <button type="button" class="sx-list-row" data-sx-blog="${esc(b.slug)}">
         <span class="sx-list-thumb sx-list-thumb-fb"><i class="fas fa-pen-nib"></i></span>
         <span class="sx-list-title">${esc(b.title)}</span>
-        <span class="sx-list-sub">MINEXUS Blog</span>
+        <span class="sx-list-sub">MIZANFLIX Blog</span>
         <span class="sx-list-cta">Read <i class="fas fa-arrow-right"></i></span>
       </button>`).join('') + `</div>`);
   }
@@ -12910,7 +12911,7 @@ async function loadActorsNews() {
     grid.querySelectorAll('[data-actor-news]').forEach(b => b.addEventListener('click', () => {
       const id = (window.MXFX && MXFX.extractYouTubeId) ? MXFX.extractYouTubeId(b.dataset.actorNews) : b.dataset.actorNews;
       if (id && window.MXFX && MXFX.openTheater) {
-        MXFX.openTheater({ videoId: id, title: b.dataset.actorNewsTitle, sub: 'Actors News • MINEXUS' });
+        MXFX.openTheater({ videoId: id, title: b.dataset.actorNewsTitle, sub: 'Actors News • MIZANFLIX' });
       }
     }));
   } catch (_) {
@@ -12982,7 +12983,7 @@ async function axTrailer(idx) {
     const v = (data && Array.isArray(data.videos) && data.videos[0]) || null;
     const id = v && (window.MXFX && MXFX.extractYouTubeId ? MXFX.extractYouTubeId(v.videoId) : v.videoId);
     if (id && window.MXFX && MXFX.openTheater) {
-      MXFX.openTheater({ videoId: id, title: `${title}${year ? ` (${year})` : ''} — Trailer`, sub: (v.channel || 'YouTube') + ' • MINEXUS Theater' });
+      MXFX.openTheater({ videoId: id, title: `${title}${year ? ` (${year})` : ''} — Trailer`, sub: (v.channel || 'YouTube') + ' • MIZANFLIX Theater' });
       return;
     }
   } catch (_) {}
@@ -13242,14 +13243,14 @@ function renderDeveloperPage() {
   const DEFAULT_CONTACTS = [
     { type: 'email', label: 'muaaziqbal.vip@gmail.com', url: 'muaaziqbal.vip@gmail.com' },
     { type: 'whatsapp', label: 'WhatsApp: +92 306 2015326', url: '923062015326' },
-    { type: 'telegram', label: 'Telegram: @minexuscinema', url: 'https://t.me/minexuscinema' },
+    { type: 'telegram', label: 'Telegram: @mizanflixcinema', url: 'https://t.me/mizanflixcinema' },
     { type: 'website', label: 'Official Bio: minexustvs.web.app/blog/muaaz-iqbal', url: 'https://minexustvs.web.app/blog/muaaz-iqbal' }
   ];
 
   const name = cfg.name || 'Muaaz Iqbal';
-  const role = cfg.role || 'Founder & Lead Developer • MINEXUS TV & MiTV Network';
+  const role = cfg.role || 'Founder & Lead Developer • Mizanflix Cinema & MiTV Network';
   const avatar = cfg.avatarUrl || DEFAULT_FOUNDER_AVATAR;
-  const about = cfg.about || 'Muaaz Iqbal is an independent developer, entrepreneur, educator, writer, and trader from Kasur, Punjab, Pakistan. Building MINEXUS TV & MiTV Network to bring fast, free HD movies, web series, Pakistani live TV, dual-engine music, and daily Quran ayat to everyone.';
+  const about = cfg.about || 'Muaaz Iqbal is an independent developer, entrepreneur, educator, writer, and trader from Kasur, Punjab, Pakistan. Building Mizanflix Cinema & MiTV Network to bring fast, free HD movies, web series, Pakistani live TV, dual-engine music, and daily Quran ayat to everyone.';
 
   document.getElementById('devHeroName').textContent = name;
   document.getElementById('devHeroRole').textContent = role;
@@ -13288,7 +13289,7 @@ function renderDeveloperPage() {
 
   document.getElementById('devContactLinks').innerHTML = contacts.length
     ? contacts.map((c, i) => c.type === 'telegram' && /^https:\/\/t\.me\//i.test(c.url || '')
-      ? `<a class="dev-contact-link" href="${esc(c.url)}" target="_blank" rel="noopener" title="Open MINEXUS CINEMA on Telegram">
+      ? `<a class="dev-contact-link" href="${esc(c.url)}" target="_blank" rel="noopener" title="Open Mizanflix Cinema on Telegram">
           <i class="fas ${iconFor(c.type)}"></i> <span>${esc(c.label || c.url || '')}</span>
           <i class="fas fa-arrow-up-right-from-square dev-contact-copy-icon"></i>
         </a>`
@@ -13543,7 +13544,7 @@ function renderLeaderboard() {
     paint(S._leaderboardCache);
   }).catch(err => {
     S._leaderboardLoading = false;
-    console.warn('[MINEXUS] Leaderboard load failed:', err);
+    console.warn('[MIZANFLIX] Leaderboard load failed:', err);
     podiumEl.innerHTML = '';
     listEl.innerHTML = `<div style="text-align:center;padding:24px;color:var(--text3)">Couldn't load leaderboard right now — <a href="#" onclick="renderLeaderboard();return false;" style="color:var(--accent);font-weight:700">Tap to retry</a></div>`;
   });
@@ -13574,7 +13575,7 @@ function refreshAccountCounts() {
 function mxExportAccountJson() {
   try {
     const payload = {
-      app: 'MINEXUS CINEMA',
+      app: 'Mizanflix Cinema',
       exportedAt: new Date().toISOString(),
       history: mxDedupeHistory(Object.values(S.history || {})),
       watchlist: mxDedupeHistory(Object.values(S.watchlist || {})),
@@ -13584,7 +13585,7 @@ function mxExportAccountJson() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'minexus-cinema-history.json';
+    a.download = 'mizanflix-cinema-history.json';
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -13668,7 +13669,7 @@ async function renderAccountView() {
       const snap = await db.ref(`users/${S.user.uid}/liveHistory`).get();
       liveItems = Object.values(snap.val() || {});
     } catch (e) {
-      console.warn('[MINEXUS] Failed to load Live TV history:', e);
+      console.warn('[MIZANFLIX] Failed to load Live TV history:', e);
     }
     if (!stillCurrent()) return; // a newer render started while this await was in flight — abandon this one
     combined.push(...liveItems.map(ch => ({
@@ -13691,7 +13692,7 @@ async function renderAccountView() {
         musicItems = Object.values(snap.val() || {}).map(s => ({ ...s, _sortTime: s.likedAt || 0 }));
       }
     } catch (e) {
-      console.warn('[MINEXUS] Failed to load Music history:', e);
+      console.warn('[MIZANFLIX] Failed to load Music history:', e);
     }
     if (!stillCurrent()) return; // abandon stale render — see token note above
     combined.push(...musicItems.map(s => ({ ...s, id: s.id, title: s.title, poster: s.image, _kind: 'music', _song: s })));
@@ -13775,7 +13776,7 @@ async function renderUnifiedSearches(contentEl, typeFilter, stillCurrent) {
   if (typeFilter === 'all' || typeFilter === 'music') {
     let musicHistory = [];
     try { musicHistory = await getMusicSearchHistory(); }
-    catch (e) { console.warn('[MINEXUS] Failed to load music search history:', e); }
+    catch (e) { console.warn('[MIZANFLIX] Failed to load music search history:', e); }
     if (stillCurrent && !stillCurrent()) return;
     rows.push(...musicHistory.map(h => ({ query: h.query, time: h.time, _kind: 'music' })));
   }
@@ -13920,11 +13921,11 @@ async function copyInviteLink(link) {
 }
 
 async function shareInviteLink(link) {
-  const text = `🎬 Join me on MINEXUS CINEMA — movies, web series, verified release calendar & live TV!`;
+  const text = `🎬 Join me on Mizanflix Cinema — movies, web series, verified release calendar & live TV!`;
   logAnalyticsEvent('invite_share', { link });
   try {
     if (navigator.share) {
-      await navigator.share({ title: 'MINEXUS TV', text, url: link });
+      await navigator.share({ title: 'Mizanflix Cinema', text, url: link });
       return;
     }
     await copyInviteLink(link);
@@ -13961,7 +13962,7 @@ function renderSettingsTab(contentEl) {
           <i class="fas fa-heart" style="font-size:16px;color:var(--gold)"></i>
         </div>
         <div style="flex:1;min-width:0">
-          <div style="font-size:13px;font-weight:800">Support MINEXUS TV</div>
+          <div style="font-size:13px;font-weight:800">Support Mizanflix Cinema</div>
           <div style="font-size:11px;color:var(--text3)">Tap here to help keep the app free — no signup, just a click</div>
         </div>
         <i class="fas fa-arrow-up-right-from-square" style="color:var(--text3);flex-shrink:0"></i>
@@ -14050,12 +14051,12 @@ function renderSettingsTab(contentEl) {
   renderAccountThemeGrid();
   document.getElementById('setAutoRotate').addEventListener('change', e => {
     S.settings.autoRotate = e.target.checked;
-    localStorage.setItem('minexus_autorotate', e.target.checked ? 'on' : 'off');
+    localStorage.setItem('mizanflix_autorotate', e.target.checked ? 'on' : 'off');
     toast(e.target.checked ? 'Auto-rotate enabled' : 'Auto-rotate disabled', 'info');
   });
   document.getElementById('setDataSaver').addEventListener('change', e => {
     S.settings.dataSaver = e.target.checked;
-    localStorage.setItem('minexus_datasaver', e.target.checked ? 'on' : 'off');
+    localStorage.setItem('mizanflix_datasaver', e.target.checked ? 'on' : 'off');
     toast(e.target.checked ? 'Data Saver enabled — reloading images' : 'Data Saver disabled', 'info');
     // Re-render current view's cards at the new image quality
     if (S.view === 'home') loadRows();
@@ -14064,9 +14065,9 @@ function renderSettingsTab(contentEl) {
   });
 }
 
-/* ===== MINEXUS CINEMA 6-THEME ENGINE & RED/WHITE TRAILER SPLASH CONTROLLER ===== */
+/* ===== Mizanflix Cinema 6-THEME ENGINE & RED/WHITE TRAILER SPLASH CONTROLLER ===== */
 const MX_CINEMA_THEMES = [
-  { id: 'crimson', name: 'MINEXUS Red', desc: 'Signature Red & Black', meta: '#070709', colors: ['#070709', '#e50914', '#ffffff'] },
+  { id: 'crimson', name: 'MIZANFLIX Red', desc: 'Signature Red & Black', meta: '#070709', colors: ['#070709', '#e50914', '#ffffff'] },
   { id: 'obsidian', name: 'Dark Obsidian', desc: 'Charcoal & Gold', meta: '#08090d', colors: ['#08090d', '#171a23', '#d4af37'] },
   { id: 'daylight', name: 'Light Mode', desc: 'Crisp White & Red', meta: '#f4f5f8', colors: ['#f4f5f8', '#ffffff', '#d90429'] },
   { id: 'sapphire', name: 'Midnight Sapphire', desc: 'Deep Navy & Cyan', meta: '#050b16', colors: ['#050b16', '#2563eb', '#00d2ff'] },
@@ -14075,9 +14076,9 @@ const MX_CINEMA_THEMES = [
 ];
 
 function getActiveCinemaTheme() {
-  const saved = localStorage.getItem('minexus_cinema_theme');
+  const saved = localStorage.getItem('mizanflix_cinema_theme');
   if (saved && MX_CINEMA_THEMES.some(t => t.id === saved)) return saved;
-  return localStorage.getItem('minexus_theme') === 'light' ? 'daylight' : 'crimson';
+  return localStorage.getItem('mizanflix_theme') === 'light' ? 'daylight' : 'crimson';
 }
 
 function applyCinemaTheme(themeId, silent = false) {
@@ -14085,8 +14086,8 @@ function applyCinemaTheme(themeId, silent = false) {
   const isLight = found.id === 'daylight';
   S.settings.theme = isLight ? 'light' : 'dark';
   S.settings.cinemaTheme = found.id;
-  localStorage.setItem('minexus_cinema_theme', found.id);
-  localStorage.setItem('minexus_theme', isLight ? 'light' : 'dark');
+  localStorage.setItem('mizanflix_cinema_theme', found.id);
+  localStorage.setItem('mizanflix_theme', isLight ? 'light' : 'dark');
   document.documentElement.setAttribute('data-mx-theme', found.id);
   document.documentElement.classList.toggle('light-theme', isLight);
 
@@ -14224,7 +14225,7 @@ function applyDynamicSeoMeta(seo) {
 }
 
 /* =========================================================================
-   MINEXUS LATEST TRAILER ENGINE (Admin-Controlled Autoplay & Home Bar)
+   MIZANFLIX LATEST TRAILER ENGINE (Admin-Controlled Autoplay & Home Bar)
    Reads app_config/latestTrailer live from Firebase RTDB.
    ========================================================================= */
 const _MX_TRAILER_STATE = {
@@ -14310,11 +14311,11 @@ function openLatestTrailerModal(opts) {
   const ctaBtn = document.getElementById('mxTrailerCtaBtn');
 
   if (badgeEl) badgeEl.textContent = cfg.badge || 'LATEST TRAILER';
-  if (titleEl) titleEl.textContent = cfg.title || 'MINEXUS CINEMA — Official Trailer';
+  if (titleEl) titleEl.textContent = cfg.title || 'Mizanflix Cinema — Official Trailer';
   if (subEl) subEl.textContent = cfg.subtitle || 'Watch our newest premiere spotlight in full cinema quality.';
   if (ytLink) ytLink.href = `https://www.youtube.com/watch?v=${encodeURIComponent(cfg.youtubeId)}`;
   if (ctaBtn) {
-    const label = cfg.ctaLabel || 'Enter MINEXUS';
+    const label = cfg.ctaLabel || 'Enter MIZANFLIX';
     ctaBtn.querySelector('span').textContent = label;
   }
 
@@ -14372,7 +14373,7 @@ function applyLatestTrailerConfig(raw) {
   const cfg = {
     enabled: true,
     youtubeId,
-    title: String(raw.title || 'MINEXUS CINEMA — Latest Trailer').slice(0, 100),
+    title: String(raw.title || 'Mizanflix Cinema — Latest Trailer').slice(0, 100),
     badge: String(raw.badge || 'LATEST TRAILER').slice(0, 32),
     subtitle: String(raw.subtitle || 'Watch our newest premiere spotlight in full cinema quality.').slice(0, 180),
     ctaLabel: String(raw.ctaLabel || '').slice(0, 36),
@@ -14533,11 +14534,11 @@ db.ref('custom_servers').on('value', snap => {
 // configuration for viewers; only Admins can write them.
 db.ref('stream_fixes').on('value', snap => {
   S.streamFixes = snap.val() || {};
-}, err => console.warn('[MINEXUS] stream fixes unavailable:', err && err.message));
+}, err => console.warn('[MIZANFLIX] stream fixes unavailable:', err && err.message));
 
 /* ---- ADS ----
    All active Adsterra banner loading lives in the shared
-   js/ad-controller.js (see MinexusAdController.init(db) call above, right after
+   js/ad-controller.js (see MizanflixAdController.init(db) call above, right after
    Firebase initializes) instead of duplicated inline here — this is what
    lets Privacy Policy and Terms of Service load real, live ads too,
    from the exact same Admin-configured Zone IDs, without copy-pasting
@@ -14616,7 +14617,7 @@ auth.onAuthStateChanged(user => {
         updatedAt: Date.now(),
         [`daily/${_lbDay}`]: S.userStats.points || 0
       }).catch(err => {
-        console.error('[MINEXUS] Failed to sync leaderboard entry — check that database.rules.json is published in Firebase Console:', err);
+        console.error('[MIZANFLIX] Failed to sync leaderboard entry — check that database.rules.json is published in Firebase Console:', err);
       });
     });
 
@@ -14950,7 +14951,7 @@ document.addEventListener('DOMContentLoaded', () => {
     mxHideAuthGate();
   });
 
-  /* The iframe is MINEXUS's own /login.html, never a Google Accounts page.
+  /* The iframe is MIZANFLIX's own /login.html, never a Google Accounts page.
      Firebase Auth persists the session across these same-origin frames. The
      parent verifies the message origin/source before using it, and only the
      parent's confirmed Firebase user can release the playback gate. */
@@ -14966,7 +14967,7 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('message', (event) => {
     if (!loginFrame || event.origin !== window.location.origin || event.source !== loginFrame.contentWindow) return;
     const data = event.data || {};
-    if (data.source !== 'minexus-login') return;
+    if (data.source !== 'mizanflix-login') return;
     if (data.type === 'mx-google-redirect') {
       // OAuth redirects must navigate the top-level page, not the iframe.
       if (auth && googleProvider && typeof auth.signInWithRedirect === 'function') {
@@ -15160,7 +15161,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 /* ===== ADMIN-SCHEDULED SEASONAL EVENTS, PRIVACY CONSENT & PWA UPDATE PROMPT ===== */
-(function initMinexusCinemaEnhancements() {
+(function initMizanflixCinemaEnhancements() {
   // 1. Seasonal Events (respects prefers-reduced-motion, Save-Data, low memory, and user Off Switch)
   try {
     if (typeof db !== 'undefined') {
@@ -15185,7 +15186,7 @@ document.addEventListener('DOMContentLoaded', () => {
       bar.setAttribute('aria-label', 'Privacy & Analytics Notice');
       bar.innerHTML = `
         <div style="flex:1;min-width:210px;line-height:1.45;color:var(--text2)">
-          <strong style="color:var(--text)">Privacy on MINEXUS CINEMA:</strong> Guest watchlist &amp; reminders are saved in your browser. Optional usage analytics help improve performance.
+          <strong style="color:var(--text)">Privacy on Mizanflix Cinema:</strong> Guest watchlist &amp; reminders are saved in your browser. Optional usage analytics help improve performance.
           <a href="/privacy-policy" style="color:var(--gold);text-decoration:underline;margin-left:4px">Privacy Policy</a>
         </div>
         <div style="display:flex;gap:8px;flex-shrink:0">
@@ -15218,7 +15219,7 @@ document.addEventListener('DOMContentLoaded', () => {
           el.className = 'mx-consent-bar';
           el.style.display = 'flex';
           el.innerHTML = `
-            <span style="color:var(--text)"><strong>Update Ready:</strong> A newer version of MINEXUS CINEMA is ready.</span>
+            <span style="color:var(--text)"><strong>Update Ready:</strong> A newer version of Mizanflix Cinema is ready.</span>
             <button type="button" class="mc-cal-btn mc-cal-btn-primary" id="mxSwReloadBtn">Refresh Now</button>
           `;
           document.body.appendChild(el);
@@ -15295,7 +15296,7 @@ function _islCard(d,big){
   const cleanAr=String(a.text||'').replace(/\s+/g,' ').trim();
   const cleanUr=mxCleanAyatClient(u.text);
   const cleanEn=mxCleanAyatClient(e.text);
-  const copyText=`${cleanAr}\n${cleanUr}\n${cleanEn}\n— ${a.surah.englishName} ${a.surah.number}:${a.numberInSurah} (MINEXUS CINEMA)`;
+  const copyText=`${cleanAr}\n${cleanUr}\n${cleanEn}\n— ${a.surah.englishName} ${a.surah.number}:${a.numberInSurah} (Mizanflix Cinema)`;
   return `<div class="${big?'':'isl-card'}" data-isl-card data-global-no="${esc(String(a.number || ''))}">
   <div class="isl-ar${prefs.ar?'':' isl-hidden-forced'}">${esc(cleanAr)}</div>
   <div class="isl-ur${prefs.ur?'':' isl-hidden-forced'}">${esc(cleanUr)}</div>
@@ -15449,7 +15450,7 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
   /* ---- 3. Guided tour ---------------------------------------------------- */
   var GUIDE_KEY = 'mx_guide_seen_v1';
   var STEPS = [
-    { sel: '#heroSection', kick: 'Welcome', title: 'MINEXUS CINEMA',
+    { sel: '#heroSection', kick: 'Welcome', title: 'Mizanflix Cinema',
       text: 'Movies, web series, verified releases and Live TV — everything opens right here. This is your opening screen after the intro.' },
     { sel: '.home-quick-pills', kick: 'Browse', title: 'Jump anywhere, fast',
       text: 'Quick-browse pills take you straight to trending movies, series, Live TV and more — no digging through menus.' },
@@ -15478,7 +15479,7 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
     cardEl.className = 'mx-guide-card';
     cardEl.id = 'mxGuideCard';
     cardEl.setAttribute('role', 'dialog');
-    cardEl.setAttribute('aria-label', 'MINEXUS CINEMA guided tour');
+    cardEl.setAttribute('aria-label', 'Mizanflix Cinema guided tour');
     document.body.appendChild(ringEl);
     document.body.appendChild(cardEl);
   }

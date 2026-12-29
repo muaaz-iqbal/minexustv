@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#080b14">
-  <title>Sign in · MINEXUS CINEMA</title>
+  <title>Sign in · Mizanflix Cinema</title>
   <style>
     :root {
       color-scheme: dark;
@@ -155,7 +155,7 @@
         <div class="brand">
           <div class="mark" aria-hidden="true">M</div>
           <div>
-            <div class="brand-name">MINE<span>XUS</span> CINEMA</div>
+            <div class="brand-name">MIZAN<span>FLIX</span> CINEMA</div>
             <div class="brand-sub">YOUR CINEMA. YOUR COLLECTION.</div>
           </div>
         </div>
@@ -169,7 +169,7 @@
           <button class="tab" id="signupTab" type="button" role="tab" aria-selected="false" aria-controls="signupForm">Create account</button>
         </div>
 
-        <form id="loginForm" aria-label="Sign in to MINEXUS">
+        <form id="loginForm" aria-label="Sign in to MIZANFLIX">
           <div class="field">
             <label for="loginEmail">Email address</label>
             <input id="loginEmail" name="email" type="email" autocomplete="username" placeholder="you@example.com" required>
@@ -178,10 +178,10 @@
             <label for="loginPassword">Password</label>
             <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Your password" required>
           </div>
-          <button class="primary" id="loginSubmit" type="submit">Sign in to MINEXUS</button>
+          <button class="primary" id="loginSubmit" type="submit">Sign in to MIZANFLIX</button>
         </form>
 
-        <form id="signupForm" aria-label="Create a MINEXUS account" hidden>
+        <form id="signupForm" aria-label="Create a MIZANFLIX account" hidden>
           <div class="field">
             <label for="signupName">Full name</label>
             <input id="signupName" name="name" type="text" autocomplete="name" placeholder="Your name" required>
@@ -201,7 +201,7 @@
           <button class="primary" id="signupSubmit" type="submit">Create my account</button>
         </form>
 
-        <form id="resetForm" aria-label="Reset your MINEXUS password" hidden>
+        <form id="resetForm" aria-label="Reset your MIZANFLIX password" hidden>
           <div class="field">
             <label for="resetEmail">Email address</label>
             <input id="resetEmail" name="email" type="email" autocomplete="username" placeholder="you@example.com" required>
@@ -221,7 +221,7 @@
         <p class="status" id="loginStatus" role="status" aria-live="polite"></p>
       </div>
       <footer class="foot">
-        <a href="/" target="_top">← Back to MINEXUS CINEMA</a>
+        <a href="/" target="_top">← Back to Mizanflix Cinema</a>
         <p>Secure sign-in powered by Firebase Authentication.</p>
       </footer>
     </section>
@@ -255,7 +255,7 @@
 
       function notify(type) {
         if (!embedded) return;
-        try { window.parent.postMessage({ source: 'minexus-login', type }, location.origin); } catch (_) {}
+        try { window.parent.postMessage({ source: 'mizanflix-login', type }, location.origin); } catch (_) {}
       }
       function message(text, kind) {
         status.textContent = text || '';
@@ -311,7 +311,7 @@
           authReady = auth.setPersistence(window.firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
           auth.onAuthStateChanged((user) => {
             if (user && !user.isAnonymous) {
-              message('Signed in. Taking you back to MINEXUS…', 'success');
+              message('Signed in. Taking you back to MIZANFLIX…', 'success');
               notify('mx-auth-success');
             }
           });
@@ -335,7 +335,7 @@
           await authReady;
           await auth.signInWithEmailAndPassword($('loginEmail').value.trim(), $('loginPassword').value);
           notify('mx-auth-success');
-          message('Welcome back. Taking you to MINEXUS…', 'success');
+          message('Welcome back. Taking you to MIZANFLIX…', 'success');
         } catch (error) { message(errorText(error), 'error'); }
         finally { setBusy(false); }
       });
@@ -351,7 +351,7 @@
           const credential = await auth.createUserWithEmailAndPassword($('signupEmail').value.trim(), $('signupPassword').value);
           if ($('signupName').value.trim()) await credential.user.updateProfile({ displayName: $('signupName').value.trim() });
           notify('mx-auth-success');
-          message('Your account is ready. Welcome to MINEXUS!', 'success');
+          message('Your account is ready. Welcome to MIZANFLIX!', 'success');
         } catch (error) { message(errorText(error), 'error'); }
         finally { setBusy(false); }
       });

@@ -65,13 +65,13 @@ export default async function handler(req, res) {
 
   const labels = {
     live: 'Live TV',
-    music: 'MINEXUS Music',
-    video: 'MINEXUS Theater',
+    music: 'Mizanflix Music',
+    video: 'Mizanflix Theater',
     ayat: 'Quran ayat',
-    watchlist: 'My MINEXUS Watchlist'
+    watchlist: 'My Mizanflix Watchlist'
   };
   const title = suppliedTitle || `${labels[kind]} • ${id}`;
-  const description = suppliedDescription || `${title} — watch, listen and explore on MINEXUS CINEMA.`;
+  const description = suppliedDescription || `${title} — watch, listen and explore on Mizanflix Cinema.`;
   const videoImage = kind === 'video' && !suppliedImage ? `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg` : '';
   const image = suppliedImage || videoImage || DEFAULT_PREVIEW_IMAGE;
   const canonicalParams = new URLSearchParams();
@@ -84,14 +84,14 @@ export default async function handler(req, res) {
   // Crawlers receive the metadata page; normal visitors retain the original
   // destination behavior. Every external target is allow-listed above.
   const html = renderPreviewPage({
-    title: `${title} — MINEXUS CINEMA`,
+    title: `${title} — Mizanflix Cinema`,
     description,
     image,
     secondaryImage: image,
     url: canonicalUrl,
     type: kind === 'video' ? 'video.other' : 'website',
     target,
-    targetLabel: kind === 'music' ? 'Listen now' : kind === 'video' ? 'Open video' : 'Open on MINEXUS CINEMA',
+    targetLabel: kind === 'music' ? 'Listen now' : kind === 'video' ? 'Open video' : 'Open on Mizanflix Cinema',
     autoRedirect: !isSocialCrawlerRequest(req)
   });
 

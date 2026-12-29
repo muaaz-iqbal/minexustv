@@ -1,4 +1,4 @@
-/* MINEXUS CINEMA — Admin-Configurable Seasonal Events & Smooth Accessible Animations
+/* Mizanflix Cinema — Admin-Configurable Seasonal Events & Smooth Accessible Animations
    - Scheduled strictly by admin-configured startDate / endDate / timezone (never assumes fixed religious dates)
    - Respects prefers-reduced-motion, Save-Data, low-memory devices, and user Off Switch
    - Pointer-events: none, transform/opacity GPU-composited only, conservative particle cap */

@@ -1,4 +1,4 @@
-/* MINEXUS TV — new advertisement controller (2026-12-28)
+/* Mizanflix Cinema — new advertisement controller (2026-12-28)
  *
  * The previous srcdoc/atOptions engine and its separate slot manager are
  * intentionally not used here. This controller has one job: discover banner
@@ -181,7 +181,7 @@
       this._messageBound = true;
       win.addEventListener('message', (event) => {
         var data = event && event.data;
-        if (!data || data.source !== 'minexus-adsterra-v2' || !data.unitId || !data.token) return;
+        if (!data || data.source !== 'mizanflix-adsterra-v2' || !data.unitId || !data.token) return;
         var record = this._unitRecords.get(data.unitId);
         if (!record || !record.frame || record.token !== data.token) return;
         // A sandboxed frame with allow-same-origin retains this origin. Check
@@ -1004,7 +1004,7 @@
       if (this._errorLogCount >= 10) return;
       this._errorLogCount++;
       var reason = String(error && error.message ? error.message : error || kind).slice(0, 240);
-      try { console.warn('[MINEXUS ads]', kind, reason); } catch (_) {}
+      try { console.warn('[MIZANFLIX ads]', kind, reason); } catch (_) {}
       if (!this._db || typeof this._db.ref !== 'function') return;
       try {
         var ref = this._db.ref('adAnalytics/errors');
@@ -1126,7 +1126,7 @@
         doc.body.appendChild(panel);
       }
       var rows = this.slotReport();
-      panel.textContent = 'MINEXUS ads · ' + rows.filter(function (r) { return r.state === 'filled'; }).length + ' filled\n' +
+      panel.textContent = 'MIZANFLIX ads · ' + rows.filter(function (r) { return r.state === 'filled'; }).length + ' filled\n' +
         rows.map(function (r) { return r.state + ' ' + (r.size || r.requestedSize) + ' ' + r.placement + (r.diagnostic ? ' · ' + r.diagnostic : ''); }).join('\n');
       return panel;
     }
@@ -1134,5 +1134,5 @@
 
   // Public name is intentionally new. No legacy engine or manager global is
   // installed by this file.
-  win.MinexusAdController = controller;
+  win.MizanflixAdController = controller;
 })(window, document);

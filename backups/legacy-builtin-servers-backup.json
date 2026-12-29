@@ -1,7 +1,7 @@
 {
   "backupType": "legacy_builtin_movie_servers",
   "archivedAt": "2026-12-19T00:00:00Z",
-  "note": "Backup of all 29 legacy hardcoded built-in movie/series streaming servers removed from index.html & admin.html when switching MINEXUS CINEMA to Firebase-only custom_servers. Formatted so individual entries or the whole custom_servers block can be re-imported into Firebase Admin Panel if ever needed.",
+  "note": "Backup of all 29 legacy hardcoded built-in movie/series streaming servers removed from index.html & admin.html when switching Mizanflix Cinema to Firebase-only custom_servers. Formatted so individual entries or the whole custom_servers block can be re-imported into Firebase Admin Panel if ever needed.",
   "legacyFallbackOrder": [
     "server1",
     "server2",

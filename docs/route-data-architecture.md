@@ -1,4 +1,4 @@
-# MINEXUS CINEMA — Route & Data Architecture
+# Mizanflix Cinema — Route & Data Architecture
 
 > Canonical reference for how the SPA routes, the two static hosts (Vercel +
 > Firebase Hosting), the serverless API surface, and the sitemap family fit
