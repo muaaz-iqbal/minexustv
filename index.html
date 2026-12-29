@@ -6,6 +6,8 @@
 <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
 <script>if(location.protocol==='http:'&&location.hostname!=='localhost'&&location.hostname!=='127.0.0.1'){location.replace('https:'+location.href.slice(5));}</script>
 <script src="/mx-domain.js?v=20261219f"></script>
+<script src="/js/sound-fx.js?v=20261229sfx" defer></script>
+<script src="/js/mx-motion.js?v=20261229motion" defer></script>
 <script src="/js/seasonal-events.js?v=20261219f" defer></script>
 <script src="/js/calendar-ui.js?v=20261228auth" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -2890,6 +2892,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
     <div class="mx-splash-divider" aria-hidden="true"></div>
     <div class="mx-splash-sub"><span>C</span> I N E M <span>A</span></div>
+    <div class="mx-splash-eq" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
     <div class="mx-splash-tagline">Movies • Web Series • Verified Releases • Live TV</div>
     <div class="mx-splash-founder" id="mxSplashFounder" aria-label="A Muaaz Iqbal experience">
       <span class="mx-splash-founder-ring" aria-hidden="true">M</span>
@@ -2962,6 +2965,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     clearTimeout(doneTimer);
     closeSplash._closing = false; // fresh replay (developer page) re-arms the guard
     stopCanvas();
+    if (window.MX_SFX && window.MX_SFX.splash) { try { window.MX_SFX.splash(); } catch (_) {} }
 
     var nexusEl = document.getElementById('mxSplashNexusText');
     var cursorEl = document.getElementById('mxSplashCursor');
@@ -4249,6 +4253,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       <span class="mx-connect-hint" id="mxConnectHint">If this server is slow we will switch automatically (10s).</span>
     </div>
     <iframe id="cinemaFrame" src="" title="Mizanflix Cinema Player"
+      sandbox="allow-scripts allow-same-origin allow-forms allow-presentation allow-modals allow-downloads"
       allow="autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write; screen-wake-lock; display-capture"
       referrerpolicy="origin"></iframe>
     <button class="player-fullscreen-btn" id="playerFullscreenBtn" title="Fullscreen">
@@ -9875,9 +9880,14 @@ async function playStream(isAutoFallback, noResolver) {
   newFrame.title = 'MIZANFLIX Cinema Player';
   newFrame.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write; screen-wake-lock; display-capture');
   newFrame.setAttribute('referrerpolicy', 'origin');
-  // NOTE: deliberately NO `sandbox` attribute — the third-party embeds need
-  // scripts/same-origin/popups to play at all; a sandbox failure therefore
-  // surfaces as a missing load / error event, handled below as "blocked".
+  // Sandbox WITHOUT allow-popups: third-party embed servers (MultiEmbed,
+  // 2Embed, Smashy, ...) fire pop-under / new-tab ads the moment a viewer
+  // clicks a server button. The parent-page window.open guard cannot stop
+  // those because the call happens inside the iframe's own window object.
+  // Omitting allow-popups makes window.open() and target=_blank inside the
+  // embed a silent no-op while scripts, cookies, forms and fullscreen keep
+  // working, so playback itself is unaffected.
+  newFrame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-presentation allow-modals allow-downloads');
   let settled = false;
   const failEmbed = (reason) => {
     if (settled) return;
@@ -10214,6 +10224,7 @@ function mxMountYtIframe(videoId, token, item, onFail, onPlay) {
   frame.title = 'MIZANFLIX YT Player';
   frame.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write');
   frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+  frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-presentation allow-modals');
   let origin = '';
   try { origin = encodeURIComponent(window.location.origin); } catch (_) {}
   frame.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&origin=${origin}`;
@@ -13994,6 +14005,17 @@ function renderSettingsTab(contentEl) {
 
       <div class="settings-row">
         <div class="settings-row-text">
+          <div class="settings-row-title"><i class="fas fa-music" style="color:var(--gold)"></i> Sound Effects</div>
+          <div class="settings-row-sub">Click, tap and intro sounds — synthesised on the fly, no files downloaded</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="setSoundFx" ${window.MX_SFX && window.MX_SFX.isEnabled && window.MX_SFX.isEnabled() ? 'checked' : ''}>
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+
+      <div class="settings-row">
+        <div class="settings-row-text">
           <div class="settings-row-title"><i class="fas fa-rotate"></i> Auto-Rotate While Watching</div>
           <div class="settings-row-sub">Automatically switch to landscape when a video starts playing</div>
         </div>
@@ -14044,6 +14066,15 @@ function renderSettingsTab(contentEl) {
   document.getElementById('setDarkMode').addEventListener('change', e => {
     applyCinemaTheme(e.target.checked ? 'crimson' : 'daylight');
   });
+  const soundToggle = document.getElementById('setSoundFx');
+  if (soundToggle) {
+    soundToggle.addEventListener('change', e => {
+      if (window.MX_SFX && window.MX_SFX.setEnabled) {
+        const on = window.MX_SFX.setEnabled(e.target.checked);
+        toast(on ? 'Sound effects on' : 'Sound effects muted', 'info');
+      }
+    });
+  }
   const replayBtn = document.getElementById('setReplaySplashBtn');
   if (replayBtn) {
     replayBtn.addEventListener('click', () => playCinemaSplash(true));
