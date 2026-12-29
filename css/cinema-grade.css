@@ -3901,3 +3901,76 @@ html.mx-reveal-ready .mx-reveal-stagger > .mx-reveal:nth-child(6){transition-del
   box-shadow:0 8px 22px rgba(79,70,229,.34);
   transform:translateY(-1px);
 }
+
+/* ==================================================================
+   AI STUDIO — v2 fixes (2026-12-29)
+   [hidden] must win over the flex display, otherwise the overlay stays
+   in the layout as an invisible full-screen layer that swallows every
+   click on the page (the Deep Search palette and theater overlays use
+   the same guard).
+   ================================================================== */
+.mxai-overlay[hidden],
+.mxai-explain[hidden]{display:none !important}
+
+/* Home search row: search box + AI button side by side (the search box
+   is width:100%, so an in-flow sibling used to wrap underneath it). */
+.mx-search-row{display:flex;align-items:center;gap:8px}
+.mx-search-row .search-box-container{flex:1;min-width:0}
+
+/* AI button, matched to the site theme (surface / border / purple accent) */
+.mxai-inline{
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:40px;min-width:44px;padding:0 12px;border-radius:10px;cursor:pointer;
+  border:1px solid rgba(157,78,221,.45);
+  background:linear-gradient(135deg, rgba(157,78,221,.20), rgba(0,210,255,.12));
+  color:#d9bdf7;font-family:var(--font,'Inter',sans-serif);
+  font-size:12px;font-weight:800;letter-spacing:.3px;white-space:nowrap;
+  transition:transform .2s cubic-bezier(.34,1.56,.64,1), box-shadow .2s ease, background .2s ease, border-color .2s ease, color .2s ease;
+}
+.mxai-inline i{font-size:12px;color:#c9a6f5;transition:color .2s ease}
+.mxai-inline:hover{
+  transform:translateY(-1px);
+  background:linear-gradient(135deg, rgba(157,78,221,.42), rgba(0,210,255,.24));
+  border-color:rgba(157,78,221,.75);color:#fff;
+  box-shadow:0 6px 18px rgba(157,78,221,.34);
+}
+.mxai-inline:hover i{color:#fff}
+.mxai-inline:active{transform:scale(.96)}
+.mxai-inline:focus-visible{outline:2px solid rgba(157,78,221,.8);outline-offset:2px}
+
+html.light-theme .mxai-inline{
+  border-color:rgba(124,58,237,.4);
+  background:linear-gradient(135deg, rgba(124,58,237,.12), rgba(2,132,199,.10));
+  color:#5b21b6;
+}
+html.light-theme .mxai-inline i{color:#6d28d9}
+html.light-theme .mxai-inline:hover{background:linear-gradient(135deg, rgba(124,58,237,.24), rgba(2,132,199,.18));color:#4c1d95}
+
+/* Prompt hint chips under the home search */
+.mxai-inline-hint{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 2px}
+.mxai-inline-hint-chip{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;cursor:pointer;
+  border:1px solid var(--border,rgba(255,255,255,.08));
+  background:var(--bg3,#141724);color:var(--text2,#9ea4b8);
+  font-family:var(--font,'Inter',sans-serif);font-size:10.5px;font-weight:700;
+  transition:background .2s ease, border-color .2s ease, color .2s ease, transform .2s ease;
+}
+.mxai-inline-hint-chip i{font-size:10px;color:#c9a6f5;transition:color .2s ease}
+.mxai-inline-hint-chip:hover{
+  background:rgba(157,78,221,.16);border-color:rgba(157,78,221,.5);
+  color:var(--text,#f0f2f8);transform:translateY(-1px);
+}
+.mxai-inline-hint-chip:active{transform:scale(.97)}
+html.light-theme .mxai-inline-hint-chip{color:#40566f}
+html.light-theme .mxai-inline-hint-chip:hover{color:#0c1b2e;background:rgba(124,58,237,.10)}
+
+/* Floating entry point must clear the mobile tab bar + footer */
+.mxai-fab{bottom:calc(var(--bottom-h,64px) + var(--footer-h,28px) + 14px + env(safe-area-inset-bottom,0px))}
+@media(min-width:900px){.mxai-fab{bottom:24px}}
+
+/* Mobile: icon-only AI button, tighter hint chips */
+@media(max-width:560px){
+  .mxai-inline{padding:0;width:40px;min-width:40px}
+  .mxai-inline span{display:none}
+  .mxai-inline-hint-chip{font-size:10px;padding:5px 9px}
+}

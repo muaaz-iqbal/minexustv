@@ -89,10 +89,13 @@ export default async function handler(req, res) {
       }
       res.status(400).json({ ok: false, error: 'unknown_action' });
     } catch (e) {
-      res.status(502).json({
+      const code = (e && e.code) ? e.code : 'ai_error';
+      const status = code === 'ai_auth' ? 401 : code === 'ai_quota' ? 429 : code === 'ai_model' ? 400 : 502;
+      res.status(status).json({
         ok: false,
-        error: 'ai_error',
-        message: String((e && e.message) || e).slice(0, 200)
+        error: code,
+        message: String((e && e.message) || e).slice(0, 200),
+        detail: String((e && e.detail) || '').slice(0, 300)
       });
     }
     return;
