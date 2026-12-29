@@ -14,7 +14,7 @@ player Download)._
 | Host | Role | Notes |
 |---|---|---|
 | `https://minexustvs.web.app` | **Canonical** (GSC property) | Firebase Hosting; all `<link rel=canonical>`, Open Graph URLs, sitemaps and `robots.txt` must use this origin |
-| `https://minexustv.vercel.app` | Vercel deployment mirror | Same SPA + API; never appears in canonical/sitemap/robots output |
+| `https://mizanflix.vercel.app` | Vercel deployment mirror | Same SPA + API; never appears in canonical/sitemap/robots output |
 | Custom domains | Optional aliases | `lib/domain.js` resolves `PRIMARY` from admin `seo.primaryDomain`, else the request host, restricted to configured site hosts |
 
 Rules that keep GSC happy:
@@ -176,7 +176,7 @@ download; the UI shows a non-breaking fallback toast instead.
 - [x] No auth, no `noindex`/`X-Robots-Tag` on sitemap paths
 - [x] UTF-8 escaping via `escapeXml` (`& < > " '`)
 - [x] Canonical origin only: `https://minexustvs.web.app/...` (resolveSameHostSiteUrl
-      + `?domain=` build scoping) — never `minexustv.vercel.app`
+      + `?domain=` build scoping) — never `mizanflix.vercel.app`
 - [x] `robots.txt` (root + build output) lists all five files
 - [x] Cached: `public, s-maxage=1800, stale-while-revalidate=43200` (API),
       `public, max-age=1800` (firebase static)

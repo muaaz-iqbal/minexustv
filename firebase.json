@@ -215,7 +215,7 @@
     "redirects": [
       {
         "regex": "^/api/(.*)$",
-        "destination": "https://minexustv.vercel.app/api/:1",
+        "destination": "https://mizanflix.vercel.app/api/:1",
         "type": 302
       }
     ],

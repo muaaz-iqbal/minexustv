@@ -29,7 +29,7 @@ function mockFetch({ cinemeta = null, person = null } = {}) {
   globalThis.fetch = async (url) => {
     const value = String(url);
     if (value.includes('/app_config/seo.json')) {
-      return { ok: true, json: async () => ({ primaryDomain: 'https://minexustvs.web.app', backendOrigin: 'https://minexustv.vercel.app' }) };
+      return { ok: true, json: async () => ({ primaryDomain: 'https://minexustvs.web.app', backendOrigin: 'https://mizanflix.vercel.app' }) };
     }
     if (value.includes('/app_config/tmdb_api_key.json')) return { ok: true, json: async () => null };
     if (value.includes('v3-cinemeta.strem.io')) {
@@ -54,7 +54,7 @@ test('social preview HTML contains item-specific OG and Twitter metadata and esc
     description: 'Its own synopsis',
     image: 'https://img.test/backdrop.jpg',
     secondaryImage: 'https://img.test/poster.jpg',
-    url: 'https://minexustv.vercel.app/watch/tt1234567?type=movie',
+    url: 'https://mizanflix.vercel.app/watch/tt1234567?type=movie',
     target: '/?watch=tt1234567&type=movie',
     autoRedirect: false
   });
@@ -126,7 +126,7 @@ test('watch preview serves the movie title/artwork to Telegram without running S
   await watchHandler({
     method: 'GET',
     query: { id: 'tt1234567', type: 'movie', ref: 'abc123' },
-    headers: { host: 'minexustv.vercel.app', 'user-agent': 'TelegramBot' }
+    headers: { host: 'mizanflix.vercel.app', 'user-agent': 'TelegramBot' }
   }, res);
   assert.equal(res.statusCode, 200);
   assert.ok(res.body.includes('Test Movie (2026) — Mizanflix Cinema'));
@@ -134,7 +134,7 @@ test('watch preview serves the movie title/artwork to Telegram without running S
   assert.ok(res.body.includes('content="https://img.test/poster.jpg"'));
   assert.ok(res.body.includes('watch=tt1234567'));
   assert.ok(res.body.includes('ref=abc123'));
-  assert.ok(res.body.includes('https://minexustv.vercel.app/watch/tt1234567'));
+  assert.ok(res.body.includes('https://mizanflix.vercel.app/watch/tt1234567'));
   assert.ok(!res.body.includes('window.location.replace'), 'crawler receives stable metadata HTML');
 });
 
@@ -146,7 +146,7 @@ test('episode preview redirects preserve exact coordinates and referrals for bro
   t.after(restore);
   const query = { id: 'tt1234567', type: 'series', season: '2', episode: '1234', ref: 'abc123' };
   const crawlerRes = mockResponse();
-  await watchHandler({ method: 'GET', query, headers: { host: 'minexustv.vercel.app', 'user-agent': 'TelegramBot' } }, crawlerRes);
+  await watchHandler({ method: 'GET', query, headers: { host: 'mizanflix.vercel.app', 'user-agent': 'TelegramBot' } }, crawlerRes);
   assert.ok(crawlerRes.body.includes('S02:E1234'));
   assert.ok(crawlerRes.body.includes('season=2'));
   assert.ok(crawlerRes.body.includes('episode=1234'));
@@ -154,7 +154,7 @@ test('episode preview redirects preserve exact coordinates and referrals for bro
   assert.ok(!crawlerRes.body.includes('window.location.replace'));
 
   const browserRes = mockResponse();
-  await watchHandler({ method: 'GET', query, headers: { host: 'minexustv.vercel.app', 'user-agent': 'Mozilla/5.0' } }, browserRes);
+  await watchHandler({ method: 'GET', query, headers: { host: 'mizanflix.vercel.app', 'user-agent': 'Mozilla/5.0' } }, browserRes);
   assert.ok(browserRes.body.includes('window.location.replace'));
   assert.ok(browserRes.body.includes('season=2'));
   assert.ok(browserRes.body.includes('episode=1234'));
@@ -171,7 +171,7 @@ test('TMDB-native watch links retain their own fallback title and image', async 
       id: 'tmdb-movie-42', type: 'movie', title: 'Own Movie',
       description: 'Own synopsis', image: 'https://img.test/own.jpg'
     },
-    headers: { host: 'minexustv.vercel.app', 'user-agent': 'WhatsApp/2' }
+    headers: { host: 'mizanflix.vercel.app', 'user-agent': 'WhatsApp/2' }
   }, res);
   assert.equal(res.statusCode, 200);
   assert.ok(res.body.includes('Own Movie'));
@@ -185,7 +185,7 @@ test('actor and generic shares use their own metadata and safe destinations', as
   const actorRes = mockResponse();
   await actorHandler({
     method: 'GET', query: { id: '123', name: 'Test Actor', image: 'https://img.test/actor.jpg' },
-    headers: { host: 'minexustv.vercel.app', 'user-agent': 'TelegramBot' }
+    headers: { host: 'mizanflix.vercel.app', 'user-agent': 'TelegramBot' }
   }, actorRes);
   assert.ok(actorRes.body.includes('Test Actor'));
   assert.ok(actorRes.body.includes('https://img.test/actor.jpg'));
@@ -199,7 +199,7 @@ test('actor and generic shares use their own metadata and safe destinations', as
       image: 'https://i.ytimg.com/vi/abc123/hqdefault.jpg',
       target: 'https://www.youtube.com/watch?v=abc123'
     },
-    headers: { host: 'minexustv.vercel.app', 'user-agent': 'TelegramBot' }
+    headers: { host: 'mizanflix.vercel.app', 'user-agent': 'TelegramBot' }
   }, shareRes);
   assert.ok(shareRes.body.includes('My Video'));
   assert.ok(shareRes.body.includes('https://i.ytimg.com/vi/abc123/hqdefault.jpg'));
@@ -214,7 +214,7 @@ test('production share links use the metadata backend without changing their pat
   const { window } = dom;
   try {
     window.eval(fs.readFileSync('mx-domain.js', 'utf8'));
-    assert.equal(window.MX_DOMAIN.previewShareOrigin(), 'https://minexustv.vercel.app');
+    assert.equal(window.MX_DOMAIN.previewShareOrigin(), 'https://mizanflix.vercel.app');
     const html = fs.readFileSync('index.html', 'utf8');
     const start = html.indexOf('function mxPreviewShareOrigin()');
     const end = html.indexOf('function updateShareableUrl(item)', start);
@@ -225,7 +225,7 @@ test('production share links use the metadata backend without changing their pat
     assert.ok(start2 >= 0 && end2 > start2);
     window.eval(html.slice(start2, end2));
     const actor = new URL(window.buildActorShareUrl({ id: 123, name: 'Test Actor', photo: 'https://img.test/actor.jpg' }));
-    assert.equal(actor.origin, 'https://minexustv.vercel.app');
+    assert.equal(actor.origin, 'https://mizanflix.vercel.app');
     assert.equal(actor.pathname, '/actor/123');
     assert.equal(actor.searchParams.get('name'), 'Test Actor');
     const generic = new URL(window.buildGenericShareUrl('live', 'ARY News', {

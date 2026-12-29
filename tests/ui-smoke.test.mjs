@@ -97,10 +97,10 @@ test('Mizanflix Cinema branding is applied cleanly without fabricated 4K claims 
   const legacyBackup = JSON.parse(fs.readFileSync('backups/legacy-builtin-servers-backup.json', 'utf8'));
   assert.equal(Object.keys(legacyBackup.custom_servers || {}).length, 29, 'All 29 removed built-in servers must be safely archived in backups/legacy-builtin-servers-backup.json');
 
-  // Verify Hybrid Domain Bridge: minexustvs.web.app frontend <-> minexustv.vercel.app backend
+  // Verify Hybrid Domain Bridge: minexustvs.web.app frontend <-> mizanflix.vercel.app backend
   const domainJs = fs.readFileSync('mx-domain.js', 'utf8');
   assert.ok(domainJs.includes("DEFAULT_PRIMARY = 'https://minexustvs.web.app'"), 'primary frontend domain must be minexustvs.web.app');
-  assert.ok(domainJs.includes("DEFAULT_BACKEND = 'https://minexustv.vercel.app'"), 'backend API domain must be minexustv.vercel.app');
+  assert.ok(domainJs.includes("DEFAULT_BACKEND = 'https://mizanflix.vercel.app'"), 'backend API domain must be mizanflix.vercel.app');
   assert.ok(domainJs.includes('isProductionVercelHost'), 'domain bridge must preserve PR preview URLs while bridging production Vercel host');
 
   // Verify ALL critical .mc-* Release Calendar UI classes from js/calendar-ui.js are styled in index.html

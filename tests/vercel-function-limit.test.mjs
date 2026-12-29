@@ -37,7 +37,7 @@ test('combined sitemap function preserves the RSS feed response and domain scopi
     ok: true,
     json: async () => ({
       primaryDomain: 'https://minexustvs.web.app',
-      backendOrigin: 'https://minexustv.vercel.app'
+      backendOrigin: 'https://mizanflix.vercel.app'
     })
   });
   t.after(() => { globalThis.fetch = previousFetch; });
@@ -46,7 +46,7 @@ test('combined sitemap function preserves the RSS feed response and domain scopi
   await sitemapHandler({
     method: 'GET',
     query: { endpoint: 'feed', domain: 'https://minexustvs.web.app' },
-    headers: { host: 'minexustv.vercel.app' },
+    headers: { host: 'mizanflix.vercel.app' },
     url: '/api/feed?domain=https%3A%2F%2Fminexustvs.web.app'
   }, res);
 

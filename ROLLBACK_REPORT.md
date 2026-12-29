@@ -148,7 +148,7 @@ Density caps: `MAX_ACTIVE_INLINE_ADS = 6`, `AdSlotManager.HARD_MAX_MOUNTED = 6`,
 - [ ] `Native` field holds the full `//pl…/invoke.js` URL, `Social Bar` holds its own script URL (they are different scripts).
 - [ ] After saving, the card's notice lists any **pruned** duplicate (`Shared key pruned — kept 320x50, dropped 468x60 …`) with **zero** entries in the normal case.
 
-**Browser console on https://minexustv.vercel.app (hard refresh, Ctrl/Cmd-Shift-R)**
+**Browser console on https://mizanflix.vercel.app (hard refresh, Ctrl/Cmd-Shift-R)**
 
 ```js
 MizanflixAdsEngine.providerReport()

@@ -15,7 +15,7 @@ const PRECACHE_ASSETS = [
 // Hosts/paths that must NEVER be cached or intercepted
 const BYPASS_PATTERNS = [
   '/admin', '/admin.html', '/admin-recover', '/admin-recover.html',
-  '/login', '/login.html', '/api/', 'minexustv.vercel.app/api/', '/ad-frame.html',
+  '/login', '/login.html', '/api/', 'mizanflix.vercel.app/api/', '/ad-frame.html',
   'firebase', 'firebaseio', 'googleapis',
   'multiembed', 'autoembed', 'vidlink', 'vidsrc', 'smashystream', '2embed', 'kriss424',
   'youtube', 'ytimg', 'googlevideo',

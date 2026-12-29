@@ -2,7 +2,7 @@
 /**
  * Builds `firebase-dist/` for deploying Mizanflix Cinema to https://minexustvs.web.app
  * while all serverless APIs (/api/music, /api/youtube, /api/stream, /api/sitemap, etc.)
- * stay blazing-fast on Vercel (https://minexustv.vercel.app).
+ * stay blazing-fast on Vercel (https://mizanflix.vercel.app).
  *
  * Also fetches live sitemap.xml, feed.xml, robots.txt, and Google Search Console
  * HTML verification file from the Vercel backend so minexustvs.web.app serves them natively!
@@ -13,7 +13,7 @@ import { buildCoreSitemapXmls } from '../api/sitemap.js';
 
 const ROOT = process.cwd();
 const OUT = path.join(ROOT, 'firebase-dist');
-const BACKEND = process.env.MX_BACKEND_ORIGIN || 'https://minexustv.vercel.app';
+const BACKEND = process.env.MX_BACKEND_ORIGIN || 'https://mizanflix.vercel.app';
 const PRIMARY = process.env.MX_PRIMARY_DOMAIN || 'https://minexustvs.web.app';
 const RTDB = 'https://minexustvs-default-rtdb.asia-southeast1.firebasedatabase.app';
 

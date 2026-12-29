@@ -38,7 +38,7 @@ test('sitemap ?type=index emits a sitemapindex with all four children on the can
   for (const file of ['sitemap.xml', 'sitemap-movies.xml', 'sitemap-actors.xml', 'sitemap-blog.xml']) {
     assert.ok(String(res.body).includes(`${CANONICAL}/${file}`), `index must list ${file}`);
   }
-  assert.ok(!String(res.body).includes('minexustv.vercel.app'), 'mirror host must never appear');
+  assert.ok(!String(res.body).includes('mizanflix.vercel.app'), 'mirror host must never appear');
 });
 
 test('sitemap ?type=blog returns a urlset containing every static blog slug', async () => {
@@ -86,7 +86,7 @@ test('sitemap default (full) urlset includes actors + blog static routes on the 
   // /actor/{tmdbId} children appear when a TMDB key is configured (offline: [])
   assert.ok(body.includes(`${CANONICAL}/calendar`));
   assert.ok(body.includes(`${CANONICAL}/blog/dune-part-two-review`));
-  assert.ok(!body.includes('minexustv.vercel.app'));
+  assert.ok(!body.includes('mizanflix.vercel.app'));
   // XML escaping sanity: no raw ampersands outside entities
   const ampersands = body.match(/&(?!amp;|lt;|gt;|quot;|apos;|#\d+;)/g);
   assert.equal(ampersands, null, 'unescaped "&" found in sitemap XML');
@@ -214,7 +214,7 @@ test('sitemap + actors rewrites exist on both hosts and robots lists the family'
   // files (buildCoreSitemapXmls), vercel.app via the live API.
   for (const f of ['sitemap.xml', 'sitemap-index.xml', 'sitemap-movies.xml', 'sitemap-actors.xml', 'sitemap-blog.xml']) {
     assert.ok(robots.includes(`Sitemap: ${CANONICAL}/${f}`), `robots missing canonical ${f}`);
-    assert.ok(robots.includes(`Sitemap: https://minexustv.vercel.app/${f}`), `robots missing vercel ${f}`);
+    assert.ok(robots.includes(`Sitemap: https://mizanflix.vercel.app/${f}`), `robots missing vercel ${f}`);
   }
 });
 
@@ -406,14 +406,14 @@ test('Theater deep-check liveness + no vercel.app domain bounce', () => {
   assert.ok(!/showTheaterFallback\(id, 'no response'\);\s*\n\s*\}/.test(fx) || fx.includes('requestTheaterFallback'), 'guard routed via verify');
 
   // 2) Domain: vercel.app must NOT redirect; both hosts serve independently
-  assert.ok(dom.includes('DISABLED: never bounce visitors off minexustv.vercel.app'), 'client bridge disabled');
+  assert.ok(dom.includes('DISABLED: never bounce visitors off mizanflix.vercel.app'), 'client bridge disabled');
   assert.ok(/function shouldBridgeToPrimary\(\) \{\s*\/\/ DISABLED/.test(dom), 'hard return false first');
   assert.ok(dom.includes('redirectToPrimaryDomain: typeof cached.redirectToPrimaryDomain === \'boolean\' ? cached.redirectToPrimaryDomain : false'), 'default flag false');
   assert.ok(watch.includes("const targetOrigin = '';"), 'watch SEO page same-host redirect');
   assert.ok(titlePage.includes("const targetOrigin = '';"), 'title SEO page same-host redirect');
   // /api bridging must stay intact (web.app -> Vercel edge)
   const fb = fs.readFileSync('firebase.json', 'utf8');
-  assert.ok(fb.includes('"destination": "https://minexustv.vercel.app/api/:1"'), 'API bridge kept');
+  assert.ok(fb.includes('"destination": "https://mizanflix.vercel.app/api/:1"'), 'API bridge kept');
 });
 
 test('Autoplay-next-episode system fully removed; manual Next button kept', () => {
