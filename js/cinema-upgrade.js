@@ -29,6 +29,8 @@
   const esc = (s) => (window.esc ? window.esc(s) : String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;'));
+  const safeArtwork = (value) => (typeof window.mxSafePosterUrl === 'function'
+    ? window.mxSafePosterUrl(value) : String(value || ''));
   const logEv = (name, data) => { try { if (typeof logAnalyticsEvent === 'function') logAnalyticsEvent(name, data); } catch (_) {} };
   const api = (p) => (window.MX_API ? window.MX_API(p) : p);
   const reducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -229,14 +231,36 @@
      2. NAV SHRINK — scroll-triggered glass solidification (GPU transform only)
      ======================================================================== */
   function initNavShrink() {
-    let raf = 0;
-    const onScroll = () => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        document.body.classList.toggle('mx-scrolled', window.scrollY > 18);
-      });
+    const body = document.body;
+    const setScrolled = (scrolled) => {
+      // Do not touch the DOM on every scroll event. Besides avoiding needless
+      // style recalculation, this keeps the navbar transition out of the
+      // browser's scroll/rAF critical path.
+      if (body.classList.contains('mx-scrolled') === scrolled) return;
+      body.classList.toggle('mx-scrolled', scrolled);
     };
+    const onScroll = () => setScrolled(window.scrollY > 18);
+
+    if (typeof IntersectionObserver === 'function') {
+      // A tiny absolutely-positioned probe replaces scrollY reads and the
+      // requestAnimationFrame handler. At scrollY=18 the probe is still in
+      // the viewport; once it crosses the top edge, mx-scrolled is enabled.
+      const sentinel = document.createElement('div');
+      sentinel.id = 'mxNavScrollSentinel';
+      sentinel.setAttribute('aria-hidden', 'true');
+      sentinel.style.cssText = 'position:absolute;top:18px;left:0;width:1px;height:1px;opacity:0;pointer-events:none;';
+      body.appendChild(sentinel);
+      const observer = new IntersectionObserver((entries) => {
+        const entry = entries[entries.length - 1];
+        if (entry && entry.target === sentinel) setScrolled(entry.boundingClientRect.top < 0);
+      }, { threshold: [0.01, 1] });
+      observer.observe(sentinel);
+      setScrolled(window.scrollY > 18); // also handles restored scroll positions
+      return;
+    }
+
+    // Older browsers keep the original behaviour, but without a rAF callback
+    // that can be reported as a long forced-reflow task by Chrome.
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
   }
@@ -263,29 +287,64 @@
       prev.dataset.railFor = rail.id || 'x';
       next.dataset.railFor = rail.id || 'x';
 
-      const sync = () => {
-        const max = rail.scrollWidth - rail.clientWidth;
-        const canScroll = max > 12;
-        prev.disabled = !canScroll || rail.scrollLeft <= 4;
-        next.disabled = !canScroll || rail.scrollLeft >= max - 4;
-        prev.style.display = next.style.display = canScroll ? '' : 'none';
+      // Layout dimensions change only when the rail is resized or its cards
+      // are re-rendered. Cache them instead of reading scrollWidth/clientWidth
+      // from every scroll event (which can force a synchronous reflow).
+      let measureFrame = 0;
+      let viewportWidth = 0;
+      let maxScroll = 0;
+      let paintedCanScroll = null;
+      let paintedPrevDisabled = null;
+      let paintedNextDisabled = null;
+      const paint = (scrollLeft) => {
+        const canScroll = maxScroll > 12;
+        const prevDisabled = !canScroll || scrollLeft <= 4;
+        const nextDisabled = !canScroll || scrollLeft >= maxScroll - 4;
+        if (paintedCanScroll !== canScroll) {
+          prev.style.display = next.style.display = canScroll ? '' : 'none';
+          paintedCanScroll = canScroll;
+        }
+        if (paintedPrevDisabled !== prevDisabled) {
+          prev.disabled = prevDisabled;
+          paintedPrevDisabled = prevDisabled;
+        }
+        if (paintedNextDisabled !== nextDisabled) {
+          next.disabled = nextDisabled;
+          paintedNextDisabled = nextDisabled;
+        }
       };
-      const step = () => Math.max(220, Math.round(rail.clientWidth * 0.82));
+      const measure = () => {
+        measureFrame = 0;
+        viewportWidth = rail.clientWidth;
+        maxScroll = Math.max(0, rail.scrollWidth - viewportWidth);
+        paint(rail.scrollLeft);
+      };
+      const scheduleMeasure = () => {
+        if (measureFrame) return;
+        if (typeof requestAnimationFrame === 'function') measureFrame = requestAnimationFrame(measure);
+        else measure();
+      };
+      const step = () => Math.max(220, Math.round((viewportWidth || rail.clientWidth) * 0.82));
       prev.addEventListener('click', () => rail.scrollBy({ left: -step(), behavior: reducedMotion() ? 'auto' : 'smooth' }));
       next.addEventListener('click', () => rail.scrollBy({ left: step(), behavior: reducedMotion() ? 'auto' : 'smooth' }));
-      rail.addEventListener('scroll', sync, { passive: true });
-      window.addEventListener('resize', sync, { passive: true });
+      rail.addEventListener('scroll', () => paint(rail.scrollLeft), { passive: true });
+      window.addEventListener('resize', scheduleMeasure, { passive: true });
 
       parent.appendChild(prev);
       parent.appendChild(next);
-      // Rows re-render their children constantly — watch the rail itself so
-      // arrow enable/disable stays correct after every async data paint.
+      // Rows re-render their children constantly. Observe both the rail box
+      // and its children, then measure once in the next frame.
       if (typeof ResizeObserver === 'function') {
-        const ro = new ResizeObserver(() => sync());
+        const ro = new ResizeObserver(scheduleMeasure);
         ro.observe(rail);
       }
-      setTimeout(sync, 350);
-      setTimeout(sync, 1500);
+      if (typeof MutationObserver === 'function') {
+        const mo = new MutationObserver(scheduleMeasure);
+        mo.observe(rail, { childList: true });
+      }
+      scheduleMeasure();
+      setTimeout(scheduleMeasure, 350);
+      setTimeout(scheduleMeasure, 1500);
     });
   }
 
@@ -835,7 +894,7 @@
         html += `<div class="mx-pal-section"><span>Movies &amp; Series</span></div>`;
         titleSlice.forEach((t) => {
           const idx = rows.indexOf(rows.find((r) => r.kind === 'title' && r.item === t));
-          const poster = t.poster || '';
+          const poster = safeArtwork(t.poster);
           html += `
           <div class="mx-pal-row" id="mxPalRow-${idx}" role="option" aria-selected="false" tabindex="-1" data-row-idx="${idx}">
             ${poster ? `<img class="mx-pal-poster" src="${esc(poster)}" alt="" width="40" height="56" loading="lazy" decoding="async" onerror="this.style.display='none'">`
@@ -878,9 +937,10 @@
         html += `<div class="mx-pal-section"><span>Music</span></div>`;
         musicRows.forEach((s) => {
           const idx = rows.indexOf(rows.find((r) => r.kind === 'music' && r.item === s));
+          const image = safeArtwork(s.image);
           html += `
           <div class="mx-pal-row" id="mxPalRow-${idx}" role="option" aria-selected="false" tabindex="-1" data-row-idx="${idx}">
-            ${s.image ? `<img class="mx-pal-poster round" src="${esc(s.image)}" alt="" width="44" height="44" loading="lazy" onerror="this.style.display='none'">`
+            ${image ? `<img class="mx-pal-poster round" src="${esc(image)}" alt="" width="44" height="44" loading="lazy" onerror="this.style.display='none'">`
                      : `<div class="mx-pal-poster round" style="display:flex;align-items:center;justify-content:center;background:rgba(0,210,255,.14);color:var(--cyan)"><i class="fas fa-music"></i></div>`}
             <div class="mx-pal-info">
               <div class="mx-pal-title">${esc(s.title)}</div>
@@ -896,9 +956,10 @@
         html += `<div class="mx-pal-section"><span>YouTube — trailers, scenes &amp; shorts</span></div>`;
         ytRows.forEach((v) => {
           const idx = rows.indexOf(rows.find((r) => r.kind === 'yt' && r.item === v));
+          const thumb = safeArtwork(v.thumbHq || v.thumb);
           html += `
           <div class="mx-pal-row" id="mxPalRow-${idx}" role="option" aria-selected="false" tabindex="-1" data-row-idx="${idx}">
-            ${v.thumbHq ? `<img class="mx-pal-poster" src="${esc(v.thumbHq)}" alt="" width="40" height="56" loading="lazy" onerror="this.style.display='none'">`
+            ${thumb ? `<img class="mx-pal-poster" src="${esc(thumb)}" alt="" width="40" height="56" loading="lazy" onerror="this.style.display='none'">`
               : `<div class="mx-pal-poster" style="display:flex;align-items:center;justify-content:center;background:rgba(255,0,51,.16);color:#ff3b5c"><i class="fab fa-youtube"></i></div>`}
             <div class="mx-pal-info">
               <div class="mx-pal-title">${esc(v.title || 'YouTube video')}</div>
@@ -1842,7 +1903,7 @@
       rail.innerHTML = items.map((s, i) => `
         <div class="mx-short-card" role="listitem" tabindex="0" data-short-idx="${i}"
           aria-label="Play short: ${esc(s.title)}">
-          <img src="${esc(s.thumbHq || s.thumb || '')}" alt="${esc(s.title)}" width="180" height="320" loading="lazy" decoding="async" onerror="this.style.display='none'">
+          ${safeArtwork(s.thumbHq || s.thumb) ? `<img src="${esc(safeArtwork(s.thumbHq || s.thumb))}" alt="${esc(s.title)}" width="180" height="320" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
           <div class="mx-short-grad"></div>
           <span class="mx-short-badge"><i class="fas fa-bolt"></i> SHORT</span>
           <span class="mx-short-play"><i class="fas fa-play"></i></span>
@@ -2045,12 +2106,13 @@
 
     const boundCards = bound.map((ch) => {
       const key = registerItem(ch);
+      const logo = safeArtwork(ch.logo);
       ch._key = key;
       return `
       <div class="mx-live-slot bound" role="button" tabindex="0" data-lf-open="${key}"
         aria-label="Play ${esc(ch.name)} live">
-        <div class="mx-live-slot-icon">${ch.logo
-          ? `<img src="${esc(ch.logo)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:10px" onerror="this.style.display='none'">`
+        <div class="mx-live-slot-icon">${logo
+          ? `<img src="${esc(logo)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:10px" onerror="this.style.display='none'">`
           : '<i class="fas fa-tv"></i>'}</div>
         <div>
           <div class="mx-live-slot-name">${esc(ch.name)}</div>
@@ -2229,7 +2291,7 @@
     const badge = v._live
       ? '<span class="mx-feed-badge live">Live</span>'
       : (short ? '<span class="mx-feed-badge short">Short</span>' : '<span class="mx-feed-badge trailer">Trailer</span>');
-    const thumb = v.thumbHq || v.thumb || '';
+    const thumb = safeArtwork(v.thumbHq || v.thumb);
     const watch = `https://www.youtube.com/watch?v=${encodeURIComponent(v.videoId)}`;
     return `
       <div class="mx-feed-card" role="listitem" tabindex="0" data-feed-idx="${i}" aria-label="Play ${esc(v.title || 'video')}">
@@ -2532,7 +2594,7 @@
       const resume = isSeries
         ? `S${it.season || 1}:E${it.episode || 1}`
         : 'Resume';
-      const poster = it.poster || '';
+      const poster = safeArtwork(it.poster);
       const pct = Math.round(Math.min(1, Math.max(0, Number(it.progress) || 0)) * 100);
       return `
       <div class="mx-cw-card" role="button" tabindex="0" data-cw-key="${esc(key)}" data-cw-id="${esc(it.id)}"

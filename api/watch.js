@@ -1,5 +1,5 @@
 import { getSeoRuntimeConfig, resolvePerTargetCanonical, setCorsHeaders } from '../lib/domain.js';
-import { fetchTitleMetadata, parseTitleIdentifier, METAHUB_IMAGE_BASE } from '../lib/metadata.js';
+import { fetchTitleMetadata, parseTitleIdentifier } from '../lib/metadata.js';
 import {
   DEFAULT_PREVIEW_IMAGE,
   cleanPreviewText,
@@ -73,14 +73,10 @@ export default async function handler(req, res) {
     280
   );
 
-  const imdbFallback = parsed.imdbId
-    ? `${METAHUB_IMAGE_BASE}/background/medium/${encodeURIComponent(parsed.imdbId)}/img`
-    : DEFAULT_PREVIEW_IMAGE;
-  const posterFallback = parsed.imdbId
-    ? `${METAHUB_IMAGE_BASE}/poster/medium/${encodeURIComponent(parsed.imdbId)}/img`
-    : imdbFallback;
-  const backdrop = meta.backdrop || meta.image || suppliedImage || imdbFallback;
-  const poster = meta.poster || suppliedImage || posterFallback;
+  const metaPoster = safePreviewImage(meta.poster, '');
+  const metaBackdrop = safePreviewImage(meta.backdrop || meta.image, '');
+  const backdrop = metaBackdrop || suppliedImage || DEFAULT_PREVIEW_IMAGE;
+  const poster = metaPoster || suppliedImage || backdrop;
   const image = backdrop || poster;
 
   const yearPart = year ? ` (${year})` : '';

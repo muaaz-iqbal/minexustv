@@ -1,4 +1,5 @@
 import { getSeoRuntimeConfig, resolveSameHostSiteUrl, setCorsHeaders, RTDB_BASE } from '../lib/domain.js';
+import { safePreviewImage } from '../lib/preview-page.js';
 
 /* MINEXUS CINEMA — Sitemap family (GSC "Couldn't fetch"-proof)
    ---------------------------------------------------------------------------
@@ -13,8 +14,6 @@ import { getSeoRuntimeConfig, resolveSameHostSiteUrl, setCorsHeaders, RTDB_BASE 
    no auth, no redirects, no noindex — static hosts copy these at build time
    (build-firebase) and proxy them live (vercel.json / firebase.json rewrites).
 --------------------------------------------------------------------------- */
-
-const IMGB = 'https://images.metahub.space';
 
 /* The RSS feed shares this API function with the sitemap family so the
    deployment stays within Vercel's Hobby serverless-function limit. */
@@ -93,7 +92,7 @@ async function fetchCinemetaCatalog(type, catalog = 'top', max = 70) {
     id: m.id,
     name: m.name || '',
     type,
-    poster: m.poster || `${IMGB}/poster/medium/${m.id}/img`
+    poster: safePreviewImage(m.poster, '')
   }));
 }
 
@@ -115,8 +114,8 @@ async function fetchTmdbTrending(apiKey, tmdbType, path) {
         name: item.title || item.name || '',
         type: tmdbType === 'tv' ? 'series' : 'movie',
         poster: item.poster_path
-          ? `https://image.tmdb.org/t/p/w500${item.poster_path}`
-          : `${IMGB}/poster/medium/${ext.imdb_id}/img`
+          ? safePreviewImage(`https://image.tmdb.org/t/p/w500${item.poster_path}`, '')
+          : ''
       };
     })
   );
@@ -359,7 +358,7 @@ export default async function handler(req, res) {
       lastmod: today,
       changefreq: 'weekly',
       priority: seenIds.size <= 50 ? '0.85' : '0.7',
-      image: item.poster || '',
+      image: safePreviewImage(item.poster, ''),
       title: item.name || ''
     };
     (kind === 'series' ? seriesEntries : movieEntries).push(entry);
