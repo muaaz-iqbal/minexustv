@@ -1,11 +1,11 @@
-/* MINEXUS CINEMA — Edge Resolver
+/* Mizanflix Cinema — Edge Resolver
    ----------------------------------------------------------------------------
    POST /api/resolver   body: { cands: [{ key, server, url }, ...] }
    GET  /api/resolver?cands=<url-encoded JSON array>
 
    Probes admin-configured DIRECT source patterns (HLS/m3u8, MP4, DASH) behind
    the enabled Firebase streaming servers, in order, from the edge — so the
-   browser gets a normalized playable source list for the MINEXUS Custom
+   browser gets a normalized playable source list for the MIZANFLIX Custom
    Player instead of an embed page. If nothing is playable the response asks
    the client to fall back to the existing embed flow (DRM/CORS-blocked
    sources land there automatically when the browser refuses them).

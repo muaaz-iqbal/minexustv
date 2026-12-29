@@ -1,4 +1,4 @@
-/* MINEXUS CINEMA — Safe direct-file download proxy
+/* Mizanflix Cinema — Safe direct-file download proxy
    ----------------------------------------------------------------------------
    GET /api/download?url=<encoded>&filename=<optional>
 
@@ -74,7 +74,7 @@ function sanitizeFilename(name, urlPath) {
     try { base = decodeURIComponent(urlPath.split('/').pop() || ''); } catch { base = ''; }
     base = String(base).replace(/[^A-Za-z0-9._ -]/g, '').trim().slice(0, 64);
   }
-  if (!base) base = 'minexus-download';
+  if (!base) base = 'mizanflix-download';
   if (!/\.[A-Za-z0-9]{2,5}$/.test(base)) base += '.mp4';
   return base;
 }

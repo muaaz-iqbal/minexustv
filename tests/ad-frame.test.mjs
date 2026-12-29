@@ -48,7 +48,7 @@ test('a loaded nested creative sends a correlated v2 confirmation', async (t) =>
   await tick();
   const filled = messages.filter((message) => message.type === 'filled');
   assert.equal(filled.length, 1);
-  assert.equal(filled[0].source, 'minexus-adsterra-v2');
+  assert.equal(filled[0].source, 'mizanflix-adsterra-v2');
   assert.equal(filled[0].unitId, 'mx-ad-test');
   assert.equal(filled[0].token, 'test-token');
   assert.equal(filled[0].confirmed, true);

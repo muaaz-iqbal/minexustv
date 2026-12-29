@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Builds `firebase-dist/` for deploying MINEXUS TV to https://minexustvs.web.app
+ * Builds `firebase-dist/` for deploying Mizanflix Cinema to https://minexustvs.web.app
  * while all serverless APIs (/api/music, /api/youtube, /api/stream, /api/sitemap, etc.)
  * stay blazing-fast on Vercel (https://minexustv.vercel.app).
  *
@@ -141,9 +141,9 @@ async function main() {
     // feed.xml/rss.xml also always exist on the Firebase host.
     const escXml = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const feedPosts = [
-      ['Muaaz Iqbal — Complete Profile: Founder of MINEXUS CINEMA & Mizanora Org', 'muaaz-iqbal-full-profile', 'Full profile of Muaaz Iqbal (born 27 November 2009, Kasur): GitHub, YouTube, social links, projects, timeline and contact channels.'],
-      ['Mizanora Org Ecosystem Guide 2026: All Official Websites & Links', 'mizanora-org-ecosystem-guide', 'Every official Mizanora Org property in one place — MINEXUS CINEMA, Mizanora, BarakatWave TV, Asaan Lang, SIRAVEX and all social profiles.'],
-      ['Muaaz Iqbal — Developer, Entrepreneur and Educator', 'muaaz-iqbal', 'The story behind MINEXUS TV and the MiTV Network.'],
+      ['Muaaz Iqbal — Complete Profile: Founder of Mizanflix Cinema & Mizanora Org', 'muaaz-iqbal-full-profile', 'Full profile of Muaaz Iqbal (born 27 November 2009, Kasur): GitHub, YouTube, social links, projects, timeline and contact channels.'],
+      ['Mizanora Org Ecosystem Guide 2026: All Official Websites & Links', 'mizanora-org-ecosystem-guide', 'Every official Mizanora Org property in one place — Mizanflix Cinema, Mizanora, BarakatWave TV, Asaan Lang, SIRAVEX and all social profiles.'],
+      ['Muaaz Iqbal — Developer, Entrepreneur and Educator', 'muaaz-iqbal', 'The story behind Mizanflix Cinema and the MiTV Network.'],
       ['Best Pakistani Movies to Watch in 2026', 'best-pakistani-movies-2026', 'Our picks for the top Pakistani films of the year.'],
       ['Best Web Series to Binge in 2026', 'best-web-series-2026', 'The most talked-about Hindi, Urdu, and international web series this year.'],
       ['Daily Quran Ayat with Urdu and English Translation', 'daily-quran-ayat', 'A new ayah every day with Arabic, Urdu and English.'],
@@ -153,7 +153,7 @@ async function main() {
       ['How to Watch Live TV Online for Free', 'how-to-watch-live-tv-free', 'A simple guide to streaming live news, sports, and entertainment channels.']
     ];
     const pubDate = new Date().toUTCString();
-    const rss = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>\n<title>MINEXUS CINEMA Blog</title>\n<link>${PRIMARY}/blog</link>\n<description>Movies, series, live TV guides and Mizanora Org updates from MINEXUS CINEMA.</description>\n${feedPosts.map(([t, slug, d]) => `<item><title>${escXml(t)}</title><link>${PRIMARY}/blog/${slug}</link><guid>${PRIMARY}/blog/${slug}</guid><pubDate>${pubDate}</pubDate><description>${escXml(d)}</description></item>`).join('\n')}\n</channel></rss>`;
+    const rss = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>\n<title>Mizanflix Cinema Blog</title>\n<link>${PRIMARY}/blog</link>\n<description>Movies, series, live TV guides and Mizanora Org updates from Mizanflix Cinema.</description>\n${feedPosts.map(([t, slug, d]) => `<item><title>${escXml(t)}</title><link>${PRIMARY}/blog/${slug}</link><guid>${PRIMARY}/blog/${slug}</guid><pubDate>${pubDate}</pubDate><description>${escXml(d)}</description></item>`).join('\n')}\n</channel></rss>`;
     fs.writeFileSync(path.join(OUT, 'feed.xml'), rss, 'utf8');
     fs.writeFileSync(path.join(OUT, 'rss.xml'), rss, 'utf8');
     console.log(`[firebase-build] Generated local feed.xml for ${PRIMARY}`);

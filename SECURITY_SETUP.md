@@ -1,17 +1,17 @@
-# MINEXUS CINEMA — Security, Admin Provisioning & Migration Guide
+# Mizanflix Cinema — Security, Admin Provisioning & Migration Guide
 
-This guide documents **owner-only** setup steps for securing **MINEXUS CINEMA** (formerly MINEXUS TV) without storing secrets in code, GitHub, chat, or publicly readable Firebase paths.
+This guide documents **owner-only** setup steps for securing **Mizanflix Cinema** (formerly Mizanflix Cinema) without storing secrets in code, GitHub, chat, or publicly readable Firebase paths.
 
 > **IMPORTANT:** Do NOT deploy rules or modify production Firebase data until you have reviewed the preview deployment and taken a backup export.
 
 ---
 
-## 1. Provision the Owner Admin Account (`MINEXUS.ADMIN@GMAIL.COM`)
+## 1. Provision the Owner Admin Account (`MIZANFLIX.ADMIN@GMAIL.COM`)
 
 Admin authorization is **strictly UID-based** (`/admins/{uid}: true` in Firebase RTDB + verified Firebase Auth token). Checking an email string on the client alone is **never** trusted.
 
 1. Open **Firebase Console → Authentication → Users** (project: `minexustvs`).
-2. Create or verify the owner account for **`MINEXUS.ADMIN@GMAIL.COM`** with a strong, unique password (**never reuse any previously shared password**).
+2. Create or verify the owner account for **`MIZANFLIX.ADMIN@GMAIL.COM`** with a strong, unique password (**never reuse any previously shared password**).
 3. Copy the account's **User UID** (e.g., `AbC123...`).
 4. Open **Firebase Console → Realtime Database → Data**.
 5. Under `/admins`, add:
@@ -31,7 +31,7 @@ Admin authorization is **strictly UID-based** (`/admins/{uid}: true` in Firebase
 Currently in live RTDB, `app_config/tmdb_api_key` is publicly readable because `app_config/.read` is `true`.
 
 ### Safe Zero-Downtime Migration Steps:
-1. Open **Vercel Dashboard → Project `minexustv` → Settings → Environment Variables**.
+1. Open **Vercel Dashboard → Project `mizanflixtv` → Settings → Environment Variables**.
 2. Add the server-side environment variable (name only; paste your key in Vercel UI):
    - `TMDB_API_KEY` (Production, Preview, Development)
    - Optional: `GROQ_API_KEY` (if using server-side AI proxy)

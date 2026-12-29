@@ -1,10 +1,10 @@
-/* MINEXUS CINEMA — Service Worker v14 (2026 UI/UX reconciliation)
+/* Mizanflix Cinema — Service Worker v14 (2026 UI/UX reconciliation)
    - Network-first for public app shell with clean offline fallback
    - STRICTLY NEVER caches /admin, /admin-recover, /api/*, auth, or private data
    - Only caches verified HTTP 200 responses
    - Supports explicit SKIP_WAITING activation when user confirms update prompt */
 
-const CACHE_VERSION = 'minexus-cinema-v34-20261228footer';
+const CACHE_VERSION = 'mizanflix-cinema-v34-20261228footer';
 const STATIC_CACHE = CACHE_VERSION + '-static';
 
 const PRECACHE_ASSETS = [
@@ -83,7 +83,7 @@ self.addEventListener('fetch', (e) => {
         const cached = (await caches.match(req, { ignoreSearch: true })) || (isHTML ? await caches.match('/') : null);
         if (cached) return cached;
         return new Response(
-          '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MINEXUS CINEMA — Offline</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#08090d;color:#f3f4f8;font-family:system-ui,sans-serif;text-align:center;padding:24px}.box{max-width:380px}h1{font-size:20px;margin-bottom:8px;color:#d4af37}p{color:#9ca3b5;font-size:14px;line-height:1.6}button{margin-top:16px;padding:10px 20px;border-radius:10px;border:none;background:#d91e2a;color:#fff;font-weight:700;cursor:pointer}</style></head><body><div class="box"><h1>MINEXUS CINEMA is Offline</h1><p>Check your internet connection and retry to load live movies, series, and the release calendar.</p><button onclick="location.reload()">Retry</button></div></body></html>',
+          '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mizanflix Cinema — Offline</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#08090d;color:#f3f4f8;font-family:system-ui,sans-serif;text-align:center;padding:24px}.box{max-width:380px}h1{font-size:20px;margin-bottom:8px;color:#d4af37}p{color:#9ca3b5;font-size:14px;line-height:1.6}button{margin-top:16px;padding:10px 20px;border-radius:10px;border:none;background:#d91e2a;color:#fff;font-weight:700;cursor:pointer}</style></head><body><div class="box"><h1>Mizanflix Cinema is Offline</h1><p>Check your internet connection and retry to load live movies, series, and the release calendar.</p><button onclick="location.reload()">Retry</button></div></body></html>',
           { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
         );
       }

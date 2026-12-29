@@ -1,4 +1,4 @@
-/* ==================== MINEXUS CINEMA — STUDIOS & INDUSTRIES HUB ====================
+/* ==================== Mizanflix Cinema — STUDIOS & INDUSTRIES HUB ====================
    Universal Studio/Company/Industry catalog engine (browser UI).
    Data + pure logic mirror lib/studios.js exactly (catalog, Marvel
    timeline, collation, sorting, dedupe) — tests/studios.test.mjs guards
@@ -30,7 +30,7 @@
   ];
   var KIND_LABELS = { company: 'Studio', network: 'Network', industry: 'Industry', custom: 'Custom' };
   /* Home feed plan is derived from the full catalog via
-     buildHomeFeedPlan() — MINEXUS-style Trending + Top Rated rows for
+     buildHomeFeedPlan() — MIZANFLIX-style Trending + Top Rated rows for
      every network (movies AND series), then a featured shelf for each
      remaining studio/industry. There is no separate featured shortlist
      to drift out of sync. */
@@ -206,7 +206,7 @@
       if (!merged.poster && raw.poster) { merged.poster = raw.poster; changed = true; }
       if (!merged.backdrop && raw.backdrop) { merged.backdrop = raw.backdrop; changed = true; }
       if ((merged.rating == null || merged.rating === '') && raw.rating) { merged.rating = raw.rating; changed = true; }
-      if ((!merged.synopsis || merged.synopsis === 'Watch now in full HD on MINEXUS TV.') && raw.synopsis && raw.synopsis !== merged.synopsis) { merged.synopsis = raw.synopsis; changed = true; }
+      if ((!merged.synopsis || merged.synopsis === 'Watch now in full HD on Mizanflix Cinema.') && raw.synopsis && raw.synopsis !== merged.synopsis) { merged.synopsis = raw.synopsis; changed = true; }
       if (changed) out[pos] = merged;
     });
     return out;
@@ -281,7 +281,7 @@
       return false;
     });
   }
-  /* MINEXUS-style feed plan (mirror lib/studios.js): Trending + Top Rated
+  /* MIZANFLIX-style feed plan (mirror lib/studios.js): Trending + Top Rated
      rows for EVERY network across movies AND series, aggregated rows for
      all networks, then a featured shelf per remaining studio/industry. */
   function feedMediaPlan(entry) {
@@ -385,7 +385,7 @@
     query: '',
     visibleList: [],
     token: 0,
-    feedRows: [],          // planned MINEXUS-style rows (data only)
+    feedRows: [],          // planned MIZANFLIX-style rows (data only)
     homeFeedLoaded: false,
     searchToken: 0,
     titleSearchTimer: null
@@ -583,8 +583,8 @@
     _logoWatchTimer = setTimeout(tick, 600);
   }
 
-  /* ---------------- Home feed (MINEXUS-style) ----------------
-     The feed mirrors the MINEXUS home feed: a Trending row and a Top Rated
+  /* ---------------- Home feed (MIZANFLIX-style) ----------------
+     The feed mirrors the MIZANFLIX home feed: a Trending row and a Top Rated
      row aggregated across ALL networks, then a Trending + a Top Rated shelf
      PER network for BOTH series and movies (networks used to render only a
      single popularity shelf, and several collapsed to nothing, so their
@@ -647,7 +647,7 @@
     var data = await fetchTmdbDiscoverPage(params, media, limit);
     return data.items;
   }
-  /* MINEXUS home feed sources a Trending row from /trending/{type}/day and a
+  /* MIZANFLIX home feed sources a Trending row from /trending/{type}/day and a
      Top Rated row from /{type}/top_rated. The studio feed now uses exactly
      the same two TMDB endpoints for its aggregate rows. */
   async function fetchGlobalFeed(sort, media, limit) {
@@ -1674,7 +1674,7 @@
       }
       var feedAll = e.target.closest && e.target.closest('[data-mxfeed-all]');
       if (feedAll) {
-        // Aggregate "View all →": mirror the MINEXUS home feed's own See All
+        // Aggregate "View all →": mirror the MIZANFLIX home feed's own See All
         // buttons, which navigate to the Movies/Series view and apply the
         // matching Trending / Top Rated filter pill there.
         var allMedia = feedAll.getAttribute('data-mxfeed-allmedia') === 'tv' ? 'series' : 'movies';

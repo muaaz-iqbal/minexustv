@@ -13,7 +13,7 @@ function hasLabel(document, element) {
   return Boolean(element.id && Array.from(document.querySelectorAll('label[for]')).some((label) => label.htmlFor === element.id));
 }
 
-test('login is a same-origin MINEXUS frame, never a Google Accounts frame', () => {
+test('login is a same-origin MIZANFLIX frame, never a Google Accounts frame', () => {
   const document = new JSDOM(html).window.document;
   const frame = document.getElementById('mxLoginFrame');
   assert.ok(frame, 'account gate contains the login frame');

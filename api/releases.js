@@ -547,7 +547,7 @@ export default async function handler(req, res) {
     });
     const safeFilename = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'release';
     res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="minexus-cinema-${safeFilename}.ics"`);
+    res.setHeader('Content-Disposition', `attachment; filename="mizanflix-cinema-${safeFilename}.ics"`);
     res.setHeader('Cache-Control', 'public, max-age=3600');
     res.status(200).send(ics);
     return;

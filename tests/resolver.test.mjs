@@ -42,7 +42,7 @@ test('classifyMedia recognizes HLS, DASH, and MP4 by header and by sniffing', ()
 });
 
 test('sanitizeCandidate enforces scheme, size, and credential rules', () => {
-  assert.ok(sanitizeCandidate({ url: 'https://cdn.example.com/a.m3u8', server: 'MINEXUS PRO', key: 'pro' }));
+  assert.ok(sanitizeCandidate({ url: 'https://cdn.example.com/a.m3u8', server: 'MIZANFLIX PRO', key: 'pro' }));
   assert.equal(sanitizeCandidate({ url: 'file:///etc/passwd' }), null);
   assert.equal(sanitizeCandidate({ url: 'ftp://x.example.com/a' }), null);
   assert.equal(sanitizeCandidate({ url: 'https://user:pass@x.example.com/a' }), null);

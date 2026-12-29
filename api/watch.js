@@ -58,7 +58,7 @@ export default async function handler(req, res) {
   const meta = metadata || {};
   const kind = meta.kind || (requestedType === 'movie' ? 'movie' : 'series');
   const isSeries = kind === 'series';
-  const baseTitle = meta.title || suppliedTitle || `Watch on MINEXUS CINEMA (${id})`;
+  const baseTitle = meta.title || suppliedTitle || `Watch on Mizanflix Cinema (${id})`;
   const coordinateLabel = isSeries && (season || episode)
     ? ` S${String(season || 1).padStart(2, '0')}:E${String(episode || 1).padStart(2, '0')}`
     : '';
@@ -69,7 +69,7 @@ export default async function handler(req, res) {
   const rating = meta.rating ? String(meta.rating) : '';
   const genres = Array.isArray(meta.genres) ? meta.genres.filter(Boolean).slice(0, 3) : [];
   const synopsis = cleanPreviewText(
-    meta.description || suppliedDescription || `Explore & stream ${title} on MINEXUS CINEMA.`,
+    meta.description || suppliedDescription || `Explore & stream ${title} on Mizanflix Cinema.`,
     280
   );
 
@@ -80,7 +80,7 @@ export default async function handler(req, res) {
   const image = backdrop || poster;
 
   const yearPart = year ? ` (${year})` : '';
-  const ogTitle = `${title}${yearPart} — MINEXUS CINEMA`;
+  const ogTitle = `${title}${yearPart} — Mizanflix Cinema`;
   const detailBits = [
     rating ? `⭐ ${rating}/10` : '',
     ...genres
@@ -124,7 +124,7 @@ export default async function handler(req, res) {
     url: canonicalUrl,
     type: isSeries ? 'video.tv_show' : 'video.movie',
     target: redirectTarget,
-    targetLabel: 'Watch on MINEXUS TV',
+    targetLabel: 'Watch on Mizanflix Cinema',
     // Crawlers get the metadata page, while a normal visitor goes straight
     // to the same-host player deep link as before.
     autoRedirect: !isSocialCrawlerRequest(req)

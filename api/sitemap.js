@@ -1,7 +1,7 @@
 import { getSeoRuntimeConfig, resolveSameHostSiteUrl, setCorsHeaders, RTDB_BASE } from '../lib/domain.js';
 import { safePreviewImage } from '../lib/preview-page.js';
 
-/* MINEXUS CINEMA — Sitemap family (GSC "Couldn't fetch"-proof)
+/* Mizanflix Cinema — Sitemap family (GSC "Couldn't fetch"-proof)
    ---------------------------------------------------------------------------
    ?type=full      (default) full urlset: static pages + movies + series + actors + blog
    ?type=index     sitemapindex listing sitemap.xml + the three child sitemaps
@@ -22,7 +22,7 @@ const FEED_POSTS = [
   { title: 'Best Web Series to Binge in 2026', path: '/blog/best-web-series-2026' },
   { title: 'How to Watch Live TV Online for Free', path: '/blog/how-to-watch-live-tv-free' },
   { title: 'Daily Quran Ayat with Urdu and English Translation', path: '/blog/daily-quran-ayat' },
-  { title: 'Muaaz Iqbal — Developer, Entrepreneur and Educator behind MINEXUS TV', path: '/blog/muaaz-iqbal' }
+  { title: 'Muaaz Iqbal — Developer, Entrepreneur and Educator behind Mizanflix Cinema', path: '/blog/muaaz-iqbal' }
 ];
 
 const STATIC_ROUTES = [
@@ -250,7 +250,7 @@ export async function feedHandler(req, res) {
   const xml =
     `<?xml version="1.0" encoding="UTF-8"?>` +
     `<rss version="2.0"><channel>` +
-    `<title>MINEXUS CINEMA</title>` +
+    `<title>Mizanflix Cinema</title>` +
     `<link>${SITE_URL}</link>` +
     `<description>Movies, series, live TV, YouTube Music and daily Quran ayat</description>` +
     `<language>en</language>` +

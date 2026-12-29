@@ -17,7 +17,7 @@ function makeController(t, body = '<div class="ad-banner-slot-320x50"></div>') {
   // IntersectionObserver path separately through the public scan/refresh API.
   window.IntersectionObserver = undefined;
   window.eval(source);
-  const controller = window.MinexusAdController;
+  const controller = window.MizanflixAdController;
   controller.init();
   controller.configure({
     adsterra: { key320x50: KEY, key468x60: '11111111111111111111111111111111', key300x250: '22222222222222222222222222222222' },
@@ -36,7 +36,7 @@ function mount(controller, el) {
 
 function message(window, record, overrides = {}) {
   const data = {
-    source: 'minexus-adsterra-v2',
+    source: 'mizanflix-adsterra-v2',
     unitId: record.frame.getAttribute('data-ad-unit-id'),
     token: record.token,
     type: 'filled',
@@ -49,8 +49,8 @@ function message(window, record, overrides = {}) {
 
 test('new controller is the only runtime global and init is idempotent', (t) => {
   const { window, controller } = makeController(t);
-  assert.equal(window.MinexusAdController, controller);
-  assert.equal(window.MinexusAdsEngine, undefined);
+  assert.equal(window.MizanflixAdController, controller);
+  assert.equal(window.MizanflixAdsEngine, undefined);
   assert.equal(window.AdSlotManager, undefined);
   assert.equal(window.AdsterraSlot, undefined);
   assert.equal(controller.init(), controller);
@@ -116,7 +116,7 @@ test('a stale message cannot confirm a replacement frame', (t) => {
   controller._unmount(first);
   const second = mount(controller, el);
   window.dispatchEvent(new window.MessageEvent('message', {
-    data: { source: 'minexus-adsterra-v2', unitId: oldUnit, token: oldToken, type: 'filled' },
+    data: { source: 'mizanflix-adsterra-v2', unitId: oldUnit, token: oldToken, type: 'filled' },
     origin: window.location.origin, source: oldSource
   }));
   assert.equal(second.state, 'loading');
@@ -200,9 +200,9 @@ test('pages with advertising use the new controller and none load retired runtim
     assert.ok(!html.includes('<script src="/ads-engine.js'), `${page} has no old engine script`);
     assert.ok(!html.includes('<script src="/js/ad-slot-manager.js'), `${page} has no old manager script`);
     assert.ok(!html.includes('<script src="/js/adsterra-slot.js'), `${page} has no old component script`);
-    assert.ok(!html.includes('window.MinexusAdsEngine'), `${page} has no old global`);
+    assert.ok(!html.includes('window.MizanflixAdsEngine'), `${page} has no old global`);
     if (html.includes('/js/ad-controller.js')) {
-      assert.ok(html.includes('MinexusAdController.init'), `${page} initializes the new controller`);
+      assert.ok(html.includes('MizanflixAdController.init'), `${page} initializes the new controller`);
     }
   }
   assert.ok(pages.some((page) => fs.readFileSync(page, 'utf8').includes('/js/ad-controller.js')));
@@ -221,7 +221,7 @@ test('hidden slots get a real observation probe before intersection mounting', (
     unobserve() {}
   };
   window.eval(source);
-  const controller = window.MinexusAdController;
+  const controller = window.MizanflixAdController;
   controller.init();
   controller.configure({ adsterra: { key320x50: KEY }, toggles: { adsterraBanners: true }, density: 'high', placement: {} });
   controller._sync();
@@ -319,7 +319,7 @@ test('a fixed wide slot stays collapsed when the viewport cannot fit it', (t) =>
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: 375 });
   window.IntersectionObserver = undefined;
   window.eval(source);
-  const controller = window.MinexusAdController;
+  const controller = window.MizanflixAdController;
   controller.init();
   controller.configure({
     adsterra: { key728x90: '33333333333333333333333333333333' },
@@ -342,7 +342,7 @@ test('a visible shell keeps its mounted unit instead of selecting a new key', (t
   const { window } = dom;
   window.IntersectionObserver = undefined;
   window.eval(source);
-  const controller = window.MinexusAdController;
+  const controller = window.MizanflixAdController;
   controller.init();
   controller.configure({
     adsterra: {
@@ -372,7 +372,7 @@ test('grid creatives retain native dimensions and scale to the poster card', (t)
   const { window } = dom;
   window.IntersectionObserver = undefined;
   window.eval(source);
-  const controller = window.MinexusAdController;
+  const controller = window.MizanflixAdController;
   controller.init();
   controller.configure({
     adsterra: { key160x300: '55555555555555555555555555555555' },

@@ -129,7 +129,7 @@ test('watch preview serves the movie title/artwork to Telegram without running S
     headers: { host: 'minexustv.vercel.app', 'user-agent': 'TelegramBot' }
   }, res);
   assert.equal(res.statusCode, 200);
-  assert.ok(res.body.includes('Test Movie (2026) — MINEXUS CINEMA'));
+  assert.ok(res.body.includes('Test Movie (2026) — Mizanflix Cinema'));
   assert.ok(res.body.includes('content="https://img.test/back.jpg"'));
   assert.ok(res.body.includes('content="https://img.test/poster.jpg"'));
   assert.ok(res.body.includes('watch=tt1234567'));
@@ -240,9 +240,9 @@ test('production share links use the metadata backend without changing their pat
 test('Telegram link and all share route registrations are present', () => {
   const html = fs.readFileSync('index.html', 'utf8');
   const contact = fs.readFileSync('contact.html', 'utf8');
-  assert.ok(html.includes('https://t.me/minexuscinema'));
-  assert.ok(html.includes('<a href="https://t.me/minexuscinema"'), 'home footer exposes a crawlable Telegram link');
-  assert.ok(contact.includes('https://t.me/minexuscinema'));
+  assert.ok(html.includes('https://t.me/mizanflixcinema'));
+  assert.ok(html.includes('<a href="https://t.me/mizanflixcinema"'), 'home footer exposes a crawlable Telegram link');
+  assert.ok(contact.includes('https://t.me/mizanflixcinema'));
   assert.ok(html.includes('function buildActorShareUrl'));
   assert.ok(html.includes("buildGenericShareUrl('live'"));
   assert.ok(html.includes("buildGenericShareUrl('music'"));

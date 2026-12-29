@@ -55,23 +55,25 @@ test('all API, lib, client js, and script modules pass node --check', () => {
   }
 });
 
-test('MINEXUS CINEMA branding is applied cleanly without fabricated 4K claims or misleading fallbacks', () => {
+test('Mizanflix Cinema branding is applied cleanly without fabricated 4K claims or misleading fallbacks', () => {
   const idx = fs.readFileSync('index.html', 'utf8');
   const adm = fs.readFileSync('admin.html', 'utf8');
   const man = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
 
-  assert.ok(idx.includes('MINEXUS CINEMA'), 'index.html should feature MINEXUS CINEMA brand');
-  assert.ok(adm.includes('MINEXUS CINEMA'), 'admin.html should feature MINEXUS CINEMA brand');
-  assert.equal(man.short_name, 'MINEXUS CINEMA');
+  assert.ok(idx.includes('Mizanflix Cinema'), 'index.html should feature Mizanflix Cinema brand');
+  assert.ok(adm.includes('Mizanflix Cinema'), 'admin.html should feature Mizanflix Cinema brand');
+  assert.equal(man.short_name, 'Mizanflix Cinema');
 
   assert.equal(/\b4K\b/i.test(idx), false, 'index.html must not contain unverified 4K claims');
   assert.equal(/\b4K\b/i.test(JSON.stringify(man)), false, 'manifest.json must not contain unverified 4K claims');
   assert.equal(idx.includes("return this.catalog(type, 'top', 'Romance'"), false, 'regional() must not silently fall back to Romance');
 
-  // Verify Cinematic Red & White Sci-Fi Tech Splash Screen ("MI" + typing "NEXUS") & 6-Theme Switcher
+  // Verify Cinematic Red & White Sci-Fi Tech Splash Screen ("MI" + typing "ZANFLIX") & 6-Theme Switcher
   assert.ok(idx.includes('id="mxCinemaSplash"'), 'index.html should include Cinematic Splash Screen');
   assert.ok(idx.includes('id="mxSplashCanvas"'), 'splash screen should include 60fps HTML5 canvas tech backdrop');
-  assert.ok(idx.includes('mx-splash-mi') && idx.includes('id="mxSplashNexusText"'), 'splash screen should render Red MI + letter-by-letter White NEXUS');
+  assert.ok(idx.includes('mx-splash-mi') && idx.includes('id="mxSplashNexusText"'), 'splash screen should render Red MI + letter-by-letter White ZANFLIX');
+  assert.ok(idx.includes("var WORD = 'ZANFLIX';"), 'splash typing word must be ZANFLIX so the lockup reads MIZANFLIX');
+  assert.ok(idx.includes("if (nexusEl) nexusEl.textContent = 'ZANFLIX';"), 'reduced-motion splash must show the full ZANFLIX word');
   assert.ok(!idx.includes("sessionStorage.getItem('mx_splash_seen')"), 'splash screen must play on every open and reload (no sessionStorage block)');
   assert.ok(idx.includes('id="mxSplashSkipBtn"'), 'index.html splash screen should include Skip Intro button');
   assert.ok(idx.includes('prefers-reduced-motion:reduce') || idx.includes('prefers-reduced-motion: reduce'), 'splash screen must respect prefers-reduced-motion');

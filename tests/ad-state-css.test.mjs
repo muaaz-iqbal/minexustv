@@ -70,7 +70,7 @@ test('active advertising runtime does not create house promos or custom-HTML sta
   assert.ok(!controller.includes('mx-house-filled'));
   assert.ok(!controller.includes('mx-house-ad'));
   assert.ok(!frame.includes('mx-house-filled'));
-  assert.ok(!frame.includes('Install MINEXUS'));
+  assert.ok(!frame.includes('Install MIZANFLIX'));
   assert.ok(!grade.includes('mx-house-filled'));
   assert.ok(!grade.includes('mx-ad-custom-loaded'));
 });

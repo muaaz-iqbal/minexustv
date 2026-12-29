@@ -1,5 +1,5 @@
 /* ============================================================================
-   MINEXUS CINEMA — FLAGSHIP UPGRADE STYLESHEET (cinema-grade design layer)
+   Mizanflix Cinema — FLAGSHIP UPGRADE STYLESHEET (cinema-grade design layer)
    Loaded LAST in the document so every rule here wins over the legacy
    design-system blocks without touching them.
 
@@ -2355,7 +2355,7 @@ body:has(#miniPlayer[style*="block"]) .pwa-nudge {
 .mx-org-disclaimer { font-size: 10.5px; color: var(--text3, #8a93a6); max-width: 640px; margin: 0 auto; line-height: 1.6; }
 .mx-status-line { font-size: 11px; color: var(--text2, #c7cede); margin-top: 6px; }
 
-/* MINEXUS YT: top-match picks (shown when every auto embed is blocked) */
+/* MIZANFLIX YT: top-match picks (shown when every auto embed is blocked) */
 .mx-yt-picks-title{font-size:12px;font-weight:800;color:#fff;margin:12px 0 8px}
 .mx-yt-picks{display:flex;gap:10px;overflow-x:auto;width:min(640px,92%);margin:0 auto;padding:2px 2px 8px;scroll-snap-type:x mandatory}
 .mx-yt-pick{flex:0 0 148px;scroll-snap-align:start;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:0;overflow:hidden;text-align:left;cursor:pointer;color:inherit;font-family:inherit}
@@ -2364,7 +2364,7 @@ body:has(#miniPlayer[style*="block"]) .pwa-nudge {
 .mx-yt-pick-meta{display:block;font-size:10px;color:var(--text3);padding:2px 8px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mx-yt-pick:hover,.mx-yt-pick:focus-visible{border-color:var(--accent,#e63946)}
 
-/* MINEXUS YT picks: embed-blocked channel badge */
+/* MIZANFLIX YT picks: embed-blocked channel badge */
 .mx-yt-pick{position:relative}
 .mx-yt-pick-badge{position:absolute;top:6px;left:6px;background:#e63946;color:#fff;font-size:9px;font-weight:800;letter-spacing:.02em;padding:2px 7px;border-radius:999px;box-shadow:0 1px 6px rgba(0,0,0,.5)}
 
@@ -2511,7 +2511,7 @@ body.pwa-visible #viewHome .footer,body.pwa-nudge-visible #viewHome .footer{padd
   .mx-feed-skel{width:125px;height:234px}
 }
 @keyframes mxSkelPulse{from{background-position:180% 0}to{background-position:-20% 0}}
-/* ===== STUDIOS v13 — MINEXUS-style network feed + network search ===== */
+/* ===== STUDIOS v13 — MIZANFLIX-style network feed + network search ===== */
 /* Aggregated Trending / Top Rated rows across ALL networks. */
 .mx-feed-row-agg .mx-feed-agg-title{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:900;color:var(--text);letter-spacing:.01em}
 .mx-feed-row-agg{border-bottom:1px solid var(--border);padding-bottom:14px}
@@ -3185,7 +3185,7 @@ body.mx-lights-out #viewLivePlayer .live-pro-bar {
    1. Adsterra boundaries: exactly ONE wrapper per section break, fixed
       geometry, never a raw <div> inside a carousel track.
    2. Poster cards: identical width/aspect/title/pill geometry in every row.
-   3. The fixed "Install MINEXUS CINEMA" bar can never overlap cards,
+   3. The fixed "Install Mizanflix Cinema" bar can never overlap cards,
       sliders or ads.
    ======================================================================== */
 

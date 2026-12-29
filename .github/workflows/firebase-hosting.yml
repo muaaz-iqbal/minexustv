@@ -1,4 +1,4 @@
-name: Deploy MINEXUS TV to Firebase Hosting (minexustvs.web.app)
+name: Deploy Mizanflix Cinema to Firebase Hosting (minexustvs.web.app)
 
 on:
   push:

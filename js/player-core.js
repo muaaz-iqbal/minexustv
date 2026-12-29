@@ -1,4 +1,4 @@
-/* MINEXUS CINEMA — shared player identity, episode and YouTube rules.
+/* Mizanflix Cinema — shared player identity, episode and YouTube rules.
  *
  * This file is intentionally a classic-script UMD module: index.html loads it
  * before the legacy inline app, while Node serverless modules import it for
