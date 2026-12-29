@@ -120,5 +120,62 @@ test('AI styles are present with a reduced-motion fallback', () => {
 
 test('service worker cache was bumped for the AI Studio release', () => {
   const src = read('sw.js');
-  assert.match(src, /mizanflix-cinema-v36-20261229aistudio/);
+  assert.match(src, /mizanflix-cinema-v37-20261229aifix/);
+});
+
+test('hidden AI layers never swallow clicks (the [hidden] display guard)', () => {
+  const css = read('css/cinema-grade.css');
+  // Both layers set display:flex, so an explicit [hidden] rule is required —
+  // otherwise an invisible full-screen layer covers the page and blocks every click.
+  assert.match(css, /\.mxai-overlay\[hidden\][\s\S]{0,80}display:\s*none/);
+  assert.match(css, /\.mxai-explain\[hidden\][\s\S]{0,80}display:\s*none/);
+});
+
+test('the catalog API is exposed to external scripts', () => {
+  const html = read('index.html');
+  assert.match(html, /window\.API = API;/, 'js/ai-search.js resolves results through window.API');
+});
+
+test('home search row keeps the AI button beside the search box', () => {
+  const html = read('index.html');
+  assert.match(html, /class="mx-search-row"/);
+  assert.match(html, /<div class="mx-search-row">\s*<div class="search-box-container">/);
+  const css = read('css/cinema-grade.css');
+  assert.match(css, /\.mx-search-row\{display:flex/);
+  assert.match(css, /\.mx-search-row \.search-box-container\{flex:1/);
+});
+
+test('AI button styling follows the site theme, including light theme', () => {
+  const css = read('css/cinema-grade.css');
+  assert.match(css, /html\.light-theme \.mxai-inline/);
+  assert.match(css, /html\.light-theme \.mxai-inline-hint-chip/);
+  assert.match(css, /var\(--font/);
+});
+
+test('home prompt chips open the overlay before searching', () => {
+  const src = read('js/ai-search.js');
+  const chipBlock = src.slice(src.indexOf("var chip = t.closest('[data-mxai-q]')"));
+  assert.match(chipBlock.slice(0, 500), /open\(chip\.getAttribute\('data-mxai-q'\)/);
+});
+
+test('AI Explain uses the element title, never the button label', () => {
+  const src = read('js/ai-search.js');
+  const explainBlock = src.slice(src.indexOf("var ex = t.closest('[data-mxai-explain]')"));
+  const head = explainBlock.slice(0, 600);
+  assert.match(head, /getAttribute\('data-mxai-explain'\)/);
+  assert.match(head, /if \(!exTitle\) return;/);
+  assert.ok(!/textContent\.trim\(\)/.test(head), 'must not fall back to the button label');
+});
+
+test('Gemini auth / quota / model failures are reported distinctly', () => {
+  const core = read('lib/ai.js');
+  assert.match(core, /'ai_auth'/);
+  assert.match(core, /'ai_quota'/);
+  assert.match(core, /'ai_model'/);
+  const api = read('api/seo-verify.js');
+  assert.match(api, /e\.code/);
+  const ui = read('js/ai-search.js');
+  for (const code of ['ai_auth', 'ai_quota', 'ai_model']) {
+    assert.ok(ui.includes(`'${code}'`), `frontend must explain ${code}`);
+  }
 });

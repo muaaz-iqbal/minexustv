@@ -3388,21 +3388,23 @@ html[data-mx-theme="oled"] body{background:#000000}
 <div class="view active" id="viewHome" tabindex="-1" aria-label="Home — movies, series, Live TV and more">
   <!-- SEARCH BAR (BELOW HEADER) -->
   <div class="mobile-search-row">
+    <div class="mx-search-row">
     <div class="search-box-container">
       <i class="fas fa-search search-box-icon"></i>
       <input type="text" class="search-box-input" id="homeSearchInput" placeholder="Search Pakistani, Indian &amp; international movies, series &amp; releases..." autocomplete="off" aria-label="Open deep search (Ctrl+K)">
       <span class="mx-kbd-hint" aria-hidden="true"><kbd>Ctrl</kbd><kbd>K</kbd></span>
       <button class="search-box-clear" id="homeSearchClear"><i class="fas fa-times"></i></button>
       <div class="search-dropdown" id="homeSearchDropdown"></div>
-      <button class="mxai-inline" id="mxAiInline" data-mxai-open-search aria-label="Open Mizanflix AI search">
+    </div>
+      <button class="mxai-inline" id="mxAiInline" data-mxai-open-search aria-label="Open Mizanflix AI search" title="Mizanflix AI Search — ask in your own words">
         <i class="fas fa-wand-magic-sparkles"></i><span>AI</span>
       </button>
     </div>
-  </div>
-  <div class="mxai-inline-hint" id="mxAiInlineHint">
+    <div class="mxai-inline-hint" id="mxAiInlineHint">
     <button type="button" class="mxai-inline-hint-chip" data-mxai-q="Feel-good Pakistani family movies to watch with kids tonight"><i class="fas fa-wand-magic-sparkles"></i> Pakistani family movies for tonight</button>
     <button type="button" class="mxai-inline-hint-chip" data-mxai-q="Dark crime thrillers similar to Money Heist"><i class="fas fa-user-secret"></i> Crime thrillers like Money Heist</button>
     <button type="button" class="mxai-inline-hint-chip" data-mxai-q="Best Hollywood sci-fi movies of the 2020s"><i class="fas fa-rocket"></i> Best sci-fi of the 2020s</button>
+    </div>
   </div>
 
   <!-- QUICK BROWSE STRIP -->
@@ -6316,6 +6318,9 @@ const API = {
     return byS;
   }
 };
+/* Exposed on window so external modules (AI Search, cinema upgrades) can
+   reach the catalog API — a top-level `const` is not a window property. */
+window.API = API;
 
 /* ---- STATE ---- */
 const S = {

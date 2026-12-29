@@ -248,6 +248,15 @@
     } else if (err === 'empty_query') {
       msg = 'Ask me something first.';
       hint = 'Try: "mind-bending sci-fi like Interstellar".';
+    } else if (err === 'ai_auth') {
+      msg = 'Google rejected the API key.';
+      hint = 'The site owner needs to paste a fresh Gemini key in Admin Control Room → AI Studio, then press Test Connection.';
+    } else if (err === 'ai_quota') {
+      msg = 'The free Gemini quota is used up for now.';
+      hint = 'Free tier resets daily — try again later, or switch to a lighter model in AI Studio.';
+    } else if (err === 'ai_model') {
+      msg = 'That Gemini model is not available.';
+      hint = 'The site owner should pick another model in Admin Control Room → AI Studio.';
     }
     return '<div class="mxai-notice error">' +
       '<div class="mxai-notice-icon"><i class="fas fa-triangle-exclamation"></i></div>' +
@@ -450,8 +459,10 @@
       var chip = t.closest('[data-mxai-q]');
       if (chip) {
         e.preventDefault();
-        var input = $('mxAiInput');
-        if (input) { input.value = chip.getAttribute('data-mxai-q'); run(); }
+        /* These chips also live on the home page (outside the overlay), so
+           the overlay has to be opened first — open() fills the input and
+           runs the search in one step, whether or not it is already open. */
+        open(chip.getAttribute('data-mxai-q') || '');
         return;
       }
 
@@ -482,17 +493,24 @@
       var openTitle = t.closest('[data-mxai-open]');
       if (openTitle) {
         e.preventDefault();
-        var oi = $('mxAiInput');
-        if (oi) { oi.value = openTitle.getAttribute('data-mxai-open'); run(); }
+        var oq = openTitle.getAttribute('data-mxai-open') || '';
+        if ($('mxAiExplain') && !$('mxAiExplain').hidden) closeExplain();
+        open(oq);
         return;
       }
 
       /* "AI Explain" buttons anywhere in the app */
       var ex = t.closest('[data-mxai-explain]');
       if (ex) {
+        /* The attribute carries the title to explain. Buttons that wire their
+           own handler (e.g. the hero spotlight) leave it empty and pass the
+           real item themselves — using textContent there would explain the
+           button label ("AI Explain") instead of the title. */
+        var exTitle = ex.getAttribute('data-mxai-explain') || ex.getAttribute('data-mxai-title') || '';
+        if (!exTitle) return;
         e.preventDefault();
         openExplain({
-          title: ex.getAttribute('data-mxai-explain') || ex.textContent.trim(),
+          title: exTitle,
           year: ex.getAttribute('data-mxai-year') || '',
           type: ex.getAttribute('data-mxai-type') || 'movie'
         });
