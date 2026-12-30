@@ -226,6 +226,8 @@ test('share and invite links retain exact episode coordinates', async (t) => {
   const dom = new JSDOM('<!doctype html><body></body>', { url: 'https://player.test/', runScripts: 'outside-only' });
   const { window } = dom;
   try {
+    window.eval(between(html, 'function mxLiveAccountUser()', 'function logAnalyticsEvent'));
+    window.auth = { currentUser: { uid: '12345678901234', isAnonymous: false } };
     window.eval(coreSource);
     window.eval(between(html, 'function mxIsSeriesItem(item)', 'function updateShareableUrl(item)'));
     window.eval(between(html, 'function buildShareUrl(item)', 'async function copyShareLink(item)'));

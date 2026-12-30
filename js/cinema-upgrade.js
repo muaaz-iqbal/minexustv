@@ -83,7 +83,9 @@
       theater: { open: false, docked: false, videoId: '', title: '', aspect: '16:9', autoplay: true, prevFocus: null },
       trailerCache: new Map(),
       syncedUid: null,
-      histBound: false,
+      histBoundUid: null,
+      histBoundRef: null,
+      histBoundCallback: null,
       lfCat: 'news',
       initialized: false
     }
@@ -2423,6 +2425,14 @@
     return !!m[id];
   };
 
+  function cwAccountUser() {
+    try {
+      if (typeof auth === 'undefined' || !auth || !auth.currentUser || auth.currentUser.isAnonymous) return null;
+      if (typeof S === 'undefined' || !S.user || S.user.uid !== auth.currentUser.uid) return null;
+      return S.user;
+    } catch (_) { return null; }
+  }
+
   function cwCurrentItem(item) {
     if (typeof window.mxCurrentPlayerItem === 'function') return window.mxCurrentPlayerItem(item);
     return item;
@@ -2687,17 +2697,22 @@
     if (clearBtn) {
       clearBtn.addEventListener('click', async () => {
         const local = lsGet(LS.cw, {});
-        const cloud = S.history || {};
+        const accountUser = cwAccountUser();
+        const cloud = accountUser ? S.history || {} : {};
         const keys = new Set(Object.keys(local));
         Object.values(local).forEach((entry) => { const key = cwStorageKey(entry); if (key) keys.add(key); });
         Object.values(cloud).forEach((entry) => { const key = cwStorageKey(entry); if (key) keys.add(key); });
         lsSet(LS.cw, {});
-        if (S.user && typeof db !== 'undefined' && db.ref) {
+        if (accountUser && typeof db !== 'undefined' && db.ref) {
           try {
             // Firebase's legacy keys are not necessarily the normalized
             // content keys. Read once and delete the raw rows that correspond
             // to the items represented by this rail.
-            const snap = await db.ref(`users/${S.user.uid}/history`).once('value');
+            const beforeRead = cwAccountUser();
+            if (!beforeRead || beforeRead.uid !== accountUser.uid) return;
+            const snap = await db.ref(`users/${accountUser.uid}/history`).once('value');
+            const afterRead = cwAccountUser();
+            if (!afterRead || afterRead.uid !== accountUser.uid) return;
             const raw = (snap && snap.val && snap.val()) || {};
             const representedItems = [...Object.values(local), ...Object.values(cloud)].filter(Boolean);
             const representedKeys = new Set(representedItems.map((item) => cwStorageKey(item)).filter(Boolean));
@@ -2717,32 +2732,55 @@
               // the show's IMDb/TMDB identity with a represented card.
               if ((normalizedKey && representedKeys.has(normalizedKey)) || rawMatch) keys.add(rawKey);
             });
+            const currentAccount = cwAccountUser();
+            if (!currentAccount || currentAccount.uid !== accountUser.uid) return;
             const updates = {};
-            keys.forEach((key) => { updates[`users/${S.user.uid}/history/${key}`] = null; });
+            keys.forEach((key) => { updates[`users/${accountUser.uid}/history/${key}`] = null; });
             if (Object.keys(updates).length) await db.ref().update(updates);
           } catch (_) {
             // The local clear above remains authoritative offline.
           }
         }
         renderContinueWatching();
-        toast(S.user ? 'Cleared Continue Watching on this device and account' : 'Cleared Continue Watching on this device', 'info');
+        toast(accountUser ? 'Cleared Continue Watching on this device and account' : 'Cleared Continue Watching on this device', 'info');
       });
     }
 
     // Firebase history changes re-render the rail live
     try {
       auth.onAuthStateChanged((user) => {
-        renderContinueWatching();
-        if (!user) return;
-        if (!MXFX._state.histBound) {
-          MXFX._state.histBound = true;
+        const liveAccount = cwAccountUser();
+        const accountUid = liveAccount ? liveAccount.uid : '';
+        // Detach the previous account's listener before rendering or binding a
+        // new one. Otherwise sign-out can leave cloud history in memory and an
+        // account switch can leave two listeners active.
+        if (MXFX._state.histBoundUid && MXFX._state.histBoundUid !== accountUid) {
           try {
-            db.ref(`users/${user.uid}/history`).on('value', () => renderContinueWatching());
+            if (MXFX._state.histBoundRef && MXFX._state.histBoundCallback) {
+              MXFX._state.histBoundRef.off('value', MXFX._state.histBoundCallback);
+            }
+          } catch (_) {}
+          MXFX._state.histBoundUid = null;
+          MXFX._state.histBoundRef = null;
+          MXFX._state.histBoundCallback = null;
+        }
+        renderContinueWatching();
+        // Anonymous Auth is only an optional analytics identity. Never bind or
+        // sync browser watch history into that identity's cloud user node.
+        if (!accountUid) return;
+        if (MXFX._state.histBoundUid !== accountUid) {
+          try {
+            const ref = db.ref(`users/${accountUid}/history`);
+            const callback = () => renderContinueWatching();
+            ref.on('value', callback);
+            MXFX._state.histBoundUid = accountUid;
+            MXFX._state.histBoundRef = ref;
+            MXFX._state.histBoundCallback = callback;
           } catch (_) {}
         }
-        if (MXFX._state.syncedUid !== user.uid) {
-          MXFX._state.syncedUid = user.uid;
-          MXFX.syncLocalToFirebase(user.uid);
+        if (MXFX._state.syncedUid !== accountUid) {
+          MXFX._state.syncedUid = accountUid;
+          MXFX.syncLocalToFirebase(accountUid);
         }
       });
     } catch (_) {}
@@ -2755,22 +2793,36 @@
      "Firebase sync hook" that turns browser-local state into cloud state. */
   MXFX.syncLocalToFirebase = async function (uid) {
     if (!uid) return;
+    // A cloud sync is an account operation, never an analytics/Anonymous Auth
+    // operation. Require a live, matching, non-anonymous Auth identity and the
+    // same cached account; missing/restoring/mismatched Auth must fail closed.
+    const accountUser = cwAccountUser();
+    if (!accountUser || accountUser.uid !== uid) return;
+    const isCurrentAccount = () => {
+      const current = cwAccountUser();
+      return !!current && current.uid === uid;
+    };
     try {
       const wl = lsGet(LS.wl, {});
       const wlIds = Object.keys(wl).slice(0, 30);
       if (wlIds.length) {
+        if (!isCurrentAccount()) return;
         const snap = await db.ref(`users/${uid}/watchlist`).once('value');
+        if (!isCurrentAccount()) return;
         const existing = snap.val() || {};
         const updates = {};
         wlIds.forEach((id) => {
           if (!existing[id]) updates[`users/${uid}/watchlist/${id}`] = { ...wl[id], savedAt: Date.now() };
         });
-        if (Object.keys(updates).length) await db.ref().update(updates);
+        if (Object.keys(updates).length && isCurrentAccount()) await db.ref().update(updates);
       }
+      if (!isCurrentAccount()) return;
       const cw = lsGet(LS.cw, {});
       const cwEntries = Object.entries(cw).slice(0, 40);
       if (cwEntries.length) {
+        if (!isCurrentAccount()) return;
         const snap = await db.ref(`users/${uid}/history`).once('value');
+        if (!isCurrentAccount()) return;
         const rawExisting = snap.val() || {};
         const existing = window.MXPlayerCore ? window.MXPlayerCore.normalizeHistoryMap(rawExisting) : rawExisting;
         const updates = {};
@@ -2816,7 +2868,7 @@
             }
           });
         });
-        if (Object.keys(updates).length) await db.ref().update(updates);
+        if (Object.keys(updates).length && isCurrentAccount()) await db.ref().update(updates);
       }
       logEv('local_sync', { watchlist: wlIds.length, continueWatching: cwEntries.length });
     } catch (_) { /* offline / rules denial — local copy remains authoritative */ }
@@ -2880,19 +2932,23 @@
      11b. ACCOUNT BACKUP — JSON export/import + shareable watchlist links
      ======================================================================== */
   function initAccountBackup() {
-    const buildPayload = () => ({
+    const buildPayload = () => {
+      const accountUser = cwAccountUser();
+      return {
       v: 1,
       app: 'Mizanflix Cinema',
       exportedAt: new Date().toISOString(),
-      watchlist: (typeof S !== 'undefined' && S.watchlist) || {},
-      history: (typeof S !== 'undefined' && S.history) || {},
-      likes: (typeof S !== 'undefined' && S.likes) || {},
-      searches: (typeof S !== 'undefined' && S.searches) || [],
+      // Cloud account fields are never exported from a cached/stale identity.
+      watchlist: accountUser ? S.watchlist || {} : {},
+      history: accountUser ? S.history || {} : {},
+      likes: accountUser ? S.likes || {} : {},
+      searches: accountUser ? S.searches || [] : [],
       localWatchlist: lsGet(LS.wl, []),
       continueWatching: lsGet(LS.cw, []),
       paletteRecent: lsGet(LS.recent, []),
       pinnedLiveChannels: lsGet(LS.liveFavs, [])
-    });
+      };
+    };
 
     document.addEventListener('click', async (e) => {
       const t = e.target;
@@ -2952,6 +3008,12 @@
       const reader = new FileReader();
       reader.onload = () => {
         try {
+          const importUser = cwAccountUser();
+          if (!importUser) {
+            toast('Sign in to import account backup data.', 'info');
+            fileIn.value = '';
+            return;
+          }
           const data = JSON.parse(String(reader.result || ''));
           let wl = 0, hist = 0, likes = 0, local = 0;
           const mergeInto = (target, src) => {
@@ -2969,11 +3031,11 @@
           });
           lsSet(LS.wl, ll);
           try { if (typeof refreshAccountCounts === 'function') refreshAccountCounts(); } catch (_) {}
-          if (S.user && data.watchlist) {
+          if (data.watchlist) {
             try {
               const upd = {};
               Object.keys(data.watchlist).forEach((k) => { if (!S.watchlist[k]) upd[`watchlist/${k}`] = data.watchlist[k]; });
-              if (Object.keys(upd).length) db.ref(`users/${S.user.uid}`).update(upd);
+              if (Object.keys(upd).length) db.ref(`users/${importUser.uid}`).update(upd);
             } catch (_) {}
           }
           toast(`Imported \u2014 ${wl + local} watchlist, ${hist} history, ${likes} likes added`, 'success');
@@ -3398,16 +3460,24 @@
 
     try {
       if (src.type === 'hls') {
-        if (window.Hls && typeof Hls.isSupported === 'function' && Hls.isSupported()) {
-          const hls = new Hls({ enableWorker: true, lowLatencyMode: false, backBufferLength: 60 });
+        const nativeHls = Boolean(video.canPlayType('application/vnd.apple.mpegurl'));
+        let hlsLibrary = window.Hls || null;
+        if (!hlsLibrary && !nativeHls && typeof window.mxEnsureHls === 'function') {
+          hlsLibrary = await window.mxEnsureHls().catch(() => null);
+          // The viewer may have closed the player or selected another source
+          // while the library was downloading. Never attach a stale session.
+          if (MXFX._state.native !== st || failed) return;
+        }
+        if (hlsLibrary && typeof hlsLibrary.isSupported === 'function' && hlsLibrary.isSupported()) {
+          const hls = new hlsLibrary({ enableWorker: true, lowLatencyMode: false, backBufferLength: 60 });
           st.hls = hls;
-          hls.on(Hls.Events.ERROR, (_e, d) => { if (d && d.fatal) fail(); });
-          hls.on(Hls.Events.MANIFEST_PARSED, () => { updateNativeQualityOptions(); updateNativeAudioOptions(); });
+          hls.on(hlsLibrary.Events.ERROR, (_e, d) => { if (d && d.fatal) fail(); });
+          hls.on(hlsLibrary.Events.MANIFEST_PARSED, () => { updateNativeQualityOptions(); updateNativeAudioOptions(); });
           hls.loadSource(src.url);
           hls.attachMedia(video);
           return;
         }
-        if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        if (nativeHls) {
           video.src = src.url; // Safari: native HLS
           return;
         }
@@ -3609,6 +3679,8 @@
     setTimeout(initRails, 2500);
   }
 
+  // MXFX is assigned at the top of this module, so interactive/deferred boot
+  // can run immediately without racing the inline app's global initialization.
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot, { once: true });
   } else {

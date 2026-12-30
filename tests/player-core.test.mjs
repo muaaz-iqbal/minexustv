@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  contentKey, contentBaseKey, historyKey, sameContent, findHistoryEntry, dedupeHistory,
+  contentKey, contentBaseKey, historyKey, sameContent, findHistoryEntry, dedupeHistory, nextWatchHistory,
   episodeIdentity, youtubeCacheKey, streamFixKey, applyStreamFix,
   chooseCanonicalFix, buildEpisodeCatalog, nextEpisodeCoordinate,
   buildYouTubeQueries, filterYouTubeCandidates
@@ -70,6 +70,33 @@ test('history dedupe unions watched episodes and back-fills network identity', (
   assert.equal(merged[0].networkId, 815);
   assert.deepEqual(merged[0].watchedEps['1'], [1]);
   assert.deepEqual(merged[0].watchedEps['2'], [1, 2]);
+});
+
+test('watch activity records per-episode counts and preserves first/last timestamps', () => {
+  const first = nextWatchHistory(null, { title: 'Mannat', season: 1, episode: 2 }, 1000);
+  assert.equal(first.watchCount, 1);
+  assert.equal(first.firstWatchedAt, 1000);
+  assert.equal(first.lastWatchedAt, 1000);
+  const second = nextWatchHistory(first, { title: 'Mannat', season: 1, episode: 2, progress: 0.4 }, 2000);
+  assert.equal(second.watchCount, 2);
+  assert.equal(second.firstWatchedAt, 1000);
+  assert.equal(second.lastWatchedAt, 2000);
+  assert.equal(second.progress, 0.4);
+  const legacy = nextWatchHistory({ title: 'Mannat', season: 1, episode: 2, watchedAt: 500 }, { title: 'Mannat' }, 3000);
+  assert.equal(legacy.watchCount, 2, 'a legacy row represents one previous watch');
+  assert.equal(legacy.firstWatchedAt, 500);
+  assert.notEqual(historyKey({ ...show, season: 1, episode: 1 }), historyKey({ ...show }));
+});
+
+test('history dedupe retains activity counts instead of dropping them', () => {
+  const merged = dedupeHistory([
+    { ...show, season: 1, episode: 2, watchedAt: 100, watchCount: 1 },
+    { ...show, season: 1, episode: 2, lastWatchedAt: 300, watchedAt: 300, watchCount: 3 }
+  ]);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].watchCount, 3);
+  assert.equal(merged[0].firstWatchedAt, 100);
+  assert.equal(merged[0].lastWatchedAt, 300);
 });
 
 test('episode and YouTube cache identities include network metadata', () => {

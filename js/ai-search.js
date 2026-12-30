@@ -49,18 +49,24 @@
 
   function $(id) { return doc.getElementById(id); }
 
+  function isSearchDisabled(status) {
+    return !!(status && (status.enabled === false || status.allowSearch === false));
+  }
+
+  function isExplainDisabled(status) {
+    return !!(status && (status.enabled === false || status.allowExplain === false));
+  }
+
   function applyStatus(status) {
     state.status = status && typeof status === 'object' ? status : null;
-    var disabled = !!(state.status && state.status.enabled === false);
-    var explainOff = disabled || !!(state.status && state.status.allowExplain === false);
-    doc.documentElement.classList.toggle('mx-ai-search-disabled', disabled);
+    var searchOff = isSearchDisabled(state.status);
+    var explainOff = isExplainDisabled(state.status);
+    doc.documentElement.classList.toggle('mx-ai-search-disabled', searchOff);
     doc.documentElement.classList.toggle('mx-ai-explain-disabled', explainOff);
     var hint = $('mxAiInlineHint');
-    if (hint) hint.hidden = disabled;
-    if (disabled) {
-      if (state.open) close();
-      if ($('mxAiExplain') && !$('mxAiExplain').hidden) closeExplain();
-    }
+    if (hint) hint.hidden = searchOff;
+    if (searchOff && state.open) close();
+    if (explainOff && $('mxAiExplain') && !$('mxAiExplain').hidden) closeExplain();
     if (state.open && !state.busy) renderIdle();
   }
 
@@ -141,7 +147,7 @@
   /* ------------------------------------------------------------------ */
 
   function open(seed) {
-    if (state.status && state.status.enabled === false) {
+    if (isSearchDisabled(state.status)) {
       applyStatus(state.status);
       return;
     }
@@ -189,8 +195,7 @@
        admin switching allowExplain off without requiring a page reload. */
     return checkStatus().then(function (status) {
       if (seq !== state.explainSeq) return;
-      if (status && status.enabled === false) { applyStatus(status); return; }
-      if (status && status.allowExplain === false) { applyStatus(status); return; }
+      if (isExplainDisabled(status)) { applyStatus(status); return; }
       var el = $('mxAiExplain');
       $('mxAiExplainTitle').textContent = 'AI Explain';
       $('mxAiExplainSub').textContent = [payload.title, payload.year].filter(Boolean).join(' · ');
@@ -223,7 +228,7 @@
   function renderIdle() {
     var body = $('mxAiBody');
     if (!body) return;
-    if (state.status && state.status.enabled === false) {
+    if (isSearchDisabled(state.status)) {
       body.innerHTML = '<div class="mxai-notice"><div class="mxai-notice-icon"><i class="fas fa-eye-slash"></i></div>' +
         '<h3>AI Search is switched off</h3><p>Please use the normal catalog search instead.</p></div>';
       return;
@@ -302,6 +307,9 @@
     } else if (err === 'ai_disabled') {
       msg = 'AI search is switched off right now.';
       hint = 'Please try the normal search instead.';
+    } else if (err === 'search_disabled') {
+      msg = 'AI Search is switched off right now.';
+      hint = 'Please use the normal catalog search instead.';
     } else if (err === 'explain_disabled') {
       msg = 'AI Explain is switched off right now.';
       hint = 'The site owner has disabled title explanations.';
@@ -377,7 +385,7 @@
       renderIdle();
       return;
     }
-    if (state.status && state.status.enabled === false) {
+    if (isSearchDisabled(state.status)) {
       applyStatus(state.status);
       return;
     }
@@ -391,7 +399,7 @@
     request('search', { q: q })
       .then(function (ai) {
         if (seq !== state.seq) return;
-        if (state.status && state.status.enabled === false) {
+        if (isSearchDisabled(state.status)) {
           state.busy = false;
           applyStatus(state.status);
           return;
@@ -635,9 +643,6 @@
     checkStatus();
   }
 
-  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot);
-  else boot();
-
   win.MX_AI = {
     open: open,
     close: close,
@@ -645,4 +650,8 @@
     status: checkStatus,
     run: run
   };
+
+  // Publish MX_AI before booting; deferred scripts may execute at interactive.
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot, { once: true });
+  else boot();
 })(window, document);

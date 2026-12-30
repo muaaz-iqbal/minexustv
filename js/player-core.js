@@ -144,6 +144,28 @@
   }
   function historyKey(item) { return safeStorageKey(contentKey(item)); }
 
+  /* Atomically merge a confirmed play into an existing history row. Legacy
+     rows have no count, so their known baseline is one previous watch. */
+  function nextWatchHistory(entry, payload, now) {
+    const old = entry && typeof entry === 'object' && !Array.isArray(entry) ? entry : {};
+    const timestamp = Number.isFinite(Number(now)) && Number(now) > 0 ? Math.floor(Number(now)) : Date.now();
+    const hasHistory = Object.keys(old).length > 0;
+    const rawCount = Number(old.watchCount);
+    const previousCount = Number.isFinite(rawCount) && rawCount > 0
+      ? Math.floor(rawCount)
+      : (hasHistory ? 1 : 0);
+    const legacyFirstWatchedAt = Number(old.watchedAt) > 0 ? Number(old.watchedAt) : timestamp;
+    const firstWatchedAt = Number(old.firstWatchedAt) > 0 ? Number(old.firstWatchedAt) : legacyFirstWatchedAt;
+    return {
+      ...old,
+      ...payload,
+      watchedAt: timestamp,
+      lastWatchedAt: timestamp,
+      firstWatchedAt,
+      watchCount: Math.min(1000000, previousCount + 1)
+    };
+  }
+
   function normalizeHistoryMap(raw) {
     if (!raw || typeof raw !== 'object') return {};
     const out = {};
@@ -230,7 +252,7 @@
   }
 
   function entryTimestamp(it) {
-    const t = Number(it && (it.updatedAt ?? it.watchedAt ?? it.likedAt ?? it.savedAt ?? it.addedAt ?? it.ts ?? it.time ?? 0));
+    const t = Number(it && (it.lastWatchedAt ?? it.updatedAt ?? it.watchedAt ?? it.likedAt ?? it.savedAt ?? it.addedAt ?? it.ts ?? it.time ?? 0));
     return Number.isFinite(t) ? t : 0;
   }
 
@@ -252,7 +274,7 @@
       if (!prev) { byKey.set(key, { item, ts }); continue; }
       const [newer, older] = ts >= prev.ts ? [item, prev.item] : [prev.item, item];
       const merged = { ...older, ...newer };
-      for (const f of ['id', 'imdbId', 'tmdbId', 'networkId', 'networkName', 'title', 'poster', 'backdrop', 'year', 'type', 'rating', 'genres', 'synopsis', 'overview', 'season', 'episode', 'position', 'duration', 'progress']) {
+      for (const f of ['id', 'imdbId', 'tmdbId', 'networkId', 'networkName', 'title', 'poster', 'backdrop', 'year', 'type', 'rating', 'genres', 'synopsis', 'overview', 'season', 'episode', 'position', 'duration', 'progress', 'watchCount', 'firstWatchedAt', 'lastWatchedAt']) {
         const v = merged[f];
         if (v == null || v === '' || (Array.isArray(v) && !v.length) || (f === 'networkId' && Number(v) === 0 && Number(older[f]) > 0)) {
           if (older[f] != null && older[f] !== '') merged[f] = older[f];
@@ -268,6 +290,18 @@
         });
       });
       if (Object.keys(watchedEps).length) merged.watchedEps = watchedEps;
+      // Aliases can represent the same canonical row. Keep the greatest
+      // known count rather than adding duplicate alias rows together, and
+      // retain the earliest/latest activity for an honest admin timeline.
+      const counts = [older.watchCount, newer.watchCount]
+        .map(Number).filter(value => Number.isFinite(value) && value > 0);
+      if (counts.length) merged.watchCount = Math.max(...counts);
+      const firstTimes = [older.firstWatchedAt, newer.firstWatchedAt, older.watchedAt, newer.watchedAt]
+        .map(Number).filter(value => Number.isFinite(value) && value > 0);
+      if (firstTimes.length) merged.firstWatchedAt = Math.min(...firstTimes);
+      const lastTimes = [older.lastWatchedAt, newer.lastWatchedAt, older.watchedAt, newer.watchedAt]
+        .map(Number).filter(value => Number.isFinite(value) && value > 0);
+      if (lastTimes.length) merged.lastWatchedAt = Math.max(...lastTimes);
       byKey.set(key, { item: merged, ts: Math.max(ts, prev.ts) });
     }
     return Array.from(byKey.values()).sort((a, b) => b.ts - a.ts).map((e) => e.item);
@@ -690,6 +724,7 @@
     dedupeHistory,
     safeStorageKey,
     historyKey,
+    nextWatchHistory,
     normalizeHistoryMap,
     contentBaseKey,
     sameContent,

@@ -4,6 +4,17 @@ import { aiStatus, aiSearch, aiExplain, aiTest, diagnoseAi } from '../lib/ai.js'
 import { isAdminRequest } from '../lib/admin-auth.js';
 
 export default async function handler(req, res) {
+  // Referral is deliberately folded into this existing function to stay within
+  // Vercel's serverless-function limit. Dispatch before the public SEO CORS
+  // helper so this authenticated endpoint can enforce its own origin policy.
+  const initialQuery = req.query && typeof req.query === 'object' ? req.query : {};
+  const initialMode = String(Array.isArray(initialQuery.mode) ? initialQuery.mode[0] : initialQuery.mode || '').toLowerCase();
+  const requestPath = String(req.url || '').split('?')[0].replace(/\/+$/, '');
+  if (initialMode === 'referral' || requestPath === '/api/referral') {
+    const { referralHandler } = await import('../lib/referral-api.js');
+    return referralHandler(req, res);
+  }
+
   setCorsHeaders(res, 'GET, POST, OPTIONS');
   if (req.method === 'OPTIONS') {
     res.status(204).end();

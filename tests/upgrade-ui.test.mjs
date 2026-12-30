@@ -79,7 +79,7 @@ function makeHarness() {
     videos: [{ videoId: 'dQw4w9WgXcQ', title: 'Official Trailer', channel: 'Studio', views: '1M' }],
     shorts: [{ videoId: 'abcDEFghijk', title: 'Cinema Short', channel: 'Studio', views: '500K' }]
   });
-  w.auth = { onAuthStateChanged() { return () => {}; } };
+  w.auth = { currentUser: { uid: 'user-1', isAnonymous: false }, onAuthStateChanged() { return () => {}; } };
   w.db = {
     ref: () => ({
       on() {}, once() { return { val: () => ({}) }; },
@@ -491,6 +491,54 @@ test('Resolver + native Custom Player: ordered candidates skip disabled servers,
   }
 });
 
+test('late HLS loader cannot attach after the native player is torn down', async (t) => {
+  if (!JSDOM) { t.skip('jsdom not installed'); return; }
+  const dom = makeHarness();
+  const w = dom.window;
+  try {
+    await new Promise((res) => {
+      if (w.document.readyState !== 'loading') res();
+      else w.document.addEventListener('DOMContentLoaded', () => res(), { once: true });
+    });
+    await waitFor(() => w.MXFX && w.MXFX._state.initialized);
+    w.HTMLMediaElement.prototype.canPlayType = () => '';
+
+    let resolveHls;
+    let ensureCalls = 0;
+    let constructed = 0;
+    let attached = 0;
+    class FakeHls {
+      constructor() { constructed += 1; }
+      on() {}
+      loadSource() {}
+      attachMedia() { attached += 1; }
+      destroy() {}
+    }
+    FakeHls.isSupported = () => true;
+    FakeHls.Events = { ERROR: 'error', MANIFEST_PARSED: 'parsed' };
+    w.Hls = null;
+    w.mxEnsureHls = () => {
+      ensureCalls += 1;
+      return new Promise((resolve) => { resolveHls = resolve; });
+    };
+
+    const mounted = w.MXFX.mountNativePlayer([
+      { url: 'https://cdn.example.com/movie.m3u8', type: 'hls', server: 'Test', key: 'test' }
+    ], 1);
+    assert.equal(mounted, true);
+    await waitFor(() => ensureCalls === 1);
+    w.MXFX.teardownNative();
+    resolveHls(FakeHls);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    assert.equal(constructed, 0, 'a stale session must not construct hls.js after teardown');
+    assert.equal(attached, 0, 'a stale session must not attach media after teardown');
+    assert.equal(w.MXFX._state.native, null);
+  } finally {
+    w.close();
+  }
+});
+
 test('Continue Watching keeps one show card at the latest episode and resets new-episode progress', async (t) => {
   if (!JSDOM) { t.skip('jsdom not installed'); return; }
   const dom = makeHarness();
@@ -600,6 +648,7 @@ test('local sync migrates the raw legacy cloud key and preserves watched episode
       'code-only-e194': { ...show, episodeCode: 'S01E194', progress: 0.6, watchedAt: 75 }
     };
     let updates = null;
+    w.S.user = { uid: 'user-1' };
     w.db = {
       ref(path) {
         return {

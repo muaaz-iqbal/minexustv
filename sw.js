@@ -1,10 +1,11 @@
 /* Mizanflix Cinema — Service Worker v14 (2026 UI/UX reconciliation)
    - Network-first for public app shell with clean offline fallback
+   - Versioned JS/static assets use stale-while-revalidate for repeat visits
    - STRICTLY NEVER caches /admin, /admin-recover, /api/*, auth, or private data
    - Only caches verified HTTP 200 responses
    - Supports explicit SKIP_WAITING activation when user confirms update prompt */
 
-const CACHE_VERSION = 'mizanflix-cinema-v39-20261230ai';
+const CACHE_VERSION = 'mizanflix-cinema-v40-20261230perf';
 const STATIC_CACHE = CACHE_VERSION + '-static';
 
 const PRECACHE_ASSETS = [
@@ -16,7 +17,9 @@ const PRECACHE_ASSETS = [
 const BYPASS_PATTERNS = [
   '/admin', '/admin.html', '/admin-recover', '/admin-recover.html',
   '/login', '/login.html', '/api/', 'mizanflix.vercel.app/api/', '/ad-frame.html',
-  'firebase', 'firebaseio', 'googleapis',
+  // Only remote Firebase services are private/bypassed. The local, static
+  // /vendor/firebase-compat.js bundle is safe to cache for repeat visits.
+  'firebaseio', 'firebasedatabase.app', 'googleapis',
   'multiembed', 'autoembed', 'vidlink', 'vidsrc', 'smashystream', '2embed', 'kriss424',
   'youtube', 'ytimg', 'googlevideo',
   'cinemeta', 'strem.io',
@@ -68,7 +71,10 @@ self.addEventListener('fetch', (e) => {
 
   const isHTML = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
   const isAppShell = pathname === '/' || pathname === '/index.html';
-  const isAppScript = pathname.startsWith('/js/') || pathname === '/mx-domain.js';
+  // HTML and the small domain bootstrap stay network-first. Versioned JS and
+  // the local Firebase bundle use the static cache branch below, so repeat
+  // visits do not revalidate every module on the main thread.
+  const isAppScript = pathname === '/mx-domain.js';
 
   if (isHTML || isAppShell || isAppScript) {
     e.respondWith((async () => {

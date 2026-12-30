@@ -1786,9 +1786,6 @@
     bindEvents();
     subscribeCustom();
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
-
   window.MXStudios = {
     init: init,
     selectStudio: selectStudio,
@@ -1823,4 +1820,9 @@
       fetchGlobalFeed: fetchGlobalFeed
     }
   };
+
+  // Boot only after MXStudios has been published. Deferred scripts can see
+  // readyState=interactive, so this also protects the inline app's ordering.
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
+  else boot();
 })();

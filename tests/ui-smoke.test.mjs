@@ -74,7 +74,8 @@ test('Mizanflix Cinema branding is applied cleanly without fabricated 4K claims 
   assert.ok(idx.includes('mx-splash-mi') && idx.includes('id="mxSplashNexusText"'), 'splash screen should render Red MI + letter-by-letter White ZANFLIX');
   assert.ok(idx.includes("var WORD = 'ZANFLIX';"), 'splash typing word must be ZANFLIX so the lockup reads MIZANFLIX');
   assert.ok(idx.includes("if (nexusEl) nexusEl.textContent = 'ZANFLIX';"), 'reduced-motion splash must show the full ZANFLIX word');
-  assert.ok(!idx.includes("sessionStorage.getItem('mx_splash_seen')"), 'splash screen must play on every open and reload (no sessionStorage block)');
+  assert.ok(!idx.includes("sessionStorage.getItem('mx_splash_seen')"), 'splash screen must not use a sessionStorage block');
+  assert.ok(idx.includes("splashParams.get('splash') === '1'"), 'canvas intro is explicit opt-in, not a first-paint blocker');
   assert.ok(idx.includes('id="mxSplashSkipBtn"'), 'index.html splash screen should include Skip Intro button');
   assert.ok(idx.includes('prefers-reduced-motion:reduce') || idx.includes('prefers-reduced-motion: reduce'), 'splash screen must respect prefers-reduced-motion');
   assert.ok(!idx.includes('mx-cal-btn'), 'index.html must not contain stale .mx-cal-btn class references');
@@ -86,7 +87,8 @@ test('Mizanflix Cinema branding is applied cleanly without fabricated 4K claims 
   assert.ok(idx.includes('srv.sections || srv'), 'Home getReleases() must read srv.sections from /api/releases?action=home');
   assert.ok(idx.includes('MX_CALENDAR.openDetail'), 'Unreleased cards must open Release Detail Modal instead of empty player');
   assert.ok(idx.includes('id="homeRelSwitch"'), 'Home releases row should include All/Released/Upcoming switch');
-  assert.ok(idx.includes('user-scalable=no') && idx.includes('font-size:16px!important'), 'App-like no-zoom mobile viewport and iOS input 16px guard must be present');
+  assert.ok(!idx.includes('user-scalable=no') && !idx.includes('maximum-scale='), 'mobile viewport must allow accessible pinch zoom');
+  assert.ok(idx.includes('font-size:16px!important'), 'iOS input 16px guard must be present');
   assert.ok(!idx.includes('html,body{\n  max-width:100vw;overflow-x:hidden'), 'Never trap vertical scrolling via overflow-x:hidden on html,body');
   assert.ok(!idx.includes("document.addEventListener('touchend'"), 'Never hijack passive vertical touch scrolling with document touchend preventDefault');
   assert.ok(idx.includes('mxLatestTrailerModal') && idx.includes('mxLatestTrailerBar') && idx.includes('applyLatestTrailerConfig'), 'Web app must support admin-managed autoplaying Latest Trailer spotlight modal & Home bar');

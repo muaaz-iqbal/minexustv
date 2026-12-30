@@ -57,7 +57,7 @@ a{color:#00d2ff}
 <a href="/" class="back-link">← Back to Mizanflix Cinema</a>
 
 <h1>Privacy Policy</h1>
-<p class="updated">Last updated: 24 December 2026</p>
+<p class="updated">Last updated: 30 December 2026</p>
 
 <div class="ad-slot-policy" id="adsterraSlot320x50" style="display:none"></div>
 <div class="ad-banner-slot-970x250" style="display:none"></div>
@@ -67,11 +67,11 @@ a{color:#00d2ff}
 <h2>Information We Collect</h2>
 <ul>
   <li><strong>Account information:</strong> if you sign in with Google or email, we receive your name, email address, and profile photo from that provider, stored via Firebase Authentication.</li>
-  <li><strong>Usage data:</strong> what you watch, search for, add to your watchlist, like, and your leaderboard points/referral activity — stored against your account so features like watch history and recommendations work across devices.</li>
+  <li><strong>Usage data:</strong> what you watch, search for, add to your watchlist, like, and your leaderboard points/referral activity — stored against your account so features like watch history and recommendations work across devices. Signed-in history includes the last-watched time and a repeat-watch count so you and authorised administrators can review it transparently.</li>
   <li><strong>Data stored on your device:</strong> guest-mode watch history, watchlist, reminders, preferences, music downloads (audio/art files in your browser’s IndexedDB), and settings are kept in your browser’s local storage/IndexedDB so the app works without an account and survives sign-outs.</li>
-  <li><strong>Analytics events:</strong> aggregated feature-usage events (such as tab views and stream plays) that help us understand which features work. You can opt out of analytics in the app’s Settings. We do not sell analytics data.</li>
+  <li><strong>Analytics and diagnostic telemetry:</strong> optional first-party feature-usage events (such as tab views and stream plays), plus ad/stream/server health diagnostics, collected only after you explicitly accept the in-app Privacy &amp; Analytics notice. Analytics and telemetry are off by default; you can opt out at any time. We do not sell analytics data.</li>
   <li><strong>Reports you send:</strong> broken-link reports include the title, server, season/episode, the reason you selected, optional details you type, and a truncated user-agent string — used only to fix streams.</li>
-  <li><strong>Device information:</strong> basic technical data (browser type, general region) used for things like defaulting the right live-TV country and diagnosing errors.</li>
+  <li><strong>Device information:</strong> basic technical data (browser type, general region) used for things like defaulting the right live-TV country and diagnosing errors. Our watch-history and admin-activity views do not store precise location or IP addresses.</li>
 </ul>
 
 <h2>How We Use Information</h2>
@@ -108,8 +108,10 @@ a{color:#00d2ff}
 <h2>Your Choices</h2>
 <ul>
   <li>You can review and delete your watch history, watchlist, and likes at any time from your Account page; clearing Continue Watching on a device removes its local journal.</li>
-  <li>You can export a JSON copy of your history from your Account page.</li>
-  <li>You can opt out of analytics collection in Settings, and sign out at any time, which stops new activity from being linked to your account.</li>
+  <li>You can export a JSON copy of your account activity from your Account page, including title/episode history, Live TV history, watchlist, likes, searches and music.</li>
+  <li>You can clear your cloud title/episode and Live TV watch history from Account → Clear Cloud History. This removes saved timestamps, resume positions, repeat counts and recent-channel activity but keeps your watchlist, likes, searches, music and account. The existing Continue Watching Clear button controls the device-local journal separately.</li>
+  <li>Cloud watch history remains until you clear it or request account deletion. Authorised administrators can export an individual user's title/episode, Live TV, watchlist, likes, searches and music activity, or clear only the title/episode and Live TV history, from Registered Users; administrative clearing is recorded in the admin audit log. No separate covert watch-history store is created.</li>
+  <li>You can opt out of optional analytics collection from the in-app privacy notice. Your signed-in history remains available for core Continue Watching features and authorised admin review; you can clear or export it from your Account page.</li>
   <li>To request full deletion of your account data, contact us using the details below — we will remove it from our database and confirm.</li>
 </ul>
 

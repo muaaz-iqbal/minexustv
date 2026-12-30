@@ -6,14 +6,14 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
 <script>if(location.protocol==='http:'&&location.hostname!=='localhost'&&location.hostname!=='127.0.0.1'){location.replace('https:'+location.href.slice(5));}</script>
-<script src="/mx-domain.js?v=20261219f"></script>
-<script src="/js/catalog-match.js?v=20261230match"></script>
+<script src="/mx-domain.js?v=20261230perf"></script>
+<script src="/js/catalog-match.js?v=20261230perf" defer></script>
 <script src="/js/sound-fx.js?v=20261229sfx" defer></script>
 <script src="/js/mx-motion.js?v=20261229motion" defer></script>
 <script src="/js/ai-search.js?v=20261230ai2" defer></script>
 <script src="/js/seasonal-events.js?v=20261219f" defer></script>
 <script src="/js/calendar-ui.js?v=20261228auth" defer></script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Mizanflix Cinema — Movies, Web Series, Verified Release Calendar &amp; Live TV</title>
 <meta name="description" content="Explore Pakistani, Indian, Punjabi &amp; international movies, web series, a trustworthy movies &amp; episodes release calendar, Live TV, Music and daily Quran ayat on Mizanflix Cinema.">
 <meta name="keywords" content="mizanflix, mizanflix cinema, Mizanflix Cinema, mizanflix movies, mizanflix web series, release calendar, Pakistani movies, Urdu drama, Hindi web series, Punjabi movies, upcoming movies calendar, live TV, daily Quran ayat, Muaaz Iqbal, MiTV Network">
@@ -28,8 +28,6 @@
 <link rel="preconnect" href="https://images.metahub.space" crossorigin>
 <link rel="preconnect" href="https://v3-cinemeta.strem.io" crossorigin>
 <link rel="dns-prefetch" href="https://api.alquran.cloud">
-<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://api.themoviedb.org" crossorigin>
 <link rel="preconnect" href="https://www.youtube-nocookie.com" crossorigin>
 <link rel="dns-prefetch" href="https://i.ytimg.com">
@@ -100,22 +98,9 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/css/adsterra-slot.css?v=20261228c">
 
-<!-- Hls.js for Live TV Streams — only ever used once a person actually opens
-     a Live TV channel (see playLiveChannel()), never during initial load,
-     so `defer` lets the browser finish parsing/painting the page first
-     instead of blocking on this download for a feature most visits never
-     touch on that first paint. -->
-<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" defer></script>
-
-<!-- Firebase SDK — kept synchronous (no defer) because auth/session state
-     is needed as early as possible for correct first render (e.g. showing
-     the right sign-in state, watchlist, etc.), and these three are small
-     enough that deferring them would just delay that instead of truly
-     speeding up first paint. -->
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics-compat.js" defer></script>
+<!-- Firebase app/auth/database are bundled locally at the initialization
+     point below. This removes three render-blocking CDN round trips and the
+     unused analytics SDK without changing auth/session initialization order. -->
 
 <style>
 /* ===== DESIGN SYSTEM ===== */
@@ -2392,7 +2377,7 @@ html[data-mx-theme="daylight"] .mc-badge-cancelled{color:#b91c1c;background:rgba
   .mc-cal-poster-wrap > .mc-cal-poster{width:100%!important;max-width:100%!important;height:100%!important}
 }
 
-/* ===== NATIVE APP-LIKE NO-ZOOM & SMOOTH SCROLLING ===== */
+/* ===== ACCESSIBLE ZOOM & SMOOTH SCROLLING ===== */
 html{
   overflow-y:auto;-webkit-text-size-adjust:100%;text-size-adjust:100%;
 }
@@ -2872,7 +2857,7 @@ html[data-mx-theme="oled"] body{background:#000000}
 <body>
 <a class="skip-link" href="#viewHome" onclick="mxSkipToContent(event)">Skip to content</a>
 <!-- ===== Mizanflix Cinema RED & WHITE SCI-FI TECHNOLOGY TRAILER SPLASH SCREEN ===== -->
-<div class="mx-splash active" id="mxCinemaSplash" role="dialog" aria-modal="true" aria-label="Mizanflix Cinema Tech Intro">
+<div class="mx-splash" id="mxCinemaSplash" role="dialog" aria-modal="true" aria-label="Mizanflix Cinema Tech Intro">
   <canvas id="mxSplashCanvas" aria-hidden="true"></canvas>
   <div class="mx-splash-scanlines" aria-hidden="true"></div>
   <div class="mx-splash-vignette" aria-hidden="true"></div>
@@ -2918,7 +2903,8 @@ html[data-mx-theme="oled"] body{background:#000000}
   </div>
 </div>
 <script>
-/* Immediate Frame-0 Tech-Trailer Splash Engine — runs on EVERY open & reload */
+/* Opt-in Tech-Trailer Splash Engine — normal visits skip the canvas workload;
+   use ?splash=1 or the Developer page replay button to watch it explicitly. */
 (function () {
   var rafId = 0;
   var doneTimer = 0;
@@ -3177,8 +3163,18 @@ html[data-mx-theme="oled"] body{background:#000000}
     if (e.key === 'Escape') closeSplash();
   });
 
-  // Launch immediately on Frame 0 (plays on every website open & reload!)
-  runTechTrailer(false);
+  // Do not make every visitor wait for a canvas intro. The markup and replay
+  // engine remain available, but the default first paint goes straight to the
+  // actual catalog. Explicit replay still uses the full animation.
+  var splashParams = new URLSearchParams(window.location.search);
+  if (splashParams.get('splash') === '1') {
+    runTechTrailer(true);
+  } else {
+    var splashEl = document.getElementById('mxCinemaSplash');
+    if (splashEl) splashEl.classList.remove('active', 'play', 'exiting');
+    window._mxSplashFinished = true;
+    setTimeout(function () { window.dispatchEvent(new CustomEvent('mx-splash-done')); }, 0);
+  }
 })();
 </script>
 
@@ -4210,8 +4206,10 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
 
     <!-- Account Sub-tabs -->
-    <div style="display:flex;justify-content:flex-end;padding:0 2px 8px">
-      <button type="button" class="player-pro-btn" id="accExportBtn" onclick="mxExportAccountJson()"><i class="fas fa-file-export"></i> Export History JSON</button>
+    <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;padding:0 2px 8px">
+      <span style="font-size:11px;color:var(--text3);margin-right:auto">Cloud watch history includes title/episode and Live TV activity; watchlist, likes, searches and music are not deleted.</span>
+      <button type="button" class="player-pro-btn" id="accExportBtn" onclick="mxExportAccountJson()"><i class="fas fa-file-export"></i> Export Account JSON</button>
+      <button type="button" class="player-pro-btn" id="accClearHistoryBtn" onclick="mxClearCloudWatchHistory()" style="color:#ff8a8a"><i class="fas fa-trash-can"></i> Clear Cloud History</button>
     </div>
     <div class="acc-sub-tabs" id="accSubTabs">
       <button class="acc-stab active" data-sub="history"><i class="fas fa-history"></i> Watch History</button>
@@ -4266,8 +4264,11 @@ html[data-mx-theme="oled"] body{background:#000000}
       <span class="mx-connect-elapsed" id="mxConnectElapsed">0s</span>
       <span class="mx-connect-hint" id="mxConnectHint">If this server is slow we will switch automatically (10s).</span>
     </div>
+    <!-- External video providers such as 2Embed reject every sandboxed
+         iframe, including an inherited sandbox on a parent frame. Keep the
+         player frame unsandboxed; first-party advertising frames stay
+         sandboxed separately in js/ad-controller.js. -->
     <iframe id="cinemaFrame" src="" title="Mizanflix Cinema Player"
-      sandbox="allow-scripts allow-same-origin allow-forms allow-presentation allow-modals allow-downloads"
       allow="autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write; screen-wake-lock; display-capture"
       referrerpolicy="origin"></iframe>
     <button class="player-fullscreen-btn" id="playerFullscreenBtn" title="Fullscreen">
@@ -4760,6 +4761,10 @@ html[data-mx-theme="oled"] body{background:#000000}
 </div>
 
 <!-- ===== FIREBASE SDK ===== -->
+<!-- Load the single local compat bundle immediately before initialization.
+     Keep this synchronous: deferring it would run after the inline auth and
+     database bootstrap and leave the app with its offline fallback. -->
+<script src="/vendor/firebase-compat.js?v=20261230perf" fetchpriority="high"></script>
 <script>
 const firebaseConfig = {
   apiKey: "AIzaSyAgjxJcPAhqtT2AlmE4xSyfzzA1f9b7IcY",
@@ -4847,7 +4852,6 @@ function mxFirebasePageShow(event) {
 }
 window.addEventListener('pagehide', mxFirebasePageHide);
 window.addEventListener('pageshow', mxFirebasePageShow);
-window.addEventListener('load', () => { try { if (window.firebase.analytics) window.firebase.analytics(); } catch (_) {} });
 
 /* Forces Firebase Auth to persist the session in IndexedDB/localStorage
    (survives closing the tab, restarting the browser, and reopening the
@@ -4872,7 +4876,7 @@ auth.setPersistence(window.firebase.auth.Auth.Persistence.LOCAL).catch(err => {
   console.warn('[MIZANFLIX] Could not set LOCAL auth persistence, using default:', err);
 });
 </script>
-<script src="/js/player-core.js?v=20261225f"></script>
+<script src="/js/player-core.js?v=20261230perf"></script>
 <script src="/js/ad-grid.js?v=20261228c"></script>
 <script src="/js/ad-controller.js?v=20261228ui"></script>
 <script>
@@ -4887,39 +4891,37 @@ if (window.MizanflixAdController) window.MizanflixAdController.init(db);
 <script>
 'use strict';
 
-/* ================= PUBLIC ANALYTICS (v4) =================
-   Lightweight, privacy-respecting usage tracking so the Admin Panel's
-   Analytics tab can show real traffic: visits, unique visitors, clicks,
-   what people watch, search terms, and where visitors came from.
+/* ================= OPTIONAL FIRST-PARTY ANALYTICS (v4) =================
+   Usage tracking is off until the visitor explicitly accepts the privacy
+   notice. Accepted guests may receive an anonymous Auth identity solely so
+   their events pass the authenticated database rules; no identity, session
+   ID, event, or telemetry write is created while consent is denied.
 
-   HOW IT WORKS:
-   - Every visitor (signed in OR guest) is silently signed in anonymously
-     via Firebase Auth the moment the app loads. This gives every visitor a
-     stable uid for THIS DEVICE/BROWSER without ever asking them to log in
-     or collecting any personal info — it's purely so writes are allowed
-     under database.rules.json (anonymous auth still requires `auth !== null`)
-     and so a "unique visitor" can be counted without cookies/fingerprinting.
-   - Events are WRITE-ONLY from the browser's perspective (database.rules.json
-     allows any authenticated — including anonymous — user to push into
-     /analytics/events, but nobody except an admin can READ that data back).
-     This means a malicious user could spam fake events but could never see
-     real traffic data, and can't read anyone else's data either.
-   - Events are batched into date-bucketed nodes (analytics/daily/YYYY-MM-DD)
-     so the Admin dashboard can query a specific day/week/month range
-     cheaply instead of scanning every event ever logged.
-   - This never blocks or slows down the UI: every call is fire-and-forget
-     (.catch(()=>{}) swallows failures silently) since analytics must never
-     be able to break the actual app experience. */
-const ANALYTICS_SESSION_ID = (() => {
+   Events are append-only and admin-readable only. Aggregate counters have
+   narrow increment-only grants in database.rules.json, and all writes are
+   fire-and-forget so analytics can never break playback or the UI. */
+let _analyticsSessionId = null;
+// Set by the first Firebase Auth callback, after any saved session is restored.
+// Consent UI can appear before that callback, so it must not race a real login.
+let _authStateSettled = false;
+let _analyticsAuthPending = false;
+function mxAnalyticsSessionId() {
+  // Keep the storage write itself behind consent, not just the event write.
+  // This also protects any future caller of the session-ID helper.
+  if (!mxAnalyticsConsentGranted()) return null;
+  if (_analyticsSessionId) return _analyticsSessionId;
   try {
     let sid = sessionStorage.getItem('mtv_sid');
     if (!sid) {
       sid = 'S' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
       sessionStorage.setItem('mtv_sid', sid);
     }
-    return sid;
-  } catch (e) { return 'S' + Date.now().toString(36); }
-})();
+    _analyticsSessionId = sid;
+  } catch (e) {
+    _analyticsSessionId = 'S' + Date.now().toString(36);
+  }
+  return _analyticsSessionId;
+}
 
 function _dayKey(d) {
   d = d || new Date();
@@ -4959,21 +4961,53 @@ function _detectTrafficSource() {
 /* Fire-and-forget event logger. `type` groups events in the dashboard
    (page_view, click, watch_start, live_watch, search, music_play, share).
    `data` is any small flat object of extra details for that event type. */
+function mxAnalyticsConsentGranted() {
+  try { return localStorage.getItem('mx_analytics_consent') === 'granted'; } catch (_) { return false; }
+}
+function mxAnalyticsIdentityUid() {
+  try {
+    // Auth is authoritative. Never fall back to a cached S.user/S.anonUid:
+    // those values can survive sign-out or belong to a different restoring user.
+    if (typeof auth === 'undefined' || !auth) return '';
+    return auth.currentUser && auth.currentUser.uid ? auth.currentUser.uid : '';
+  } catch (_) { return ''; }
+}
+
+/* Return the cached account only while the same non-anonymous Auth user is
+   live. Cached account data is useful for rendering, never authorization. */
+function mxLiveAccountUser() {
+  try {
+    if (typeof auth === 'undefined' || !auth || !auth.currentUser || auth.currentUser.isAnonymous) return null;
+    if (typeof S === 'undefined' || !S.user || S.user.uid !== auth.currentUser.uid) return null;
+    return S.user;
+  } catch (_) { return null; }
+}
+
 function logAnalyticsEvent(type, data) {
   try {
-    if (localStorage.getItem('mx_analytics_consent') === 'denied') return;
+    if (!mxAnalyticsConsentGranted()) return;
     const day = _dayKey();
-    const uid = (S.user && S.user.uid) || (S.anonUid) || 'unknown';
+    const uid = mxAnalyticsIdentityUid();
+    // Anonymous Auth may still be restoring after consent is accepted. Do
+    // not emit an unauthenticated "unknown" event that RTDB would reject.
+    if (!uid) return;
     const ref = db.ref(`analytics/daily/${day}/events`).push();
+    const extra = { ...((data && typeof data === 'object') ? data : {}) };
+    // Defense in depth: never pass direct network/location fields into the
+    // event store, even if a future caller accidentally includes them.
+    for (const key of ['ip', 'ipAddress', 'location', 'preciseLocation', 'latitude', 'longitude']) delete extra[key];
+    const currentAuth = typeof auth !== 'undefined' && auth ? auth.currentUser : null;
+    const signedIn = !!currentAuth && !currentAuth.isAnonymous;
     ref.set({
-      type,
+      ...extra,
+      // Authoritative fields come last so event metadata cannot spoof them.
+      type: String(type || 'event').slice(0, 40),
       uid,
-      signedIn: !!S.user,
-      sid: ANALYTICS_SESSION_ID,
+      signedIn,
+      sid: mxAnalyticsSessionId(),
       device: _detectDeviceType(),
       host: location.hostname || '',
-      ts: firebase.database.ServerValue.TIMESTAMP,
-      ...((data && typeof data === 'object') ? data : {})
+      ts: firebase.database.ServerValue.TIMESTAMP
     }).catch(() => {});
   } catch (e) { /* analytics must never break the app */ }
 }
@@ -4986,6 +5020,7 @@ function logAnalyticsEvent(type, data) {
 const _mxFunnelSeen = new Set();
 function mxWatchFunnel(stage, extra) {
   try {
+    if (!mxAnalyticsConsentGranted() || !mxAnalyticsIdentityUid()) return;
     const item = (typeof S !== 'undefined' && S.activeItem) || {};
     const sKey = (typeof S !== 'undefined' && S.activeServer) || '';
     const season = (typeof S !== 'undefined' && S.activeSeason) || 0;
@@ -5025,7 +5060,7 @@ window.mxSkipToContent = mxSkipToContent;
    came" and "where did they come from" in the Admin dashboard. */
 let _sessionLogged = false;
 function logSessionStart() {
-  if (_sessionLogged) return;
+  if (_sessionLogged || !mxAnalyticsConsentGranted() || !mxAnalyticsIdentityUid()) return;
   _sessionLogged = true;
   const day = _dayKey();
   const source = _detectTrafficSource();
@@ -5073,16 +5108,48 @@ function logSessionStart() {
    reflects reality and a real logged-in session can never be raced by an
    anonymous one. */
 function ensureAnalyticsIdentity() {
+  if (!mxAnalyticsConsentGranted() || !_authStateSettled) return;
   if (auth.currentUser) {
+    _analyticsAuthPending = false;
     S.anonUid = auth.currentUser.uid;
     logSessionStart();
     return;
   }
-  auth.signInAnonymously().catch(() => {
-    // If anonymous auth isn't enabled in Firebase Console yet, analytics
-    // writes will simply fail silently under database.rules.json (which
-    // requires `auth !== null`) — the app itself is completely unaffected.
-  });
+  if (_analyticsAuthPending) return;
+  _analyticsAuthPending = true;
+  try {
+    const pending = auth.signInAnonymously();
+    if (pending && typeof pending.finally === 'function') {
+      pending.finally(() => { _analyticsAuthPending = false; }).catch(() => {});
+    } else if (pending && typeof pending.catch === 'function') {
+      pending.catch(() => { _analyticsAuthPending = false; });
+    } else {
+      _analyticsAuthPending = false;
+    }
+  } catch (_) {
+    _analyticsAuthPending = false;
+    // Anonymous Auth may be disabled or unavailable; analytics then remains
+    // inert without affecting browsing or a real account session.
+  }
+}
+
+/* If consent is withdrawn while an anonymous sign-in is restoring or in
+   flight, remove that anonymous identity as soon as Auth reports it. Real
+   signed-in accounts are never signed out by this privacy cleanup. */
+function mxSignOutAnonymousForConsent(user) {
+  if (mxAnalyticsConsentGranted()) return;
+  // Revocation ends the optional analytics session without touching a real
+  // account. Clear the local identifier as well as any anonymous Auth user.
+  _analyticsSessionId = null;
+  try { sessionStorage.removeItem('mtv_sid'); } catch (_) {}
+  try { _sessionLogged = false; } catch (_) {}
+  const current = user || (typeof auth !== 'undefined' && auth ? auth.currentUser : null);
+  if (!current || !current.isAnonymous || typeof auth === 'undefined' || !auth) return;
+  try {
+    if (typeof S !== 'undefined') S.anonUid = null;
+    const result = auth.signOut();
+    if (result && typeof result.catch === 'function') result.catch(() => {});
+  } catch (_) {}
 }
 
 /* ---- PWA SERVICE WORKER REGISTRATION & INSTALL PROMPT ---- */
@@ -5669,7 +5736,7 @@ function mxFindSavedProgress(item) {
    auto-resume it right after sign-in/sign-up. */
 function mxResolveAllowGuestPlayback(cfg) { return !!(cfg && cfg.guest_playback === true); }
 function mxShouldBlockPlayback(kind) {
-  if (S && S.user) return false;
+  if (mxLiveAccountUser()) return false;
   if (S && S.allowGuestPlayback === true) return false;
   const k = String(kind || 'player').toLowerCase();
   return ['player', 'movie', 'series', 'direct', 'live', 'music', 'theater', 'trailer', 'shorts'].includes(k);
@@ -5713,7 +5780,7 @@ window.mxRequireAccount = mxRequireAccount;
 function mxResumePendingPlayback() {
   const p = _mxPendingPlayback || mxLoadPendingPlayback();
   if (!p) return;
-  if (!((S && S.user) || (S && S.allowGuestPlayback === true))) return; // still gated: keep pending
+  if (!(mxLiveAccountUser() || (S && S.allowGuestPlayback === true))) return; // still gated: keep pending
   _mxPendingPlayback = null; mxClearPendingPlayback(); mxHideAuthGate();
   try {
     if (p.kind === 'player' && p.item) openPlayer(p.item);
@@ -7480,10 +7547,33 @@ function renderLiveQuickZapper(activeCh) {
   if (activeChip) activeChip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
 }
 
-function openLivePlayer(ch) {
+let _mxHlsPromise = null;
+function mxEnsureHls() {
+  if (window.Hls) return Promise.resolve(window.Hls);
+  if (_mxHlsPromise) return _mxHlsPromise;
+  _mxHlsPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    const fail = (error) => {
+      _mxHlsPromise = null;
+      if (script.parentNode) script.parentNode.removeChild(script);
+      reject(error);
+    };
+    script.id = 'mxHlsLibrary';
+    script.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js';
+    script.async = true;
+    script.onload = () => window.Hls ? resolve(window.Hls) : fail(new Error('HLS unavailable'));
+    script.onerror = () => fail(new Error('HLS download failed'));
+    document.head.appendChild(script);
+  });
+  return _mxHlsPromise;
+}
+window.mxEnsureHls = mxEnsureHls;
+
+async function openLivePlayer(ch) {
   // Account-required gate FIRST (before closing any docked theater):
   // guests browse channels freely but need an account to watch live.
   if (mxRequireAccount('live', { kind: 'live', ch })) return;
+  const liveRequest = (S._liveRequest = (S._liveRequest || 0) + 1);
   if (window.MXFX && MXFX.onLivePlayerOpen) { try { MXFX.onLivePlayerOpen(); } catch (_) {} }
   switchView('livePlayer');
   document.getElementById('livePlayerTitle').textContent = ch.name;
@@ -7499,8 +7589,18 @@ function openLivePlayer(ch) {
 
   if (S.hlsInstance) { S.hlsInstance.destroy(); S.hlsInstance = null; }
   const startTs = performance.now();
+  const liveStreamUrl = String(ch.streamUrl || '');
+  const isHlsStream = liveStreamUrl.includes('.m3u8');
+  const canPlayNativeHls = Boolean(video.canPlayType('application/vnd.apple.mpegurl'));
+  let Hls = window.Hls;
+  if (!Hls && isHlsStream && !canPlayNativeHls) {
+    Hls = typeof window.mxEnsureHls === 'function'
+      ? await window.mxEnsureHls().catch(() => null)
+      : null;
+  }
+  if (S._liveRequest !== liveRequest) return;
 
-  if (typeof Hls !== 'undefined' && Hls.isSupported() && ch.streamUrl.includes('.m3u8')) {
+  if (Hls && Hls.isSupported() && isHlsStream) {
     const hls = new Hls({
       enableWorker: true,
       lowLatencyMode: true,
@@ -7521,8 +7621,6 @@ function openLivePlayer(ch) {
     });
     let netRetries = 0;
     let mediaRetries = 0;
-    hls.loadSource(ch.streamUrl);
-    hls.attachMedia(video);
     hls.on(Hls.Events.MANIFEST_PARSED, (_e, data) => {
       video.play().catch(() => {});
       loader.style.display = 'none';
@@ -7567,17 +7665,27 @@ function openLivePlayer(ch) {
       }
     });
     S.hlsInstance = hls;
+    // Register listeners before loading the manifest so a fast local stream
+    // cannot emit MANIFEST_PARSED before the UI handlers are attached.
+    hls.loadSource(liveStreamUrl);
+    hls.attachMedia(video);
     setTimeout(refreshLiveAudioSelect, 600); // populate the Audio/dub switcher once tracks are parsed
-  } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-    video.src = ch.streamUrl;
+  } else if (canPlayNativeHls) {
+    video.src = liveStreamUrl;
     video.addEventListener('loadedmetadata', () => {
       loader.style.display = 'none';
       _setLiveStatus('LIVE • Native HLS', true);
     }, { once: true });
     video.play().catch(() => {});
     setTimeout(() => { loader.style.display = 'none'; }, 3500);
+  } else if (isHlsStream) {
+    loader.style.display = 'flex';
+    loader.innerHTML = '<span style="color:#ffb648">HLS player could not be loaded. Check your connection and retry.</span><div style="display:flex;gap:8px;margin-top:10px"><button class="filter-pill" id="liveRetryBtn"><i class="fas fa-rotate-right"></i> Retry</button></div>';
+    _setLiveStatus('Stream Offline', false);
+    const retry = document.getElementById('liveRetryBtn');
+    if (retry) retry.onclick = () => openLivePlayer(ch);
   } else {
-    video.src = ch.streamUrl;
+    video.src = liveStreamUrl;
     video.play().catch(() => {});
     loader.style.display = 'none';
     _setLiveStatus('LIVE • Direct', true);
@@ -7592,13 +7700,16 @@ function openLivePlayer(ch) {
   `;
   S.activeLiveChannel = ch;
 
-  if (S.user) {
-    db.ref(`users/${S.user.uid}/liveHistory/${ch.id || ch.name.replace(/[.#$/\[\]]/g, '_')}`).set({
-      name: ch.name, logo: ch.logo || '', country: ch.country || '', watchedAt: firebase.database.ServerValue.TIMESTAMP
-    }).catch(() => {});
+  const livePlaybackRequested = !isHlsStream || canPlayNativeHls || Boolean(Hls && Hls.isSupported());
+  if (livePlaybackRequested) {
+    const liveUser = mxLiveAccountUser();
+    if (liveUser && typeof db !== 'undefined' && db && db.ref) {
+      db.ref(`users/${liveUser.uid}/liveHistory/${ch.id || ch.name.replace(/[.#$/\[\]]/g, '_')}`).set({
+        name: ch.name, logo: ch.logo || '', country: ch.country || '', watchedAt: firebase.database.ServerValue.TIMESTAMP
+      }).catch(() => {});
+    }
+    logAnalyticsEvent('live_watch', { channel: ch.name || '', country: ch.country || '' });
   }
-
-  logAnalyticsEvent('live_watch', { channel: ch.name || '', country: ch.country || '' });
 }
 
 async function shareLiveChannel(ch) {
@@ -7642,22 +7753,38 @@ function goToLiveChannel(delta) {
   openLivePlayer(list[nextIdx]);
 }
 
-/* ---- ANTI-POPUP / ANTI-AD-REDIRECT GUARD ----
-   Embed servers (MultiEmbed, 2Embed, Smashy, etc.) sometimes fire popup or
-   new-tab ads. Sandboxing the iframe stops this but also breaks the video
-   player itself for most of these embeds — so instead we guard at the PARENT
-   page level: override window.open globally while any player view is active,
-   silently swallowing calls instead of letting them open a new tab, and keep
-   the browser focused on our own tab. The iframe itself stays fully
-   functional (scripts, same-origin, forms all still allowed), only the
-   "escape to a new tab/window" behavior is blocked. */
+/* ---- PLAYER FRAME COMPATIBILITY + POPUP GUARD ----
+   Some third-party players (notably 2Embed) inspect their embedding context
+   and refuse to play when any iframe sandbox is present. A parent-level
+   sandbox would not help either: the restriction is inherited by nested
+   frames. The main player therefore uses an unsandboxed external frame,
+   while the first-party /ad-frame.html frames remain sandboxed separately.
+   This helper is shared by initial, server-switch, YouTube and dock/reload
+   paths so none of them accidentally restores the incompatible attribute. */
+const MX_PLAYER_FRAME_ALLOW = 'autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write; screen-wake-lock; display-capture';
+function mxPreparePlayerFrame(frame, options) {
+  if (!frame) return frame;
+  options = options || {};
+  frame.removeAttribute('sandbox');
+  if (options.title) frame.title = options.title;
+  if (options.allow) frame.setAttribute('allow', options.allow);
+  if (options.referrerPolicy) frame.setAttribute('referrerpolicy', options.referrerPolicy);
+  return frame;
+}
+window.mxPreparePlayerFrame = mxPreparePlayerFrame;
+
+/* Parent-page popup/ad-redirect guard. This catches window.open calls made
+   by this page while a player is active. A cross-origin iframe cannot be
+   inspected or patched by the parent, so this is deliberately best-effort;
+   the browser's own popup blocker remains the final control for those calls. */
 const _nativeWindowOpen = window.open.bind(window);
+function mxBlockedPlayerPopup() {
+  // Returning a closed, harmless stub keeps provider scripts from throwing
+  // when they expect window.open() to return a Window object.
+  return { closed: true, close(){}, focus(){}, blur(){} };
+}
 window.open = function(...args) {
-  if (document.body.classList.contains('in-player')) {
-    // Swallow popup/ad attempts while watching — return a dummy closed window
-    // so the calling script doesn't throw.
-    return { closed: true, close(){}, focus(){}, blur(){} };
-  }
+  if (document.body.classList.contains('in-player')) return mxBlockedPlayerPopup();
   return _nativeWindowOpen(...args);
 };
 
@@ -8518,10 +8645,10 @@ async function openPlayer(item, forceRestart) {
   // immediately on the configured default rather than waiting on a
   // network round-trip first.
 
-  if (S.user) {
-    saveWatchProgress(item);
-    db.ref(`users/${S.user.uid}/stats/watchCount`).transaction(c => (c || 0) + 1);
-    db.ref(`users/${S.user.uid}/stats/points`).transaction(p => (p || 0) + 15);
+  if (mxLiveAccountUser()) {
+    // saveWatchProgress owns both the per-title transaction and aggregate
+    // stats so failover/double-tap cannot inflate only the leaderboard.
+    saveWatchProgress(item, true);
   }
 
   if (S.resumedFromHistory) {
@@ -8534,14 +8661,16 @@ async function openPlayer(item, forceRestart) {
     itemId: item.id, title: item.title || '', mediaType: item.type || 'movie',
     season: S.activeSeason || 0, episode: S.activeEpisode || 0, serverKey: S.activeServer || ''
   });
-  const day = _dayKey();
-  db.ref(`analytics/daily/${day}/summary/topWatched/${(item.id || 'unknown').replace(/[.#$/\[\]]/g, '_')}`)
-    .update({
-      count: firebase.database.ServerValue.increment(1),
-      title: item.title || '',
-      type: item.type || 'movie'
-    })
-    .catch(() => {});
+  if (mxAnalyticsConsentGranted()) {
+    const day = _dayKey();
+    db.ref(`analytics/daily/${day}/summary/topWatched/${(item.id || 'unknown').replace(/[.#$/\[\]]/g, '_')}`)
+      .update({
+        count: firebase.database.ServerValue.increment(1),
+        title: item.title || '',
+        type: item.type || 'movie'
+      })
+      .catch(() => {});
+  }
 }
 
 /* ---- AUTO-ROTATE ----
@@ -8567,16 +8696,21 @@ function applyAutoRotate(entering) {
 
 /* Saves/updates the current season+episode position for this title in the
    signed-in user's watch history — called on open and on every episode
-   switch, so "Continue Watching" always reflects the real last-watched spot. */
-function saveWatchProgress(item) {
-  if (!S.user || !item) return;
+   switch, so "Continue Watching" always reflects the real last-watched spot.
+   countWatch=true additionally records an atomic per-title/episode play count;
+   a short cooldown prevents double-tap/failover paths from counting twice. */
+const _mxWatchActivityAt = new Map();
+function saveWatchProgress(item, countWatch = false) {
+  const accountUser = mxLiveAccountUser();
+  if (!accountUser || !item || typeof db === 'undefined' || !db || !db.ref) return false;
+  const uid = accountUser.uid;
   const current = mxCurrentPlayerItem(item);
-  if (!current) return;
+  if (!current) return false;
   const isSeries = current.type === 'series' || current.type === 'episode' || current._kind === 'series';
   const season = Number(current.season) || 1;
   const episode = Number(current.episode) || 1;
   const key = window.MXPlayerCore.historyKey(current);
-  if (!key) return;
+  if (!key) return false;
   const exact = window.MXPlayerCore.findHistoryEntry(S.history || {}, current);
   const currentProgress = current.progress != null ? Number(current.progress) : NaN;
   const exactProgress = exact && exact.progress != null ? Number(exact.progress) : NaN;
@@ -8617,7 +8751,21 @@ function saveWatchProgress(item) {
     watchedAt: firebase.database.ServerValue.TIMESTAMP
   };
   Object.keys(payload).forEach((field) => { if (payload[field] === undefined) delete payload[field]; });
-  db.ref(`users/${S.user.uid}/history/${key}`).update(payload).catch(() => {});
+  const historyRef = db.ref(`users/${uid}/history/${key}`);
+  const activityKey = `${uid}|${key}`;
+  const now = Date.now();
+  const lastActivity = _mxWatchActivityAt.get(activityKey) || 0;
+  const shouldCount = countWatch && (now - lastActivity >= 2000);
+  if (shouldCount) {
+    if (_mxWatchActivityAt.size > 500) _mxWatchActivityAt.clear();
+    _mxWatchActivityAt.set(activityKey, now);
+    historyRef.transaction((entry) => window.MXPlayerCore.nextWatchHistory(entry, payload, now)).catch(() => {});
+    db.ref(`users/${uid}/stats/watchCount`).transaction(c => (c || 0) + 1).catch(() => {});
+    db.ref(`users/${uid}/stats/points`).transaction(p => (p || 0) + 15).catch(() => {});
+  } else {
+    historyRef.update(payload).catch(() => {});
+  }
+  return shouldCount;
 }
 
 /* ---- SHAREABLE WATCH LINKS ----
@@ -8830,7 +8978,8 @@ function buildShareUrl(item) {
   const origin = mxPreviewShareOrigin();
   let url = `${origin}/watch/${encodeURIComponent(item.id)}?type=${type}`;
   url = mxAppendEpisodeShareParams(url, item);
-  if (S.user) url += `&ref=${encodeURIComponent(S.user.uid.slice(0, 8))}`;
+  const accountUser = mxLiveAccountUser();
+  if (accountUser) url += `&ref=${encodeURIComponent(accountUser.uid.slice(0, 8))}`;
   return mxAppendFallbackShareMeta(url, item);
 }
 
@@ -9439,7 +9588,7 @@ function mxLogStreamError(serverKey, state, reason) {
     if (window.__MX_STREAM_ERRORS__.length > 30) window.__MX_STREAM_ERRORS__.shift();
   } catch (_) {}
   try {
-    if (_mxStreamErrorLogCount < MX_STREAM_ERROR_LOG_CAP && typeof db !== 'undefined' && db && db.ref) {
+    if (mxAnalyticsConsentGranted() && _mxStreamErrorLogCount < MX_STREAM_ERROR_LOG_CAP && typeof db !== 'undefined' && db && db.ref) {
       _mxStreamErrorLogCount++;
       db.ref('stream_error_logs').push(payload).catch(() => {});
     }
@@ -9522,6 +9671,9 @@ function mxArmServerTimeout(item, serverKey, token) {
    survive — this re-points the dock at the new node and re-asserts lights. */
 function mxPreservePlayerMode(oldFrame, newFrame) {
   try {
+    // Re-assert the compatibility policy even if a future caller supplies a
+    // replacement frame directly. This also covers dock/undock transitions.
+    mxPreparePlayerFrame(newFrame);
     const lightsOff = document.body.classList.contains('cinema-lights-off');
     const wrap = document.getElementById('playerFrameWrap');
     const wasFullscreen = !!(wrap && (document.fullscreenElement === wrap || document.webkitFullscreenElement === wrap));
@@ -9595,6 +9747,10 @@ function mxServerHealthKey(item) {
    attempt already skips straight to a server that's currently confirmed
    live for that title, instead of starting from a fixed order every time. */
 async function chooseStartingServer(item) {
+  // Server-health history is optional telemetry, not a required playback
+  // feature. With consent denied, use the configured default without reading
+  // or relying on previously collected health records.
+  if (typeof mxAnalyticsConsentGranted === 'function' && !mxAnalyticsConsentGranted()) return S.defaultServer;
   const healthKey = mxServerHealthKey(item);
   if (healthKey === 'unknown') return S.defaultServer;
   try {
@@ -9626,15 +9782,17 @@ function recordServerSuccess(item, serverKey) {
   if (!item || !item.id) return;
   const healthKey = mxServerHealthKey(item);
   try { mxMarkServerPlaying(serverKey); } catch (_) {}
-  db.ref(`serverHealth/${healthKey}/lastGood`).set(serverKey).catch(() => {});
-  db.ref(`serverHealth/${healthKey}/lastGoodAt`).set(firebase.database.ServerValue.TIMESTAMP).catch(() => {});
-  db.ref(`serverHealth/${healthKey}/successCount`).set(firebase.database.ServerValue.increment(1)).catch(() => {});
+  if (mxAnalyticsConsentGranted()) {
+    db.ref(`serverHealth/${healthKey}/lastGood`).set(serverKey).catch(() => {});
+    db.ref(`serverHealth/${healthKey}/lastGoodAt`).set(firebase.database.ServerValue.TIMESTAMP).catch(() => {});
+    db.ref(`serverHealth/${healthKey}/successCount`).set(firebase.database.ServerValue.increment(1)).catch(() => {});
 
-  // Also bump a simple global success counter per server — this powers
-  // the "Most Reliable Servers" ranking in Admin → Public Analytics, so
-  // Muaaz can see at a glance which embed providers are actually working
-  // for real viewers most often overall, not just per-title.
-  db.ref(`serverHealth/_globalStats/${serverKey}/successCount`).set(firebase.database.ServerValue.increment(1)).catch(() => {});
+    // Also bump a simple global success counter per server — this powers
+    // the "Most Reliable Servers" ranking in Admin → Public Analytics, so
+    // Muaaz can see at a glance which embed providers are actually working
+    // for real viewers most often overall, not just per-title.
+    db.ref(`serverHealth/_globalStats/${serverKey}/successCount`).set(firebase.database.ServerValue.increment(1)).catch(() => {});
+  }
 
   // Watch funnel: first confirmed play for this item+server (deduped).
   try { mxWatchFunnel('play_ok'); } catch (_) {}
@@ -9646,7 +9804,9 @@ function recordServerSuccess(item, serverKey) {
     if (startedAt) {
       const ms = Date.now() - startedAt;
       const bucket = ms < 2000 ? 'ttffFast' : ms < 5000 ? 'ttffMid' : 'ttffSlow';
-      db.ref(`serverHealth/_globalStats/${serverKey}/${bucket}`).set(firebase.database.ServerValue.increment(1)).catch(() => {});
+      if (mxAnalyticsConsentGranted()) {
+        db.ref(`serverHealth/_globalStats/${serverKey}/${bucket}`).set(firebase.database.ServerValue.increment(1)).catch(() => {});
+      }
       S._mxPlayStartedAt = 0;
     }
   } catch (_) {}
@@ -9903,17 +10063,14 @@ async function playStream(isAutoFallback, noResolver) {
 
   const newFrame = document.createElement('iframe');
   newFrame.id = 'cinemaFrame';
-  newFrame.title = 'MIZANFLIX Cinema Player';
-  newFrame.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write; screen-wake-lock; display-capture');
-  newFrame.setAttribute('referrerpolicy', 'origin');
-  // Sandbox WITHOUT allow-popups: third-party embed servers (MultiEmbed,
-  // 2Embed, Smashy, ...) fire pop-under / new-tab ads the moment a viewer
-  // clicks a server button. The parent-page window.open guard cannot stop
-  // those because the call happens inside the iframe's own window object.
-  // Omitting allow-popups makes window.open() and target=_blank inside the
-  // embed a silent no-op while scripts, cookies, forms and fullscreen keep
-  // working, so playback itself is unaffected.
-  newFrame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-presentation allow-modals allow-downloads');
+  // 2Embed and similar providers reject any sandbox, so configure the
+  // external player before assigning its src. The parent popup guard and
+  // sandboxed first-party ad frames remain separate protections.
+  mxPreparePlayerFrame(newFrame, {
+    title: 'MIZANFLIX Cinema Player',
+    allow: MX_PLAYER_FRAME_ALLOW,
+    referrerPolicy: 'origin'
+  });
   let settled = false;
   const failEmbed = (reason) => {
     if (settled) return;
@@ -10247,10 +10404,13 @@ function mxMountYtIframe(videoId, token, item, onFail, onPlay) {
   oldFrame.src = 'about:blank';
   const frame = document.createElement('iframe');
   frame.id = 'cinemaFrame';
-  frame.title = 'MIZANFLIX YT Player';
-  frame.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write');
-  frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
-  frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-presentation allow-modals');
+  // Use the same compatibility policy as custom servers. In particular, a
+  // reload must never reintroduce a sandbox that a provider rejects.
+  mxPreparePlayerFrame(frame, {
+    title: 'MIZANFLIX YT Player',
+    allow: 'autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write',
+    referrerPolicy: 'strict-origin-when-cross-origin'
+  });
   let origin = '';
   try { origin = encodeURIComponent(window.location.origin); } catch (_) {}
   frame.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&origin=${origin}`;
@@ -10619,7 +10779,7 @@ function autoAdvanceServer(item, reason) {
   // the success counter in recordServerSuccess, this gives Admin →
   // Analytics a real success-rate ranking per server, not just raw counts.
   try {
-    if (typeof db !== 'undefined' && db && db.ref && typeof firebase !== 'undefined' && firebase.database) {
+    if (mxAnalyticsConsentGranted() && typeof db !== 'undefined' && db && db.ref && typeof firebase !== 'undefined' && firebase.database) {
       db.ref(`serverHealth/_globalStats/${leavingKey}/failCount`).set(firebase.database.ServerValue.increment(1)).catch(() => {});
       db.ref(`serverHealth/${mxServerHealthKey(item)}/failCount`).set(firebase.database.ServerValue.increment(1)).catch(() => {});
     }
@@ -10896,11 +11056,12 @@ function isSongLiked(id) { return !!(S.likedSongs && S.likedSongs[id]); }
 const _pendingLikeToggles = new Set();
 
 async function toggleLikeSong(song) {
-  if (!S.user) { toast('Sign in to like songs', 'info'); return; }
+  const accountUser = mxLiveAccountUser();
+  if (!accountUser) { toast('Sign in to like songs', 'info'); return; }
   if (_pendingLikeToggles.has(song.id)) return;
   _pendingLikeToggles.add(song.id);
   try {
-    const ref = db.ref(`users/${S.user.uid}/music/liked/${song.id}`);
+    const ref = db.ref(`users/${accountUser.uid}/music/liked/${song.id}`);
     if (isSongLiked(song.id)) {
       await ref.remove();
       toast('Removed from Liked Songs', 'info');
@@ -10914,29 +11075,33 @@ async function toggleLikeSong(song) {
 }
 
 async function createPlaylist(name) {
-  if (!S.user) { toast('Sign in to create playlists', 'info'); return null; }
-  const ref = db.ref(`users/${S.user.uid}/music/playlists`).push();
+  const accountUser = mxLiveAccountUser();
+  if (!accountUser) { toast('Sign in to create playlists', 'info'); return null; }
+  const ref = db.ref(`users/${accountUser.uid}/music/playlists`).push();
   await ref.set({ name, createdAt: firebase.database.ServerValue.TIMESTAMP, songs: {} });
   return ref.key;
 }
 
 async function addSongToPlaylist(playlistId, song) {
-  if (!S.user) return;
-  await db.ref(`users/${S.user.uid}/music/playlists/${playlistId}/songs/${song.id}`).set({
+  const accountUser = mxLiveAccountUser();
+  if (!accountUser) return;
+  await db.ref(`users/${accountUser.uid}/music/playlists/${playlistId}/songs/${song.id}`).set({
     ...song, addedAt: firebase.database.ServerValue.TIMESTAMP
   });
   toast('Added to playlist', 'success');
 }
 
 async function removeSongFromPlaylist(playlistId, songId) {
-  if (!S.user) return;
-  await db.ref(`users/${S.user.uid}/music/playlists/${playlistId}/songs/${songId}`).remove();
+  const accountUser = mxLiveAccountUser();
+  if (!accountUser) return;
+  await db.ref(`users/${accountUser.uid}/music/playlists/${playlistId}/songs/${songId}`).remove();
   renderMusicSubtab('playlists');
 }
 
 async function deletePlaylist(playlistId) {
-  if (!S.user) return;
-  await db.ref(`users/${S.user.uid}/music/playlists/${playlistId}`).remove();
+  const accountUser = mxLiveAccountUser();
+  if (!accountUser) return;
+  await db.ref(`users/${accountUser.uid}/music/playlists/${playlistId}`).remove();
   musicState.openPlaylistId = null;
   renderMusicSubtab('playlists');
 }
@@ -10946,8 +11111,9 @@ async function deletePlaylist(playlistId) {
    feels consistent across the app. */
 function recordMusicSearchHistory(query) {
   if (!query.trim()) return;
-  if (S.user) {
-    db.ref(`users/${S.user.uid}/music/searchHistory`).push({ query, time: firebase.database.ServerValue.TIMESTAMP });
+  const accountUser = mxLiveAccountUser();
+  if (accountUser) {
+    db.ref(`users/${accountUser.uid}/music/searchHistory`).push({ query, time: firebase.database.ServerValue.TIMESTAMP });
   } else {
     try {
       const key = 'mtv_music_search_history';
@@ -10959,8 +11125,11 @@ function recordMusicSearchHistory(query) {
 }
 
 async function getMusicSearchHistory() {
-  if (S.user) {
-    const snap = await db.ref(`users/${S.user.uid}/music/searchHistory`).limitToLast(30).get();
+  const accountUser = mxLiveAccountUser();
+  if (accountUser) {
+    const snap = await db.ref(`users/${accountUser.uid}/music/searchHistory`).limitToLast(30).get();
+    const currentUser = mxLiveAccountUser();
+    if (!currentUser || currentUser.uid !== accountUser.uid) return [];
     return Object.values(snap.val() || {}).reverse();
   }
   try { return JSON.parse(localStorage.getItem('mtv_music_search_history') || '[]'); }
@@ -10968,7 +11137,8 @@ async function getMusicSearchHistory() {
 }
 
 async function clearMusicSearchHistory() {
-  if (S.user) await db.ref(`users/${S.user.uid}/music/searchHistory`).remove();
+  const accountUser = mxLiveAccountUser();
+  if (accountUser) await db.ref(`users/${accountUser.uid}/music/searchHistory`).remove();
   else { try { localStorage.removeItem('mtv_music_search_history'); } catch (e) {} }
   if (musicState.activeTab === 'history') renderMusicSubtab('history');
 }
@@ -11075,9 +11245,10 @@ async function musicApiGet(path, extraParams = {}) {
 async function initMusicView() {
   // Load liked songs live (needed to render heart-fill state everywhere,
   // not just on the Liked tab itself).
-  if (S.user && !S._likedSongsListenerAttached) {
+  const accountUser = mxLiveAccountUser();
+  if (accountUser && !S._likedSongsListenerAttached) {
     S._likedSongsListenerAttached = true;
-    _watchUserDb(`users/${S.user.uid}/music/liked`, snap => {
+    _watchUserDb(`users/${accountUser.uid}/music/liked`, snap => {
       S.likedSongs = snap.val() || {};
       if (S.view === 'music') renderMusicList(musicState.queue);
     });
@@ -11111,9 +11282,11 @@ async function renderMusicSubtab(tab) {
 
   if (tab === 'liked') {
     resultsTitle.textContent = 'Liked Songs';
-    if (!S.user) { list.innerHTML = emptyMusicState('Sign in to like songs and see them here.'); return; }
+    const accountUser = mxLiveAccountUser();
+    if (!accountUser) { list.innerHTML = emptyMusicState('Sign in to like songs and see them here.'); return; }
     list.innerHTML = musicListSkeleton(6);
-    const snap = await db.ref(`users/${S.user.uid}/music/liked`).get();
+    const snap = await db.ref(`users/${accountUser.uid}/music/liked`).get();
+    if (!mxLiveAccountUser() || mxLiveAccountUser().uid !== accountUser.uid) return;
     const songs = mxDedupeSongs(Object.values(snap.val() || {}));
     musicState.queue = songs;
     if (!songs.length) { list.innerHTML = emptyMusicState('No liked songs yet — tap the ❤️ on any song.'); return; }
@@ -11173,10 +11346,12 @@ function emptyMusicState(msg) {
 
 async function renderPlaylistsList() {
   const pane = document.getElementById('musicPlaylistsList');
-  if (!S.user) { pane.innerHTML = emptyMusicState('Sign in to create playlists.'); return; }
+  const accountUser = mxLiveAccountUser();
+  if (!accountUser) { pane.innerHTML = emptyMusicState('Sign in to create playlists.'); return; }
   pane.innerHTML = `<div style="text-align:center;padding:24px"><div class="spinner" style="margin:0 auto"></div></div>`;
 
-  const snap = await db.ref(`users/${S.user.uid}/music/playlists`).get();
+  const snap = await db.ref(`users/${accountUser.uid}/music/playlists`).get();
+  if (!mxLiveAccountUser() || mxLiveAccountUser().uid !== accountUser.uid) return;
   const playlists = snap.val() || {};
   const entries = Object.entries(playlists);
 
@@ -11211,8 +11386,11 @@ async function openPlaylist(id) {
 
 async function renderOpenPlaylist(id) {
   const pane = document.getElementById('musicPlaylistsList');
+  const accountUser = mxLiveAccountUser();
+  if (!accountUser) { pane.innerHTML = emptyMusicState('Sign in to create playlists.'); return; }
   pane.innerHTML = `<div style="text-align:center;padding:24px"><div class="spinner" style="margin:0 auto"></div></div>`;
-  const snap = await db.ref(`users/${S.user.uid}/music/playlists/${id}`).get();
+  const snap = await db.ref(`users/${accountUser.uid}/music/playlists/${id}`).get();
+  if (!mxLiveAccountUser() || mxLiveAccountUser().uid !== accountUser.uid) return;
   const pl = snap.val();
   if (!pl) { musicState.openPlaylistId = null; renderPlaylistsList(); return; }
 
@@ -11709,7 +11887,7 @@ function attachSongRowHandlers(container, songs, onRemove) {
 }
 
 function openAddToPlaylistModal(song) {
-  if (!S.user) { toast('Sign in to use playlists', 'info'); return; }
+  if (!mxLiveAccountUser()) { toast('Sign in to use playlists', 'info'); return; }
   musicState.pendingPlaylistSong = song;
   document.getElementById('addToPlaylistModal').style.display = 'flex';
   loadAddToPlaylistList();
@@ -11720,8 +11898,11 @@ function closeAddToPlaylistModal() {
 }
 async function loadAddToPlaylistList() {
   const el = document.getElementById('addToPlaylistList');
+  const accountUser = mxLiveAccountUser();
+  if (!accountUser) return;
   el.innerHTML = `<div style="text-align:center;padding:16px"><div class="spinner" style="margin:0 auto"></div></div>`;
-  const snap = await db.ref(`users/${S.user.uid}/music/playlists`).get();
+  const snap = await db.ref(`users/${accountUser.uid}/music/playlists`).get();
+  if (!mxLiveAccountUser() || mxLiveAccountUser().uid !== accountUser.uid) return;
   const playlists = Object.entries(snap.val() || {});
   el.innerHTML = playlists.length ? playlists.map(([id, pl]) => `
     <div class="playlist-pick-row" onclick="addSongToPlaylist('${id}', musicState.pendingPlaylistSong).then(closeAddToPlaylistModal)">
@@ -12358,7 +12539,7 @@ function selectEpisodeCoordinate(season, episode) {
   try { if (S.activeItem) mxPrefetchYtCandidates(S.activeItem); } catch (_) {}
   buildEpisodes();
   playStream();
-  if (S.activeItem) saveWatchProgress(S.activeItem);
+  if (S.activeItem) saveWatchProgress(S.activeItem, true);
   if (changedSeason) updateShareableUrl(S.activeItem);
   return true;
 }
@@ -13164,8 +13345,9 @@ function handleLiveSearch(q, dropdownEl) {
       `;
       }).join('') + `<button class="sdrop-see-all" data-see-all-query="${esc(q)}">See all results for "${esc(q)}" <i class="fas fa-arrow-right"></i></button>`;
 
-      if (S.user && q.length > 2) {
-        db.ref(`users/${S.user.uid}/searches`).push({ query: q, time: firebase.database.ServerValue.TIMESTAMP });
+      const searchUser = mxLiveAccountUser();
+      if (searchUser && q.length > 2) {
+        db.ref(`users/${searchUser.uid}/searches`).push({ query: q, time: firebase.database.ServerValue.TIMESTAMP });
       }
       if (q.length > 2) {
         logAnalyticsEvent('search', { query: q.slice(0, 80), resultCount: list.length });
@@ -13191,7 +13373,8 @@ function playSaveAnimation(btn) {
 }
 
 function toggleWatchlist(item, btn) {
-  if (!S.user) { toast('⚠️ Sign in to save your Watchlist', 'error'); switchView('account'); return; }
+  const accountUser = mxLiveAccountUser();
+  if (!accountUser) { toast('⚠️ Sign in to save your Watchlist', 'error'); switchView('account'); return; }
   const id = item.id;
   const wasSaved = !!S.watchlist[id];
 
@@ -13206,11 +13389,11 @@ function toggleWatchlist(item, btn) {
   // several taps to actually register.
   if (wasSaved) {
     delete S.watchlist[id];
-    db.ref(`users/${S.user.uid}/watchlist/${id}`).remove();
+    db.ref(`users/${accountUser.uid}/watchlist/${id}`).remove();
     toast('Removed from Watchlist', 'info');
   } else {
     S.watchlist[id] = { id: item.id, title: item.title, poster: item.poster, type: item.type, year: item.year };
-    db.ref(`users/${S.user.uid}/watchlist/${id}`).set({ ...S.watchlist[id], savedAt: firebase.database.ServerValue.TIMESTAMP });
+    db.ref(`users/${accountUser.uid}/watchlist/${id}`).set({ ...S.watchlist[id], savedAt: firebase.database.ServerValue.TIMESTAMP });
     toast('Saved to Watchlist', 'success');
     playSaveAnimation(btn);
   }
@@ -13218,17 +13401,18 @@ function toggleWatchlist(item, btn) {
 }
 
 function toggleLike(item, btn) {
-  if (!S.user) { toast('⚠️ Sign in to like titles', 'error'); switchView('account'); return; }
+  const accountUser = mxLiveAccountUser();
+  if (!accountUser) { toast('⚠️ Sign in to like titles', 'error'); switchView('account'); return; }
   const id = item.id;
   const wasLiked = !!S.likes[id];
 
   if (wasLiked) {
     delete S.likes[id];
-    db.ref(`users/${S.user.uid}/likes/${id}`).remove();
+    db.ref(`users/${accountUser.uid}/likes/${id}`).remove();
     toast('Unliked', 'info');
   } else {
     S.likes[id] = { id: item.id, title: item.title, poster: item.poster, type: item.type, year: item.year };
-    db.ref(`users/${S.user.uid}/likes/${id}`).set({ ...S.likes[id], likedAt: firebase.database.ServerValue.TIMESTAMP });
+    db.ref(`users/${accountUser.uid}/likes/${id}`).set({ ...S.likes[id], likedAt: firebase.database.ServerValue.TIMESTAMP });
     toast('Added to Liked Movies ❤️', 'success');
     playSaveAnimation(btn);
   }
@@ -13457,6 +13641,7 @@ function renderLeaderboard() {
   const cacheFresh = S._leaderboardCache && (Date.now() - (S._leaderboardCacheAt || 0) < 60000);
 
   const paint = (users) => {
+    const liveAccount = mxLiveAccountUser();
     const dayKey = (d) => d.toISOString().slice(0, 10);
     const daysAgo = (n) => { const d = new Date(); d.setUTCDate(d.getUTCDate() - n); return dayKey(d); };
     const gainFor = (u, per) => {
@@ -13510,8 +13695,8 @@ function renderLeaderboard() {
       return;
     }
 
-    if (S.user) {
-      const myIdx = rankList.findIndex(r => r.uid === S.user.uid);
+    if (liveAccount) {
+      const myIdx = rankList.findIndex(r => r.uid === liveAccount.uid);
       const pill = document.getElementById('navRankPill');
       if (myIdx > -1 && pill) pill.textContent = `#${myIdx + 1} Rank`;
     }
@@ -13529,7 +13714,7 @@ function renderLeaderboard() {
       ${top2 ? `
         <div class="podium-item second">
           <div class="podium-avatar">${avatarHtml(top2)}</div>
-          <div class="podium-name">#2 ${esc(top2.name)}${S.user && S.user.uid === top2.uid ? '<span class="podium-you">YOU</span>' : ''}</div>
+          <div class="podium-name">#2 ${esc(top2.name)}${liveAccount && liveAccount.uid === top2.uid ? '<span class="podium-you">YOU</span>' : ''}</div>
           <div class="podium-hours">${scoreOf(top2)}</div>
         </div>
       ` : ''}
@@ -13537,21 +13722,21 @@ function renderLeaderboard() {
         <div class="podium-item first">
           <i class="fas fa-crown crown-icon"></i>
           <div class="podium-avatar">${avatarHtml(top1)}</div>
-          <div class="podium-name">#1 ${esc(top1.name)}${S.user && S.user.uid === top1.uid ? '<span class="podium-you">YOU</span>' : ''}</div>
+          <div class="podium-name">#1 ${esc(top1.name)}${liveAccount && liveAccount.uid === top1.uid ? '<span class="podium-you">YOU</span>' : ''}</div>
           <div class="podium-hours">${scoreOf(top1)}</div>
         </div>
       ` : ''}
       ${top3 ? `
         <div class="podium-item third">
           <div class="podium-avatar">${avatarHtml(top3)}</div>
-          <div class="podium-name">#3 ${esc(top3.name)}${S.user && S.user.uid === top3.uid ? '<span class="podium-you">YOU</span>' : ''}</div>
+          <div class="podium-name">#3 ${esc(top3.name)}${liveAccount && liveAccount.uid === top3.uid ? '<span class="podium-you">YOU</span>' : ''}</div>
           <div class="podium-hours">${scoreOf(top3)}</div>
         </div>
       ` : ''}
     `;
 
     listEl.innerHTML = rankList.map((u, i) => {
-      const isMe = !!(S.user && S.user.uid === u.uid);
+      const isMe = !!(liveAccount && liveAccount.uid === u.uid);
       const score = period === 'all' ? `${u.points.toLocaleString()} PTS` : `+${u.gain.toLocaleString()} PTS`;
       const meta = period === 'all'
         ? `${u.watchCount.toLocaleString()} Titles Streamed`
@@ -13609,14 +13794,42 @@ function refreshAccountCounts() {
    content type — matching how a real account/profile page works rather
    than treating music and live TV as second-class, invisible-in-account
    features. */
-function mxExportAccountJson() {
+async function mxExportAccountJson() {
   try {
+    // Export one consistent, authorized snapshot. In particular, do not rely
+    // only on the in-memory title history: Live TV, searches and music have
+    // their own RTDB nodes and are part of the account activity export.
+    const currentUser = typeof auth !== 'undefined' && auth ? auth.currentUser : null;
+    const accountUser = mxLiveAccountUser();
+    const hasLiveAccount = !!(currentUser && !currentUser.isAnonymous);
+    // A cached or restoring account without a matching live Auth identity must
+    // not export cloud activity to a guest or an Anonymous Auth identity.
+    if ((S.user || hasLiveAccount) && !accountUser) {
+      toast('Sign in again to export your cloud account activity.', 'info');
+      return;
+    }
+    let cloud = {};
+    if (accountUser && typeof db !== 'undefined' && db && db.ref) {
+      const snap = await db.ref(`users/${accountUser.uid}`).get();
+      const currentAccount = mxLiveAccountUser();
+      if (!currentAccount || currentAccount.uid !== accountUser.uid) {
+        toast('Account changed. Please export again.', 'info');
+        return;
+      }
+      cloud = snap.val() || {};
+    }
+    const source = accountUser ? cloud : S;
+    const values = (value) => value && typeof value === 'object' ? Object.values(value) : [];
     const payload = {
       app: 'Mizanflix Cinema',
       exportedAt: new Date().toISOString(),
-      history: mxDedupeHistory(Object.values(S.history || {})),
-      watchlist: mxDedupeHistory(Object.values(S.watchlist || {})),
-      likes: mxDedupeHistory(Object.values(S.likes || {}))
+      ...(accountUser ? { uid: accountUser.uid } : {}),
+      history: mxDedupeHistory(values(source.history)),
+      liveHistory: values(source.liveHistory),
+      watchlist: mxDedupeHistory(values(source.watchlist)),
+      likes: mxDedupeHistory(values(source.likes)),
+      searches: values(source.searches),
+      music: source.music && typeof source.music === 'object' ? source.music : {}
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -13627,9 +13840,42 @@ function mxExportAccountJson() {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    toast('History exported as JSON', 'success');
-  } catch (_) { toast('Export failed — your browser blocked the download', 'error'); }
+    toast('Account activity exported as JSON', 'success');
+  } catch (error) {
+    toast('Export failed — could not read or download your account activity', 'error');
+  }
 }
+window.mxExportAccountJson = mxExportAccountJson;
+async function mxClearCloudWatchHistory() {
+  const accountUser = mxLiveAccountUser();
+  if (!accountUser || typeof db === 'undefined' || !db || !db.ref) {
+    toast('Sign in to manage your cloud watch history.', 'info');
+    return;
+  }
+  const confirmed = window.confirm('Clear your signed-in title/episode and Live TV watch history? This removes saved timestamps, resume positions and repeat counts. Your watchlist, likes, searches, music and account will not be changed. This cannot be undone.');
+  if (!confirmed) return;
+  const button = document.getElementById('accClearHistoryBtn');
+  if (button) button.disabled = true;
+  try {
+    const uid = accountUser.uid;
+    if (!mxLiveAccountUser() || mxLiveAccountUser().uid !== uid) return;
+    // One multi-path update prevents a partial clear if Live TV removal fails.
+    await db.ref(`users/${uid}`).update({ history: null, liveHistory: null });
+    const currentAccount = mxLiveAccountUser();
+    if (!currentAccount || currentAccount.uid !== uid) return;
+    S.history = {};
+    S.liveHistory = {};
+    refreshAccountCounts();
+    await renderAccountView();
+    toast('Cloud title/episode and Live TV history cleared. Other account data was kept.', 'success');
+  } catch (error) {
+    toast('Could not clear cloud history: ' + (error && error.message ? error.message : 'please try again'), 'error');
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+window.mxClearCloudWatchHistory = mxClearCloudWatchHistory;
+
 async function renderAccountView() {
   // RACE-CONDITION FIX: this function is async with several await points
   // (liveHistory, music/liked reads). Because S.history/S.watchlist/S.likes
@@ -13659,7 +13905,8 @@ async function renderAccountView() {
 
   if (sub === 'settings') { renderSettingsTab(contentEl); return; }
 
-  if (!S.user) {
+  const accountUser = mxLiveAccountUser();
+  if (!accountUser) {
     contentEl.innerHTML = `
       <div style="grid-column:1/-1;text-align:center;padding:40px 20px">
         <i class="fas fa-user-lock" style="font-size:32px;color:var(--text3);margin-bottom:14px;display:block"></i>
@@ -13672,14 +13919,21 @@ async function renderAccountView() {
     return;
   }
 
+  const accountIsCurrent = () => {
+    const current = mxLiveAccountUser();
+    return !!current && current.uid === accountUser.uid;
+  };
   refreshAccountCounts();
 
-  if (sub === 'invite') { renderInviteTab(contentEl); return; }
+  if (sub === 'invite') { await renderInviteTab(contentEl); return; }
 
   const typeFilter = S.accountTypeFilter;
   contentEl.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:30px"><div class="spinner" style="margin:0 auto"></div></div>`;
 
-  if (sub === 'searches') { renderUnifiedSearches(contentEl, typeFilter, stillCurrent); return; }
+  if (sub === 'searches') {
+    renderUnifiedSearches(contentEl, typeFilter, () => stillCurrent() && accountIsCurrent());
+    return;
+  }
 
   // History/Watchlist/Likes: gather each content type's items (skipping
   // any fetch for a type the filter has excluded, to avoid unnecessary
@@ -13703,12 +13957,13 @@ async function renderAccountView() {
     // only appears under the History tab, not Watchlist/Likes.
     let liveItems = [];
     try {
-      const snap = await db.ref(`users/${S.user.uid}/liveHistory`).get();
+      const snap = await db.ref(`users/${accountUser.uid}/liveHistory`).get();
+      if (!accountIsCurrent()) return;
       liveItems = Object.values(snap.val() || {});
     } catch (e) {
       console.warn('[MIZANFLIX] Failed to load Live TV history:', e);
     }
-    if (!stillCurrent()) return; // a newer render started while this await was in flight — abandon this one
+    if (!stillCurrent() || !accountIsCurrent()) return; // a newer render or Auth change abandons this one
     combined.push(...liveItems.map(ch => ({
       id: `live-${ch.name}`, title: ch.name, poster: ch.logo, _kind: 'live',
       _sortTime: ch.watchedAt || 0, _liveChannel: ch
@@ -13722,20 +13977,22 @@ async function renderAccountView() {
         // Music has no dedicated "play history" node (only search history +
         // liked songs) — the most useful "history"-equivalent for music is
         // recently liked, since that's what's actually saved per-song.
-        const snap = await db.ref(`users/${S.user.uid}/music/liked`).orderByChild('likedAt').limitToLast(30).get();
+        const snap = await db.ref(`users/${accountUser.uid}/music/liked`).orderByChild('likedAt').limitToLast(30).get();
+        if (!accountIsCurrent()) return;
         musicItems = Object.values(snap.val() || {}).map(s => ({ ...s, _sortTime: s.likedAt || 0 }));
       } else if (sub === 'likes') {
-        const snap = await db.ref(`users/${S.user.uid}/music/liked`).get();
+        const snap = await db.ref(`users/${accountUser.uid}/music/liked`).get();
+        if (!accountIsCurrent()) return;
         musicItems = Object.values(snap.val() || {}).map(s => ({ ...s, _sortTime: s.likedAt || 0 }));
       }
     } catch (e) {
       console.warn('[MIZANFLIX] Failed to load Music history:', e);
     }
-    if (!stillCurrent()) return; // abandon stale render — see token note above
+    if (!stillCurrent() || !accountIsCurrent()) return; // abandon stale render or account
     combined.push(...musicItems.map(s => ({ ...s, id: s.id, title: s.title, poster: s.image, _kind: 'music', _song: s })));
   }
 
-  if (!stillCurrent()) return; // final guard right before painting anything to the DOM
+  if (!stillCurrent() || !accountIsCurrent()) return; // final guard before painting
   combined = mxDedupeHistory(combined); // one row per content (+episode), latest wins
   window._mxAccCombined = combined;
   combined.sort((a, b) => (b._sortTime || b.watchedAt || b.updatedAt || 0) - (a._sortTime || a.watchedAt || a.updatedAt || 0));
@@ -13831,34 +14088,33 @@ async function renderUnifiedSearches(contentEl, typeFilter, stillCurrent) {
 
 
 /* ---- REFERRAL CREDITING ----
-   Called on every sign-in. Only actually credits points once per account —
-   guarded by users/{uid}/referredBy being unset — so repeat logins from the
-   same device (which still carries the ?ref= param in the URL/history)
-   never re-trigger the bonus. Matches the ref code against the inviteCodes
-   lookup index (see ensureInviteCodeRegistered below). */
+   Called on every sign-in. The serverless endpoint verifies the Firebase ID
+   token and performs idempotent Admin transactions for both rewards. The
+   browser never writes another user's stats or supplies a points value. */
 async function processReferralCredit(user) {
   const refCode = new URLSearchParams(window.location.search).get('ref');
-  if (!refCode || refCode.length < 6) return;
+  if (!refCode || refCode.length < 6 || !user || user.isAnonymous || typeof user.getIdToken !== 'function') return;
 
   try {
-    const snap = await db.ref(`users/${user.uid}/referredBy`).get();
-    if (snap.exists()) return; // already processed for this account, ever
-
-    // Can't refer yourself — compare against this user's own code prefix.
-    if (user.uid.slice(0, 8) === refCode) return;
-
-    // Firebase can't query "uid starts with X" directly, so referral codes
-    // are also written to a dedicated lookup index: inviteCodes/{code} -> uid.
-    const codeSnap = await db.ref(`inviteCodes/${refCode}`).get();
-    const referrerUid = codeSnap.exists() ? codeSnap.val() : null;
-    if (!referrerUid || referrerUid === user.uid) return;
-
-    await db.ref(`users/${user.uid}/referredBy`).set(referrerUid);
-    await db.ref(`users/${user.uid}/stats/points`).set(firebase.database.ServerValue.increment(50));
-    db.ref(`users/${referrerUid}/stats/referralCount`).set(firebase.database.ServerValue.increment(1)).catch(() => {});
-
-    toast('🎉 Welcome bonus: +50 points for joining via invite!', 'success');
-  } catch (e) { /* referral is a nice-to-have, never block sign-in on failure */ }
+    // The token and the cached account must describe the same real account.
+    // Never turn an anonymous analytics identity into a referral claimant.
+    const accountUser = mxLiveAccountUser();
+    if (!accountUser || accountUser.uid !== user.uid) return;
+    const idToken = await user.getIdToken();
+    const currentAccount = mxLiveAccountUser();
+    if (!currentAccount || currentAccount.uid !== user.uid) return;
+    const endpoint = typeof window.MX_API === 'function' ? window.MX_API('/api/referral') : '/api/referral';
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+      body: JSON.stringify({ refCode }),
+      credentials: 'omit'
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.ok && result && result.ok && result.credited) {
+      toast('🎉 Welcome bonus: +50 points for joining via invite!', 'success');
+    }
+  } catch (e) { /* referral is optional and must never block sign-in */ }
 }
 
 /* ---- INVITE FRIENDS ----
@@ -13887,16 +14143,51 @@ function buildMoviePosterInviteLink(code) {
 }
 
 async function ensureInviteCodeRegistered(user) {
-  const code = user.uid.slice(0, 8);
+  if (!user || user.isAnonymous || !user.uid) return null;
   try {
-    const snap = await db.ref(`inviteCodes/${code}`).get();
-    if (!snap.exists()) await db.ref(`inviteCodes/${code}`).set(user.uid);
-  } catch (e) {}
+    // Invite registration is an account operation too. Fail closed if Auth is
+    // restoring, absent, anonymous, or belongs to a different cached account.
+    const accountUser = mxLiveAccountUser();
+    if (!accountUser || accountUser.uid !== String(user.uid)) return null;
+    const uid = String(user.uid);
+    // Keep the familiar short code when possible. If another account already
+    // owns that prefix, use a longer UID-derived code instead of overwriting
+    // the existing mapping or silently rewarding the wrong person.
+    const candidates = [...new Set([uid.slice(0, 8), uid.slice(0, 12), uid.slice(0, 16), uid])]
+      .filter(code => code.length >= 6 && code.length <= 128);
+    for (const code of candidates) {
+      const currentAccount = mxLiveAccountUser();
+      if (!currentAccount || currentAccount.uid !== uid) return null;
+      const result = await db.ref(`inviteCodes/${code}`).transaction(current =>
+        current == null ? uid : undefined // abort: an existing code is authoritative
+      );
+      const stillCurrent = mxLiveAccountUser();
+      if (!stillCurrent || stillCurrent.uid !== uid) return null;
+      const registered = result && result.snapshot && result.snapshot.val();
+      if (registered === uid) {
+        if (typeof S !== 'undefined' && S.user && S.user.uid === uid) {
+          S.inviteCode = code;
+          S.inviteCodeUid = uid;
+        }
+        return code;
+      }
+    }
+  } catch (_) { /* offline/rules denial: leave the local account untouched */ }
+  return null;
 }
-function renderInviteTab(contentEl) {
-  ensureInviteCodeRegistered(S.user);
-  const code = S.user.uid.slice(0, 8);
-  const link = `${window.location.origin}/?ref=${code}`;
+async function renderInviteTab(contentEl) {
+  const user = mxLiveAccountUser();
+  if (!user) return;
+  const registeredCode = await ensureInviteCodeRegistered(user);
+  const currentAccount = mxLiveAccountUser();
+  if (!currentAccount || currentAccount.uid !== user.uid) return;
+  const cachedCode = S.inviteCodeUid === user.uid ? S.inviteCode : '';
+  const code = registeredCode || cachedCode || '';
+  if (!code) {
+    contentEl.innerHTML = '<div style="grid-column:1/-1;padding:24px;text-align:center;color:var(--text2)">Invite registration is unavailable right now. Please try again when you are back online.</div>';
+    return;
+  }
+  const link = `${window.location.origin}/?ref=${encodeURIComponent(code)}`;
   const referralCount = (S.userStats && S.userStats.referralCount) || 0;
   const referralPoints = referralCount * 50;
   const movieInvite = buildMoviePosterInviteLink(code);
@@ -14154,8 +14445,9 @@ function applyCinemaTheme(themeId, silent = false) {
   const darkToggle = document.getElementById('setDarkMode');
   if (darkToggle) darkToggle.checked = !isLight;
 
-  if (S.user && typeof db !== 'undefined') {
-    db.ref(`users/${S.user.uid}/preferences/theme`).set(found.id).catch(() => {});
+  const accountUser = mxLiveAccountUser();
+  if (accountUser && typeof db !== 'undefined' && db && db.ref) {
+    db.ref(`users/${accountUser.uid}/preferences/theme`).set(found.id).catch(() => {});
   }
   renderThemePopoverList();
   renderAccountThemeGrid();
@@ -14600,7 +14892,6 @@ db.ref('stream_fixes').on('value', snap => {
 
 
 /* ---- AUTH STATE ---- */
-let _authStateSettled = false;
 let _userDbListeners = [];
 function _detachUserDbListeners() {
   _userDbListeners.forEach(({ ref, cb }) => { try { ref.off('value', cb); } catch (_) {} });
@@ -14614,6 +14905,11 @@ function _watchUserDb(path, cb, limitLast) {
 }
 
 auth.onAuthStateChanged(user => {
+  // Auth.currentUser is authoritative even if a callback is delivered while a
+  // different account is restoring. Never authorize cloud paths from a stale
+  // callback payload or cached S.user.
+  if (typeof auth === 'undefined' || !auth) return;
+  user = auth.currentUser || null;
   // Always detach any previous user's Firebase listeners before re-attaching
   // so token refreshes or sign-out/sign-in never stack duplicate listeners.
   _detachUserDbListeners();
@@ -14623,15 +14919,27 @@ auth.onAuthStateChanged(user => {
   }
 
   S.user = (user && !user.isAnonymous) ? user : null;
+  if (!S.user || S.inviteCodeUid !== S.user.uid) {
+    S.inviteCode = null;
+    S.inviteCodeUid = null;
+  }
+  if (!user || (user.isAnonymous && !mxAnalyticsConsentGranted())) S.anonUid = null;
   const lock = document.getElementById('authLockOverlay');
 
   if (user) {
-    S.anonUid = user.uid;
-    logSessionStart();
+    _analyticsAuthPending = false;
+    mxSignOutAnonymousForConsent(user);
+    if (user.isAnonymous && !mxAnalyticsConsentGranted()) {
+      S.anonUid = null;
+    } else {
+      S.anonUid = user.uid;
+      logSessionStart();
+    }
   }
 
-  if (S.user) {
-    user = S.user;
+  const accountUser = mxLiveAccountUser();
+  if (accountUser) {
+    user = accountUser;
     lock.style.display = 'none';
     const init = (user.displayName || user.email || 'M').charAt(0).toUpperCase();
     const uname = user.displayName || user.email?.split('@')[0] || 'Member';
@@ -14660,15 +14968,21 @@ auth.onAuthStateChanged(user => {
       if (S.view === 'account' && S.accountSubTab === 'searches') renderAccountView();
     }, 20);
     _watchUserDb(`users/${user.uid}/stats`, s => {
+      const liveUser = auth.currentUser && !auth.currentUser.isAnonymous &&
+        S.user && auth.currentUser.uid === S.user.uid ? S.user : null;
+      if (!liveUser || liveUser.uid !== user.uid) return;
       S.userStats = s.val() || {};
-      const _lbDay = _dayKey(); // Asia/Karachi — matches gainFor() cutoffs
+      const day = _dayKey(); // Asia/Karachi — matches gainFor() cutoffs
+      const previousDaily = S._leaderboardCache && S._leaderboardCache[user.uid] &&
+        S._leaderboardCache[user.uid].daily;
+      const daily = Object.assign({}, previousDaily, { [day]: S.userStats.points || 0 });
       db.ref(`leaderboard/${user.uid}`).update({
         name: uname,
         avatar: user.photoURL || '',
         points: S.userStats.points || 0,
         watchCount: S.userStats.watchCount || 0,
         updatedAt: Date.now(),
-        [`daily/${_lbDay}`]: S.userStats.points || 0
+        daily
       }).catch(err => {
         console.error('[MIZANFLIX] Failed to sync leaderboard entry — check that database.rules.json is published in Firebase Console:', err);
       });
@@ -14694,7 +15008,8 @@ auth.onAuthStateChanged(user => {
     // opened while Firebase was still restoring/confirming the session.
     // The overlay starts hidden; only a confirmed user (or an explicit
     // close/back action) should close an open account prompt.
-    S.watchlist = {}; S.likes = {}; S.history = {};
+    S.watchlist = {}; S.likes = {}; S.history = {}; S.liveHistory = {};
+    S.searches = []; S.music = {}; S.likedSongs = {}; S.userStats = {};
     document.getElementById('accAvatar').textContent = 'G';
     document.getElementById('accName').textContent = 'Guest';
     document.getElementById('desktopNavAvatar').textContent = 'G';
@@ -15012,8 +15327,12 @@ document.addEventListener('DOMContentLoaded', () => {
   async function syncLoginFrameAuth() {
     try { if (auth && typeof auth.authStateReady === 'function') await auth.authStateReady(); } catch (_) {}
     const current = auth && auth.currentUser;
-    if (current && !current.isAnonymous) S.user = current;
-    if (!S.user) return;
+    if (!current || current.isAnonymous || (S.user && S.user.uid !== current.uid)) {
+      if (!current || current.isAnonymous) S.user = null;
+      if (typeof _detachUserDbListeners === 'function') _detachUserDbListeners();
+      return;
+    }
+    S.user = current;
     mxHideAuthGate();
     try { mxResumePendingPlayback(); } catch (_) {}
   }
@@ -15039,14 +15358,20 @@ document.addEventListener('DOMContentLoaded', () => {
     // Final leaderboard sync BEFORE sign-out — guarantees podium rank,
     // avatar and YOU badge stay accurate even if the stats listener lagged.
     try {
-      if (S.user && S.userStats) {
-        await db.ref(`leaderboard/${S.user.uid}`).update({
+      const liveUser = auth.currentUser && !auth.currentUser.isAnonymous &&
+        S.user && auth.currentUser.uid === S.user.uid ? S.user : null;
+      if (liveUser && S.userStats) {
+        const day = _dayKey();
+        const previousDaily = S._leaderboardCache && S._leaderboardCache[liveUser.uid] &&
+          S._leaderboardCache[liveUser.uid].daily;
+        const daily = Object.assign({}, previousDaily, { [day]: S.userStats.points || 0 });
+        await db.ref(`leaderboard/${liveUser.uid}`).update({
           name: (typeof mxNormalizeLeaderName === 'function' ? mxNormalizeLeaderName(S.user.displayName || S.userStats.name || 'Member') : (S.user.displayName || 'Member')),
-          avatar: S.user.photoURL || '',
+          avatar: liveUser.photoURL || '',
           points: S.userStats.points || 0,
           watchCount: S.userStats.watchCount || 0,
           updatedAt: Date.now(),
-          [`daily/${_dayKey()}`]: S.userStats.points || 0
+          daily
         });
       }
     } catch (_) {}
@@ -15239,7 +15564,7 @@ document.addEventListener('DOMContentLoaded', () => {
       bar.setAttribute('aria-label', 'Privacy & Analytics Notice');
       bar.innerHTML = `
         <div style="flex:1;min-width:210px;line-height:1.45;color:var(--text2)">
-          <strong style="color:var(--text)">Privacy on Mizanflix Cinema:</strong> Guest watchlist &amp; reminders are saved in your browser. Optional usage analytics help improve performance.
+          <strong style="color:var(--text)">Privacy on Mizanflix Cinema:</strong> Guest watchlist &amp; reminders stay in your browser. Optional first-party usage analytics are off until you accept; no precise location or IP tracking is used.
           <a href="/privacy-policy" style="color:var(--gold);text-decoration:underline;margin-left:4px">Privacy Policy</a>
         </div>
         <div style="display:flex;gap:8px;flex-shrink:0">
@@ -15252,10 +15577,13 @@ document.addEventListener('DOMContentLoaded', () => {
       bar.querySelector('#mxConsentAccept').addEventListener('click', () => {
         localStorage.setItem(CONSENT_KEY, 'granted');
         bar.remove();
+        ensureAnalyticsIdentity();
+        logSessionStart();
       });
       bar.querySelector('#mxConsentDecline').addEventListener('click', () => {
         localStorage.setItem(CONSENT_KEY, 'denied');
         bar.remove();
+        mxSignOutAnonymousForConsent();
       });
     }
   } catch (_) {}
@@ -15625,8 +15953,8 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
   else window.addEventListener('mx-splash-done', scheduleGuide, { once: true });
 })();
 </script>
-<script src="/js/watch-layout.js?v=20261225b"></script>
-<script src="/js/cinema-upgrade.js?v=20261230deep"></script>
-<script src="/js/studios-ui.js?v=20261228auth"></script>
+<script src="/js/watch-layout.js?v=20261230perf" defer></script>
+<script src="/js/cinema-upgrade.js?v=20261230perf" defer></script>
+<script src="/js/studios-ui.js?v=20261230perf" defer></script>
 </body>
 </html>

@@ -165,7 +165,16 @@
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "no-cache, must-revalidate"
+          "value": "public, max-age=86400, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/vendor/firebase-compat.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
         }
       ]
     },
@@ -174,7 +183,7 @@
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "no-cache, must-revalidate"
+          "value": "public, max-age=86400, must-revalidate"
         }
       ]
     },
@@ -209,6 +218,10 @@
     {
       "source": "/robots.txt",
       "destination": "/api/seo-verify?mode=robots"
+    },
+    {
+      "source": "/api/referral",
+      "destination": "/api/seo-verify?mode=referral"
     },
     {
       "source": "/sitemap.xml",
