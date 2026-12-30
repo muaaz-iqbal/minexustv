@@ -8,7 +8,9 @@ const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 
 test('Gemini core uses Google free models and never a deprecated 2.5 model', () => {
   const src = read('lib/ai.js');
-  assert.match(src, /gemini-3\.8-flash/, 'default model must be the newest free Flash');
+  assert.match(src, /DEFAULT_AI_MODEL = FAST_AI_MODEL/, 'fast Lite must be the default model');
+  assert.match(src, /FAST_AI_MODEL = 'gemini-3\.5-flash-lite'/, 'default must be Gemini 3.5 Flash-Lite');
+  assert.match(src, /gemini-3\.8-flash/, 'balanced Flash model must remain offered');
   assert.match(src, /gemini-4-hydrogen/, 'newest free model must be offered');
   for (const m of ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']) {
     assert.ok(src.includes(m), `missing free model ${m}`);

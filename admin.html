@@ -1764,12 +1764,12 @@ tr:hover td{background:var(--bg-card-hover)}
           </div>
 
           <div class="form-group">
-            <label>Gemini Model <span style="color:#7ee787;font-weight:700">(stable · low latency)</span></label>
+            <label>Gemini Model <span style="color:#7ee787;font-weight:700">(Fast-Lite recommended)</span></label>
             <select class="form-control" id="aiModel">
-              <option value="gemini-3.8-flash">gemini-3.8-flash — recommended balanced</option>
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite — recommended · fastest low-latency responses</option>
+              <option value="gemini-3.8-flash">gemini-3.8-flash — balanced quality</option>
               <option value="gemini-4-hydrogen">gemini-4-hydrogen — high quality, 1M context</option>
               <option value="gemini-3.6-flash">gemini-3.6-flash — balanced</option>
-              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite — fastest</option>
               <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite — stable legacy</option>
             </select>
           </div>
@@ -1787,7 +1787,8 @@ tr:hover td{background:var(--bg-card-hover)}
 
           <div class="form-group">
             <label>Max Output Tokens</label>
-            <input type="number" class="form-control" id="aiMaxTokens" min="256" max="2048" step="64" value="700">
+            <input type="number" class="form-control" id="aiMaxTokens" min="1024" max="2048" step="128" value="1024">
+            <div style="font-size:11px;color:var(--text-muted);margin-top:5px">Includes thinking tokens. Search and Explain use a safe 1,024-token floor; Flash-Lite uses minimal thinking.</div>
           </div>
 
           <div class="form-group" style="grid-column:1/-1">
@@ -5574,10 +5575,10 @@ document.getElementById('studioCustomForm').addEventListener('submit', async (e)
 
 // ================= AI STUDIO (Gemini) — load, save, test =================
 const MX_AI_FREE_MODELS = [
+  'gemini-3.5-flash-lite',
   'gemini-3.8-flash',
   'gemini-4-hydrogen',
   'gemini-3.6-flash',
-  'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite',
 ];
 
@@ -5590,7 +5591,7 @@ function _aiSupportsTemperature(model) {
 }
 
 function _aiSyncTemperature() {
-  const model = document.getElementById('aiModel')?.value || 'gemini-3.8-flash';
+  const model = document.getElementById('aiModel')?.value || 'gemini-3.5-flash-lite';
   const input = document.getElementById('aiTemperature');
   const hint = document.getElementById('aiTemperatureHint');
   const supported = _aiSupportsTemperature(model);
@@ -5678,12 +5679,12 @@ function _aiLoadSettings() {
     setChk('aiEnabled', cfg.enabled !== false);
     setVal('aiMaxResults', Math.min(8, Math.max(1, parseInt(cfg.maxResults || 5, 10) || 5)));
     setVal('aiTemperature', cfg.temperature !== undefined ? cfg.temperature : 0.35);
-    /* 128 tokens can be consumed by thinking before JSON is emitted. */
-    setVal('aiMaxTokens', Math.min(2048, Math.max(256, parseInt(cfg.maxTokens || 700, 10) || 700)));
+    /* Thinking tokens share this cap; keep structured JSON responses safe. */
+    setVal('aiMaxTokens', Math.min(2048, Math.max(1024, parseInt(cfg.maxTokens || 1024, 10) || 1024)));
     setVal('aiPersona', cfg.persona || '');
     setChk('aiAllowExplain', cfg.allowExplain !== false);
     const sel = document.getElementById('aiModel');
-    if (sel) sel.value = MX_AI_FREE_MODELS.includes(cfg.model) ? cfg.model : 'gemini-3.8-flash';
+    if (sel) sel.value = MX_AI_FREE_MODELS.includes(cfg.model) ? cfg.model : 'gemini-3.5-flash-lite';
     _aiSyncTemperature();
   });
   /* Never read or populate private_config/ai/geminiKey into the browser.
@@ -5700,13 +5701,13 @@ document.getElementById('aiConfigForm')?.addEventListener('submit', async (e) =>
   const statusEl = document.getElementById('aiSaveStatus');
   const keyInput = document.getElementById('aiApiKey');
   const key = (keyInput?.value || '').trim();
-  const model = document.getElementById('aiModel')?.value || 'gemini-3.8-flash';
+  const model = document.getElementById('aiModel')?.value || 'gemini-3.5-flash-lite';
   const enabled = Boolean(document.getElementById('aiEnabled')?.checked);
   const maxResults = Math.min(8, Math.max(1, parseInt(document.getElementById('aiMaxResults')?.value || '5', 10) || 5));
   const tempValue = parseFloat(document.getElementById('aiTemperature')?.value);
   const temperature = Number.isFinite(tempValue) ? Math.min(1, Math.max(0, tempValue)) : 0.35;
-  const tokenValue = parseInt(document.getElementById('aiMaxTokens')?.value || '700', 10);
-  const maxTokens = Math.min(2048, Math.max(256, Number.isFinite(tokenValue) ? tokenValue : 700));
+  const tokenValue = parseInt(document.getElementById('aiMaxTokens')?.value || '1024', 10);
+  const maxTokens = Math.min(2048, Math.max(1024, Number.isFinite(tokenValue) ? tokenValue : 1024));
   const persona = (document.getElementById('aiPersona')?.value || '').trim().slice(0, 2000);
   const allowExplain = Boolean(document.getElementById('aiAllowExplain')?.checked);
 
@@ -5808,11 +5809,11 @@ document.getElementById('aiTestBtn')?.addEventListener('click', async () => {
   const out = document.getElementById('aiTestResult');
   const keyInput = document.getElementById('aiApiKey');
   const key = (keyInput?.value || '').trim();
-  const model = document.getElementById('aiModel')?.value || 'gemini-3.8-flash';
+  const model = document.getElementById('aiModel')?.value || 'gemini-3.5-flash-lite';
   const tempValue = parseFloat(document.getElementById('aiTemperature')?.value);
   const temperature = Number.isFinite(tempValue) ? Math.min(1, Math.max(0, tempValue)) : 0.35;
-  const tokenValue = parseInt(document.getElementById('aiMaxTokens')?.value || '700', 10);
-  const maxTokens = Math.min(2048, Math.max(256, Number.isFinite(tokenValue) ? tokenValue : 700));
+  const tokenValue = parseInt(document.getElementById('aiMaxTokens')?.value || '1024', 10);
+  const maxTokens = Math.min(2048, Math.max(1024, Number.isFinite(tokenValue) ? tokenValue : 1024));
   const persona = (document.getElementById('aiPersona')?.value || '').trim().slice(0, 2000);
   if (!MX_AI_FREE_MODELS.includes(model)) {
     if (out) out.textContent = 'Choose a supported Gemini model first.';
