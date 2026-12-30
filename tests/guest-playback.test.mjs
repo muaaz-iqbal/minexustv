@@ -24,7 +24,7 @@ test('frontend: openPlayer gate blocks only guests and runs before the player', 
   const head = index.slice(start, end);
   assert.ok(head.includes("mxRequireAccount('player', { kind: 'player', item })"), 'player gate remembers the clicked title');
   assert.ok(head.indexOf("mxRequireAccount('player'") < head.indexOf("switchView('player')"), 'gate runs before the player opens');
-  assert.ok(index.includes('if (S && S.user) return false;'), 'signed-in users are never blocked');
+  assert.ok(index.includes('if (mxLiveAccountUser()) return false;'), 'only a matching live signed-in account bypasses the gate');
 });
 
 test('admin: Account Required on/off lives in Version settings form', () => {

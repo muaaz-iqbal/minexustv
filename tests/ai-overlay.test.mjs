@@ -115,6 +115,20 @@ test('allowExplain=false prevents the Explain request', async () => {
   } finally { dom.window.close(); }
 });
 
+test('allowSearch=false blocks Search without blocking independent Explain', async () => {
+  const { dom, w, calls } = await harness({ status: { allowSearch: false } });
+  try {
+    w.MX_AI.open('Dune');
+    assert.equal(w.document.getElementById('mxAiOverlay').hidden, true);
+    assert.equal(calls.filter((call) => call.action === 'search').length, 0);
+    assert.ok(w.document.documentElement.classList.contains('mx-ai-search-disabled'));
+    assert.ok(!w.document.documentElement.classList.contains('mx-ai-explain-disabled'));
+    await w.MX_AI.explain({ title: 'Dune', year: 2021, type: 'movie' });
+    await waitFor(() => w.document.getElementById('mxAiExplainBody').textContent.includes('spoiler-free'));
+    assert.equal(calls.filter((call) => call.action === 'explain').length, 1);
+  } finally { dom.window.close(); }
+});
+
 test('clearing the overlay query invalidates an older response', async () => {
   let releaseSearch;
   const { dom, w } = await harness({

@@ -86,7 +86,10 @@ test('mount uses a real same-origin frame URL with correlated token and no srcdo
   assert.ok(url.searchParams.get('unit'));
   assert.ok(url.searchParams.get('token'));
   assert.equal(frame.getAttribute('referrerpolicy'), 'strict-origin-when-cross-origin');
-  assert.ok(frame.getAttribute('sandbox').includes('allow-same-origin'), 'publisher referrer requires a real origin');
+  const sandbox = frame.getAttribute('sandbox') || '';
+  assert.ok(sandbox.includes('allow-same-origin'), 'publisher referrer requires a real origin');
+  assert.ok(!sandbox.includes('allow-popups'), 'advertising frames cannot open pop-under windows');
+  assert.ok(!sandbox.includes('allow-top-navigation'), 'advertising frames cannot redirect the top page');
   assert.equal(record.el.getAttribute('data-ad-state'), 'loading');
   assert.ok(record.el.classList.contains('ad-banner-visible'));
 });
@@ -279,6 +282,7 @@ test('boundary and player caps keep only one creative in each competing zone', (
 
 test('confirmed loads and errors use the admin analytics timestamp and fields', (t) => {
   const { window, controller } = makeController(t);
+  window.localStorage.setItem('mx_analytics_consent', 'granted');
   const writes = [];
   controller._db = { ref(path) { return { push(value) { writes.push({ path, value }); return Promise.resolve(); } }; } };
   const record = mount(controller, window.document.querySelector('.ad-banner-slot-320x50'));
@@ -292,6 +296,20 @@ test('confirmed loads and errors use the admin analytics timestamp and fields', 
   assert.ok(error && Number.isFinite(error.value.ts));
   assert.equal(error.value.context, 'frame-test');
   assert.equal(error.value.message, 'synthetic failure');
+});
+
+test('ad analytics writes are suppressed until consent is granted', (t) => {
+  const { window, controller } = makeController(t);
+  const writes = [];
+  controller._db = { ref(path) { return { push(value) { writes.push({ path, value }); return Promise.resolve(); } }; } };
+  const record = mount(controller, window.document.querySelector('.ad-banner-slot-320x50'));
+  controller._logLoad(record, true);
+  controller._logError('frame-test', 'synthetic failure');
+  assert.equal(writes.length, 0, 'default/denied consent must not write ad telemetry');
+  window.localStorage.setItem('mx_analytics_consent', 'granted');
+  controller._logLoad(record, true);
+  controller._logError('frame-test', 'synthetic failure');
+  assert.deepEqual(writes.map((write) => write.path), ['adAnalytics/loads', 'adAnalytics/errors']);
 });
 
 test('changed keys replace a mounted unit and addebug enables the shared panel', (t) => {

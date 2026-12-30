@@ -266,6 +266,10 @@ test('public AI settings are enforced before key resolution or generation', asyn
   config = { enabled: true, allowExplain: false };
   await getAiConfig(true);
   assert.equal((await aiExplain({ title: 'Dune' })).error, 'explain_disabled');
+  config = { enabled: true, allowSearch: false, allowExplain: true };
+  await getAiConfig(true);
+  assert.equal((await aiSearch({ query: 'Dune' })).error, 'search_disabled', 'Search has its own server-side enforcement');
+  assert.equal((await getAiConfig()).allowExplain, true, 'disabling Search does not disable Explain');
 });
 
 test('AI test endpoint rejects anonymous callers before any upstream request', async (t) => {

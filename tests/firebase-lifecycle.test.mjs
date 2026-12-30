@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const index = fs.readFileSync('index.html', 'utf8');
 const start = index.indexOf('function mxFirebasePageHide(event)');
-const end = index.indexOf("window.addEventListener('load'", start);
+const end = index.indexOf('auth.setPersistence', start);
 assert.ok(start >= 0 && end > start, 'Firebase page lifecycle source must be present');
 const lifecycleSource = index.slice(start, end);
 

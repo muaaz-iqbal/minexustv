@@ -36,7 +36,7 @@ const STATIC_FILES = [
   'sw.js'
 ];
 
-const STATIC_DIRS = ['blog', 'icons', 'js', 'css'];
+const STATIC_DIRS = ['blog', 'icons', 'js', 'css', 'vendor'];
 
 function copyRecursive(src, dest) {
   if (!fs.existsSync(src)) return;

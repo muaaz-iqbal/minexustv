@@ -49,6 +49,10 @@
     '[id^="adsterraSlot"]'
   ].join(', ');
 
+  function analyticsConsentGranted() {
+    try { return win.localStorage.getItem('mx_analytics_consent') === 'granted'; }
+    catch (_) { return false; }
+  }
   function asObject(value) {
     return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
   }
@@ -717,10 +721,11 @@
       // This is a first-party bootstrap document, not an untrusted srcdoc
       // blob. allow-same-origin is required for the browser to send the
       // publisher referrer to Adsterra; without it sandboxed requests carry
-      // no Referer and the provider cannot validate the website. The sandbox
-      // still blocks top navigation; forms and user-initiated popups are allowed
-      // so a normal banner click-through continues to work.
-      frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups');
+      // no Referer and the provider cannot validate the website. Keep popups
+      // and top navigation disabled so a banner cannot open a pop-under or
+      // redirect the viewer away from the player. Banner rendering and the
+      // admin's on/off settings are unchanged.
+      frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms');
       frame.style.cssText = 'display:block;border:0;margin:0 auto;max-width:100%;width:100%;height:' + unit.height + 'px;';
       record.frame = frame;
       record.token = token;
@@ -982,7 +987,7 @@
     _logLoad(record, confirmed) {
       // Analytics are best-effort and never determine visibility. The frame
       // message, not this database write, is the confirmation source.
-      if (!this._db || typeof this._db.ref !== 'function' || !confirmed || this._logCount >= 10) return;
+      if (!analyticsConsentGranted() || !this._db || typeof this._db.ref !== 'function' || !confirmed || this._logCount >= 10) return;
       this._logCount++;
       try {
         var ref = this._db.ref('adAnalytics/loads');
@@ -1001,7 +1006,7 @@
     },
 
     _logError(kind, error) {
-      if (this._errorLogCount >= 10) return;
+      if (!analyticsConsentGranted() || this._errorLogCount >= 10) return;
       this._errorLogCount++;
       var reason = String(error && error.message ? error.message : error || kind).slice(0, 240);
       try { console.warn('[MIZANFLIX ads]', kind, reason); } catch (_) {}

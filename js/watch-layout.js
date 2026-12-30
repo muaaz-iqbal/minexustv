@@ -208,6 +208,7 @@
     minVisibleClearance: MIN_VISIBLE_CLEARANCE
   };
 
+  // MXWatchLayout is assigned above, so an interactive/deferred boot is safe.
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init, { once: true });
   else init();
 })(window, document);

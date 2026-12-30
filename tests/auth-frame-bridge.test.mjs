@@ -5,6 +5,9 @@ import vm from 'node:vm';
 
 const index = fs.readFileSync('index.html', 'utf8');
 const pendingKey = 'mx_pending_playback_v1';
+const guardStart = index.indexOf('function mxLiveAccountUser()');
+const liveAccountGuard = index.slice(guardStart, index.indexOf('\nfunction logAnalyticsEvent', guardStart));
+assert.ok(guardStart >= 0 && liveAccountGuard.includes('auth.currentUser.isAnonymous'));
 
 function memoryStorage() {
   const values = new Map();
@@ -23,6 +26,7 @@ function loadPendingGate(storage, user = null) {
   const mxfx = { openTheater: (opts) => calls.theater.push(opts) };
   const context = {
     S: { user, allowGuestPlayback: false },
+    auth: { currentUser: user ? { ...user, isAnonymous: false } : null },
     sessionStorage: storage,
     document: { getElementById: () => null },
     window: { MXFX: mxfx },
@@ -35,7 +39,7 @@ function loadPendingGate(storage, user = null) {
     console
   };
   vm.createContext(context);
-  vm.runInContext(index.slice(start, end), context);
+  vm.runInContext(liveAccountGuard + '\n' + index.slice(start, end), context);
   return { context, calls };
 }
 

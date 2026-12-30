@@ -8,20 +8,34 @@ const motion = fs.readFileSync('js/mx-motion.js', 'utf8');
 const css = fs.readFileSync('css/cinema-grade.css', 'utf8');
 const sw = fs.readFileSync('sw.js', 'utf8');
 
-/* ---- Pop-under / new-tab ads on server click ---------------------- */
-test('player iframes are sandboxed without allow-popups', () => {
-  const values = [];
-  for (const m of idx.matchAll(/sandbox="([^"]*)"/g)) values.push(m[1]);
-  for (const m of idx.matchAll(/setAttribute\('sandbox', '([^']*)'\)/g)) values.push(m[1]);
+/* ---- Player compatibility and popup/ad protection ------------------ */
+test('external player frames are unsandboxed while ad frames stay contained', () => {
+  const initialFrame = idx.match(/<iframe id="cinemaFrame"[\s\S]*?<\/iframe>/)?.[0] || '';
+  assert.ok(initialFrame, 'main player iframe must exist');
+  assert.ok(!initialFrame.includes('sandbox='), '2Embed and similar providers reject a sandbox');
 
-  assert.ok(values.length >= 3, 'static, embed and YouTube iframes must all be sandboxed');
+  const customStart = idx.indexOf('const newFrame = document.createElement');
+  const customEnd = idx.indexOf('let settled = false;', customStart);
+  assert.ok(customStart > -1 && customEnd > customStart, 'custom server frame factory must exist');
+  const customFactory = idx.slice(customStart, customEnd);
+  assert.ok(customFactory.includes('mxPreparePlayerFrame(newFrame'), 'custom servers use the shared frame policy');
+  assert.ok(!customFactory.includes("setAttribute('sandbox'"), 'custom server frames must not be sandboxed');
 
-  for (const v of values) {
-    assert.ok(!/\ballow-popups\b/.test(v), 'a player sandbox must never allow popups: ' + v);
-    assert.ok(!/\ballow-top-navigation\b/.test(v), 'a player sandbox must never allow top navigation: ' + v);
-    assert.ok(v.includes('allow-scripts'), 'player needs scripts to play: ' + v);
-    assert.ok(v.includes('allow-same-origin'), 'player needs its own origin for cookies/storage: ' + v);
-  }
+  const ytStart = idx.indexOf('function mxMountYtIframe');
+  const ytEnd = idx.indexOf('let settled = false;', ytStart);
+  assert.ok(ytStart > -1 && ytEnd > ytStart, 'YouTube frame factory must exist');
+  const ytFactory = idx.slice(ytStart, ytEnd);
+  assert.ok(ytFactory.includes('mxPreparePlayerFrame(frame'), 'YouTube uses the same reload/dock policy');
+  assert.ok(!ytFactory.includes("setAttribute('sandbox'"), 'YouTube fallback must not reintroduce a sandbox');
+  assert.ok(idx.includes("frame.removeAttribute('sandbox');"), 'replacement/dock path re-asserts compatibility');
+
+  const adController = fs.readFileSync('js/ad-controller.js', 'utf8');
+  const adStart = adController.indexOf('frame.src =');
+  const adEnd = adController.indexOf('record.frame = frame;', adStart);
+  assert.ok(adStart > -1 && adEnd > adStart, 'ad frame factory must exist');
+  const adFactory = adController.slice(adStart, adEnd);
+  assert.ok(adFactory.includes("frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms');"));
+  assert.ok(!/allow-popups|allow-top-navigation/.test(adFactory), 'first-party ads cannot open popups or redirect the top page');
 });
 
 /* ---- Sound engine -------------------------------------------------- */

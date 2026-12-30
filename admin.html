@@ -1743,8 +1743,8 @@ tr:hover td{background:var(--bg-card-hover)}
             <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:11px 14px;border-radius:10px;background:rgba(139,92,246,.09);border:1px solid rgba(139,92,246,.3)">
               <input type="checkbox" id="aiEnabled" style="width:18px;height:18px;accent-color:#8b5cf6">
               <span>
-                <strong style="color:#fff">Enable AI Search &amp; AI Explain on the public site</strong><br>
-                <span style="font-size:11.5px;color:var(--text-muted);font-weight:400">Turn off to instantly hide the AI button, the overlay and the Explain modal from every visitor (no redeploy needed).</span>
+                <strong style="color:#fff">Enable all AI features on the public site</strong><br>
+                <span style="font-size:11.5px;color:var(--text-muted);font-weight:400">Global master switch for AI Search and AI Explain. Use the individual switches below to control each feature separately (no redeploy needed).</span>
               </span>
             </label>
           </div>
@@ -1798,8 +1798,15 @@ tr:hover td{background:var(--bg-card-hover)}
 
           <div class="form-group" style="grid-column:1/-1">
             <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)">
+              <input type="checkbox" id="aiAllowSearch" style="width:18px;height:18px;accent-color:#8b5cf6">
+              <span><strong style="color:#fff">Allow AI Search on the public site</strong><br><span style="font-size:11px;color:var(--text-muted);font-weight:400">Natural-language movie and series search. Turn off to hide its buttons and block generation requests.</span></span>
+            </label>
+          </div>
+
+          <div class="form-group" style="grid-column:1/-1">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)">
               <input type="checkbox" id="aiAllowExplain" style="width:18px;height:18px;accent-color:#8b5cf6">
-              <span><strong style="color:#fff">Allow AI Explain button on movie &amp; series detail pages</strong></span>
+              <span><strong style="color:#fff">Allow AI Explain button on movie &amp; series detail pages</strong><br><span style="font-size:11px;color:var(--text-muted);font-weight:400">Spoiler-free title explanations. This switch works independently of AI Search.</span></span>
             </label>
           </div>
 
@@ -2148,6 +2155,25 @@ tr:hover td{background:var(--bg-card-hover)}
           </table>
         </div>
       </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title"><i class="fas fa-clock-rotate-left" style="color:var(--cyan)"></i> Signed-in Watch Activity</h2>
+          <span style="font-size:11px;color:var(--text-muted)">Latest saved play per user / title</span>
+        </div>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;line-height:1.6">
+          “When” is the last saved watch time. Counts come from the signed-in user's Continue Watching history;
+          legacy rows without a count show <strong>1+</strong>. No IP address or precise location is collected here.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Last watched</th><th>User</th><th>Title</th><th>Watches</th></tr></thead>
+            <tbody id="userWatchActivityBody">
+              <tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Loading saved watch activity...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
 
   </div>
@@ -2179,6 +2205,7 @@ tr:hover td{background:var(--bg-card-hover)}
       </div>
       <div style="display:flex;gap:8px;flex-shrink:0">
         <button class="btn btn-primary" style="padding:5px 10px;font-size:11px" onclick="exportUserHistoryJson()"><i class="fas fa-file-export"></i> JSON</button>
+        <button class="btn" style="padding:5px 10px;font-size:11px;color:#ff8a8a" onclick="clearUserHistory()"><i class="fas fa-trash-can"></i> Clear History</button>
         <button class="btn" style="padding:5px 10px;font-size:11px" onclick="closeUserHistory()"><i class="fas fa-times"></i> Close</button>
       </div>
     </div>
@@ -2213,6 +2240,15 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
 const auth = firebase.auth();
+let _adminVerifiedUid = null;
+
+function _adminLiveUser() {
+  try {
+    const user = auth && auth.currentUser;
+    if (!user || user.isAnonymous || _adminVerifiedUid !== user.uid) return null;
+    return user;
+  } catch (_) { return null; }
+}
 
 function escapeHtml(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -2254,7 +2290,7 @@ function _isSafeHttpUrl(raw) {
 
 async function logAdminAction(action, detail) {
   try {
-    const user = auth.currentUser;
+    const user = _adminLiveUser();
     if (!user) return;
     await db.ref('admin_audit_logs').push({
       action: String(action || 'unknown').slice(0, 80),
@@ -2473,12 +2509,46 @@ db.ref('custom_channels').on('value', snap => {
 // Users & Leaderboard Realtime Listener
 let _allUsersCache = {};
 
+function _watchActivityCount(item) {
+  const count = Number(item && item.watchCount);
+  return Number.isFinite(count) && count > 0 ? Math.floor(count) : null;
+}
+
+function renderUserWatchActivity() {
+  const body = document.getElementById('userWatchActivityBody');
+  if (!body) return;
+  const rows = [];
+  Object.entries(_allUsersCache || {}).forEach(([uid, user]) => {
+    _admUserBuckets(user).watched.forEach(item => {
+      rows.push({ uid, user, item, ts: _admWatchTs(item), count: _watchActivityCount(item) });
+    });
+  });
+  rows.sort((a, b) => (b.ts || 0) - (a.ts || 0) || String(a.user.name || a.uid).localeCompare(String(b.user.name || b.uid)));
+  const recent = rows.slice(0, 100);
+  body.innerHTML = recent.length ? recent.map(row => {
+    const item = row.item || {};
+    const user = row.user || {};
+    const name = user.name || (user.email ? user.email.split('@')[0] : 'Member');
+    const isSeries = item.type === 'series' || item.type === 'episode' || item._kind === 'series';
+    const episode = isSeries ? ` · S${Number(item.season) || 1}E${Number(item.episode) || 1}` : '';
+    const title = `${item.title || 'Unknown title'}${episode}`;
+    const when = row.ts ? new Date(row.ts).toLocaleString() : '—';
+    return `<tr>
+      <td style="font-size:11px;color:var(--text-muted);white-space:nowrap">${escapeHtml(when)}</td>
+      <td><strong>${escapeHtml(name)}</strong><br><span style="font-size:11px;color:var(--text-muted)">${escapeHtml(user.email || row.uid)}</span></td>
+      <td><strong>${escapeHtml(title)}</strong></td>
+      <td><span class="admin-badge">${row.count ? row.count.toLocaleString() : '1+'}</span></td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">No signed-in watch history yet. New plays will appear here.</td></tr>';
+}
+
 db.ref('users').on('value', snap => {
   const users = snap.val() || {};
   _allUsersCache = users;
   const entries = Object.entries(users);
   document.getElementById('statTotalUsers').textContent = entries.length;
   document.getElementById('userCountBadge').textContent = entries.length;
+  renderUserWatchActivity();
 
   if (!entries.length) {
     document.getElementById('usersTableBody').innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted)">No registered users yet.</td></tr>';
@@ -2538,10 +2608,17 @@ function _admContentKey(it) {
   if (!it || typeof it !== 'object') return '';
   const id = String(it.imdbId || it.id || '').trim();
   const base = /^tt\d{5,12}$/i.test(id) ? id : (id || (it.tmdbId ? `tmdb-${it.tmdbId}` : `t:${_admTitleKey(it.title)}:${it.year || ''}`));
-  if (it.type === 'series' || it._kind === 'series') return `${base}#s${Number(it.season) || 1}e${Number(it.episode) || 1}`;
-  return base;
+  const isSeries = it.type === 'series' || it.type === 'episode' || it._kind === 'series';
+  if (!isSeries) return base;
+  const code = String(it.episodeCode || it.episode_code || it.id || '').match(/\bS0*(\d{1,2})\s*[:\-_ ]?\s*E0*(\d{1,4})/i);
+  const season = Number(it.season) || (code && Number(code[1])) || 0;
+  const episode = Number(it.episode) || (code && Number(code[2])) || 0;
+  // A show-level legacy row is not an explicit S1:E1 play. Keep it separate
+  // so episode counts and the title-level resume row cannot overwrite each other.
+  return season || episode ? `${base}#s${season || 1}e${episode || 1}` : base;
 }
-function _admTs(it) { return Math.max(Number(it && it.updatedAt) || 0, Number(it && it.watchedAt) || 0, Number(it && it.likedAt) || 0, Number(it && it.savedAt) || 0, Number(it && it.addedAt) || 0); }
+function _admTs(it) { return Math.max(Number(it && it.lastWatchedAt) || 0, Number(it && it.updatedAt) || 0, Number(it && it.watchedAt) || 0, Number(it && it.likedAt) || 0, Number(it && it.savedAt) || 0, Number(it && it.addedAt) || 0); }
+function _admWatchTs(it) { return Number(it && it.lastWatchedAt) || Number(it && it.watchedAt) || Number(it && it.updatedAt) || 0; }
 function _admDedupeList(list) {
   const byKey = new Map();
   for (const raw of list || []) {
@@ -2553,28 +2630,54 @@ function _admDedupeList(list) {
     if (!prev) { byKey.set(key, { item: raw, ts }); continue; }
     const [newer, older] = ts >= prev.ts ? [raw, prev.item] : [prev.item, raw];
     const merged = { ...older, ...newer };
-    for (const f of ['id', 'imdbId', 'tmdbId', 'title', 'poster', 'backdrop', 'year', 'type', 'rating', 'season', 'episode', 'progress']) {
+    for (const f of ['id', 'imdbId', 'tmdbId', 'title', 'poster', 'backdrop', 'year', 'type', 'rating', 'season', 'episode', 'progress', 'watchCount', 'firstWatchedAt', 'lastWatchedAt']) {
       const v = merged[f];
       if (v == null || v === '' || (typeof v === 'number' && !v) || (Array.isArray(v) && !v.length)) {
         if (older[f] != null && older[f] !== '' && older[f] !== 0) merged[f] = older[f];
         else if (newer[f] != null && newer[f] !== '' && newer[f] !== 0) merged[f] = newer[f];
       }
     }
+    const counts = [older.watchCount, newer.watchCount]
+      .map(value => Number(value))
+      .filter(value => Number.isFinite(value) && value > 0);
+    if (counts.length) merged.watchCount = Math.max(...counts);
+    const firstTimes = [older.firstWatchedAt, newer.firstWatchedAt]
+      .map(value => Number(value))
+      .filter(value => Number.isFinite(value) && value > 0);
+    if (firstTimes.length) merged.firstWatchedAt = Math.min(...firstTimes);
     byKey.set(key, { item: merged, ts: Math.max(ts, prev.ts) });
   }
   return Array.from(byKey.values()).map(v => v.item).sort((a, b) => _admTs(b) - _admTs(a));
 }
 function _admIsLive(it) { return !!it && (it.type === 'live' || it._kind === 'live' || it.isLive === true || it.channelId != null || it.streamUrl != null); }
+function _admLiveEntries(u) {
+  return Object.values((u && u.liveHistory) || {}).map((channel) => {
+    const ch = channel && typeof channel === 'object' ? channel : {};
+    const name = String(ch.name || ch.title || 'Unknown channel');
+    return {
+      ...ch,
+      id: ch.channelId || ch.id || `live-${name}`,
+      channelId: ch.channelId || ch.id || `live-${name}`,
+      title: name,
+      poster: ch.poster || ch.logo || '',
+      type: 'live',
+      _kind: 'live'
+    };
+  });
+}
 function _admUserBuckets(u) {
   const hist = _admDedupeList(Object.values((u && u.history) || {}));
+  const live = _admDedupeList([...hist.filter(it => _admIsLive(it)), ..._admLiveEntries(u)]);
   return {
     watched: hist.filter(it => !_admIsLive(it)),
-    channels: hist.filter(it => _admIsLive(it)),
+    channels: live,
     watchlist: _admDedupeList(Object.values((u && u.watchlist) || {})).filter(it => !_admIsLive(it)),
     liked: _admDedupeList(Object.values((u && u.likes) || {})).filter(it => !_admIsLive(it))
   };
 }
 async function openUserHistory(uid) {
+  const adminUser = _adminLiveUser();
+  if (!adminUser) { toast('Please sign in again as a verified administrator.', 'error'); return; }
   _histUid = uid; _histTab = 'watched';
   const u0 = (_allUsersCache && _allUsersCache[uid]) || {};
   document.getElementById('userHistName').textContent = (u0.name || 'Member') + ' — ' + (u0.email || '');
@@ -2583,14 +2686,44 @@ async function openUserHistory(uid) {
   document.getElementById('userHistList').innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:24px;font-size:12px">Loading user history…</div>';
   try {
     const snap = await db.ref('users/' + uid).once('value');
+    const currentAdmin = _adminLiveUser();
+    if (!currentAdmin || currentAdmin.uid !== adminUser.uid) return;
     const fresh = snap.val();
     if (fresh) {
       _allUsersCache[uid] = fresh;
+      renderUserWatchActivity();
       document.getElementById('userHistName').textContent = (fresh.name || 'Member') + ' — ' + (fresh.email || '');
     }
   } catch (e) { /* fall back to cache */ }
   if (_histUid === uid) renderUserHistTab();
 }
+async function clearUserHistory() {
+  const adminUser = _adminLiveUser();
+  if (!adminUser) { toast('Please sign in again as a verified administrator.', 'error'); return; }
+  const uid = _histUid;
+  if (!uid) return;
+  const user = (_allUsersCache && _allUsersCache[uid]) || {};
+  const confirmed = window.confirm(`Clear ${user.name || user.email || uid}'s signed-in title/episode and Live TV history? This removes timestamps, resume positions and repeat counts, but keeps watchlist, likes, searches and music. This action is recorded in the admin audit log.`);
+  if (!confirmed) return;
+  try {
+    const currentAdmin = _adminLiveUser();
+    if (!currentAdmin || currentAdmin.uid !== adminUser.uid) return;
+    await db.ref(`users/${uid}`).update({ history: null, liveHistory: null });
+    const afterWrite = _adminLiveUser();
+    if (!afterWrite || afterWrite.uid !== adminUser.uid) return;
+    if (_allUsersCache[uid]) {
+      _allUsersCache[uid].history = {};
+      _allUsersCache[uid].liveHistory = {};
+    }
+    renderUserWatchActivity();
+    renderUserHistTab();
+    await logAdminAction('user_history_cleared', `Cleared signed-in title/episode and Live TV history for ${uid}`);
+    toast('User title/episode and Live TV history cleared and audited.');
+  } catch (error) {
+    toast('Could not clear user history: ' + (error && error.message ? error.message : 'please try again'), 'error');
+  }
+}
+
 function closeUserHistory() {
   const ov = document.getElementById('userHistOverlay');
   if (ov) ov.style.display = 'none';
@@ -2624,36 +2757,70 @@ function renderUserHistTab() {
     if (Number.isFinite(r) && r > 0) meta.push('★ ' + r.toFixed(1));
     const ts = _admTs(it);
     if (ts) meta.push(new Date(ts).toLocaleString());
+    if (_histTab === 'watched') {
+      const count = Number(it.watchCount);
+      meta.push(Number.isFinite(count) && count > 0
+        ? `${Math.floor(count)} ${Math.floor(count) === 1 ? 'watch' : 'watches'}`
+        : '1+ watches (legacy)');
+    }
     const art = poster
       ? `<img src="${escapeHtml(poster)}" alt="" style="width:38px;height:54px;object-fit:cover;border-radius:6px;background:#23262f;flex-shrink:0" onerror="this.style.display='none'">`
       : `<div style="width:38px;height:54px;border-radius:6px;background:#23262f;display:flex;align-items:center;justify-content:center;color:var(--text-muted);flex-shrink:0"><i class="fas ${_admIsLive(it) ? 'fa-satellite-dish' : 'fa-film'}"></i></div>`;
     return `<div style="display:flex;gap:12px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--border)">${art}<div style="min-width:0;flex:1"><div style="font-weight:700;font-size:13px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(title)}</div><div style="font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(meta.join(' • '))}</div></div></div>`;
   }).join('');
 }
-function exportUserHistoryJson() {
-  if (!_histUid) { toast('Open a user first'); return; }
-  const u = (_allUsersCache && _allUsersCache[_histUid]) || {};
-  const b = _admUserBuckets(u);
-  const payload = { app: 'Mizanflix Cinema — mizanflix.admin', exportedAt: new Date().toISOString(), uid: _histUid, name: u.name || '', email: u.email || '', watched: b.watched, watchlist: b.watchlist, liked: b.liked, recentChannels: b.channels };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'user-' + _histUid + '-history.json';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-  toast('User history exported as JSON');
+async function exportUserHistoryJson() {
+  const adminUser = _adminLiveUser();
+  if (!adminUser) { toast('Please sign in again as a verified administrator.', 'error'); return; }
+  const uid = _histUid;
+  if (!uid) { toast('Open a user first'); return; }
+  try {
+    // Read the current authorized snapshot so the export includes activity
+    // added since the admin table listener last rendered.
+    const snap = await db.ref(`users/${uid}`).get();
+    const currentAdmin = _adminLiveUser();
+    if (!currentAdmin || currentAdmin.uid !== adminUser.uid) return;
+    const u = snap.val() || (_allUsersCache && _allUsersCache[uid]) || {};
+    const b = _admUserBuckets(u);
+    const payload = {
+      app: 'Mizanflix Cinema — mizanflix.admin',
+      exportedAt: new Date().toISOString(),
+      uid,
+      name: u.name || '',
+      email: u.email || '',
+      watched: b.watched,
+      watchlist: b.watchlist,
+      liked: b.liked,
+      recentChannels: b.channels,
+      searches: Object.values(u.searches || {}),
+      music: u.music && typeof u.music === 'object' ? u.music : {}
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'user-' + uid + '-history.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast('User account activity exported as JSON');
+  } catch (error) {
+    toast('Could not export user activity: ' + (error && error.message ? error.message : 'please try again'), 'error');
+  }
 }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeUserHistory(); });
 
 async function addBonusPoints(uid) {
+  const adminUser = _adminLiveUser();
+  if (!adminUser) { toast('Please sign in again as a verified administrator.', 'error'); return; }
   try {
     const u = _allUsersCache[uid] || {};
     const watchCount = (u.stats && u.stats.watchCount) || (u.history ? Object.keys(u.history).length : 0);
     const name = u.name || (u.email ? u.email.split('@')[0] : 'Member');
     const res = await db.ref(`users/${uid}/stats/points`).transaction(p => (p || 0) + 50);
+    const currentAdmin = _adminLiveUser();
+    if (!currentAdmin || currentAdmin.uid !== adminUser.uid) return;
     const newPoints = res && res.snapshot ? (res.snapshot.val() || 50) : ((u.stats && u.stats.points) || 0) + 50;
     await db.ref(`leaderboard/${uid}`).set({ name, points: newPoints, watchCount });
     toast(`Added +50 Bonus Points to ${name} (synced to public leaderboard)!`);
@@ -2663,6 +2830,8 @@ async function addBonusPoints(uid) {
 }
 
 document.getElementById('syncLeaderboardBtn').addEventListener('click', async () => {
+  const adminUser = _adminLiveUser();
+  if (!adminUser) { toast('Please sign in again as a verified administrator.', 'error'); return; }
   const btn = document.getElementById('syncLeaderboardBtn');
   const statusEl = document.getElementById('syncLeaderboardStatus');
   const entries = Object.entries(_allUsersCache);
@@ -2678,6 +2847,8 @@ document.getElementById('syncLeaderboardBtn').addEventListener('click', async ()
       const watchCount = (u.stats && u.stats.watchCount) || (u.history ? Object.keys(u.history).length : 0);
       const points = (u.stats && typeof u.stats.points === 'number') ? u.stats.points : (watchCount * 15);
       const name = u.name || (u.email ? u.email.split('@')[0] : 'Member');
+      const currentAdmin = _adminLiveUser();
+      if (!currentAdmin || currentAdmin.uid !== adminUser.uid) return;
       await db.ref(`leaderboard/${uid}`).set({ name, points, watchCount });
       done++;
       statusEl.textContent = `${done} / ${entries.length}`;
@@ -3470,32 +3641,12 @@ async function runAnalyticsDiagnostic() {
       return; // data exists — whatever the person is looking at, the pipeline itself works
     }
 
-    // Step 2: no data anywhere yet. The single most common cause is that
-    // Anonymous sign-in isn't enabled in Firebase Console → Authentication
-    // → Sign-in method, which silently blocks EVERY visitor's analytics
-    // writes (database.rules.json requires auth !== null, and guests can
-    // only get an auth token via anonymous sign-in). Test this directly
-    // rather than guessing, using a throwaway secondary Firebase app
-    // instance so it doesn't disturb the admin's own logged-in session.
-    let anonymousAuthWorks = false;
-    try {
-      const probeApp = firebase.apps.find(a => a.name === 'analytics-probe')
-        || firebase.initializeApp(firebase.app().options, 'analytics-probe');
-      const probeAuth = firebase.auth(probeApp);
-      await probeAuth.signInAnonymously();
-      anonymousAuthWorks = true;
-      await probeAuth.signOut();
-    } catch (probeErr) {
-      anonymousAuthWorks = false;
-    }
-
-    if (!anonymousAuthWorks) {
-      banner.style.display = 'block';
-      textEl.innerHTML = `No analytics data yet, and Anonymous sign-in appears to be <strong>disabled</strong> in Firebase — this blocks every visitor's analytics from being recorded at all (guests need an anonymous auth token to write, per database.rules.json). Fix: Firebase Console → Authentication → Sign-in method → enable <strong>Anonymous</strong>. Data will start appearing within minutes of the next visit after that's turned on.`;
-    } else {
-      banner.style.display = 'block';
-      textEl.innerHTML = `No analytics data yet. Anonymous sign-in is enabled correctly, so this most likely just means <strong>the app hasn't had any visits since this feature was deployed</strong> — open the live site yourself and click around a few tabs, then refresh this page. If it's still empty after that, check that <code>database.rules.json</code> was published in Firebase Console → Realtime Database → Rules (the "analytics" section must be present).`;
-    }
+    // Do not probe Anonymous Auth here. Creating a throwaway anonymous user
+    // would violate a visitor's opt-out and could replace an account session.
+    // This diagnostic is read-only; consent and provider configuration are
+    // checked in Firebase Console instead of by signing in as a guest.
+    banner.style.display = 'block';
+    textEl.innerHTML = `No analytics data yet. Visitors create an Anonymous Auth identity only after explicitly accepting optional analytics. Check Firebase Console → Authentication → Sign-in method and confirm that visitors have accepted the privacy notice. If data is still missing, verify that <code>database.rules.json</code> was published in Firebase Console → Realtime Database → Rules.`;
   } catch (e) {
     // Diagnostic itself failed (e.g. admin's own read permission issue) —
     // don't block the rest of the tab, just skip the banner silently.
@@ -4694,6 +4845,17 @@ if (_healthBtn && _healthPanel) {
   });
 }
 
+  // Inline modal/table actions are declared inside the authenticated listener
+  // scope above. Expose only these intentional UI actions after admin verification;
+  // database rules remain the actual authorization boundary.
+  Object.assign(window, {
+    openUserHistory,
+    closeUserHistory,
+    exportUserHistoryJson,
+    clearUserHistory,
+    setUserHistTab,
+    addBonusPoints
+  });
 } // end initAdminListeners()
 
 
@@ -4708,8 +4870,12 @@ if (_healthBtn && _healthPanel) {
 let _adminAuthChecked = false;
 let _adminListenersStarted = false;
 let _adminRevokeWatchRef = null;
+let _adminAuthRequest = 0;
 
 auth.onAuthStateChanged(async (user) => {
+  const requestId = ++_adminAuthRequest;
+  if (typeof auth === 'undefined' || !auth) return;
+  user = auth.currentUser || null;
   const overlay = document.getElementById('adminLoginOverlay');
   const app = document.getElementById('adminApp');
 
@@ -4717,18 +4883,27 @@ auth.onAuthStateChanged(async (user) => {
     _adminRevokeWatchRef.off();
     _adminRevokeWatchRef = null;
   }
+  _adminVerifiedUid = null;
 
-  if (!user) {
+  if (!user || user.isAnonymous) {
     overlay.style.display = 'flex';
     app.style.display = 'none';
+    const errEl = document.getElementById('adminLoginError');
+    if (errEl && user && user.isAnonymous) {
+      errEl.textContent = 'Anonymous analytics sessions cannot access Admin. Sign in with a provisioned administrator account.';
+      errEl.style.display = 'block';
+    }
     return;
   }
 
   try {
     // Force fresh token verification to catch disabled/expired Firebase accounts immediately
     await user.getIdTokenResult(true);
+    if (requestId !== _adminAuthRequest || !auth.currentUser || auth.currentUser.uid !== user.uid || user.isAnonymous) return;
     const adminSnap = await db.ref(`admins/${user.uid}`).get();
+    if (requestId !== _adminAuthRequest || !auth.currentUser || auth.currentUser.uid !== user.uid || user.isAnonymous) return;
     if (adminSnap.exists() && adminSnap.val() === true) {
+      _adminVerifiedUid = user.uid;
       overlay.style.display = 'none';
       app.style.display = 'flex';
       if (!_adminListenersStarted) {
@@ -4738,7 +4913,9 @@ auth.onAuthStateChanged(async (user) => {
       // Live revocation guard: if UID is removed from /admins while session is open, lock out immediately
       _adminRevokeWatchRef = db.ref(`admins/${user.uid}`);
       _adminRevokeWatchRef.on('value', async (liveSnap) => {
+        if (!auth.currentUser || auth.currentUser.uid !== user.uid) return;
         if (!liveSnap.exists() || liveSnap.val() !== true) {
+          _adminVerifiedUid = null;
           overlay.style.display = 'flex';
           app.style.display = 'none';
           const errEl = document.getElementById('adminLoginError');
@@ -5632,10 +5809,15 @@ function _aiEscape(value) {
 }
 
 async function _aiAdminFetch(url, options = {}) {
-  if (typeof auth === 'undefined' || !auth.currentUser) {
+  const adminUser = _adminLiveUser();
+  if (!adminUser) {
     throw new Error('Please sign in to the admin panel again.');
   }
-  const token = await auth.currentUser.getIdToken();
+  const token = await adminUser.getIdToken();
+  const currentAdmin = _adminLiveUser();
+  if (!currentAdmin || currentAdmin.uid !== adminUser.uid) {
+    throw new Error('Admin session changed. Please sign in again.');
+  }
   const headers = Object.assign({}, options.headers || {}, { Authorization: `Bearer ${token}` });
   return fetch(url, Object.assign({}, options, { headers, credentials: 'omit' }));
 }
@@ -5677,6 +5859,7 @@ function _aiLoadSettings() {
   db.ref('app_config/ai').on('value', snap => {
     const cfg = snap.val() || {};
     setChk('aiEnabled', cfg.enabled !== false);
+    setChk('aiAllowSearch', cfg.allowSearch !== false);
     setVal('aiMaxResults', Math.min(8, Math.max(1, parseInt(cfg.maxResults || 5, 10) || 5)));
     setVal('aiTemperature', cfg.temperature !== undefined ? cfg.temperature : 0.35);
     /* Thinking tokens share this cap; keep structured JSON responses safe. */
@@ -5703,6 +5886,7 @@ document.getElementById('aiConfigForm')?.addEventListener('submit', async (e) =>
   const key = (keyInput?.value || '').trim();
   const model = document.getElementById('aiModel')?.value || 'gemini-3.5-flash-lite';
   const enabled = Boolean(document.getElementById('aiEnabled')?.checked);
+  const allowSearch = Boolean(document.getElementById('aiAllowSearch')?.checked);
   const maxResults = Math.min(8, Math.max(1, parseInt(document.getElementById('aiMaxResults')?.value || '5', 10) || 5));
   const tempValue = parseFloat(document.getElementById('aiTemperature')?.value);
   const temperature = Number.isFinite(tempValue) ? Math.min(1, Math.max(0, tempValue)) : 0.35;
@@ -5725,7 +5909,7 @@ document.getElementById('aiConfigForm')?.addEventListener('submit', async (e) =>
   if (btn) btn.disabled = true;
   if (statusEl) statusEl.textContent = 'Saving AI Studio settings...';
   try {
-    const payload = { enabled, model, maxResults, temperature, maxTokens, persona, allowExplain, provider: 'gemini' };
+    const payload = { enabled, allowSearch, model, maxResults, temperature, maxTokens, persona, allowExplain, provider: 'gemini' };
     const updates = {};
     Object.keys(payload).forEach((field) => { updates[`app_config/ai/${field}`] = payload[field]; });
     /* Blank means keep the saved key. A new key is written atomically with
