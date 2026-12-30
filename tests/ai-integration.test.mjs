@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { callGemini, getAiConfig, aiSearch, aiExplain } from '../lib/ai.js';
+import { callGemini, callGeminiWithFastFallback, getAiConfig, aiSearch, aiExplain, thinkingLevelForModel } from '../lib/ai.js';
 import { getBearerToken, isAdminRequest } from '../lib/admin-auth.js';
 import handler from '../api/seo-verify.js';
 
@@ -96,8 +96,8 @@ test('Gemini request preserves zero temperature and uses current structured outp
   assert.equal(text, '{"answer":"ok"}');
   const body = JSON.parse(request.options.body);
   assert.equal(body.generationConfig.temperature, 0);
-  assert.equal(body.generationConfig.maxOutputTokens, 256);
-  assert.equal(body.generationConfig.thinkingConfig.thinkingLevel, 'LOW');
+  assert.equal(body.generationConfig.maxOutputTokens, 1024);
+  assert.equal(body.generationConfig.thinkingConfig.thinkingLevel, 'MINIMAL');
   assert.equal(body.generationConfig.responseFormat.text.mimeType, 'APPLICATION_JSON');
   assert.deepEqual(body.generationConfig.responseFormat.text.schema, schema);
   assert.equal(request.options.headers['x-goog-api-key'], 'dummy-test-key');
@@ -124,6 +124,101 @@ test('older Gemini models do not receive thinkingLevel', async (t) => {
   await callGemini({ key: 'dummy', model: 'gemini-2.5-flash', prompt: 'test', temperature: 0 });
   assert.equal(body.generationConfig.temperature, 0);
   assert.ok(!Object.hasOwn(body.generationConfig, 'thinkingConfig'));
+});
+
+test('saved legacy token limits are raised without changing the admin model choice', async (t) => {
+  useFetch(t, async () => jsonResponse({
+    enabled: true,
+    allowExplain: true,
+    model: 'gemini-3.1-flash-lite',
+    maxTokens: 256
+  }));
+  const cfg = await getAiConfig(true);
+  assert.equal(cfg.model, 'gemini-3.1-flash-lite');
+  assert.equal(cfg.maxTokens, 1024);
+  assert.equal(thinkingLevelForModel(cfg.model), 'MINIMAL');
+});
+
+test('thinking level is model-aware and never sends MINIMAL to Gemini 3.8', () => {
+  assert.equal(thinkingLevelForModel('gemini-3.5-flash-lite'), 'MINIMAL');
+  assert.equal(thinkingLevelForModel('gemini-3.1-flash-lite'), 'MINIMAL');
+  assert.equal(thinkingLevelForModel('gemini-3.6-flash'), 'MINIMAL');
+  assert.equal(thinkingLevelForModel('gemini-3.8-flash'), 'LOW');
+  assert.equal(thinkingLevelForModel('gemini-4-hydrogen'), 'LOW');
+});
+
+test('incomplete primary response retries once with fast Lite and a larger safe cap', async (t) => {
+  const requests = [];
+  useFetch(t, async (url, options) => {
+    requests.push({ url, body: JSON.parse(options.body) });
+    if (requests.length === 1) {
+      return jsonResponse({ candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: '{"answer":"truncated"' }] } }] });
+    }
+    return geminiText('{"answer":"ok"}');
+  });
+  const text = await callGeminiWithFastFallback({
+    key: 'dummy-fallback-key', model: 'gemini-3.8-flash', prompt: 'test',
+    json: true, schema: { type: 'object' }, maxTokens: 256
+  });
+  assert.equal(text, '{"answer":"ok"}');
+  assert.equal(requests.length, 2);
+  assert.match(requests[0].url, /gemini-3\.8-flash/);
+  assert.match(requests[1].url, /gemini-3\.5-flash-lite/);
+  assert.equal(requests[0].body.generationConfig.maxOutputTokens, 1024);
+  assert.equal(requests[0].body.generationConfig.thinkingConfig.thinkingLevel, 'LOW');
+  assert.equal(requests[1].body.generationConfig.maxOutputTokens, 2048);
+  assert.equal(requests[1].body.generationConfig.thinkingConfig.thinkingLevel, 'MINIMAL');
+});
+
+test('Search and Explain recover from truncation and unreadable replies', async (t) => {
+  const previousKey = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = 'dummy-search-key';
+  t.after(() => {
+    if (previousKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = previousKey;
+  });
+  const requests = [];
+  useFetch(t, async (url, options) => {
+    if (url.includes('/app_config/ai.json')) {
+      return jsonResponse({ enabled: true, allowExplain: true, model: 'gemini-3.8-flash', maxTokens: 256 });
+    }
+    if (url.includes('generativelanguage.googleapis.com')) {
+      requests.push({ url, body: JSON.parse(options.body) });
+      if (requests.length === 1) {
+        return jsonResponse({ candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [] } }] });
+      }
+      if (requests.length === 3) {
+        return geminiText('this is not valid JSON');
+      }
+      if (requests.length === 2) {
+        return geminiText('{"answer":"Dark crime thrillers from 2020 onward.","type":"movie","suggestions":[{"title":"Se7en","year":1995,"type":"movie"}]}');
+      }
+      return geminiText('{"answer":"Dune is a spoiler-free science-fiction explanation.","vibe":"epic","whyWatch":"For its world and story.","similar":["Arrival"]}');
+    }
+    throw new Error(`Unexpected URL: ${url}`);
+  });
+  await getAiConfig(true);
+  const search = await aiSearch({ query: 'dark crime thriller 2020 onwards' });
+  const explain = await aiExplain({ title: 'Dune', year: 2021, type: 'movie' });
+  assert.equal(search.ok, true);
+  assert.equal(explain.ok, true);
+  assert.equal(requests.length, 4);
+  assert.deepEqual(requests.map((request) => request.url.includes('gemini-3.5-flash-lite')), [false, true, false, true]);
+  assert.deepEqual(requests.map((request) => request.body.generationConfig.maxOutputTokens), [1024, 2048, 1024, 2048]);
+  assert.deepEqual(requests.map((request) => request.body.generationConfig.thinkingConfig.thinkingLevel), ['LOW', 'MINIMAL', 'LOW', 'MINIMAL']);
+});
+
+test('authentication and quota failures are not retried', async (t) => {
+  let calls = 0;
+  useFetch(t, async () => {
+    calls += 1;
+    return jsonResponse({ error: { message: 'API key not valid' } }, false, 401);
+  });
+  await assert.rejects(
+    callGeminiWithFastFallback({ key: 'dummy', model: 'gemini-3.8-flash', prompt: 'test' }),
+    (error) => error.code === 'ai_auth'
+  );
+  assert.equal(calls, 1);
 });
 
 test('admin authorization reads only the caller admin flag', async (t) => {
@@ -207,5 +302,6 @@ test('admin test endpoint verifies Bearer auth and sends the supplied generation
   assert.equal(res.body.ok, true);
   assert.equal(res.body.keySource, 'env');
   assert.equal(generation.generationConfig.temperature, 0);
-  assert.equal(generation.generationConfig.maxOutputTokens, 256);
+  assert.equal(generation.generationConfig.maxOutputTokens, 1024);
+  assert.equal(generation.generationConfig.thinkingConfig.thinkingLevel, 'MINIMAL');
 });
