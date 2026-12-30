@@ -3974,3 +3974,105 @@ html.light-theme .mxai-inline-hint-chip:hover{color:#0c1b2e;background:rgba(124,
   .mxai-inline span{display:none}
   .mxai-inline-hint-chip{font-size:10px;padding:5px 9px}
 }
+
+/* Public AI layers follow the same light/dark palette as the rest of the
+   cinema UI. These overrides are intentionally last: the original overlay
+   styles predate the site-wide light theme. */
+html.mx-ai-search-disabled .mxai-fab,
+html.mx-ai-search-disabled #mxAiInline,
+html.mx-ai-search-disabled #mxAiInlineHint { display: none !important; }
+html.mx-ai-explain-disabled [data-mxai-explain],
+html.mx-ai-explain-disabled #heroAiBtn { display: none !important; }
+
+html.light-theme .mxai-overlay,
+html.light-theme .mxai-explain { background: rgba(15,23,42,.38); }
+html.light-theme .mxai-aurora { opacity: .24; }
+html.light-theme .mxai-shell,
+html.light-theme .mxai-explain-card {
+  border-color: rgba(15,23,42,.12);
+  background: linear-gradient(168deg,#ffffff 0%,#f5f7fb 100%);
+  box-shadow: 0 28px 80px rgba(15,23,42,.20), 0 0 0 1px rgba(124,58,237,.08) inset;
+  color: #172033;
+}
+html.light-theme .mxai-head,
+html.light-theme .mxai-foot,
+html.light-theme .mxai-explain-head { border-color: rgba(15,23,42,.10); }
+html.light-theme .mxai-title,
+html.light-theme .mxai-explain-title,
+html.light-theme .mxai-answer-text p,
+html.light-theme .mxai-notice h3,
+html.light-theme .mxai-idle-card strong,
+html.light-theme .mxai-result-text strong,
+html.light-theme .mxai-explain-answer p { color: #172033; }
+html.light-theme .mxai-sub,
+html.light-theme .mxai-explain-sub,
+html.light-theme .mxai-loading p,
+html.light-theme .mxai-foot,
+html.light-theme .mxai-results-head,
+html.light-theme .mxai-follow > span,
+html.light-theme .mxai-explain-foot { color: #5b6472; }
+html.light-theme .mxai-icon-btn {
+  border-color: rgba(15,23,42,.14); background: rgba(15,23,42,.05); color: #4c1d95;
+}
+html.light-theme .mxai-icon-btn:hover { background: rgba(124,58,237,.12); color: #3b0764; }
+html.light-theme .mxai-searchbar {
+  border-color: rgba(15,23,42,.14); background: #f8fafc;
+}
+html.light-theme .mxai-searchbar:focus-within {
+  border-color: rgba(124,58,237,.65); background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(124,58,237,.10);
+}
+html.light-theme .mxai-searchbar input { color: #172033; }
+html.light-theme .mxai-searchbar input::placeholder { color: #7b8494; }
+html.light-theme .mxai-chip,
+html.light-theme .mxai-pill {
+  border-color: rgba(15,23,42,.13); background: #f8fafc; color: #4c1d95;
+}
+html.light-theme .mxai-chip:hover { background: #f3e8ff; border-color: rgba(124,58,237,.45); color: #3b0764; }
+html.light-theme .mxai-body::-webkit-scrollbar-thumb { background: rgba(15,23,42,.18); }
+html.light-theme .mxai-idle-badge {
+  background: #f3e8ff; border-color: rgba(124,58,237,.28); color: #6d28d9;
+}
+html.light-theme .mxai-idle-card {
+  border-color: rgba(15,23,42,.10); background: #f8fafc;
+}
+html.light-theme .mxai-idle-card:hover { background: #f3e8ff; border-color: rgba(124,58,237,.35); }
+html.light-theme .mxai-idle-card span,
+html.light-theme .mxai-notice p,
+html.light-theme .mxai-result-text span { color: #5b6472; }
+html.light-theme .mxai-answer,
+html.light-theme .mxai-explain-answer {
+  border-color: rgba(124,58,237,.25);
+  background: linear-gradient(150deg,#f3e8ff,#e0f2fe);
+}
+html.light-theme .mxai-pill { background: #ffffff; }
+html.light-theme .mxai-result {
+  border-color: rgba(15,23,42,.10); background: #ffffff;
+}
+html.light-theme .mxai-result:hover { background: #f3e8ff; border-color: rgba(124,58,237,.42); }
+html.light-theme .mxai-result-poster { background: #eef2f7; color: #7b8494; }
+html.light-theme .mxai-result-play { background: #ede9fe; border-color: rgba(124,58,237,.35); color: #6d28d9; }
+html.light-theme .mxai-notice {
+  border-color: rgba(15,23,42,.14); background: #f8fafc;
+}
+html.light-theme .mxai-notice.soft { border-color: rgba(15,23,42,.10); }
+html.light-theme .mxai-notice.error { border-color: rgba(185,28,28,.28); background: #fff1f2; }
+html.light-theme .mxai-notice.error h3 { color: #991b1b; }
+html.light-theme .mxai-notice.error p { color: #9f1239; }
+html.light-theme .mxai-follow { border-color: rgba(15,23,42,.10); }
+html.light-theme .mxai-kbd kbd,
+html.light-theme .mxai-foot kbd {
+  background: #eef2f7; border-color: rgba(15,23,42,.14); color: #4c5563;
+}
+html.light-theme .mxai-explain-row { border-color: rgba(15,23,42,.09); }
+html.light-theme .mxai-explain-row .lbl { color: #6b7280; }
+html.light-theme .mxai-explain-row .val { color: #374151; }
+html.light-theme .mxai-hero-btn {
+  border-color: rgba(124,58,237,.42) !important; color: #5b21b6 !important;
+  background: linear-gradient(135deg,rgba(124,58,237,.12),rgba(2,132,199,.10)) !important;
+}
+html.light-theme .mxai-hero-btn i { color: #6d28d9; }
+html.light-theme .mxai-hero-btn:hover {
+  background: linear-gradient(135deg,rgba(124,58,237,.22),rgba(2,132,199,.16)) !important;
+  color: #4c1d95 !important;
+}

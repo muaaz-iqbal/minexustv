@@ -16,7 +16,23 @@
   'use strict';
 
   var ENDPOINT = '/api/seo-verify?mode=ai';
-  var state = { open: false, busy: false, lastFocus: null, seq: 0, status: null };
+  var state = {
+    open: false, busy: false, lastFocus: null, seq: 0, explainSeq: 0,
+    status: null, statusSeq: 0, items: new Map()
+  };
+
+  function matcher() { return win.MXCatalogMatch || null; }
+
+  function suggestionsFrom(ai) {
+    var m = matcher();
+    var raw = ai && Array.isArray(ai.suggestionDetails) && ai.suggestionDetails.length
+      ? ai.suggestionDetails
+      : (ai && Array.isArray(ai.suggestions) ? ai.suggestions : []);
+    var fallback = ai && ai.intent && ai.intent.type === 'series' ? 'series' : 'movie';
+    return raw.map(function (value) {
+      return m ? m.suggestion(value, fallback) : (typeof value === 'string' ? { title: value, year: null, type: fallback } : value);
+    }).filter(function (value) { return value && value.title; }).slice(0, 8);
+  }
 
   function api() {
     try {
@@ -32,6 +48,21 @@
   }
 
   function $(id) { return doc.getElementById(id); }
+
+  function applyStatus(status) {
+    state.status = status && typeof status === 'object' ? status : null;
+    var disabled = !!(state.status && state.status.enabled === false);
+    var explainOff = disabled || !!(state.status && state.status.allowExplain === false);
+    doc.documentElement.classList.toggle('mx-ai-search-disabled', disabled);
+    doc.documentElement.classList.toggle('mx-ai-explain-disabled', explainOff);
+    var hint = $('mxAiInlineHint');
+    if (hint) hint.hidden = disabled;
+    if (disabled) {
+      if (state.open) close();
+      if ($('mxAiExplain') && !$('mxAiExplain').hidden) closeExplain();
+    }
+    if (state.open && !state.busy) renderIdle();
+  }
 
   /* ------------------------------------------------------------------ */
   /* Markup                                                              */
@@ -110,6 +141,10 @@
   /* ------------------------------------------------------------------ */
 
   function open(seed) {
+    if (state.status && state.status.enabled === false) {
+      applyStatus(state.status);
+      return;
+    }
     if (state.open) {
       if (seed != null) { $('mxAiInput').value = seed; run(); }
       $('mxAiInput').focus();
@@ -134,6 +169,8 @@
   function close() {
     if (!state.open) return;
     state.open = false;
+    state.seq += 1;
+    state.busy = false;
     var ov = $('mxAiOverlay');
     ov.classList.remove('open');
     doc.body.classList.remove('no-scroll');
@@ -145,22 +182,33 @@
   }
 
   function openExplain(payload) {
-    var el = $('mxAiExplain');
-    $('mxAiExplainTitle').textContent = 'AI Explain';
-    $('mxAiExplainSub').textContent = [payload.title, payload.year].filter(Boolean).join(' · ');
-    $('mxAiExplainBody').innerHTML = loadingHtml('Reading the story…');
-    el.hidden = false;
-    void el.offsetWidth;
-    el.classList.add('open');
-    doc.body.classList.add('no-scroll');
-    explain(payload);
+    payload = payload || {};
+    if (!payload.title) return Promise.resolve();
+    var seq = ++state.explainSeq;
+    /* Always refresh public settings before opening Explain. This covers an
+       admin switching allowExplain off without requiring a page reload. */
+    return checkStatus().then(function (status) {
+      if (seq !== state.explainSeq) return;
+      if (status && status.enabled === false) { applyStatus(status); return; }
+      if (status && status.allowExplain === false) { applyStatus(status); return; }
+      var el = $('mxAiExplain');
+      $('mxAiExplainTitle').textContent = 'AI Explain';
+      $('mxAiExplainSub').textContent = [payload.title, payload.year].filter(Boolean).join(' · ');
+      $('mxAiExplainBody').innerHTML = loadingHtml('Reading the story…');
+      el.hidden = false;
+      void el.offsetWidth;
+      el.classList.add('open');
+      doc.body.classList.add('no-scroll');
+      explain(payload, seq);
+    });
   }
 
   function closeExplain() {
+    state.explainSeq += 1;
     var el = $('mxAiExplain');
     el.classList.remove('open');
     doc.body.classList.remove('no-scroll');
-    setTimeout(function () { el.hidden = true; }, 200);
+    setTimeout(function () { if (!el.classList.contains('open')) el.hidden = true; }, 200);
   }
 
   /* ------------------------------------------------------------------ */
@@ -175,6 +223,11 @@
   function renderIdle() {
     var body = $('mxAiBody');
     if (!body) return;
+    if (state.status && state.status.enabled === false) {
+      body.innerHTML = '<div class="mxai-notice"><div class="mxai-notice-icon"><i class="fas fa-eye-slash"></i></div>' +
+        '<h3>AI Search is switched off</h3><p>Please use the normal catalog search instead.</p></div>';
+      return;
+    }
     if (state.status && state.status.configured === false) {
       body.innerHTML =
         '<div class="mxai-notice">' +
@@ -224,8 +277,12 @@
     var poster = item.poster || item.backdrop || '';
     var year = item.year || item.release_date || '';
     var type = item.type === 'series' ? 'Series' : 'Movie';
-    return '<button type="button" class="mxai-result" data-mxai-title="' + esc(item.title) + '" ' +
-      'data-mxai-year="' + esc(year) + '" data-mxai-type="' + esc(item.type || 'movie') + '">' +
+    var m = matcher();
+    var key = m ? m.itemKey(item) : (item.id || item.title);
+    state.items.set(key, item);
+    return '<button type="button" class="mxai-result" data-mxai-key="' + esc(key) + '" ' +
+      'data-mxai-title="' + esc(item.title) + '" data-mxai-year="' + esc(year) + '" ' +
+      'data-mxai-type="' + esc(item.type || 'movie') + '">' +
       '<span class="mxai-result-poster">' + (poster ? '<img src="' + esc(poster) + '" alt="" loading="lazy">' : '<i class="fas fa-film"></i>') + '</span>' +
       '<span class="mxai-result-text"><strong>' + esc(item.title) + '</strong>' +
         '<span>' + esc(type) + (year ? ' · ' + esc(String(year).slice(0, 4)) : '') + '</span></span>' +
@@ -245,6 +302,9 @@
     } else if (err === 'ai_disabled') {
       msg = 'AI search is switched off right now.';
       hint = 'Please try the normal search instead.';
+    } else if (err === 'explain_disabled') {
+      msg = 'AI Explain is switched off right now.';
+      hint = 'The site owner has disabled title explanations.';
     } else if (err === 'empty_query') {
       msg = 'Ask me something first.';
       hint = 'Try: "mind-bending sci-fi like Interstellar".';
@@ -257,6 +317,12 @@
     } else if (err === 'ai_model') {
       msg = 'That Gemini model is not available.';
       hint = 'The site owner should pick another model in Admin Control Room → AI Studio.';
+    } else if (err === 'ai_incomplete' || err === 'ai_empty') {
+      msg = 'The AI response was incomplete.';
+      hint = 'Please ask again in a moment, or use normal search.';
+    } else if (err === 'ai_blocked') {
+      msg = 'This request could not be answered safely.';
+      hint = 'Please try a different movie or series request.';
     }
     /* Google's own wording is the fastest way to tell "invalid key" from
        "key restricted to other APIs" from "quota exhausted". */
@@ -283,23 +349,39 @@
   }
 
   function checkStatus() {
+    var seq = ++state.statusSeq;
     return request('status', {})
       .then(function (j) {
-        state.status = j && typeof j === 'object' ? j : null;
-        if (state.open && !state.busy) renderIdle();
+        if (seq !== state.statusSeq) return state.status;
+        applyStatus(j && typeof j === 'object' ? j : null);
         return state.status;
       })
-      .catch(function () { return null; });
+      .catch(function () {
+        if (seq === state.statusSeq) applyStatus(null);
+        return state.status;
+      });
   }
 
   function run() {
     var input = $('mxAiInput');
     var body = $('mxAiBody');
     if (!input || !body) return;
-    var q = input.value.trim();
-    if (!q) { renderIdle(); return; }
-
+    /* Invalidate before validating the query: clearing the input must also
+       cancel the right to paint an older in-flight response. */
     var seq = ++state.seq;
+    state.busy = false;
+    var q = input.value.trim();
+    if (!q) {
+      var sub = $('mxAiSub');
+      if (sub) sub.textContent = 'Ask in your own words — Urdu, Roman Urdu or English';
+      renderIdle();
+      return;
+    }
+    if (state.status && state.status.enabled === false) {
+      applyStatus(state.status);
+      return;
+    }
+
     state.busy = true;
     body.innerHTML = loadingHtml('Thinking about "' + q + '"…');
     var sub = $('mxAiSub');
@@ -309,6 +391,11 @@
     request('search', { q: q })
       .then(function (ai) {
         if (seq !== state.seq) return;
+        if (state.status && state.status.enabled === false) {
+          state.busy = false;
+          applyStatus(state.status);
+          return;
+        }
         if (!ai || !ai.ok) {
           state.busy = false;
           body.innerHTML = errorHtml(ai && ai.error, q, ai && (ai.detail || ai.message));
@@ -325,53 +412,34 @@
       });
   }
 
-  /* Turn AI title suggestions into real catalog items. */
+  /* Turn AI title suggestions into real catalog items. Never fall back to a
+     fuzzy first result: a wrong movie is worse than no result. */
   function resolveCatalog(ai, q, seq) {
     var body = $('mxAiBody');
     var sub = $('mxAiSub');
-    var titles = (ai.suggestions || []).slice(0, 5);
+    var m = matcher();
+    var titles = suggestionsFrom(ai);
 
-    if (!titles.length) {
+    if (!titles.length || !m || !win.API || typeof win.API.search !== 'function') {
       state.busy = false;
       body.innerHTML = answerHtml(ai, []);
       if (sub) sub.textContent = 'Ask in your own words — Urdu, Roman Urdu or English';
       return Promise.resolve();
     }
 
-    var jobs = titles.map(function (t) {
-      if (typeof win.API === 'undefined' || !win.API || typeof win.API.search !== 'function') {
-        return Promise.resolve([]);
-      }
-      return Promise.resolve(win.API.search(t))
-        .then(function (res) {
-          var list = []
-            .concat(res && res.movies ? res.movies : [], res && res.series ? res.series : [])
-            .filter(Boolean);
-          var needle = t.toLowerCase();
-          var exact = list.filter(function (i) {
-            return String(i.title || '').toLowerCase() === needle;
-          });
-          return (exact.length ? exact : list).slice(0, 1);
-        })
-        .catch(function () { return []; });
+    var jobs = titles.map(function (s) {
+      /* { ai: false } is essential: API.search's own fallback would call
+         Gemini again while this overlay is verifying its suggestions. */
+      return m.resolveSearch(win.API.search, s);
     });
 
     return Promise.all(jobs).then(function (groups) {
       if (seq !== state.seq) return;
-      var seen = {};
-      var items = [];
-      groups.forEach(function (g) {
-        (g || []).forEach(function (it) {
-          var key = String(it.title || '').toLowerCase();
-          if (!key || seen[key]) return;
-          seen[key] = true;
-          items.push(it);
-        });
-      });
+      var items = m.unique(groups.filter(Boolean));
       state.busy = false;
       body.innerHTML = answerHtml(ai, items);
       if (sub) sub.textContent = 'Ask in your own words — Urdu, Roman Urdu or English';
-      if (win.MX_SFX) win.MX_SFX.play('success');
+      if (items.length && win.MX_SFX) win.MX_SFX.play('success');
     });
   }
 
@@ -388,11 +456,11 @@
       html += '<div class="mxai-results-head"><span>Found in the catalog</span>' +
         '<span class="mxai-results-count">' + items.length + '</span></div>' +
         '<div class="mxai-results">' + items.map(resultCard).join('') + '</div>';
-    } else if ((ai.suggestions || []).length) {
+    } else if (suggestionsFrom(ai).length) {
       html += '<div class="mxai-notice soft"><div class="mxai-notice-icon"><i class="fas fa-circle-info"></i></div>' +
-        '<h3>Not in the catalog yet</h3><p>I suggested ' +
-        ai.suggestions.slice(0, 4).map(function (s) { return '<strong>' + esc(s) + '</strong>'; }).join(', ') +
-        ' — try the normal search for the exact spelling.</p></div>';
+        '<h3>Not in the catalog yet</h3><p>I checked ' +
+        suggestionsFrom(ai).slice(0, 4).map(function (s) { return '<strong>' + esc(s.title) + '</strong>'; }).join(', ') +
+        ' — no exact title/year/type match was found.</p></div>';
     }
 
     html += '<div class="mxai-follow">' +
@@ -409,9 +477,10 @@
   /* AI Explain                                                          */
   /* ------------------------------------------------------------------ */
 
-  function explain(payload) {
+  function explain(payload, seq) {
     request('explain', { title: payload.title, year: payload.year, type: payload.type })
       .then(function (j) {
+        if (seq !== state.explainSeq) return;
         var bodyEl = $('mxAiExplainBody');
         if (!j || !j.ok) {
           bodyEl.innerHTML = errorHtml(j && j.error, '', j && (j.detail || j.message));
@@ -431,7 +500,7 @@
         if (win.MX_SFX) win.MX_SFX.play('success');
       })
       .catch(function () {
-        $('mxAiExplainBody').innerHTML = errorHtml('network', '');
+        if (seq === state.explainSeq) $('mxAiExplainBody').innerHTML = errorHtml('network', '');
       });
   }
 
@@ -479,19 +548,17 @@
         return;
       }
 
-      var result = t.closest('[data-mxai-title]');
+      var result = t.closest('.mxai-result[data-mxai-title]');
       if (result) {
         e.preventDefault();
-        var title = result.getAttribute('data-mxai-title');
+        var key = result.getAttribute('data-mxai-key');
+        var item = key ? state.items.get(key) : null;
         close();
-        if (typeof win.openPlayer === 'function' && win.API && typeof win.API.search === 'function') {
-          win.API.search(title).then(function (res) {
-            var list = [].concat(res && res.movies ? res.movies : [], res && res.series ? res.series : []);
-            var item = list[0];
-            if (item && typeof win.openPlayer === 'function') win.openPlayer(item);
-            else if (win.MX_SFX) win.MX_SFX.play('error');
-          }).catch(function () {});
-        }
+        if (item && typeof win.openPlayer === 'function') {
+          Promise.resolve(win.openPlayer(item)).catch(function () {
+            if (win.MX_SFX) win.MX_SFX.play('error');
+          });
+        } else if (win.MX_SFX) win.MX_SFX.play('error');
         return;
       }
 
@@ -549,7 +616,11 @@
     var input = $('mxAiInput');
     if (input) {
       input.addEventListener('input', function () {
-        if (!input.value.trim() && !state.busy) renderIdle();
+        /* A newer edit owns the view. In particular, clearing the query must
+           invalidate an in-flight response even if it is still loading. */
+        state.seq += 1;
+        state.busy = false;
+        if (!input.value.trim()) renderIdle();
       });
     }
   }
@@ -560,6 +631,8 @@
     renderChips();
     renderIdle();
     bind();
+    applyStatus(null);
+    checkStatus();
   }
 
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot);
@@ -568,7 +641,7 @@
   win.MX_AI = {
     open: open,
     close: close,
-    explain: function (payload) { openExplain(payload || {}); },
+    explain: function (payload) { return openExplain(payload || {}); },
     status: checkStatus,
     run: run
   };

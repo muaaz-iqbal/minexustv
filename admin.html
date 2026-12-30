@@ -983,33 +983,16 @@ tr:hover td{background:var(--bg-card-hover)}
         </form>
       </div>
 
-      <!-- AI SEARCH (GROQ) -->
+      <!-- AI SEARCH FALLBACK: one server-side provider, no browser secret -->
       <div class="card" style="margin-top:20px">
         <div class="card-header">
-          <h2 class="card-title"><i class="fas fa-brain" style="color:var(--gold)"></i> AI-Powered Search (Groq)</h2>
+          <h2 class="card-title"><i class="fas fa-brain" style="color:#a78bfa"></i> AI Search Fallback</h2>
         </div>
         <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;line-height:1.6">
-          When a visitor's search doesn't match a title directly — e.g. "best world movie ever", "wo film jisme banda
-          time travel karta he", or a misspelled title — the app asks Groq's AI to figure out the actual movie/show
-          titles being described, then looks each one up on TMDB for real, playable results. Get a free key at
-          <a href="https://console.groq.com/keys" target="_blank" style="color:var(--gold)">console.groq.com/keys</a>.
-          Without a key, search still works normally (direct title matching only) — this is a pure enhancement.
+          Thin or descriptive searches use the same server-side Gemini integration as AI Studio, then verify every
+          suggestion against the real TMDB/Cinemeta catalog. The legacy Groq key is no longer sent to visitors.
+          Configure the provider, model, and limits in <a href="#ai" onclick="activateAdminTab('ai','AI Studio');return false" style="color:#c4b5fd">AI Studio → Gemini Control</a>.
         </p>
-        <form id="groqForm" class="form-grid">
-          <div class="form-group" style="grid-column:1/-1">
-            <label>Groq API Key</label>
-            <input type="text" class="form-control" id="groqApiKey" placeholder="gsk_...">
-          </div>
-          <div class="form-group" style="grid-column:1/-1">
-            <label>Groq Model</label>
-            <input type="text" class="form-control" id="groqModel" placeholder="openai/gpt-oss-120b">
-            <span style="font-size:10.5px;color:var(--text-muted)">Default: openai/gpt-oss-120b (fast + high daily limits on Groq's free tier). Change only if Groq deprecates/renames it — check console.groq.com/docs/models.</span>
-          </div>
-          <div style="grid-column:1/-1">
-            <button type="submit" class="btn btn-primary"><i class="fas fa-key"></i> Save Groq Settings</button>
-            <span id="groqStatus" style="font-size:11px;color:var(--text-muted);margin-left:10px"></span>
-          </div>
-        </form>
       </div>
 
       <!-- MUSIC API SETTINGS -->
@@ -1733,7 +1716,7 @@ tr:hover td{background:var(--bg-card-hover)}
         </div>
         <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:16px;line-height:1.7">
           Powers the full-screen <strong>AI Search</strong> (natural language &rarr; catalog matches) and <strong>AI Explain</strong> (spoiler-free title breakdown) on Mizanflix Cinema.
-          Runs through Google's <strong>Gemini API</strong> using Google's <strong>latest free models</strong>.
+          Runs through Google's <strong>Gemini API</strong> using stable, low-latency models with structured JSON responses.
           <br><br>
           The API key is <strong style="color:#7ee787">never</strong> exposed to browsers — it is stored in
           <code>private_config/ai</code> (admin-only) and read server-side by <code>/api/seo-verify?mode=ai</code>.
@@ -1781,34 +1764,35 @@ tr:hover td{background:var(--bg-card-hover)}
           </div>
 
           <div class="form-group">
-            <label>Gemini Model <span style="color:#7ee787;font-weight:700">(free tier)</span></label>
+            <label>Gemini Model <span style="color:#7ee787;font-weight:700">(stable · low latency)</span></label>
             <select class="form-control" id="aiModel">
-              <option value="gemini-3.8-flash">gemini-3.8-flash — newest free Flash (recommended)</option>
-              <option value="gemini-4-hydrogen">gemini-4-hydrogen — newest free, 1M context</option>
-              <option value="gemini-3.6-flash">gemini-3.6-flash</option>
-              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite — cheapest</option>
-              <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
+              <option value="gemini-3.8-flash">gemini-3.8-flash — recommended balanced</option>
+              <option value="gemini-4-hydrogen">gemini-4-hydrogen — high quality, 1M context</option>
+              <option value="gemini-3.6-flash">gemini-3.6-flash — balanced</option>
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite — fastest</option>
+              <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite — stable legacy</option>
             </select>
           </div>
 
           <div class="form-group">
             <label>Max Suggestions Returned</label>
-            <input type="number" class="form-control" id="aiMaxResults" min="2" max="8" step="1" value="5">
+            <input type="number" class="form-control" id="aiMaxResults" min="1" max="8" step="1" value="5">
           </div>
 
           <div class="form-group">
             <label>Temperature <span style="color:var(--text-muted);font-weight:400">(0 = precise, 1 = creative)</span></label>
             <input type="number" class="form-control" id="aiTemperature" min="0" max="1" step="0.05" value="0.35">
+            <div id="aiTemperatureHint" style="font-size:11px;color:var(--text-muted);margin-top:5px">Used by Flash-Lite models. Gemini 3.6+ manages sampling automatically.</div>
           </div>
 
           <div class="form-group">
             <label>Max Output Tokens</label>
-            <input type="number" class="form-control" id="aiMaxTokens" min="128" max="2048" step="64" value="900">
+            <input type="number" class="form-control" id="aiMaxTokens" min="256" max="2048" step="64" value="700">
           </div>
 
           <div class="form-group" style="grid-column:1/-1">
             <label>AI Persona / Style Instruction</label>
-            <textarea class="form-control" id="aiPersona" rows="2" placeholder="Describe how the AI should talk to your viewers"></textarea>
+            <textarea class="form-control" id="aiPersona" rows="2" maxlength="2000" placeholder="Describe how the AI should talk to your viewers"></textarea>
           </div>
 
           <div class="form-group" style="grid-column:1/-1">
@@ -2746,9 +2730,6 @@ db.ref('app_config').on('value', snap => {
   document.getElementById('appGuestPlayback').value = cfg.guest_playback === true ? 'true' : 'false';
   document.getElementById('tmdbApiKey').value = cfg.tmdb_api_key || '';
   document.getElementById('tmdbStatus').textContent = cfg.tmdb_api_key ? '✅ Live TMDB data active' : '⚠️ Not set — using Cinemeta fallback';
-  document.getElementById('groqApiKey').value = cfg.groq_api_key || '';
-  document.getElementById('groqModel').value = cfg.groq_model || 'openai/gpt-oss-120b';
-  document.getElementById('groqStatus').textContent = cfg.groq_api_key ? '✅ AI search active' : '⚠️ Not set — search uses direct title matching only';
   document.getElementById('musicApiBase').value = cfg.music_api_base || 'https://saavn.dev/api';
   document.getElementById('musicApiStatus').textContent = cfg.music_api_base ? '✅ Custom mirror active' : 'Using default mirror';
   _configuredDefaultServerKey = cfg.default_server || '';
@@ -2773,14 +2754,6 @@ document.getElementById('tmdbForm').onsubmit = async (e) => {
   const key = document.getElementById('tmdbApiKey').value.trim();
   await db.ref('app_config').update({ tmdb_api_key: key });
   toast(key ? 'TMDB API Key Saved — Live data is now active!' : 'TMDB API Key Cleared — using Cinemeta fallback');
-};
-
-document.getElementById('groqForm').onsubmit = async (e) => {
-  e.preventDefault();
-  const key = document.getElementById('groqApiKey').value.trim();
-  const model = document.getElementById('groqModel').value.trim() || 'openai/gpt-oss-120b';
-  await db.ref('app_config').update({ groq_api_key: key, groq_model: model });
-  toast(key ? 'Groq AI Search Enabled!' : 'Groq API Key Cleared — AI search disabled');
 };
 
 document.getElementById('musicApiForm').onsubmit = async (e) => {
@@ -4317,7 +4290,7 @@ if (_restoreBtn) {
 if (_exportBtn) {
   _exportBtn.addEventListener('click', async () => {
     const includeSecrets = confirm(
-      'SECURITY WARNING: Exported JSON may contain configuration keys or user display names.\n\nClick OK to export SANITIZED config (redacts tmdb_api_key / groq_api_key — recommended), or Cancel to abort export.'
+      'SECURITY WARNING: Exported JSON may contain configuration keys or user display names.\n\nClick OK to export SANITIZED config (redacts tmdb_api_key / ai_api_key — recommended), or Cancel to abort export.'
     );
     if (!includeSecrets) return;
     _exportBtn.disabled = true;
@@ -4335,7 +4308,8 @@ if (_exportBtn) {
       ]);
       const safeCfg = Object.assign({}, cfg.val() || {});
       delete safeCfg.tmdb_api_key;
-      delete safeCfg.groq_api_key;
+      delete safeCfg.groq_api_key; // legacy key, if an older backup contains it
+      delete safeCfg.ai_api_key;
       const data = {
         schemaVersion: 2,
         exportedAt: new Date().toISOString(),
@@ -5607,17 +5581,42 @@ const MX_AI_FREE_MODELS = [
   'gemini-3.1-flash-lite',
 ];
 
+function _aiSupportsTemperature(model) {
+  const match = /^gemini-(\d+)\.(\d+)-/.exec(String(model || ''));
+  if (!match) return false;
+  const major = Number(match[1]);
+  const minor = Number(match[2]);
+  return major < 3 || (major === 3 && minor < 6);
+}
+
+function _aiSyncTemperature() {
+  const model = document.getElementById('aiModel')?.value || 'gemini-3.8-flash';
+  const input = document.getElementById('aiTemperature');
+  const hint = document.getElementById('aiTemperatureHint');
+  const supported = _aiSupportsTemperature(model);
+  if (input) input.disabled = !supported;
+  if (hint) hint.textContent = supported
+    ? 'Used by this Flash-Lite model. Zero is preserved as a precise setting.'
+    : 'Gemini 3.6+ ignores temperature and manages sampling automatically; this saved value is kept for Flash-Lite models.';
+}
+
+document.getElementById('aiModel')?.addEventListener('change', _aiSyncTemperature);
+
 function _aiEndpoint() {
+  const path = '/api/seo-verify?mode=ai';
+  try {
+    if (typeof window.MX_API === 'function') return window.MX_API(path);
+  } catch (_) { /* use the configured backend below */ }
   let origin = '';
-  try { origin = (window.MX_DOMAIN && window.MX_DOMAIN.apiBase) || ''; } catch (_) { origin = ''; }
+  try { origin = (window.MX_DOMAIN && window.MX_DOMAIN.backendOrigin) || ''; } catch (_) { origin = ''; }
   if (!origin) {
     try {
-      const raw = localStorage.getItem('mx_domain_config') || '';
+      const raw = localStorage.getItem('mx_domain_cfg') || '';
       const parsed = JSON.parse(raw);
       if (parsed && parsed.backendOrigin) origin = parsed.backendOrigin;
     } catch (_) { /* no stored config */ }
   }
-  return (origin ? origin.replace(/\/+$/, '') : '') + '/api/seo-verify?mode=ai';
+  return (origin ? origin.replace(/\/+$/, '') : '') + path;
 }
 
 function _aiSetKeySource(text, color) {
@@ -5625,16 +5624,44 @@ function _aiSetKeySource(text, color) {
   if (el) { el.textContent = text; el.style.color = color || '#fff'; }
 }
 
+function _aiEscape(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/\"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+async function _aiAdminFetch(url, options = {}) {
+  if (typeof auth === 'undefined' || !auth.currentUser) {
+    throw new Error('Please sign in to the admin panel again.');
+  }
+  const token = await auth.currentUser.getIdToken();
+  const headers = Object.assign({}, options.headers || {}, { Authorization: `Bearer ${token}` });
+  return fetch(url, Object.assign({}, options, { headers, credentials: 'omit' }));
+}
+
+function _aiErrorMessage(data, status) {
+  const code = data && data.error ? String(data.error) : `HTTP ${status || 'error'}`;
+  const detail = data && (data.detail || data.message);
+  return `${code}${detail ? ` — ${detail}` : ''}${status && data && data.error ? ` (HTTP ${status})` : ''}`;
+}
+
 async function _aiRefreshStatus() {
   try {
     const r = await fetch(_aiEndpoint() + '&action=status', { credentials: 'omit' });
     const data = await r.json().catch(() => ({}));
     if (data && data.ok) {
-      const src = data.keySource === 'database' ? 'RTDB private_config/ai' : (data.keySource === 'env' ? 'Vercel env var' : 'No key configured');
-      _aiSetKeySource(src + (data.enabled ? ' · live' : ' · disabled'), data.keySource === 'none' ? '#ffb84d' : '#7ee787');
-      if (data.model) {
-        const sel = document.getElementById('aiModel');
-        if (sel && !sel.value) sel.value = data.model;
+      const src = data.keySource === 'database' || data.keySource === 'rtdb'
+        ? 'RTDB private_config/ai'
+        : (data.keySource === 'env' ? 'Vercel env var' : 'No key configured');
+      _aiSetKeySource(src + (data.enabled ? ' · live' : ' · disabled'), data.configured ? '#7ee787' : '#ffb84d');
+      const sel = document.getElementById('aiModel');
+      if (sel && data.model && MX_AI_FREE_MODELS.includes(data.model)) sel.value = data.model;
+      _aiSyncTemperature();
+      const keyInput = document.getElementById('aiApiKey');
+      if (keyInput && document.activeElement !== keyInput && !keyInput.value) {
+        keyInput.placeholder = data.configured
+          ? (data.keySource === 'env' ? 'Using Vercel environment key — paste only to replace it' : 'Saved key is hidden — paste only to replace it')
+          : 'Paste a new Gemini API key';
       }
       return data;
     }
@@ -5649,41 +5676,47 @@ function _aiLoadSettings() {
   db.ref('app_config/ai').on('value', snap => {
     const cfg = snap.val() || {};
     setChk('aiEnabled', cfg.enabled !== false);
-    setVal('aiMaxResults', cfg.maxResults || 5);
+    setVal('aiMaxResults', Math.min(8, Math.max(1, parseInt(cfg.maxResults || 5, 10) || 5)));
     setVal('aiTemperature', cfg.temperature !== undefined ? cfg.temperature : 0.35);
-    setVal('aiMaxTokens', cfg.maxTokens || 900);
+    /* 128 tokens can be consumed by thinking before JSON is emitted. */
+    setVal('aiMaxTokens', Math.min(2048, Math.max(256, parseInt(cfg.maxTokens || 700, 10) || 700)));
     setVal('aiPersona', cfg.persona || '');
     setChk('aiAllowExplain', cfg.allowExplain !== false);
     const sel = document.getElementById('aiModel');
-    if (sel && cfg.model && MX_AI_FREE_MODELS.includes(cfg.model)) sel.value = cfg.model;
+    if (sel) sel.value = MX_AI_FREE_MODELS.includes(cfg.model) ? cfg.model : 'gemini-3.8-flash';
+    _aiSyncTemperature();
   });
-  db.ref('private_config/ai/geminiKey').on('value', snap => {
-    const el = document.getElementById('aiApiKey');
-    if (!el || document.activeElement === el) return;
-    const v = snap.val() || '';
-    el.value = v;
-    el.placeholder = v ? 'Key saved (hidden) — leave as-is to keep it' : 'AIzaSy…';
-  });
+  /* Never read or populate private_config/ai/geminiKey into the browser.
+     The server resolves a saved key; this field is only for a new key. */
 }
 
 _aiLoadSettings();
+_aiSyncTemperature();
 _aiRefreshStatus();
 
 document.getElementById('aiConfigForm')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const btn = document.getElementById('saveAiBtn');
   const statusEl = document.getElementById('aiSaveStatus');
-  const key = (document.getElementById('aiApiKey')?.value || '').trim();
+  const keyInput = document.getElementById('aiApiKey');
+  const key = (keyInput?.value || '').trim();
   const model = document.getElementById('aiModel')?.value || 'gemini-3.8-flash';
   const enabled = Boolean(document.getElementById('aiEnabled')?.checked);
-  const maxResults = Math.min(8, Math.max(2, parseInt(document.getElementById('aiMaxResults')?.value || '5', 10) || 5));
-  const temperature = Math.min(1, Math.max(0, parseFloat(document.getElementById('aiTemperature')?.value || '0.35') || 0.35));
-  const maxTokens = Math.min(2048, Math.max(128, parseInt(document.getElementById('aiMaxTokens')?.value || '900', 10) || 900));
-  const persona = (document.getElementById('aiPersona')?.value || '').trim();
+  const maxResults = Math.min(8, Math.max(1, parseInt(document.getElementById('aiMaxResults')?.value || '5', 10) || 5));
+  const tempValue = parseFloat(document.getElementById('aiTemperature')?.value);
+  const temperature = Number.isFinite(tempValue) ? Math.min(1, Math.max(0, tempValue)) : 0.35;
+  const tokenValue = parseInt(document.getElementById('aiMaxTokens')?.value || '700', 10);
+  const maxTokens = Math.min(2048, Math.max(256, Number.isFinite(tokenValue) ? tokenValue : 700));
+  const persona = (document.getElementById('aiPersona')?.value || '').trim().slice(0, 2000);
   const allowExplain = Boolean(document.getElementById('aiAllowExplain')?.checked);
 
-  if (key && key.length < 12) {
-    if (statusEl) statusEl.innerHTML = '<span style="color:#ff6b6b">❌ That does not look like a Gemini API key</span>';
+  if (!MX_AI_FREE_MODELS.includes(model)) {
+    if (statusEl) statusEl.textContent = 'Choose a supported Gemini model.';
+    toast('Invalid Gemini model', 'error');
+    return;
+  }
+  if (key && (key.length < 12 || key.length > 300 || /\s/.test(key))) {
+    if (statusEl) statusEl.innerHTML = '<span style="color:#ff6b6b">❌ Enter a valid new Gemini API key</span>';
     toast('Invalid Gemini API key', 'error');
     return;
   }
@@ -5691,35 +5724,37 @@ document.getElementById('aiConfigForm')?.addEventListener('submit', async (e) =>
   if (btn) btn.disabled = true;
   if (statusEl) statusEl.textContent = 'Saving AI Studio settings...';
   try {
-    await db.ref('app_config/ai').set({
-      enabled,
-      model,
-      maxResults,
-      temperature,
-      maxTokens,
-      persona,
-      allowExplain,
-      provider: 'gemini',
-    });
-    if (key) await db.ref('private_config/ai').set({ geminiKey: key });
+    const payload = { enabled, model, maxResults, temperature, maxTokens, persona, allowExplain, provider: 'gemini' };
+    const updates = {};
+    Object.keys(payload).forEach((field) => { updates[`app_config/ai/${field}`] = payload[field]; });
+    /* Blank means keep the saved key. A new key is written atomically with
+       the public settings and is never read back into this field. */
+    if (key) updates['private_config/ai/geminiKey'] = key;
+    await db.ref().update(updates);
+    if (keyInput) keyInput.value = '';
     if (statusEl) statusEl.innerHTML = '<span style="color:#7ee787">✅ Saved — live on Mizanflix Cinema instantly</span>';
     toast('AI Studio settings saved!');
-    _aiRefreshStatus();
+    await _aiRefreshStatus();
   } catch (err) {
-    if (statusEl) statusEl.innerHTML = '<span style="color:#ff6b6b">❌ ' + (err && err.message ? err.message : 'Save failed') + '</span>';
+    if (statusEl) statusEl.innerHTML = '<span style="color:#ff6b6b">❌ ' + _aiEscape(err && err.message ? err.message : 'Save failed') + '</span>';
     toast('Could not save AI settings', 'error');
   }
   if (btn) btn.disabled = false;
 });
 
 document.getElementById('aiClearKeyBtn')?.addEventListener('click', async () => {
-  if (!confirm('Remove the saved Gemini API key from the database? The AI Search will stop working until a new key is saved.')) return;
+  const status = await _aiRefreshStatus();
+  const envActive = status && status.keySource === 'env';
+  const message = envActive
+    ? 'Remove the database Gemini key? The Vercel environment key will remain active.'
+    : 'Remove the saved database Gemini key? AI will stop working until another key is configured.';
+  if (!confirm(message)) return;
   try {
-    await db.ref('private_config/ai').set({ geminiKey: '' });
+    await db.ref('private_config/ai/geminiKey').remove();
     const el = document.getElementById('aiApiKey');
-    if (el) { el.value = ''; el.placeholder = 'AIzaSy…'; }
-    toast('Gemini key removed');
-    _aiRefreshStatus();
+    if (el) { el.value = ''; el.placeholder = envActive ? 'Using Vercel environment key' : 'Paste a new Gemini API key'; }
+    toast(envActive ? 'Database key removed — environment key is still active' : 'Gemini key removed');
+    await _aiRefreshStatus();
   } catch (err) { toast('Could not remove key: ' + (err && err.message ? err.message : err), 'error'); }
 });
 
@@ -5729,20 +5764,21 @@ document.getElementById('aiDiagnoseBtn')?.addEventListener('click', async () => 
   if (btn) btn.disabled = true;
   if (out) out.innerHTML = '<span style="color:var(--text-muted)"><i class="fas fa-spinner fa-spin"></i> Asking Google whether the configured key works…</span>';
   try {
-    const r = await fetch(_aiEndpoint() + '&action=diagnose', { credentials: 'omit' });
+    const r = await _aiAdminFetch(_aiEndpoint() + '&action=diagnose');
     const d = await r.json().catch(() => ({}));
     if (!r.ok || !d || !d.ok) {
-      const msg = (d && (d.error || d.detail)) ? (d.error + ' — ' + d.detail) : ('HTTP ' + r.status);
-      if (out) out.innerHTML = '<div style="padding:11px 14px;border-radius:11px;background:rgba(255,107,107,.09);border:1px solid rgba(255,107,107,.32)"><strong style="color:#ff6b6b">❌ Diagnose failed</strong><br><span style="color:#ffdcdc;font-size:11.5px">' + String(msg).slice(0, 400) + '</span></div>';
+      const msg = _aiErrorMessage(d, r.status);
+      if (out) out.innerHTML = '<div style="padding:11px 14px;border-radius:11px;background:rgba(255,107,107,.09);border:1px solid rgba(255,107,107,.32)"><strong style="color:#ff6b6b">❌ Diagnose failed</strong><br><span style="color:#ffdcdc;font-size:11.5px">' + _aiEscape(String(msg).slice(0, 400)) + '</span></div>';
       if (btn) btn.disabled = false;
       return;
     }
     const probe = d.probe || {};
     const good = probe.ok;
     const rows = [
-      ['Key source', d.keySource === 'env' ? 'Vercel env var (GEMINI_API_KEY)' : d.keySource === 'database' ? 'Database (private_config/ai)' : 'None configured'],
+      ['Key source', d.keySource === 'env' ? 'Vercel env var (GEMINI_API_KEY)' : (d.keySource === 'database' || d.keySource === 'rtdb') ? 'Database (private_config/ai)' : 'None configured'],
       ['Key length', String(d.keyLength || 0) + ' chars'],
       ['Key format', d.keyLooksLike || 'unknown'],
+      ['Key resolution', d.keyError ? 'RTDB service-account read unavailable; check deployment secrets' : 'Resolved without exposing the key'],
       ['Model', d.model || '—'],
       ['Feature enabled', d.enabled ? 'yes' : 'no'],
       ['Google response', (probe.status || '—') + ' · ' + (probe.message || '')]
@@ -5758,11 +5794,11 @@ document.getElementById('aiDiagnoseBtn')?.addEventListener('click', async () => 
       '<strong style="color:' + (good ? '#7ee787' : '#ff6b6b') + '">' + (good ? '✅ The configured key works with Google.' : '❌ The configured key is NOT working.') + '</strong>' +
       '<table style="width:100%;margin-top:9px;font-size:11.5px;border-collapse:collapse">' +
       rows.map(function (row) {
-        return '<tr><td style="padding:3px 8px 3px 0;color:#9ea4b8;vertical-align:top;white-space:nowrap">' + row[0] + '</td><td style="padding:3px 0;color:#e6edf3">' + String(row[1]).replace(/</g, '&lt;') + '</td></tr>';
+        return '<tr><td style="padding:3px 8px 3px 0;color:#9ea4b8;vertical-align:top;white-space:nowrap">' + _aiEscape(row[0]) + '</td><td style="padding:3px 0;color:#e6edf3">' + _aiEscape(row[1]) + '</td></tr>';
       }).join('') +
       '</table></div>';
   } catch (err) {
-    if (out) out.innerHTML = '<div style="padding:11px 14px;border-radius:11px;background:rgba(255,107,107,.09);border:1px solid rgba(255,107,107,.32)"><strong style="color:#ff6b6b">❌ Could not reach the endpoint</strong><br><span style="color:#ffdcdc;font-size:11.5px">' + (err && err.message ? err.message : err) + '</span></div>';
+    if (out) out.innerHTML = '<div style="padding:11px 14px;border-radius:11px;background:rgba(255,107,107,.09);border:1px solid rgba(255,107,107,.32)"><strong style="color:#ff6b6b">❌ Could not reach the endpoint</strong><br><span style="color:#ffdcdc;font-size:11.5px">' + _aiEscape(err && err.message ? err.message : err) + '</span></div>';
   }
   if (btn) btn.disabled = false;
 });
@@ -5770,26 +5806,41 @@ document.getElementById('aiDiagnoseBtn')?.addEventListener('click', async () => 
 document.getElementById('aiTestBtn')?.addEventListener('click', async () => {
   const btn = document.getElementById('aiTestBtn');
   const out = document.getElementById('aiTestResult');
-  const key = (document.getElementById('aiApiKey')?.value || '').trim();
+  const keyInput = document.getElementById('aiApiKey');
+  const key = (keyInput?.value || '').trim();
   const model = document.getElementById('aiModel')?.value || 'gemini-3.8-flash';
+  const tempValue = parseFloat(document.getElementById('aiTemperature')?.value);
+  const temperature = Number.isFinite(tempValue) ? Math.min(1, Math.max(0, tempValue)) : 0.35;
+  const tokenValue = parseInt(document.getElementById('aiMaxTokens')?.value || '700', 10);
+  const maxTokens = Math.min(2048, Math.max(256, Number.isFinite(tokenValue) ? tokenValue : 700));
+  const persona = (document.getElementById('aiPersona')?.value || '').trim().slice(0, 2000);
+  if (!MX_AI_FREE_MODELS.includes(model)) {
+    if (out) out.textContent = 'Choose a supported Gemini model first.';
+    return;
+  }
+  if (key && (key.length < 12 || key.length > 300 || /\s/.test(key))) {
+    if (out) out.textContent = 'Enter a valid new API key, or leave the field blank to test the saved key.';
+    return;
+  }
   if (btn) btn.disabled = true;
-  if (out) out.innerHTML = '<span style="color:var(--text-muted)"><i class="fas fa-spinner fa-spin"></i> Sending a test prompt to ' + model + '…</span>';
+  if (out) out.innerHTML = '<span style="color:var(--text-muted)"><i class="fas fa-spinner fa-spin"></i> Sending a real test prompt to ' + _aiEscape(model) + '…</span>';
   try {
-    const url = _aiEndpoint() + '&action=search&q=' + encodeURIComponent('suggest one great Pakistani movie to watch tonight');
-    const r = await fetch(url, {
+    /* action=test is admin-verified by the server. Only a newly typed key is
+       sent; a saved key remains server-side and is resolved by aiTest(). */
+    const r = await _aiAdminFetch(_aiEndpoint() + '&action=test', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ key: key || undefined, model }),
+      body: JSON.stringify({ key: key || undefined, model, temperature, maxTokens, persona })
     });
     const data = await r.json().catch(() => ({}));
     if (r.ok && data && data.ok) {
-      if (out) out.innerHTML = '<div style="padding:11px 14px;border-radius:11px;background:rgba(126,231,135,.09);border:1px solid rgba(126,231,135,.32)"><strong style="color:#7ee787">✅ ' + model + ' is working.</strong><br><span style="color:#dbe7db">' + (data.answer || 'OK') + '</span></div>';
+      if (out) out.innerHTML = '<div style="padding:11px 14px;border-radius:11px;background:rgba(126,231,135,.09);border:1px solid rgba(126,231,135,.32)"><strong style="color:#7ee787">✅ ' + _aiEscape(model) + ' is working.</strong><br><span style="color:#dbe7db">' + _aiEscape(data.answer || 'OK') + '</span></div>';
     } else {
-      const msg = (data && (data.error || data.detail)) ? (data.error + ' — ' + data.detail) : ('HTTP ' + r.status);
-      if (out) out.innerHTML = '<div style="padding:11px 14px;border-radius:11px;background:rgba(255,107,107,.09);border:1px solid rgba(255,107,107,.32)"><strong style="color:#ff6b6b">❌ Test failed</strong><br><span style="color:#ffdcdc;font-size:11.5px">' + String(msg).slice(0, 400) + '</span></div>';
+      const msg = _aiErrorMessage(data, r.status);
+      if (out) out.innerHTML = '<div style="padding:11px 14px;border-radius:11px;background:rgba(255,107,107,.09);border:1px solid rgba(255,107,107,.32)"><strong style="color:#ff6b6b">❌ Test failed</strong><br><span style="color:#ffdcdc;font-size:11.5px">' + _aiEscape(String(msg).slice(0, 500)) + '</span></div>';
     }
   } catch (err) {
-    if (out) out.innerHTML = '<div style="padding:11px 14px;border-radius:11px;background:rgba(255,107,107,.09);border:1px solid rgba(255,107,107,.32)"><strong style="color:#ff6b6b">❌ Could not reach the endpoint</strong><br><span style="color:#ffdcdc;font-size:11.5px">' + (err && err.message ? err.message : err) + '</span></div>';
+    if (out) out.innerHTML = '<div style="padding:11px 14px;border-radius:11px;background:rgba(255,107,107,.09);border:1px solid rgba(255,107,107,.32)"><strong style="color:#ff6b6b">❌ Test could not run</strong><br><span style="color:#ffdcdc;font-size:11.5px">' + _aiEscape(err && err.message ? err.message : err) + '</span></div>';
   }
   if (btn) btn.disabled = false;
 });

@@ -510,6 +510,8 @@
     };
     MXFX.closePalette = function () {
       if (!MXFX._state.paletteOpen) return;
+      clearTimeout(palDebounce);
+      MXFX._state.palSeq += 1;
       MXFX._state.paletteOpen = false;
       overlay.classList.remove('open');
       // Never unlock scrolling if the theater modal still needs it
@@ -652,17 +654,24 @@
     /* --- debounced instant search ---------------------------------------- */
     function runPaletteSearch(immediate) {
       clearTimeout(palDebounce);
+      /* Invalidate immediately, not only when the debounced request starts.
+         This closes the window where an old response can paint during the
+         debounce or after the input has been cleared. */
+      const scheduledSeq = ++MXFX._state.palSeq;
       const q = input.value.trim();
       MXFX._state.palQuery = q;
-      if (!q && !immediate) { renderPaletteResults('idle'); return; }
-      if (!q && immediate) { renderPaletteResults('idle'); return; }
+      if (!q) { renderPaletteResults('idle'); return; }
       if (status) status.textContent = 'Searching…';
-      palDebounce = setTimeout(() => executePaletteSearch(q), immediate ? 60 : 210);
+      palDebounce = setTimeout(() => {
+        if (scheduledSeq !== MXFX._state.palSeq || q !== input.value.trim()) return;
+        executePaletteSearch(q);
+      }, immediate ? 60 : 210);
     }
 
     async function executePaletteSearch(q) {
+      if (!q.trim()) { renderPaletteResults('idle'); return; }
       const seq = ++MXFX._state.palSeq;
-      const F = MXFX._state.facets;
+      const F = { ...MXFX._state.facets };
       const resultsEl = $('mxPaletteResults');
       resultsEl.innerHTML = `<div class="mx-pal-loading"><div class="spinner"></div><span>Deep searching catalogs, Live TV &amp; music…</span></div>`;
 
@@ -820,6 +829,8 @@
       MXFX._state.palActive = -1;
 
       if (mode === 'idle' || mode === 'seed') {
+        clearTimeout(palDebounce);
+        MXFX._state.palSeq += 1;
         const recents = lsGet(LS.recent, []);
         let html = '';
         if (recents.length) {
