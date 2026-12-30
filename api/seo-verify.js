@@ -1,6 +1,7 @@
 import { getSeoRuntimeConfig, resolveSameHostSiteUrl, setCorsHeaders } from '../lib/domain.js';
 import { checkRateLimit, getClientIp } from '../lib/security.js';
-import { aiStatus, aiSearch, aiExplain, diagnoseAi } from '../lib/ai.js';
+import { aiStatus, aiSearch, aiExplain, aiTest, diagnoseAi } from '../lib/ai.js';
+import { isAdminRequest } from '../lib/admin-auth.js';
 
 export default async function handler(req, res) {
   setCorsHeaders(res, 'GET, POST, OPTIONS');
@@ -9,7 +10,8 @@ export default async function handler(req, res) {
     return;
   }
 
-  const mode = String(Array.isArray(req.query.mode) ? req.query.mode[0] : req.query.mode || '').toLowerCase();
+  const query = req.query && typeof req.query === 'object' ? req.query : {};
+  const mode = String(Array.isArray(query.mode) ? query.mode[0] : query.mode || '').toLowerCase();
 
   // Dynamic robots.txt matching the serving host (prevents cross-domain GSC sitemap warnings)
   if (mode === 'robots') {
@@ -40,34 +42,54 @@ export default async function handler(req, res) {
      ?mode=ai&action=status
      ?mode=ai&action=search&q=...&lang=...
      ?mode=ai&action=explain&title=...&year=...&type=movie|series
+     ?mode=ai&action=test (admin only; POST { key?, model? })
+     ?mode=ai&action=diagnose (admin only)
      POST accepts the same fields as a JSON body. The Gemini key is resolved
      server-side only (env var, else the admin-only RTDB private_config node)
-     and is never returned to the client. */
+     and is never returned to the client. Admin test/diagnose calls must carry
+     a Firebase ID token in Authorization: Bearer <token>. */
   if (mode === 'ai') {
+    if (req.method !== 'GET' && req.method !== 'POST') {
+      res.setHeader('Allow', 'GET, POST, OPTIONS');
+      res.status(405).json({ ok: false, error: 'method_not_allowed' });
+      return;
+    }
+    const retryAfter = (result) => Math.max(1, Math.ceil((result.resetAt - Date.now()) / 1000));
     const limit = checkRateLimit(getClientIp(req), 'ai', 20, 60_000);
     if (!limit.allowed) {
-      res.status(429).json({ ok: false, error: 'rate_limited' });
+      res.status(429).json({ ok: false, error: 'rate_limited', retryAfter: retryAfter(limit) });
       return;
     }
 
     const action = String(
-      Array.isArray(req.query.action) ? req.query.action[0] : req.query.action || ''
+      Array.isArray(query.action) ? query.action[0] : query.action || ''
     ).toLowerCase();
 
     let body = req.body;
     if (typeof body === 'string') {
       try { body = JSON.parse(body); } catch (_) { body = {}; }
     }
-    if (!body || typeof body !== 'object') body = {};
+    if (!body || typeof body !== 'object' || Array.isArray(body)) body = {};
+    const scalar = (value) => (typeof value === 'string' || typeof value === 'number') ? String(value).trim() : '';
     const pick = (k) => {
-      const fromBody = body[k];
-      if (fromBody != null && String(fromBody).trim()) return String(fromBody).trim();
-      const q = Array.isArray(req.query[k]) ? req.query[k][0] : req.query[k];
-      return String(q == null ? '' : q).trim();
+      const fromBody = scalar(body[k]);
+      if (fromBody) return fromBody;
+      const q = Array.isArray(query[k]) ? query[k][0] : query[k];
+      return scalar(q);
     };
 
     res.setHeader('Cache-Control', 'no-store');
     try {
+      /* Diagnosis and connection tests can spend the owner's Gemini quota.
+         Keep them private to a Firebase-provisioned admin; public search and
+         explain remain available to visitors. */
+      if (action === 'diagnose' || action === 'test') {
+        const admin = await isAdminRequest(req);
+        if (!admin) {
+          res.status(401).json({ ok: false, error: 'admin_required', message: 'Admin sign-in required.' });
+          return;
+        }
+      }
       if (action === 'status') {
         res.status(200).json(await aiStatus());
         return;
@@ -77,11 +99,31 @@ export default async function handler(req, res) {
            the configured key, so keep it to a handful per IP. */
         const d = checkRateLimit(getClientIp(req), 'ai-diagnose', 5, 300000);
         if (!d.allowed) {
-          res.status(429).json({ ok: false, error: 'rate_limited', retryAfter: d.retryAfter });
+          res.status(429).json({ ok: false, error: 'rate_limited', retryAfter: retryAfter(d) });
           return;
         }
         res.setHeader('Cache-Control', 'no-store');
         res.status(200).json(await diagnoseAi());
+        return;
+      }
+      if (action === 'test') {
+        const t = checkRateLimit(getClientIp(req), 'ai-test', 5, 300000);
+        if (!t.allowed) {
+          res.status(429).json({ ok: false, error: 'rate_limited', retryAfter: retryAfter(t) });
+          return;
+        }
+        if ((body.key != null && typeof body.key !== 'string') || (body.model != null && typeof body.model !== 'string')) {
+          res.status(400).json({ ok: false, error: 'invalid_test_input' });
+          return;
+        }
+        const out = await aiTest({
+          key: body.key,
+          model: body.model,
+          temperature: body.temperature,
+          maxTokens: body.maxTokens,
+          persona: body.persona
+        });
+        res.status(out.ok ? 200 : (out.error === 'no_key' ? 503 : 400)).json(out);
         return;
       }
       if (action === 'search') {
@@ -102,12 +144,23 @@ export default async function handler(req, res) {
       res.status(400).json({ ok: false, error: 'unknown_action' });
     } catch (e) {
       const code = (e && e.code) ? e.code : 'ai_error';
-      const status = code === 'ai_auth' ? 401 : code === 'ai_quota' ? 429 : code === 'ai_model' ? 400 : 502;
+      const status = code === 'ai_auth' ? 401
+        : code === 'ai_quota' ? 429
+          : code === 'ai_model' || code === 'ai_config' ? 400
+            : code === 'ai_blocked' ? 422
+              : code === 'ai_timeout' ? 504
+                : code === 'no_key' ? 503 : 502;
+      const privileged = action === 'test' || action === 'diagnose';
+      const fallbackMessage = code === 'ai_error' || code === 'ai_network'
+        ? 'The AI service could not complete the request. Please try again.'
+        : String((e && e.message) || e).slice(0, 240);
       res.status(status).json({
         ok: false,
         error: code,
-        message: String((e && e.message) || e).slice(0, 200),
-        detail: String((e && e.detail) || '').slice(0, 300)
+        message: fallbackMessage,
+        /* Raw upstream responses can contain request data or credentials.
+           Only the signed-in admin diagnostics/test flow receives detail. */
+        detail: privileged ? String((e && e.detail) || '').slice(0, 400) : ''
       });
     }
     return;
@@ -129,7 +182,7 @@ export default async function handler(req, res) {
     return;
   }
 
-  const rawFile = Array.isArray(req.query.file) ? req.query.file[0] : req.query.file;
+  const rawFile = Array.isArray(query.file) ? query.file[0] : query.file;
   let requested = String(rawFile || '').trim().replace(/^\/+/, '');
   if (requested && !requested.endsWith('.html')) requested = `${requested}.html`;
 

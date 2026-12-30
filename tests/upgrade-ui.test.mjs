@@ -211,6 +211,31 @@ test('Deep Search palette: open, debounce search, IMDb pin, facets, Enter execut
   }
 });
 
+test('Deep Search invalidates an in-flight response when the query is cleared', async (t) => {
+  if (!JSDOM) { t.skip('jsdom not installed'); return; }
+  const dom = makeHarness();
+  const w = dom.window;
+  const d = w.document;
+  try {
+    await new Promise((res) => {
+      if (d.readyState !== 'loading') res();
+      else d.addEventListener('DOMContentLoaded', () => res(), { once: true });
+    });
+    await waitFor(() => w.MXFX && w.MXFX._state.initialized);
+    let releaseSearch;
+    w.API.search = () => new Promise((resolve) => { releaseSearch = resolve; });
+    w.MXFX.openPalette('old query');
+    await waitFor(() => typeof releaseSearch === 'function');
+    const input = d.getElementById('mxPaletteInput');
+    input.value = '';
+    input.dispatchEvent(new w.Event('input', { bubbles: true }));
+    releaseSearch({ movies: [{ id: 'old', title: 'Stale result', type: 'movie', year: '2024' }], series: [] });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.ok(!d.getElementById('mxPaletteResults').textContent.includes('Stale result'));
+    assert.ok(d.getElementById('mxPaletteResults').textContent.includes('Trending now'));
+  } finally { w.close(); }
+});
+
 test('Universal Theater: open, minimize-to-dock keeps same iframe, restore, close', async (t) => {
   if (!JSDOM) { t.skip('jsdom not installed'); return; }
   const dom = makeHarness();

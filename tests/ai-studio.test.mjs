@@ -19,8 +19,10 @@ test('Gemini core uses Google free models and never a deprecated 2.5 model', () 
 test('Gemini core calls the official generativelanguage endpoint and parses structured JSON', () => {
   const src = read('lib/ai.js');
   assert.match(src, /https:\/\/generativelanguage\.googleapis\.com\/v1beta\/models/);
-  assert.match(src, /responseMimeType = 'application\/json'/);
-  assert.match(src, /responseSchema/);
+  assert.match(src, /responseFormat/);
+  assert.match(src, /APPLICATION_JSON/);
+  assert.match(src, /schema/);
+  assert.ok(!/generationConfig\.responseMimeType\s*=/.test(src), 'deprecated responseMimeType must not be used');
   assert.match(src, /SEARCH_SCHEMA/);
   assert.match(src, /EXPLAIN_SCHEMA/);
   assert.ok(/x-goog-api-key|[?&]key=\$\{encodeURIComponent\(key\)\}/.test(src), 'Gemini key must be transmitted (header or query param)');
@@ -120,7 +122,7 @@ test('AI styles are present with a reduced-motion fallback', () => {
 
 test('service worker cache was bumped for the AI Studio release', () => {
   const src = read('sw.js');
-  assert.match(src, /mizanflix-cinema-v38-20261229aidiag/);
+  assert.match(src, /mizanflix-cinema-v39-20261230ai/);
 });
 
 test('hidden AI layers never swallow clicks (the [hidden] display guard)', () => {
