@@ -164,6 +164,109 @@
     return card;
   }
 
+  /* Banner variant: a slim ad-style unit (image + title + CTA) that fills an
+   * ordinary ad boundary next to the Adsterra slots and rotates through the
+   * saved deals. It is a plain outbound link — never an iframe or script. */
+  function buildBanner(product, doc) {
+    var d = doc || document;
+    var link = d.createElement('a');
+    link.className = 'mx-aff-banner-link';
+    link.href = product.url;
+    link.target = '_blank';
+    link.rel = 'sponsored nofollow noopener noreferrer';
+    link.setAttribute('aria-label', product.title + ' — sponsored deal on ' + NETWORKS[product.network].label + ', opens in a new tab');
+
+    if (product.image) {
+      var img = d.createElement('img');
+      img.className = 'mx-aff-banner-img';
+      img.src = product.image;
+      img.alt = product.title;
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      link.appendChild(img);
+    }
+
+    var body = d.createElement('span');
+    body.className = 'mx-aff-banner-body';
+    var meta = d.createElement('span');
+    meta.className = 'mx-aff-meta';
+    var badge = d.createElement('span');
+    badge.className = 'mx-aff-network';
+    badge.textContent = NETWORKS[product.network].label;
+    meta.appendChild(badge);
+    if (product.badge) {
+      var extra = d.createElement('span');
+      extra.className = 'mx-aff-badge';
+      extra.textContent = product.badge;
+      meta.appendChild(extra);
+    }
+    var sponsored = d.createElement('span');
+    sponsored.className = 'mx-aff-sponsored';
+    sponsored.textContent = 'Sponsored';
+    meta.appendChild(sponsored);
+    var title = d.createElement('span');
+    title.className = 'mx-aff-banner-title';
+    title.textContent = product.title;
+    body.appendChild(meta);
+    body.appendChild(title);
+    link.appendChild(body);
+
+    var cta = d.createElement('span');
+    cta.className = 'mx-aff-banner-cta';
+    cta.textContent = 'View Deal →';
+    link.appendChild(cta);
+    return link;
+  }
+
+  function renderBanner(container, config, opts) {
+    if (!container) return;
+    var options = opts || {};
+    var d = container.ownerDocument || document;
+    var normalized = normalizeConfig(config);
+    if (container._mxAffBannerTimer) {
+      root.clearInterval(container._mxAffBannerTimer);
+      container._mxAffBannerTimer = 0;
+    }
+    container.textContent = '';
+    container.setAttribute('data-affiliate-state', normalized.enabled && normalized.products.length ? 'ready' : 'empty');
+
+    if (!normalized.enabled || !normalized.products.length) {
+      var empty = d.createElement('p');
+      empty.className = 'mx-aff-empty';
+      empty.textContent = options.emptyMessage || 'No deals are available right now. Check back soon.';
+      container.appendChild(empty);
+      return;
+    }
+
+    var products = normalized.products;
+    var limit = parseInt(options.limit, 10);
+    if (limit > 0) products = products.slice(0, limit);
+    var idx = Math.abs(parseInt(options.rotateOffset, 10) || 0) % products.length;
+
+    var box = d.createElement('div');
+    box.className = 'mx-aff-banner';
+    box.setAttribute('role', 'complementary');
+    box.setAttribute('aria-label', 'Sponsored deal');
+    container.appendChild(box);
+
+    function paint(i) {
+      box.textContent = '';
+      box.appendChild(buildBanner(products[i % products.length], d));
+    }
+    paint(idx);
+
+    var reduced = false;
+    try {
+      reduced = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } catch (_) {}
+    if (products.length > 1 && !reduced && typeof root.setInterval === 'function') {
+      container._mxAffBannerTimer = root.setInterval(function () {
+        idx = (idx + 1) % products.length;
+        paint(idx);
+      }, 6000);
+    }
+  }
+
   function render(container, config, opts) {
     if (!container) return;
     var options = opts || {};
@@ -234,19 +337,27 @@
     var opts = {
       limit: parseInt(el.getAttribute('data-affiliate-limit') || '', 10) || 0,
       hideWhenEmpty: (el.getAttribute('data-affiliate-empty') || '') === 'hide',
-      showDisclosure: el.getAttribute('data-affiliate-disclosure') !== 'hide'
+      showDisclosure: el.getAttribute('data-affiliate-disclosure') !== 'hide',
+      variant: (el.getAttribute('data-affiliate-variant') || 'grid').toLowerCase()
     };
     var msg = el.getAttribute('data-affiliate-empty-message');
     if (msg) opts.emptyMessage = msg;
     return opts;
   }
 
-  function renderMount(el, config) {
+  function renderMount(el, config, extraOpts) {
     var opts = mountOptions(el);
+    if (extraOpts) {
+      Object.keys(extraOpts).forEach(function (k) { opts[k] = extraOpts[k]; });
+    }
     var normalized = normalizeConfig(config);
     var hasDeals = normalized.enabled && normalized.products.length > 0;
     var section = el.closest ? el.closest('[data-affiliate-section]') : null;
-    render(el, config, opts);
+    if (opts.variant === 'banner') {
+      renderBanner(el, config, opts);
+    } else {
+      render(el, config, opts);
+    }
     if (opts.hideWhenEmpty) {
       el.hidden = !hasDeals;
       if (section) section.hidden = !hasDeals;
@@ -257,7 +368,7 @@
   function loadViaRest(entries, restUrl) {
     var url = restUrl || DEFAULT_REST_URL;
     function renderAll(cfg) {
-      entries.forEach(function (el) { renderMount(el, cfg); });
+      entries.forEach(function (el, i) { renderMount(el, cfg, { rotateOffset: i }); });
     }
     try {
       if (typeof fetch !== 'function') { renderAll(null); return; }
@@ -281,7 +392,7 @@
     if (first && first.getAttribute('data-affiliate-db-url')) restUrl = first.getAttribute('data-affiliate-db-url');
 
     function renderAll(cfg) {
-      entries.forEach(function (el) { renderMount(el, cfg); });
+      entries.forEach(function (el, i) { renderMount(el, cfg, { rotateOffset: i }); });
     }
 
     var refFn = opts.ref || defaultRef;
@@ -317,7 +428,9 @@
     validateProduct: validateProduct,
     normalizeConfig: normalizeConfig,
     buildCard: buildCard,
+    buildBanner: buildBanner,
     render: render,
+    renderBanner: renderBanner,
     init: init,
     mountAll: mountAll,
     autoInit: autoInit

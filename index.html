@@ -3474,20 +3474,8 @@ html[data-mx-theme="oled"] body{background:#000000}
   <!-- AD: below hero banner -->
   <div class="mx-adsterra-slot mx-ad-boundary" role="complementary" aria-label="Advertisement" data-mx-adsterra-slot="1" data-mx-azone="below-hero" data-ad-boundary="1">
     <div class="ad-banner-slot" data-ad-formats="970x250,728x90,468x60,320x50" data-ad-placement="BELOW HERO"></div>
+    <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
   </div>
-
-  <!-- HOT DEALS — admin-managed Daraz / AliExpress / Mizanora affiliate slots
-       (js/affiliate.js, Firebase app_config/affiliate). Hidden automatically
-       when deals are disabled or none are saved in /admin. -->
-  <section class="section mx-hot-deals" id="hotDealsSection" aria-label="Hot Deals" data-affiliate-section hidden>
-    <div class="section-inner">
-      <div class="section-header">
-        <h2 class="section-title"><span class="accent"><i class="fas fa-fire"></i></span> Hot Deals — Daraz &amp; AliExpress</h2>
-        <a class="see-all" href="/deals">All deals →</a>
-      </div>
-      <div data-affiliate-mount data-affiliate-limit="8" data-affiliate-empty="hide" aria-live="polite"></div>
-    </div>
-  </section>
 
   <!-- CONTINUE WATCHING — rendered from localStorage + Firebase history by js/cinema-upgrade.js -->
   <section class="section mx-cw-section" id="continueWatchingSection" style="display:none">
@@ -3503,6 +3491,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <!-- AD: between Continue Watching and Trending (only when that rail exists) -->
   <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="continue-watching" role="complementary" aria-label="Advertisement">
     <div class="ad-banner-slot" data-ad-formats="728x90,468x60,320x50" data-ad-placement="CONTINUE WATCHING"></div>
+    <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
   </div>
 
   <!-- ===== AD BOUNDARY: HOME TOP =========================================
@@ -3510,6 +3499,7 @@ html[data-mx-theme="oled"] body{background:#000000}
        probe measurable; a hidden ancestor would prevent intersection. -->
   <div class="ad-pair mx-ad-boundary" id="mxAdBoundaryHomeTop" data-ad-boundary="1" data-mx-azone="home-top" role="complementary" aria-label="Advertisement">
     <div class="ad-slot-adsterra" id="adsterraSlot320x50" style="display:none"></div>
+    <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
   </div>
 
   <!-- DIRECT PLAY BAR -->
@@ -3550,6 +3540,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <!-- AD: below Trending row -->
   <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="trending">
     <div class="ad-banner-slot" data-ad-formats="728x90,970x250,468x60,320x50,300x250" data-ad-placement="TRENDING"></div>
+    <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
   </div>
 
   <!-- NEW & UPCOMING RELEASES -->
@@ -3573,6 +3564,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <!-- AD: below New & Upcoming Releases (dedicated rail gap) -->
   <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="new-upcoming">
     <div class="ad-banner-slot" data-ad-formats="970x250,728x90,468x60,320x50,300x250" data-ad-placement="NEW & UPCOMING"></div>
+    <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
   </div>
 
   <!-- TRENDING TRAILERS & CINEMA SHORTS (vertical 9:16 rail, loaded by js/cinema-upgrade.js) -->
@@ -3610,6 +3602,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <!-- ===== AD BOUNDARY: HOME WIDE (bottom banner, before Live TV) ======== -->
   <div class="ad-pair mx-ad-boundary" id="mxAdBoundaryHomeWide" data-ad-boundary="1" data-mx-azone="between-rows" role="complementary" aria-label="Advertisement">
     <div class="ad-banner-slot-970x250" data-adslot="home-between-rows-970x250" style="display:none" data-ad-formats="970x250,728x90,468x60,320x50"></div>
+    <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
   </div>
 
   <!-- PAKISTANI CINEMA -->
@@ -3648,6 +3641,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <!-- AD: below Bollywood/Desi Cinema row -->
   <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="bollywood">
     <div class="ad-banner-slot" data-ad-formats="728x90,970x250,468x60,320x50,300x250" data-ad-placement="BOLLYWOOD"></div>
+    <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
   </div>
 
   <!-- TOP WEB SERIES -->
@@ -3664,6 +3658,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <!-- AD: between Top Web Series and Live Channels rows -->
   <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="web-series">
     <div class="ad-banner-slot" data-ad-formats="970x250,728x90,468x60,320x50,300x250" data-ad-placement="WEB SERIES"></div>
+    <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
   </div>
 
   <!-- STUDIOS / INDUSTRIES SHELF (filled by js/studios-ui.js) -->
@@ -3681,6 +3676,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       <div class="mx-studio-sponsored" role="complementary" aria-label="Advertisement" data-mx-azone="studios">
         <span class="mx-studio-sponsored-label" aria-hidden="true">Advertisement</span>
         <div class="ad-banner-slot mx-studio-sponsored-slot" data-ad-formats="300x250,336x280,728x90,468x60,320x50,160x300"></div>
+        <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
       </div>
     </div>
   </section>
@@ -3699,6 +3695,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   <!-- AD: below Live Channels row -->
   <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="live-tv">
     <div class="ad-banner-slot" data-ad-formats="728x90,970x250,468x60,320x50,300x250" data-ad-placement="LIVE TV"></div>
+    <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
   </div>
 
   <!-- MUSIC PREVIEW (v6 — Home now surfaces Music alongside Movies/Series/Live TV) -->
@@ -3714,10 +3711,12 @@ html[data-mx-theme="oled"] body{background:#000000}
 
   <!-- AD: premium 300x250 box above the footer pair -->
   <div class="ad-banner-slot-300x250" data-mx-azone="before-footer" data-ad-formats="300x250,336x280" data-ad-placement="FOOTER"></div>
+  <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
 
   <!-- AD: below Music row, just before the footer -->
   <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="music">
     <div class="ad-banner-slot" data-ad-formats="970x250,728x90,468x60,320x50,300x250" data-ad-placement="MUSIC"></div>
+    <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
   </div>
 
   <footer class="footer" id="homeFooter">

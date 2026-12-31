@@ -9,7 +9,7 @@ try { ({ JSDOM } = await import('jsdom')); } catch { /* optional dev dependency 
 const source = fs.readFileSync('js/affiliate.js', 'utf8');
 
 function loadApi() {
-  const ctx = { URL, console };
+  const ctx = { URL, console, setTimeout, clearTimeout, setInterval, clearInterval };
   ctx.globalThis = ctx;
   vm.runInNewContext(source, ctx, { filename: 'js/affiliate.js' });
   return ctx.MizanflixAffiliate;
@@ -174,6 +174,34 @@ mountTest('mountAll renders every slot, applies limits, and hides empty sections
   assert.equal(window.document.querySelector('#slotHome').hidden, true);
 });
 
+renderTest('banner variant renders one sponsored rotating unit at a time', (t) => {
+  const dom = new JSDOM('<!doctype html><body><div id="slot"></div></body>', {
+    url: 'https://minexustvs.web.app/'
+  });
+  const { window } = dom;
+  t.after(() => {
+    const slot = window.document.getElementById('slot');
+    // The vm-loaded module uses Node's timers; clear with Node's clearInterval.
+    if (slot && slot._mxAffBannerTimer) clearInterval(slot._mxAffBannerTimer);
+    window.close();
+  });
+  const container = window.document.getElementById('slot');
+  api.renderBanner(container, {
+    enabled: true,
+    products: [
+      { network: 'daraz', title: 'Hot watch deal', url: 'https://www.daraz.pk/watch', badge: 'HOT', image: 'https://img.example/w.jpg' },
+      { network: 'aliexpress', title: 'Second deal', url: 'https://s.aliexpress.com/2' }
+    ]
+  });
+  const link = container.querySelector('a.mx-aff-banner-link');
+  assert.ok(link, 'banner link rendered');
+  assert.equal(container.querySelectorAll('a.mx-aff-banner-link').length, 1, 'one deal at a time');
+  assert.equal(link.rel, 'sponsored nofollow noopener noreferrer');
+  assert.ok(container.querySelector('.mx-aff-sponsored'), 'sponsored label present');
+  assert.ok(container.querySelector('.mx-aff-banner-cta'), 'CTA present');
+  assert.ok(container._mxAffBannerTimer, 'rotation timer started when multiple deals exist');
+});
+
 nodeTest('deals route, build list, admin manager and site links are wired', () => {
   const vercel = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
   const firebase = JSON.parse(fs.readFileSync('firebase.json', 'utf8'));
@@ -191,9 +219,11 @@ nodeTest('deals route, build list, admin manager and site links are wired', () =
   assert.ok(deals.includes('/js/affiliate.js') && deals.includes('Affiliate disclosure'));
   assert.ok(deals.includes('/css/affiliate.css'), 'deals page uses the shared affiliate styles');
   assert.ok(index.includes('href="/deals"'));
-  // Hot deal slots everywhere: homepage section + blog + about mounts.
-  assert.ok(index.includes('id="hotDealsSection"'), 'homepage Hot Deals section');
-  assert.ok(index.includes('data-affiliate-mount'), 'homepage affiliate mount');
+  // Deal banners run like ad slots: inside every homepage ad boundary,
+  // plus blog + about mounts (no big standalone deals section on the homepage).
+  assert.ok(!index.includes('hotDealsSection'), 'no standalone Hot Deals section on homepage');
+  const bannerMounts = index.match(/data-affiliate-variant="banner"/g) || [];
+  assert.ok(bannerMounts.length >= 10, 'homepage ad boundaries carry deal banners: ' + bannerMounts.length);
   assert.ok(index.includes('/css/affiliate.css') && index.includes('/js/affiliate.js'));
   assert.ok(fs.readFileSync('blog/index.html', 'utf8').includes('data-affiliate-mount'), 'blog deals mount');
   assert.ok(fs.readFileSync('about.html', 'utf8').includes('data-affiliate-mount'), 'about deals mount');

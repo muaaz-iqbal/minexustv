@@ -19,14 +19,47 @@
 .mx-aff-cta{margin-top:auto;font-size:12.5px;font-weight:800;color:#ff6b74}
 .mx-aff-empty{background:#141724;border:1px dashed rgba(255,255,255,.14);border-radius:14px;padding:28px 18px;text-align:center;color:#9ea4b8;font-size:13.5px}
 
-/* Homepage Hot Deals section: compact cards that fit the cinema rails. */
-.mx-hot-deals .mx-aff-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
-.mx-hot-deals .mx-aff-img{height:120px}
-.mx-hot-deals .mx-aff-title{font-size:13px}
+/* ---- Banner variant: slim ad-style unit inside regular ad boundaries ---- */
+.mx-aff-banner-slot{width:100%}
+.ad-pair .mx-aff-banner-slot{flex:1 1 100%;margin:0 0 14px}
+.mx-aff-banner{
+  border:1px solid rgba(245,197,24,.35);border-radius:14px;overflow:hidden;
+  background:linear-gradient(120deg,#141724 0%,#1d1322 55%,#101a26 100%);
+  box-shadow:0 6px 24px rgba(0,0,0,.35);
+}
+.mx-aff-banner-link{
+  display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;
+  padding:10px 14px;
+  animation:mxAffBannerIn .35s ease both;
+}
+.mx-aff-banner-img{width:110px;height:64px;object-fit:cover;border-radius:10px;background:#1d2233;flex:none}
+.mx-aff-banner-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.mx-aff-banner-title{
+  font-size:14px;font-weight:800;line-height:1.35;color:#fff;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.mx-aff-sponsored{
+  font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;
+  color:#8e94a8;border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:2px 6px;
+}
+.mx-aff-banner-cta{
+  flex:none;font-size:12px;font-weight:900;letter-spacing:.3px;color:#0b0b10;
+  background:linear-gradient(135deg,#f5c518,#ff6a3d 60%,#e50914);
+  border-radius:999px;padding:8px 16px;white-space:nowrap;
+  box-shadow:0 6px 18px rgba(229,9,20,.35);
+}
+@keyframes mxAffBannerIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 [data-affiliate-section][hidden]{display:none!important}
 [data-affiliate-mount][hidden]{display:none!important}
 
 @media (max-width:480px){
   .mx-aff-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
-  .mx-hot-deals .mx-aff-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+  .mx-aff-banner-link{gap:10px;padding:9px 10px}
+  .mx-aff-banner-img{width:76px;height:52px}
+  .mx-aff-banner-title{font-size:12.5px}
+  .mx-aff-banner-cta{font-size:11px;padding:7px 12px}
+}
+
+@media (prefers-reduced-motion: reduce){
+  .mx-aff-banner-link{animation:none!important}
 }
