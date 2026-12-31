@@ -124,6 +124,56 @@ renderTest('render shows empty state when disabled or no products', (t) => {
   assert.ok(container.querySelector('.mx-aff-empty'));
 });
 
+renderTest('render honours the limit option for compact slots', (t) => {
+  const dom = new JSDOM('<!doctype html><body><div id="slot"></div></body>', {
+    url: 'https://minexustvs.web.app/'
+  });
+  const { window } = dom;
+  t.after(() => window.close());
+  const container = window.document.getElementById('slot');
+  api.render(container, {
+    enabled: true,
+    products: [
+      { network: 'daraz', title: 'One', url: 'https://www.daraz.pk/1' },
+      { network: 'daraz', title: 'Two', url: 'https://www.daraz.pk/2' },
+      { network: 'daraz', title: 'Three', url: 'https://www.daraz.pk/3' }
+    ]
+  }, { limit: 2 });
+  assert.equal(container.querySelectorAll('.mx-aff-card').length, 2);
+});
+
+const mountTest = JSDOM ? nodeTest : (name) => nodeTest(name, (t) => t.skip('jsdom unavailable — run: npm ci'));
+mountTest('mountAll renders every slot, applies limits, and hides empty sections', (t) => {
+  const dom = new JSDOM('<!doctype html><body>' +
+    '<section data-affiliate-section hidden><div id="slotHome" data-affiliate-mount data-affiliate-limit="1" data-affiliate-empty="hide"></div></section>' +
+    '<div id="slotBlog" data-affiliate-mount></div></body>', {
+    url: 'https://minexustvs.web.app/', runScripts: 'outside-only', pretendToBeVisual: true
+  });
+  const { window } = dom;
+  t.after(() => window.close());
+  window.firebase = { database: () => ({}) };
+  window.eval(source);
+  const aff = window.MizanflixAffiliate;
+  const cfg = {
+    enabled: true,
+    products: [
+      { network: 'daraz', title: 'Deal One', url: 'https://www.daraz.pk/1' },
+      { network: 'aliexpress', title: 'Deal Two', url: 'https://s.aliexpress.com/2' }
+    ]
+  };
+  const refFor = (value) => () => ({ on: (_evt, cb) => cb({ val: () => value }) });
+  const count = aff.mountAll({ ref: refFor(cfg) });
+  assert.equal(count, 2);
+  const section = window.document.querySelector('[data-affiliate-section]');
+  assert.equal(section.hidden, false, 'hot deals section becomes visible with deals');
+  assert.equal(window.document.querySelectorAll('#slotHome .mx-aff-card').length, 1, 'limit=1 slot shows one card');
+  assert.equal(window.document.querySelectorAll('#slotBlog .mx-aff-card').length, 2, 'unlimited slot shows all cards');
+
+  aff.mountAll({ ref: refFor({ enabled: true, products: {} }) });
+  assert.equal(section.hidden, true, 'section hides again when no deals exist');
+  assert.equal(window.document.querySelector('#slotHome').hidden, true);
+});
+
 nodeTest('deals route, build list, admin manager and site links are wired', () => {
   const vercel = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
   const firebase = JSON.parse(fs.readFileSync('firebase.json', 'utf8'));
@@ -139,5 +189,13 @@ nodeTest('deals route, build list, admin manager and site links are wired', () =
   assert.ok(admin.includes('_affiliateUrlAllowed'));
   assert.ok(admin.includes('id="affiliateProductForm"'));
   assert.ok(deals.includes('/js/affiliate.js') && deals.includes('Affiliate disclosure'));
+  assert.ok(deals.includes('/css/affiliate.css'), 'deals page uses the shared affiliate styles');
   assert.ok(index.includes('href="/deals"'));
+  // Hot deal slots everywhere: homepage section + blog + about mounts.
+  assert.ok(index.includes('id="hotDealsSection"'), 'homepage Hot Deals section');
+  assert.ok(index.includes('data-affiliate-mount'), 'homepage affiliate mount');
+  assert.ok(index.includes('/css/affiliate.css') && index.includes('/js/affiliate.js'));
+  assert.ok(fs.readFileSync('blog/index.html', 'utf8').includes('data-affiliate-mount'), 'blog deals mount');
+  assert.ok(fs.readFileSync('about.html', 'utf8').includes('data-affiliate-mount'), 'about deals mount');
+  assert.ok(fs.existsSync('css/affiliate.css'), 'shared affiliate stylesheet exists');
 });

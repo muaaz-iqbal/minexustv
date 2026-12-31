@@ -189,7 +189,10 @@
 
     var grid = d.createElement('div');
     grid.className = 'mx-aff-grid';
-    normalized.products.forEach(function (product) {
+    var products = normalized.products;
+    var limit = parseInt(options.limit, 10);
+    if (limit > 0) products = products.slice(0, limit);
+    products.forEach(function (product) {
       grid.appendChild(buildCard(product, d));
     });
     container.appendChild(grid);
@@ -221,16 +224,111 @@
     return container;
   }
 
+  var DEFAULT_REST_URL = 'https://minexustvs-default-rtdb.asia-southeast1.firebasedatabase.app/app_config/affiliate.json';
+
+  function defaultRef() {
+    return root.firebase.database().ref('app_config/affiliate');
+  }
+
+  function mountOptions(el) {
+    var opts = {
+      limit: parseInt(el.getAttribute('data-affiliate-limit') || '', 10) || 0,
+      hideWhenEmpty: (el.getAttribute('data-affiliate-empty') || '') === 'hide',
+      showDisclosure: el.getAttribute('data-affiliate-disclosure') !== 'hide'
+    };
+    var msg = el.getAttribute('data-affiliate-empty-message');
+    if (msg) opts.emptyMessage = msg;
+    return opts;
+  }
+
+  function renderMount(el, config) {
+    var opts = mountOptions(el);
+    var normalized = normalizeConfig(config);
+    var hasDeals = normalized.enabled && normalized.products.length > 0;
+    var section = el.closest ? el.closest('[data-affiliate-section]') : null;
+    render(el, config, opts);
+    if (opts.hideWhenEmpty) {
+      el.hidden = !hasDeals;
+      if (section) section.hidden = !hasDeals;
+    }
+    return hasDeals;
+  }
+
+  function loadViaRest(entries, restUrl) {
+    var url = restUrl || DEFAULT_REST_URL;
+    function renderAll(cfg) {
+      entries.forEach(function (el) { renderMount(el, cfg); });
+    }
+    try {
+      if (typeof fetch !== 'function') { renderAll(null); return; }
+      fetch(url).then(function (r) {
+        return r && r.ok ? r.json() : null;
+      }).then(renderAll).catch(function () { renderAll(null); });
+    } catch (_) {
+      renderAll(null);
+    }
+  }
+
+  /* Render every [data-affiliate-mount] slot on the page from one shared
+   * subscription. Uses the Firebase SDK when present (homepage), otherwise
+   * falls back to a single public RTDB REST read (blog/about). */
+  function mountAll(options) {
+    var opts = options || {};
+    var entries = Array.prototype.slice.call(document.querySelectorAll('[data-affiliate-mount]'));
+    if (!entries.length) return 0;
+    var restUrl = opts.restUrl || null;
+    var first = entries[0];
+    if (first && first.getAttribute('data-affiliate-db-url')) restUrl = first.getAttribute('data-affiliate-db-url');
+
+    function renderAll(cfg) {
+      entries.forEach(function (el) { renderMount(el, cfg); });
+    }
+
+    var refFn = opts.ref || defaultRef;
+    var settled = false;
+    try {
+      if (typeof refFn !== 'function' || !root.firebase || !root.firebase.database) throw new Error('no firebase');
+      refFn().on('value', function (snap) {
+        settled = true;
+        renderAll(snap && typeof snap.val === 'function' ? snap.val() : null);
+      }, function () {
+        if (!settled) { settled = true; loadViaRest(entries, restUrl); }
+      });
+      root.setTimeout(function () {
+        if (!settled) { settled = true; loadViaRest(entries, restUrl); }
+      }, 8000);
+    } catch (_) {
+      if (!settled) loadViaRest(entries, restUrl);
+    }
+    return entries.length;
+  }
+
+  function autoInit() {
+    if (root.__mxAffiliateAutoInit) return;
+    root.__mxAffiliateAutoInit = true;
+    mountAll();
+  }
+
   var api = {
     NETWORKS: NETWORKS,
     DEFAULT_DISCLOSURE: DEFAULT_DISCLOSURE,
     MAX_PRODUCTS: MAX_PRODUCTS,
+    DEFAULT_REST_URL: DEFAULT_REST_URL,
     validateProduct: validateProduct,
     normalizeConfig: normalizeConfig,
     buildCard: buildCard,
     render: render,
-    init: init
+    init: init,
+    mountAll: mountAll,
+    autoInit: autoInit
   };
   root.MizanflixAffiliate = api;
+  if (typeof document !== 'undefined' && document.querySelectorAll) {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', autoInit);
+    } else {
+      autoInit();
+    }
+  }
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
