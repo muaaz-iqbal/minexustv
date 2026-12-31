@@ -19,12 +19,12 @@ function fakeRes() {
   };
 }
 
-test('classifyMedia recognizes HLS, DASH, and MP4 by header and by sniffing', () => {
+test('classifyMedia recognizes HLS, DASH, MP4, and WebM by header and by sniffing', () => {
   assert.equal(classifyMedia('application/vnd.apple.mpegurl', null), 'hls');
   assert.equal(classifyMedia('application/x-mpegurl; charset=utf-8', null), 'hls');
   assert.equal(classifyMedia('application/dash+xml', null), 'dash');
   assert.equal(classifyMedia('video/mp4', null), 'mp4');
-  assert.equal(classifyMedia('video/webm', null), 'mp4');
+  assert.equal(classifyMedia('video/webm', null), 'webm');
 
   // Generic content types → body sniff
   assert.equal(classifyMedia('', Buffer.from('#EXTM3U\n#EXT-X-VERSION:3\n')), 'hls');
@@ -33,6 +33,8 @@ test('classifyMedia recognizes HLS, DASH, and MP4 by header and by sniffing', ()
   ftyp.writeUInt32BE(24, 0);
   ftyp.write('ftyp', 4, 'latin1');
   assert.equal(classifyMedia('application/octet-stream', ftyp), 'mp4');
+  const ebml = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x00, 0x00]);
+  assert.equal(classifyMedia('application/octet-stream', ebml), 'webm');
 
   // Never classify text/html or JSON as playable media
   assert.equal(classifyMedia('text/html; charset=utf-8', Buffer.from('<!doctype html>')), null);

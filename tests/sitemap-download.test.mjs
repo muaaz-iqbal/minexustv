@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import sitemap from '../api/sitemap.js';
-import download from '../api/download.js';
+import download, { isMediaContentType } from '../api/download.js';
 
 /* Sitemap family + safe-download endpoint + Stage 2/3 wiring.
    Network calls inside api/sitemap.js fail fast offline and degrade to empty
@@ -101,6 +101,15 @@ test('sitemap ?format=json summary reports the canonical primary domain', async 
   assert.ok(res.body.staticRoutes >= 20);
 });
 
+test('download proxy accepts only single-file media response types', () => {
+  for (const type of ['video/mp4', 'video/webm; codecs="vp9"', 'application/octet-stream']) {
+    assert.equal(isMediaContentType(type), true, type);
+  }
+  for (const type of ['', 'text/html', 'application/json', 'application/vnd.apple.mpegurl', 'application/dash+xml', 'image/png', 'audio/mpeg']) {
+    assert.equal(isMediaContentType(type), false, type);
+  }
+});
+
 test('download requires a url and rejects malformed input', async () => {
   let res = fakeRes();
   await download(fakeReq({}), res);
@@ -111,6 +120,21 @@ test('download requires a url and rejects malformed input', async () => {
   await download(fakeReq({ url: '::::not-a-url' }), res);
   assert.equal(res.statusCode, 400);
   assert.equal(res.body.error, 'bad_url');
+});
+
+test('download rejects third-party download pages before any upstream request', async () => {
+  for (const [index, url] of [
+    'https://saavncdn.com/download/movie/123?quality=1080p',
+    'https://saavncdn.com/download/movie.mp4',
+    'https://saavncdn.com/watch/movie.webm'
+  ].entries()) {
+    const res = fakeRes();
+    const req = fakeReq({ url });
+    req.socket = { remoteAddress: `198.51.100.${index + 1}` };
+    await download(req, res);
+    assert.equal(res.statusCode, 415);
+    assert.equal(res.body.error, 'not_media');
+  }
 });
 
 test('download refuses non-http schemes and embedded credentials', async () => {

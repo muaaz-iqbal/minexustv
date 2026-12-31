@@ -4094,9 +4094,37 @@ html[data-mx-theme="oled"] body{background:#000000}
   </div>
 </div>
 
-<!-- ===== ISLAMIC AYAT FEED ===== -->
+<!-- ===== ISLAMIC PRAYER TIMES + AYAT FEED ===== -->
 <div class="view" id="viewIslamic">
   <div class="isl-wrap">
+    <section class="mx-prayer-card" id="prayerTimesCard" aria-labelledby="prayerTimesTitle">
+      <div class="mx-prayer-heading">
+        <div><span class="mx-prayer-kicker"><i class="fas fa-mosque"></i> Islamic companion</span><h2 id="prayerTimesTitle">Prayer Times</h2></div>
+        <span class="mx-prayer-live"><i class="fas fa-location-dot"></i> Local calculation</span>
+      </div>
+      <div class="mx-prayer-controls">
+        <label>City<select id="prayerCity" aria-label="Prayer location"><option value="kasur">Kasur, Pakistan</option></select></label>
+        <label>Date<input type="date" id="prayerDate" aria-label="Prayer times date"></label>
+        <label>Calculation<select id="prayerMethod" aria-label="Prayer calculation method"><option value="karachi">Karachi method</option></select></label>
+        <label>Asr<select id="prayerAsr" aria-label="Asr calculation"><option value="standard">Standard</option><option value="hanafi">Hanafi</option></select></label>
+      </div>
+      <div class="mx-prayer-custom" id="prayerCustomFields" hidden>
+        <label>Latitude<input type="number" id="prayerLatitude" min="-90" max="90" step="0.0001" value="31.1156"></label>
+        <label>Longitude<input type="number" id="prayerLongitude" min="-180" max="180" step="0.0001" value="74.1294"></label>
+        <label>Time zone<input type="text" id="prayerTimeZone" value="Asia/Karachi" placeholder="Asia/Karachi" autocomplete="off"></label>
+      </div>
+      <p class="mx-prayer-status" id="prayerStatus" aria-live="polite">Preparing prayer times…</p>
+      <div class="mx-prayer-grid" aria-label="Daily prayer times">
+        <div><span>Fajr</span><strong data-prayer="fajr">—</strong></div>
+        <div><span>Sunrise</span><strong data-prayer="sunrise">—</strong></div>
+        <div><span>Dhuhr</span><strong data-prayer="dhuhr">—</strong></div>
+        <div><span>Asr</span><strong data-prayer="asr">—</strong></div>
+        <div><span>Maghrib</span><strong data-prayer="maghrib">—</strong></div>
+        <div><span>Isha</span><strong data-prayer="isha">—</strong></div>
+      </div>
+      <div class="mx-prayer-next" id="prayerNext" aria-live="polite">Choose a location to see prayer times.</div>
+      <p class="mx-prayer-note">Estimated times for the selected date and location. Please confirm with your local mosque, especially at high latitudes.</p>
+    </section>
     <div class="isl-hero"><small><i class="fas fa-moon"></i> Ayat of the Day</small><div id="islDaily"><div class="spinner" style="margin:20px auto"></div></div></div>
     <!-- AD: single subtle banner in Islamic section (kept minimal & respectful) -->
     <div class="ad-banner-slot" data-mx-azone="islamic"></div>
@@ -4304,6 +4332,9 @@ html[data-mx-theme="oled"] body{background:#000000}
       <button type="button" class="player-pro-btn" id="playerDlBtn" data-busy="0" title="Download this title (direct, non-DRM file sources only)" aria-label="Download this title (direct file sources only)">
         <i class="fas fa-download"></i> <span id="playerDlLabel">Download</span>
       </button>
+      <button type="button" class="player-pro-btn" id="playerOfflineBtn" data-mx-offline-library onclick="window.MXCinemaDownloads&amp;&amp;MXCinemaDownloads.openLibrary()" title="Open your offline media library">
+        <i class="fas fa-hard-drive"></i> Offline
+      </button>
       <!-- Native Custom-Player controls (visible only while a direct HLS/MP4 source is mounted) -->
       <select id="nativeSpeedSel" class="player-pro-btn native-only" title="Playback speed" aria-label="Playback speed">
         <option value="0.5">0.5x</option>
@@ -4318,6 +4349,9 @@ html[data-mx-theme="oled"] body{background:#000000}
       </select>
       <select id="nativeAudioSel" class="player-pro-btn native-only" title="Audio track" aria-label="Audio track">
         <option value="-1">Audio: Auto</option>
+      </select>
+      <select id="nativeSubtitleSel" class="player-pro-btn native-only" title="Subtitle language" aria-label="Subtitle language">
+        <option value="-1">Subtitles: Off</option>
       </select>
       <button type="button" class="player-pro-btn native-only" id="nativePipBtn" title="Picture-in-Picture">
         <i class="fas fa-clone"></i> PiP
@@ -8404,9 +8438,10 @@ function bindMediaSearch() {
 }
 
 /* ===== Player Download (safe: direct, non-DRM files only) =====
-   Priority: native-player current source → resolver candidates → honest
-   fallback state (toast, playback untouched, no fake links ever). */
+   Preference: admin download-specific direct file → native direct file →
+   honest fallback. Playback is untouched and embeds/DRM are never copied. */
 let _dlAbort = null;
+let _dlCancelled = false;
 
 function mDlLabels(text, busy) {
   const btn = document.getElementById('playerDlBtn');
@@ -8426,25 +8461,32 @@ function mDlFallback(msg) {
 }
 
 function mDlCancel() {
+  _dlCancelled = true;
   if (_dlAbort) { try { _dlAbort.abort(); } catch (_) {} }
 }
 
 async function mxStartDownload() {
   const btn = document.getElementById('playerDlBtn');
   if (btn && btn.dataset.busy === '1') { mDlCancel(); return; }
-
-  // 1) native player current source (already proven playable, non-DRM)
-  let src = null;
-  const nat = window.MXFX && MXFX._state && MXFX._state.native;
-  if (nat && Array.isArray(nat.sources) && nat.sources.length) {
-    src = nat.sources[nat.idx >= 0 ? nat.idx : 0] || nat.sources[0] || null;
+  if (window.MXCinemaDownloads && typeof window.MXCinemaDownloads.getSettings === 'function' && !window.MXCinemaDownloads.getSettings().enabled) {
+    mDlFallback('Downloads are disabled by the administrator. Playback is unaffected.');
+    return;
   }
-  // 2) resolver candidates behind the active server (mp4 first)
-  if (!src && S.activeItem && window.MXFX && typeof MXFX.tryDirectSource === 'function') {
+
+  // 1) Prefer an admin-configured download-specific direct file. This lets a
+  //    HLS playback source coexist with an authorized MP4/WebM download file.
+  let src = null;
+  if (S.activeItem && window.MXFX && typeof MXFX.tryDirectSource === 'function') {
     try {
-      const sources = await MXFX.tryDirectSource({ item: S.activeItem, serverKey: S.activeServer, embedUrl: '' });
-      src = (sources || []).find(x => x && x.type === 'mp4') || null;
+      const sources = await MXFX.tryDirectSource({ item: S.activeItem, serverKey: S.activeServer, embedUrl: '', forDownload: true });
+      src = (sources || []).find(x => x && x.type === 'mp4') || (sources || []).find(x => x && x.type === 'webm') || null;
     } catch (_) {}
+  }
+  // 2) Fallback to the already-proven native direct file, never an HLS/embed.
+  const nat = window.MXFX && MXFX._state && MXFX._state.native;
+  if (!src && nat && Array.isArray(nat.sources) && nat.sources.length) {
+    const current = nat.sources[nat.idx >= 0 ? nat.idx : 0] || nat.sources[0] || null;
+    if (current && (current.type === 'mp4' || current.type === 'webm')) src = current;
   }
   // 3) honest fallback — playback keeps working in the Custom Player
   if (!src) {
@@ -8452,7 +8494,7 @@ async function mxStartDownload() {
     logAnalyticsEvent('player_download_blocked', { title: String((S.activeItem && S.activeItem.title) || '').slice(0, 80) });
     return;
   }
-  if (src.type !== 'mp4') {
+  if (src.type !== 'mp4' && src.type !== 'webm') {
     mDlFallback('This source is an adaptive ' + String(src.type || 'stream').toUpperCase() + ' stream — single-file download isn\'t available. Playback keeps working in the MIZANFLIX Player.');
     return;
   }
@@ -8461,20 +8503,40 @@ async function mxStartDownload() {
 
 async function mDlRun(src) {
   const rawTitle = String((S.activeItem && S.activeItem.title) || 'mizanflix-video');
-  const safeTitle = (rawTitle.replace(/[^\w ().\-]+/g, '').trim().slice(0, 60) || 'mizanflix-video') + '.mp4';
+  const baseTitle = rawTitle.replace(/[^\w ().\-]+/g, '').trim().slice(0, 60).replace(/\.(mp4|webm)$/i, '') || 'mizanflix-video';
+  let safeTitle = `${baseTitle}.${src.type === 'webm' ? 'webm' : 'mp4'}`;
   const show = (t, busy) => mDlLabels(t, busy);
+  _dlCancelled = false;
   _dlAbort = new AbortController();
   show('0%', true);
   try {
     const base = window.MX_API || (p => p);
-    const url = base('/api/download?url=' + encodeURIComponent(src.url) + '&filename=' + encodeURIComponent(safeTitle.replace(/\.mp4$/i, '')));
+    const url = base('/api/download?url=' + encodeURIComponent(src.url) + '&filename=' + encodeURIComponent(safeTitle));
     const resp = await fetch(url, { signal: _dlAbort.signal });
     if (!resp.ok) {
       let code = 'HTTP_' + resp.status;
       try { const j = await resp.json(); if (j && j.error) code = String(j.error); } catch (_) {}
       throw new Error(code);
     }
+    if (_dlCancelled || _dlAbort.signal.aborted) throw new DOMException('Download cancelled', 'AbortError');
+    const responseType = String(resp.headers.get('content-type') || '').toLowerCase();
+    const responseMime = responseType.split(';', 1)[0].trim();
+    const mediaType = responseMime === 'video/webm'
+      ? 'video/webm'
+      : responseMime === 'video/mp4'
+        ? 'video/mp4'
+        : (responseMime === 'application/octet-stream' || responseMime === 'binary/octet-stream' || responseMime === 'application/mp4'
+          ? (src.type === 'webm' ? 'video/webm' : 'video/mp4')
+          : '');
+    if (!mediaType) {
+      try { await resp.body?.cancel(); } catch (_) {}
+      throw new Error('not_media');
+    }
+    safeTitle = `${baseTitle}.${mediaType === 'video/webm' ? 'webm' : 'mp4'}`;
     const total = Number(resp.headers.get('content-length') || 0);
+    const downloadLimit = window.MXCinemaDownloads && typeof window.MXCinemaDownloads.getSettings === 'function'
+      ? window.MXCinemaDownloads.getSettings().maxBytes : 120 * 1024 * 1024;
+    if (total > downloadLimit) throw new Error('too_large');
     const chunks = [];
     let got = 0;
     if (resp.body && resp.body.getReader) {
@@ -8482,10 +8544,14 @@ async function mDlRun(src) {
       for (;;) {
         const r = await reader.read();
         if (r.done) break;
+        if (_dlCancelled || _dlAbort.signal.aborted) {
+          try { await reader.cancel(); } catch (_) {}
+          throw new DOMException('Download cancelled', 'AbortError');
+        }
         if (r.value) {
           chunks.push(r.value);
           got += r.value.length;
-          if (got > 120 * 1024 * 1024) { try { reader.cancel(); } catch (_) {} throw new Error('too_large'); }
+          if (got > downloadLimit) { try { reader.cancel(); } catch (_) {} throw new Error('too_large'); }
           if (total > 0) show(Math.min(99, Math.round((got / total) * 100)) + '%', true);
           else show((got / 1048576).toFixed(1) + ' MB', true);
         }
@@ -8493,28 +8559,51 @@ async function mDlRun(src) {
     } else {
       chunks.push(new Uint8Array(await resp.arrayBuffer()));
       got = chunks[0].byteLength;
+      if (got > downloadLimit) throw new Error('too_large');
     }
-    const blob = new Blob(chunks, { type: 'video/mp4' });
-    const objUrl = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = objUrl;
-    a.download = safeTitle;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(objUrl), 15000);
-    show('Saved', false);
-    toast('Download complete — saved to your device', 'success');
-    logAnalyticsEvent('player_download_complete', { title: rawTitle.slice(0, 80), bytes: got });
+    if (_dlCancelled || _dlAbort.signal.aborted) throw new DOMException('Download cancelled', 'AbortError');
+    if (!got) throw new Error('not_media');
+    const blob = new Blob(chunks, { type: mediaType });
+    let offlineSaved = false;
+    if (window.MXCinemaDownloads && typeof window.MXCinemaDownloads.saveCurrent === 'function') {
+      try {
+        await window.MXCinemaDownloads.saveCurrent(S.activeItem, src, blob);
+        offlineSaved = true;
+      } catch (offlineError) {
+        console.warn('[CinemaDownloads] offline save unavailable:', offlineError && offlineError.message || offlineError);
+      }
+    }
+    if (_dlCancelled || _dlAbort.signal.aborted) throw new DOMException('Download cancelled', 'AbortError');
+    const deviceEnabled = !offlineSaved || !window.MXCinemaDownloads || window.MXCinemaDownloads.getSettings().deviceDownload !== false;
+    if (deviceEnabled) {
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objUrl;
+      a.download = safeTitle;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 15000);
+    }
+    show(offlineSaved ? 'Saved offline' : 'Saved', false);
+    toast(offlineSaved && !deviceEnabled
+      ? 'Saved to your Offline library — play it here anytime'
+      : `Download complete — saved to your device${offlineSaved ? ' and Offline library' : ''}`, 'success');
+    logAnalyticsEvent('player_download_complete', { title: rawTitle.slice(0, 80), bytes: got, offline: offlineSaved });
     setTimeout(() => show('Download', false), 4000);
   } catch (e) {
     show('Download', false);
+    if (_dlCancelled || (e && e.name === 'AbortError')) {
+      mDlFallback('Download cancelled — playback is unaffected.');
+      logAnalyticsEvent('player_download_cancelled', { title: rawTitle.slice(0, 80) });
+      return;
+    }
     const code = String((e && e.message) || 'failed');
     const friendly = ({
       host_not_allowed: 'This host isn\'t approved for downloads',
       blocked_host: 'Blocked host — downloads only run on public media CDNs',
       not_media: 'This link isn\'t a media file',
-      too_large: 'File exceeds the 120 MB download cap',
+      too_large: 'File exceeds the configured download limit',
       upstream_unreachable: 'Source server didn\'t respond',
       upstream_404: 'File not found on the source server',
       aborted: 'Download cancelled'
@@ -15748,6 +15837,8 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
        arrows, shorts rail, music pills, Live TV fallback, Continue Watching,
        local Watchlist + Firebase sync hooks, countdown/remind wiring. -->
 <link rel="stylesheet" href="/css/cinema-grade.css?v=20261230aitheme">
+<link rel="stylesheet" href="/css/cinema-downloads.css?v=20261230downloads">
+<link rel="stylesheet" href="/css/prayer-times.css?v=20261230prayer">
 <link rel="stylesheet" href="/css/ad-slot-states.css?v=20261228d">
 <script>
 /* ================= ANIMATION ENGINE (intro upgrade) =====================
@@ -15953,6 +16044,8 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
   else window.addEventListener('mx-splash-done', scheduleGuide, { once: true });
 })();
 </script>
+<script type="module" src="/js/cinema-downloads.js?v=20261230downloads"></script>
+<script type="module" src="/js/prayer-times.mjs?v=20261230prayer"></script>
 <script src="/js/watch-layout.js?v=20261230perf" defer></script>
 <script src="/js/cinema-upgrade.js?v=20261230perf" defer></script>
 <script src="/js/studios-ui.js?v=20261230perf" defer></script>

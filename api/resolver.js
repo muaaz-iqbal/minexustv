@@ -42,12 +42,18 @@ export function classifyMedia(contentType, headBuf) {
   if (BLOCKED_CONTENT_TYPE_RE.test(ct)) return null;
   if (/mpegurl/i.test(ct)) return 'hls';
   if (/dash\+xml|mpd/i.test(ct)) return 'dash';
-  if (/video\/mp4|video\/webm/i.test(ct)) return 'mp4';
+  if (/video\/webm/i.test(ct)) return 'webm';
+  if (/video\/mp4/i.test(ct)) return 'mp4';
 
   // Sniff the body when the content type is generic/missing
   const head = headBuf ? Buffer.from(headBuf).toString('latin1', 0, Math.min(headBuf.length, 4096)) : '';
   if (head.startsWith('#EXTM3U')) return 'hls';
   if (head.includes('<MPD')) return 'dash';
+  // WebM uses the EBML header; MP4 uses the ISO-BMFF ftyp box below.
+  if (headBuf && headBuf.length >= 4) {
+    const ebml = Buffer.from(headBuf).toString('hex', 0, 4);
+    if (ebml === '1a45dfa3') return 'webm';
+  }
   // ISO-BMFF: bytes 4..8 === 'ftyp'
   if (headBuf && headBuf.length >= 8) {
     const box = Buffer.from(headBuf).toString('latin1', 4, 8);
@@ -72,7 +78,9 @@ export function sanitizeCandidate(raw) {
   if (parsed.username || parsed.password) return null; // never fetch with embedded credentials
   const server = String(raw.server || '').slice(0, 60);
   const key = String(raw.key || '').slice(0, 40).replace(/[^a-zA-Z0-9_-]/g, '');
-  return { url: parsed.toString(), server, key };
+  const quality = String(raw.quality || 'auto').slice(0, 30).toLowerCase();
+  const language = String(raw.language || raw.lang || 'auto').slice(0, 40).toLowerCase();
+  return { url: parsed.toString(), server, key, quality, language };
 }
 
 /** Validate the whole candidate list (array or JSON string from GET). */
@@ -238,7 +246,7 @@ export default async function handler(req, res) {
     tried += 1;
     const r = await probeCandidate(c.url);
     if (r.ok) {
-      sources.push({ url: r.finalUrl, type: r.type, server: c.server, key: c.key });
+      sources.push({ url: r.finalUrl, type: r.type, server: c.server, key: c.key, quality: c.quality || 'auto', language: c.language || 'auto' });
     }
     if (sources.length >= MAX_SOURCES) break;
   }
