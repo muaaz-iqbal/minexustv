@@ -1400,6 +1400,64 @@ tr:hover td{background:var(--bg-card-hover)}
 
       <div class="card" style="margin-top:16px">
         <div class="card-header">
+          <h2 class="card-title"><i class="fas fa-bag-shopping" style="color:var(--cyan)"></i> Affiliate / Shop Links — Daraz &amp; AliExpress</h2>
+        </div>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px;line-height:1.7">
+          Add your approved <strong>Daraz Affiliate</strong> or <strong>AliExpress Portals / Admitad</strong> tracking links here. They appear on
+          <a href="/deals" target="_blank" rel="noopener" style="color:var(--cyan)">/deals</a> as normal outbound links with an affiliate disclosure.
+          This is completely separate from Adsterra banners and never injects third-party ad scripts.
+        </p>
+        <div id="affiliateSettings" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:14px">
+          <label class="ad-toggle-row">
+            <span><strong>Show Deals page</strong><br><span style="font-size:11px;color:var(--text-muted)">Enable /deals with the saved links</span></span>
+            <input type="checkbox" class="ad-toggle-switch" id="toggle-affiliateEnabled">
+          </label>
+          <div class="form-group">
+            <label>Affiliate disclosure text</label>
+            <input type="text" class="form-control" id="affiliateDisclosure" placeholder="Sponsored / affiliate links — we may earn a small commission at no extra cost to you.">
+          </div>
+        </div>
+        <div id="affiliateSettingsStatus" style="font-size:11px;color:var(--text-muted);margin-bottom:14px"></div>
+
+        <form id="affiliateProductForm" class="form-grid">
+          <div class="form-group">
+            <label>Store / Network</label>
+            <select class="form-control" id="affiliateNetwork">
+              <option value="daraz">Daraz (daraz.pk)</option>
+              <option value="aliexpress">AliExpress (aliexpress.com / Admitad)</option>
+              <option value="mizanora">Mizanora (own store)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Product / Deal Title</label>
+            <input type="text" class="form-control" id="affiliateTitle" placeholder="e.g. Budget wireless earbuds under Rs 2,000" maxlength="100" required>
+          </div>
+          <div class="form-group" style="grid-column:1/-1">
+            <label>Your tracked affiliate URL (HTTPS)</label>
+            <input type="url" class="form-control" id="affiliateUrl" placeholder="https://www.daraz.pk/... or https://s.aliexpress.com/..." required>
+          </div>
+          <div class="form-group">
+            <label>Image URL (optional)</label>
+            <input type="url" class="form-control" id="affiliateImage" placeholder="https://...">
+          </div>
+          <div class="form-group">
+            <label>Badge (optional)</label>
+            <input type="text" class="form-control" id="affiliateBadge" placeholder="e.g. Hot deal" maxlength="24">
+          </div>
+          <div style="grid-column:1/-1">
+            <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Add deal link</button>
+            <span id="affiliateFormStatus" style="font-size:11px;color:var(--text-muted);margin-left:10px"></span>
+          </div>
+        </form>
+
+        <div style="margin-top:16px">
+          <strong style="font-size:12px">Saved deal links (<span id="affiliateCount">0</span>)</strong>
+          <div id="affiliateProductList" style="display:flex;flex-direction:column;gap:8px;margin-top:10px"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-header">
           <h2 class="card-title"><i class="fas fa-industry" style="color:var(--gold)"></i> Studios &amp; Industries — Custom Companies</h2>
         </div>
         <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px;line-height:1.7">
@@ -3376,6 +3434,139 @@ document.getElementById('adsterraForm').onsubmit = async (e) => {
   await db.ref('app_config/adsterra').update(payload);
   toast('Adsterra banner keys saved — legacy backup fields were not changed');
 };
+
+// Monetization — Daraz / AliExpress affiliate deals (app_config/affiliate).
+// Kept strictly separate from the Adsterra controller: only tracked HTTPS
+// links on allowlisted store domains ever reach /deals.
+const AFFILIATE_HOSTS = {
+  daraz: { hosts: ['daraz.pk'], suffixes: ['.daraz.pk'] },
+  aliexpress: { hosts: ['aliexpress.com', 'admitad.com', 'admitad.cn', 'aliegw.com'], suffixes: ['.aliexpress.com', '.admitad.com'] },
+  mizanora: { hosts: ['mizanora.vercel.app'], suffixes: [] }
+};
+
+function _affiliateUrlAllowed(network, raw) {
+  const rules = AFFILIATE_HOSTS[network];
+  if (!rules) return false;
+  try {
+    const u = new URL(String(raw || '').trim());
+    if (u.protocol !== 'https:') return false;
+    const host = u.hostname.toLowerCase();
+    return rules.hosts.includes(host) || rules.suffixes.some(s => host.slice(-s.length) === s);
+  } catch (_) {
+    return false;
+  }
+}
+
+function _affiliateSafeUrl(raw) {
+  try {
+    const u = new URL(String(raw || '').trim());
+    return u.protocol === 'https:' ? u.href : '';
+  } catch (_) {
+    return '';
+  }
+}
+
+function _affiliateEscape(str) {
+  return String(str == null ? '' : str).replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[ch]);
+}
+
+let _affiliateProducts = {};
+function _affiliateRenderList() {
+  const list = document.getElementById('affiliateProductList');
+  const countEl = document.getElementById('affiliateCount');
+  if (!list) return;
+  const entries = Object.entries(_affiliateProducts || {});
+  if (countEl) countEl.textContent = String(entries.length);
+  if (!entries.length) {
+    list.innerHTML = '<p style="font-size:11.5px;color:var(--text-muted)">No deal links saved yet. Add your approved Daraz or AliExpress tracking URL above.</p>';
+    return;
+  }
+  list.innerHTML = entries.map(([id, p]) => `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:9px 12px">
+      <div style="min-width:0">
+        <strong style="font-size:12.5px">${_affiliateEscape(p.title || 'Untitled deal')}</strong>
+        <div style="font-size:10.5px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_affiliateEscape(p.network || '')} · ${_affiliateEscape(p.url || '')}</div>
+      </div>
+      <button type="button" class="btn btn-outline" data-affiliate-delete="${_affiliateEscape(id)}" style="font-size:11px;padding:5px 9px;flex:none"><i class="fas fa-trash"></i> Remove</button>
+    </div>`).join('');
+}
+
+db.ref('app_config/affiliate').on('value', snap => {
+  const cfg = snap.val() || {};
+  const toggle = document.getElementById('toggle-affiliateEnabled');
+  const disclosure = document.getElementById('affiliateDisclosure');
+  const status = document.getElementById('affiliateSettingsStatus');
+  if (toggle) toggle.checked = cfg.enabled === true;
+  if (disclosure) disclosure.value = cfg.disclosure || '';
+  _affiliateProducts = (cfg.products && typeof cfg.products === 'object' && !Array.isArray(cfg.products)) ? cfg.products : {};
+  _affiliateRenderList();
+  if (status) status.textContent = cfg.enabled === true
+    ? 'Deals page is live at /deals with ' + Object.keys(_affiliateProducts).length + ' link(s).'
+    : 'Deals page is hidden until you enable "Show Deals page" and save.';
+});
+
+const _affiliateToggle = document.getElementById('toggle-affiliateEnabled');
+const _affiliateDisclosureEl = document.getElementById('affiliateDisclosure');
+async function _affiliateSaveSettings() {
+  await db.ref('app_config/affiliate').update({
+    enabled: Boolean(_affiliateToggle && _affiliateToggle.checked),
+    disclosure: String(_affiliateDisclosureEl && _affiliateDisclosureEl.value || '').trim()
+  });
+  toast('Affiliate settings saved');
+}
+if (_affiliateToggle) _affiliateToggle.addEventListener('change', _affiliateSaveSettings);
+if (_affiliateDisclosureEl) _affiliateDisclosureEl.addEventListener('change', _affiliateSaveSettings);
+
+const affiliateForm = document.getElementById('affiliateProductForm');
+if (affiliateForm) {
+  affiliateForm.onsubmit = async (e) => {
+    e.preventDefault();
+    const status = document.getElementById('affiliateFormStatus');
+    const network = document.getElementById('affiliateNetwork').value;
+    const title = document.getElementById('affiliateTitle').value.trim();
+    const url = document.getElementById('affiliateUrl').value.trim();
+    const image = document.getElementById('affiliateImage').value.trim();
+    const badge = document.getElementById('affiliateBadge').value.trim();
+    if (title.length < 2) {
+      if (status) status.textContent = 'Please enter a deal title (at least 2 characters).';
+      return;
+    }
+    if (!_affiliateUrlAllowed(network, url)) {
+      if (status) status.textContent = 'URL must be HTTPS and match the selected store domain (daraz.pk, aliexpress.com / Admitad, or mizanora.vercel.app).';
+      return;
+    }
+    const safeImage = image ? _affiliateSafeUrl(image) : '';
+    if (image && !safeImage) {
+      if (status) status.textContent = 'Image URL must be HTTPS.';
+      return;
+    }
+    const product = {
+      network: network,
+      title: title.slice(0, 100),
+      url: new URL(url).href,
+      image: safeImage,
+      badge: badge.slice(0, 24)
+    };
+    await db.ref('app_config/affiliate/products').push(product);
+    affiliateForm.reset();
+    if (status) status.textContent = 'Deal link saved — enable "Show Deals page" if it is off.';
+    toast('Affiliate deal link added');
+  };
+}
+
+const affiliateListEl = document.getElementById('affiliateProductList');
+if (affiliateListEl) {
+  affiliateListEl.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-affiliate-delete]');
+    if (!btn) return;
+    const id = btn.getAttribute('data-affiliate-delete');
+    if (!/^-[A-Za-z0-9_]+$/.test(id)) return;
+    await db.ref('app_config/affiliate/products/' + id).remove();
+    toast('Affiliate deal link removed');
+  });
+}
 
 // Monetization — retired custom HTML slots are backup data only.
 // Keep the saved values visible for export/restore, but do not expose edit,

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deals &amp; Offers — Daraz &amp; AliExpress | Mizanflix Cinema</title>
+<meta name="description" content="Hand-picked Daraz and AliExpress deals recommended by Mizanflix Cinema. Affiliate disclosure included.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://minexustvs.web.app/deals">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="/mx-domain.js"></script>
+<link rel="stylesheet" href="/css/newyear.css?v=20261231ny">
+<script src="/js/newyear-celebration.js?v=20261231ny" defer></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:#07080c;color:#f0f2f8;line-height:1.7;padding:24px 18px 60px;max-width:1000px;margin:0 auto;font-size:14px}
+a{color:#8fdcff}
+.back-link{display:inline-flex;align-items:center;gap:6px;color:#9ea4b8;text-decoration:none;font-size:13px;font-weight:600;margin-bottom:20px}
+.back-link:hover{color:#fff}
+h1{font-size:28px;font-weight:900;letter-spacing:-.4px;margin-bottom:8px}
+h2{font-size:18px;font-weight:800;margin:28px 0 10px}
+.sub{font-size:13.5px;color:#9ea4b8;margin-bottom:20px}
+.disclosure-top{background:rgba(245,197,24,.08);border:1px solid rgba(245,197,24,.28);border-radius:12px;padding:12px 14px;font-size:12.5px;color:#f4dfa0;margin-bottom:22px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.filter-btn{background:#141724;border:1px solid rgba(255,255,255,.1);color:#b8c2d9;border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit}
+.filter-btn[aria-pressed="true"]{background:#e50914;border-color:#e50914;color:#fff}
+.mx-aff-disclosure{font-size:12px;color:#8e94a8;margin-bottom:14px}
+.mx-aff-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.mx-aff-card{background:#141724;border:1px solid rgba(255,255,255,.08);border-radius:14px;overflow:hidden;transition:border-color .15s,transform .15s}
+.mx-aff-card:hover{border-color:rgba(255,255,255,.24);transform:translateY(-2px)}
+.mx-aff-card[hidden]{display:none}
+.mx-aff-link{display:flex;flex-direction:column;text-decoration:none;color:inherit;height:100%}
+.mx-aff-img{width:100%;height:160px;object-fit:cover;display:block;background:#1d2233}
+.mx-aff-body{padding:14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.mx-aff-meta{display:flex;flex-wrap:wrap;gap:6px}
+.mx-aff-network,.mx-aff-badge{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;padding:3px 8px;border-radius:999px}
+.mx-aff-network{background:rgba(0,210,255,.14);color:#7fe3ff}
+.mx-aff-badge{background:rgba(245,197,24,.16);color:#f5c518}
+.mx-aff-title{font-size:14.5px;font-weight:800;line-height:1.4}
+.mx-aff-cta{margin-top:auto;font-size:12.5px;font-weight:800;color:#ff6b74}
+.mx-aff-empty{background:#141724;border:1px dashed rgba(255,255,255,.14);border-radius:14px;padding:28px 18px;text-align:center;color:#9ea4b8;font-size:13.5px}
+.info-card{background:#141724;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:16px 18px}
+.info-card ul{padding-left:20px;color:#b8c2d9;font-size:13px}
+.info-card li{margin:6px 0}
+footer{margin-top:36px;padding-top:18px;border-top:1px solid rgba(255,255,255,.08);font-size:12px;color:#8e94a8}
+footer a{text-decoration:underline}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="/js/affiliate.js"></script>
+</head>
+<body>
+<a class="back-link" href="/">← Back to Mizanflix Cinema</a>
+<h1>🛍️ Deals &amp; Offers</h1>
+<p class="sub">Hand-picked Daraz, AliExpress and Mizanora picks for our community — updated from the admin control room.</p>
+
+<div class="disclosure-top">
+  <strong>Affiliate disclosure:</strong> Some links on this page are affiliate links. If you buy through them, we may earn a small commission at <strong>no extra cost to you</strong>. Prices and availability are set by the store.
+</div>
+
+<div class="filters" role="group" aria-label="Filter deals by store">
+  <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">All deals</button>
+  <button type="button" class="filter-btn" data-filter="daraz" aria-pressed="false">Daraz</button>
+  <button type="button" class="filter-btn" data-filter="aliexpress" aria-pressed="false">AliExpress</button>
+  <button type="button" class="filter-btn" data-filter="mizanora" aria-pressed="false">Mizanora</button>
+</div>
+
+<div id="affiliateGrid" aria-live="polite"></div>
+
+<h2>How these links work</h2>
+<div class="info-card">
+  <ul>
+    <li>Clicking a deal opens Daraz or AliExpress in a new tab with our tracking link attached.</li>
+    <li>Your price stays the same — the store pays us a commission from its own margin.</li>
+    <li>For AliExpress orders, commission is confirmed only after you receive and confirm the goods, which can take a few weeks with international shipping.</li>
+    <li>We only list stores in our allowed list; no pop-ups, redirects or forced installs.</li>
+  </ul>
+</div>
+
+<footer>
+  &copy; 2026 Mizanflix Cinema · <a href="/">Home</a> · <a href="/blog">Blog</a> · <a href="/about">About</a> · <a href="/privacy-policy">Privacy Policy</a> · <a href="/admin">Admin</a>
+</footer>
+
+<script>
+(function () {
+  var firebaseConfig = {
+    apiKey: "AIzaSyAgjxJcPAhqtT2AlmE4xSyfzzA1f9b7IcY",
+    authDomain: "minexustvs.firebaseapp.com",
+    databaseURL: "https://minexustvs-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "minexustvs",
+    storageBucket: "minexustvs.firebasestorage.app",
+    messagingSenderId: "525018595285",
+    appId: "1:525018595285:web:d2c443e2734a66e357475c"
+  };
+  try { firebase.initializeApp(firebaseConfig); } catch (_) {}
+
+  var activeFilter = 'all';
+  function applyFilter() {
+    document.querySelectorAll('#affiliateGrid .mx-aff-card').forEach(function (card) {
+      card.hidden = activeFilter !== 'all' && card.getAttribute('data-affiliate-network') !== activeFilter;
+    });
+  }
+
+  document.querySelectorAll('.filter-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      activeFilter = btn.getAttribute('data-filter') || 'all';
+      document.querySelectorAll('.filter-btn').forEach(function (b) {
+        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+      });
+      applyFilter();
+    });
+  });
+
+  if (window.MizanflixAffiliate) {
+    window.MizanflixAffiliate.init({
+      mount: '#affiliateGrid',
+      ref: function () { return firebase.database().ref('app_config/affiliate'); },
+      emptyMessage: 'No deals have been added yet. Store owners can add Daraz and AliExpress links in /admin → Monetization / Ads.'
+    });
+    var observer = new MutationObserver(applyFilter);
+    observer.observe(document.getElementById('affiliateGrid'), { childList: true, subtree: true });
+  }
+})();
+</script>
+</body>
+</html>
