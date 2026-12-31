@@ -1,0 +1,7 @@
+{
+  "name": "astra-3d-movie",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Astra 3.6 - 10 second 3D graphics animated movie (Three.js)",
+  "dependencies": { "three": "0.160.0" }
+}

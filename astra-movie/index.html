@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="ur">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASTRA 3.6 — 10s 3D Graphics Movie</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --cyan:#4be8ff; --magenta:#ff5ce1; --violet:#8b6bff;
+    --bg:#05060f; --panel:#0b0e22; --line:#232a52; --text:#eef1ff; --muted:#9aa3c7;
+  }
+  html,body{margin:0;background:radial-gradient(1200px 700px at 50% -10%,#18204d 0%,var(--bg) 55%);color:var(--text);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;min-height:100%}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 16px 40px}
+  header{text-align:center;margin-bottom:14px}
+  .badge{display:inline-block;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:#0d1130;
+    color:var(--cyan);font-size:12px;letter-spacing:.22em;font-weight:700}
+  h1{margin:12px 0 4px;font-size:clamp(28px,5vw,46px);letter-spacing:.06em}
+  h1 .grad{background:linear-gradient(90deg,var(--cyan),var(--magenta));-webkit-background-clip:text;background-clip:text;color:transparent}
+  header p{margin:0;color:var(--muted);font-size:15px}
+  .layout{display:flex;gap:18px;align-items:flex-start}
+  .main{flex:1;min-width:0}
+  .stage{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:18px;overflow:hidden;
+    border:1px solid var(--line);box-shadow:0 20px 70px rgba(60,80,255,.35),0 0 0 6px rgba(20,24,60,.55)}
+  .stage canvas.webgl{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .letterbox{position:absolute;left:0;right:0;height:6.5%;background:#000;z-index:3;pointer-events:none}
+  .letterbox.top{top:0}.letterbox.bottom{bottom:0}
+  .overlay{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;pointer-events:none;padding:0 20px}
+  #opening{opacity:0}
+  #opening .small{letter-spacing:.55em;font-size:clamp(11px,2.2vw,20px);color:#cfd6ff;font-weight:600;text-shadow:0 0 18px #5f7cff}
+  #opening .line{width:180px;height:2px;margin-top:14px;background:linear-gradient(90deg,transparent,var(--cyan),var(--magenta),transparent)}
+  #finale{opacity:0;justify-content:flex-end;padding-bottom:11%}
+  #finale .movie-title{font-size:clamp(44px,10vw,104px);font-weight:900;letter-spacing:.18em;line-height:1;
+    background:linear-gradient(90deg,#7df3ff,#4be8ff 30%,#b18bff 60%,#ff5ce1);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 22px rgba(120,90,255,.65))}
+  #finale .sub{margin-top:8px;letter-spacing:.42em;font-size:clamp(10px,2vw,17px);font-weight:700;color:#e8ecff;text-shadow:0 2px 14px #000}
+  #finale .rule{width:min(420px,60%);height:3px;margin-top:12px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--cyan),var(--magenta),transparent)}
+  #flash{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;
+    background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.95),rgba(140,220,255,.35) 40%,transparent 70%)}
+  .scene-tag{position:absolute;left:14px;bottom:9%;z-index:6;background:rgba(5,8,25,.72);border:1px solid rgba(120,140,255,.4);
+    padding:7px 12px;border-radius:999px;font-size:12px;letter-spacing:.14em;font-weight:700;color:#cfe6ff;pointer-events:none}
+  .rec-dot{position:absolute;right:14px;top:9%;z-index:6;display:none;align-items:center;gap:7px;background:rgba(5,8,25,.72);
+    border:1px solid rgba(255,90,90,.5);padding:6px 12px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.12em}
+  .rec-dot i{width:10px;height:10px;border-radius:50%;background:#ff3b3b;animation:blink 1s infinite}
+  @keyframes blink{50%{opacity:.2}}
+  .controls{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+  .btn-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  button{cursor:pointer;border:0;border-radius:12px;padding:12px 20px;font-size:15px;font-weight:800;color:#04101e;
+    background:linear-gradient(90deg,var(--cyan),#7df0c9);box-shadow:0 6px 20px rgba(75,232,255,.35)}
+  button:hover{filter:brightness(1.1)}
+  button:disabled{opacity:.45;cursor:wait}
+  button.alt{background:linear-gradient(90deg,var(--magenta),var(--violet));color:#fff;box-shadow:0 6px 20px rgba(255,92,225,.3)}
+  button.ghost{background:#161c42;color:#dbe2ff;border:1px solid var(--line);box-shadow:none}
+  .chk{display:inline-flex;gap:7px;align-items:center;color:var(--muted);font-size:14px;font-weight:600;cursor:pointer}
+  .chk input{width:17px;height:17px;accent-color:var(--cyan)}
+  .scrub-row{display:flex;align-items:center;gap:12px;margin-top:14px}
+  .time{font-variant-numeric:tabular-nums;font-weight:800;font-size:14px;color:#cfe6ff;white-space:nowrap}
+  input[type=range]{flex:1;accent-color:var(--cyan);height:6px;cursor:pointer}
+  .progress{height:8px;border-radius:8px;background:#151a3c;margin-top:12px;overflow:hidden}
+  .progress i{display:block;height:100%;width:0%;border-radius:8px;background:linear-gradient(90deg,var(--cyan),var(--magenta))}
+  .status{margin-top:10px;color:var(--muted);font-size:13.5px;min-height:18px}
+  .side{width:280px;flex-shrink:0}
+  .poster-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .poster-card img{width:100%;display:block}
+  .poster-card .cap{padding:12px 14px;font-size:13px;color:var(--muted);line-height:1.55}
+  .poster-card .cap b{color:var(--text)}
+  .story{background:var(--panel);border:1px solid var(--line);border-radius:16px;margin-top:18px;padding:16px 18px}
+  .story h2{margin:0 0 10px;font-size:19px}
+  .story ol{margin:0;padding-left:22px;color:var(--muted);line-height:1.9;font-size:14.5px}
+  .story ol b{color:#e8ecff}
+  .note{margin-top:14px;color:var(--muted);font-size:13.5px;line-height:1.7;background:#0d1130;border:1px dashed var(--line);
+    border-radius:14px;padding:12px 16px}
+  .note b{color:var(--cyan)}
+  @media(max-width:900px){.layout{flex-direction:column}.side{width:100%}.poster-card img{max-height:340px;object-fit:cover;object-position:top}}
+  .fallback{display:none;position:absolute;inset:0;z-index:8;align-items:center;justify-content:center;text-align:center;padding:30px;color:#ffcfd6;background:#12060f}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="badge">THREE.JS • REAL-TIME 3D • 10 SECONDS</span>
+    <h1>ASTRA <span class="grad">3.6</span> — 3D Graphics Movie</h1>
+    <p>Ek chhoti si 10-second wali 3D animated movie — robot hero Astra space mein urta hai, neon rings cross karta hai aur end mein power blast + title reveal hota hai.</p>
+  </header>
+
+  <div class="layout">
+    <div class="main">
+      <div class="stage" id="stage">
+        <div class="letterbox top"></div><div class="letterbox bottom"></div>
+        <div class="overlay" id="opening"><div class="small">MINEXUS&nbsp;TV&nbsp;PRESENTS</div><div class="line"></div></div>
+        <div class="overlay" id="finale">
+          <div class="movie-title">ASTRA</div>
+          <div class="rule"></div>
+          <div class="sub">3.6 &nbsp;•&nbsp; A 3D GRAPHICS MOVIE</div>
+        </div>
+        <div id="flash"></div>
+        <div class="scene-tag" id="sceneTag">SCENE 1 — WARP LAUNCH</div>
+        <div class="rec-dot" id="recDot"><i></i> RECORDING</div>
+        <div class="fallback" id="fallback">⚠️ Is device/browser mein WebGL nahi chal raha.<br>Please Chrome ya modern browser mein kholo.</div>
+      </div>
+
+      <div class="controls">
+        <div class="btn-row">
+          <button id="playBtn" type="button">▶ Movie Chalao</button>
+          <button id="dlBtn" class="alt" type="button">⬇ Movie Download Karo (.webm)</button>
+          <button id="replayBtn" class="ghost" type="button">↺ Dobara Dekho</button>
+          <label class="chk"><input type="checkbox" id="loopChk" checked> Loop chalao</label>
+        </div>
+        <div class="scrub-row">
+          <span class="time" id="timeNow">0.0s</span>
+          <input type="range" id="scrub" min="0" max="10" step="0.01" value="0" aria-label="Movie timeline">
+          <span class="time">10.0s</span>
+        </div>
+        <div class="progress"><i id="progBar"></i></div>
+        <div class="status" id="status">Movie ready hai — “Movie Chalao” dabao, ya seedha <b>Download</b> karke .webm file save karo. Space key se play/pause bhi hota hai.</div>
+      </div>
+
+      <div class="story">
+        <h2>🎬 Movie ki Kahani (10 second)</h2>
+        <ol>
+          <li><b>0–2s · Warp Launch:</b> “Minexus TV Presents” — camera speed pakarta hai, taare peeche bhagte hain.</li>
+          <li><b>2–5s · Ring Run:</b> Astra neon rings ke darmiyan se urta hua aage badhta hai, neeche planet.</li>
+          <li><b>5–6.8s · Barrel Roll:</b> Astra hawa mein poora 360° ghoomta hai.</li>
+          <li><b>6.8–8.2s · Power Blast:</b> Ek mutthi aage, energy ki shockwave phailti hai.</li>
+          <li><b>8.2–10s · Title Reveal:</b> Camera peeche hota hai — <b>ASTRA 3.6</b> ka bada title chamakta hai. Khatam! 🎉</li>
+        </ol>
+        <div class="note">💡 <b>Download ka tareeqa:</b> “Movie Download Karo” dabate hi movie dobara chalegi aur record ho kar <b>astra-3d-movie-10s.webm</b> file tumhare device mein save ho jayegi — usay WhatsApp status, YouTube Shorts ya kahin bhi laga sakte ho. Yeh movie browser mein <b>real 3D (Three.js)</b> se live render hoti hai, is liye har dafa bilkul smooth chalti hai.</div>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="poster-card">
+        <img src="poster.jpg" alt="Astra 3.6 movie poster — robot hero neon ring portal mein urta hua">
+        <div class="cap"><b>Official Poster — ASTRA 3.6</b><br>Movie ke hero Astra, neon portal aur Earth ke upar urte hue. Poster AI image se bana hai, movie khud real 3D mein chalti hai.</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+
+const DUR = 10;
+const stage = document.getElementById('stage');
+const openingEl = document.getElementById('opening');
+const finaleEl  = document.getElementById('finale');
+const flashEl   = document.getElementById('flash');
+const sceneTag  = document.getElementById('sceneTag');
+const recDot    = document.getElementById('recDot');
+const playBtn   = document.getElementById('playBtn');
+const dlBtn     = document.getElementById('dlBtn');
+const replayBtn = document.getElementById('replayBtn');
+const loopChk   = document.getElementById('loopChk');
+const scrub     = document.getElementById('scrub');
+const timeNow   = document.getElementById('timeNow');
+const progBar   = document.getElementById('progBar');
+const statusEl  = document.getElementById('status');
+
+let renderer;
+try{
+  renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
+}catch(e){
+  document.getElementById('fallback').style.display='flex';
+  throw e;
+}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+renderer.domElement.classList.add('webgl');
+renderer.setClearColor(0x04050f, 1);
+stage.insertBefore(renderer.domElement, stage.firstChild);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x070818, 0.022);
+const camera = new THREE.PerspectiveCamera(60, 16/9, 0.1, 300);
+
+scene.add(new THREE.AmbientLight(0x8899ff, 0.85));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(6,10,8); scene.add(sun);
+const pCyan = new THREE.PointLight(0x33ddff, 60, 40); pCyan.position.set(0,2,5); scene.add(pCyan);
+const pMag  = new THREE.PointLight(0xff44dd, 40, 40); pMag.position.set(-7,-3,3); scene.add(pMag);
+
+/* ---------- helpers ---------- */
+const clamp01 = v => Math.max(0, Math.min(1, v));
+const smooth = v => { v = clamp01(v); return v*v*(3-2*v); };
+const lerp = (a,b,t)=>a+(b-a)*t;
+function rangeFade(t, a, b, c, d){ // fade in a->b, out c->d
+  return smooth((t-a)/(b-a)) * (1 - smooth((t-c)/(d-c)));
+}
+
+/* ---------- stars ---------- */
+function makeStars(count, size, color, opacity){
+  const pos = new Float32Array(count*3);
+  for(let i=0;i<count;i++){
+    const r = 35 + Math.random()*70, th = Math.random()*Math.PI*2, ph = Math.acos(2*Math.random()-1);
+    pos[i*3]   = r*Math.sin(ph)*Math.cos(th);
+    pos[i*3+1] = r*Math.sin(ph)*Math.sin(th);
+    pos[i*3+2] = r*Math.cos(ph);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  const m = new THREE.PointsMaterial({size, color, transparent:true, opacity, sizeAttenuation:true, depthWrite:false});
+  return new THREE.Points(g,m);
+}
+const stars = makeStars(1800, 0.55, 0xffffff, 0.95); scene.add(stars);
+const stars2 = makeStars(900, 0.9, 0x9fd8ff, 0.6); stars2.rotation.z = 1.3; scene.add(stars2);
+
+/* warp streaks */
+const streaks = [];
+{
+  const streakGeo = new THREE.BoxGeometry(0.045,0.045,2.2);
+  const streakMat = new THREE.MeshBasicMaterial({color:0xbfeaff, transparent:true, opacity:0.75});
+  for(let i=0;i<110;i++){
+    const m = new THREE.Mesh(streakGeo, streakMat);
+    const ang = Math.random()*Math.PI*2, rad = 3 + Math.random()*11;
+    m.position.set(Math.cos(ang)*rad, Math.sin(ang)*rad, -Math.random()*70);
+    m.userData.rad = rad; m.userData.ang = ang;
+    streaks.push(m); scene.add(m);
+  }
+}
+
+/* ---------- planets ---------- */
+const planet = new THREE.Group();
+{
+  const core = new THREE.Mesh(new THREE.SphereGeometry(10,48,48),
+    new THREE.MeshStandardMaterial({color:0x2a63c9, roughness:0.55, metalness:0.15, emissive:0x0b1e4d}));
+  planet.add(core);
+  const wire = new THREE.Mesh(new THREE.SphereGeometry(10.06,36,24),
+    new THREE.MeshBasicMaterial({color:0x6fd8ff, wireframe:true, transparent:true, opacity:0.13}));
+  planet.add(wire);
+  const atmo = new THREE.Mesh(new THREE.SphereGeometry(10.55,48,48),
+    new THREE.MeshBasicMaterial({color:0x55bbff, transparent:true, opacity:0.14, side:THREE.BackSide}));
+  planet.add(atmo);
+  planet.position.set(-13,-15,-34);
+  scene.add(planet);
+}
+const moon = new THREE.Mesh(new THREE.SphereGeometry(3,32,32),
+  new THREE.MeshStandardMaterial({color:0xd96fc9, roughness:0.6, emissive:0x3d0f2e}));
+moon.position.set(13,-8,-38); scene.add(moon);
+
+/* ---------- neon rings ---------- */
+const rings = [];
+{
+  const cols = [0x33ddff, 0xff44dd, 0x8b6bff, 0x33ddff, 0xffaa33, 0xff44dd, 0x33ddff];
+  for(let i=0;i<7;i++){
+    const grp = new THREE.Group();
+    const R = 3.4 + (i%3)*0.45;
+    const outer = new THREE.Mesh(new THREE.TorusGeometry(R,0.11,16,80),
+      new THREE.MeshBasicMaterial({color:cols[i]}));
+    const inner = new THREE.Mesh(new THREE.TorusGeometry(R-0.55,0.045,12,80),
+      new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.85}));
+    grp.add(outer, inner);
+    grp.position.set(Math.sin(i*1.7)*1.4, Math.cos(i*2.3)*0.8, -8 - i*10);
+    grp.userData.inner = inner;
+    rings.push(grp); scene.add(grp);
+  }
+}
+
+/* ---------- asteroids ---------- */
+const rocks = [];
+{
+  const rockGeo = new THREE.DodecahedronGeometry(1,0);
+  const rockMat = new THREE.MeshStandardMaterial({color:0x8d84b8, roughness:0.9, flatShading:true});
+  for(let i=0;i<26;i++){
+    const m = new THREE.Mesh(rockGeo, rockMat);
+    const s = 0.25 + Math.random()*0.85;
+    m.scale.setScalar(s);
+    const ang = Math.random()*Math.PI*2, rad = 6.5 + Math.random()*9;
+    m.position.set(Math.cos(ang)*rad, Math.sin(ang)*rad*0.8, -Math.random()*75);
+    m.rotation.set(Math.random()*3, Math.random()*3, Math.random()*3);
+    m.userData.spin = (Math.random()-0.5)*1.6;
+    rocks.push(m); scene.add(m);
+  }
+}
+
+/* ---------- ASTRA robot ---------- */
+const astra = new THREE.Group();
+const M = {
+  white: new THREE.MeshStandardMaterial({color:0xf2f5ff, metalness:0.85, roughness:0.25}),
+  dark:  new THREE.MeshStandardMaterial({color:0x1a2233, metalness:0.7,  roughness:0.4}),
+  violet:new THREE.MeshStandardMaterial({color:0x6b5ce7, metalness:0.8,  roughness:0.3, emissive:0x1c1050}),
+  glowC: new THREE.MeshBasicMaterial({color:0x55eeff}),
+  glowM: new THREE.MeshBasicMaterial({color:0xff5ce1}),
+  black: new THREE.MeshStandardMaterial({color:0x05070d, metalness:0.9, roughness:0.15}),
+};
+function box(w,h,d,mat,x=0,y=0,z=0){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.position.set(x,y,z); return m; }
+function sph(r,mat,x=0,y=0,z=0){ const m=new THREE.Mesh(new THREE.SphereGeometry(r,28,22),mat); m.position.set(x,y,z); return m; }
+function cyl(rt,rb,h,mat,x=0,y=0,z=0){ const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,20),mat); m.position.set(x,y,z); return m; }
+
+let coreMesh, eyeL, eyeR, flameL, flameR, armL, armR, foreL, legL, legR, wingL, wingR, headGrp;
+{
+  // torso
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.78, 0.85, 6, 20), M.white);
+  torso.scale.set(1,1,0.72); astra.add(torso);
+  const chestPlate = box(1.15,0.95,0.22,M.violet,0,0.28,0.5); chestPlate.rotation.x=-0.08; astra.add(chestPlate);
+  coreMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.34,0), M.glowC);
+  coreMesh.position.set(0,0.3,0.68); astra.add(coreMesh);
+  const coreRing = new THREE.Mesh(new THREE.TorusGeometry(0.46,0.06,12,40), M.glowM);
+  coreRing.position.set(0,0.3,0.66); astra.add(coreRing);
+  astra.add(box(1.15,0.6,0.75,M.dark,0,-1.12,0)); // pelvis
+
+  // head
+  headGrp = new THREE.Group(); headGrp.position.set(0,1.62,0);
+  const skull = sph(0.64,M.white); skull.scale.set(1,0.92,0.9); headGrp.add(skull);
+  headGrp.add(box(0.92,0.42,0.22,M.black,0,0.02,0.5)); // visor
+  eyeL = box(0.2,0.1,0.06,M.glowC,-0.21,0.04,0.63);
+  eyeR = box(0.2,0.1,0.06,M.glowC, 0.21,0.04,0.63);
+  headGrp.add(eyeL, eyeR);
+  headGrp.add(cyl(0.045,0.045,0.55,M.dark,0.25,0.75,0));
+  headGrp.add(sph(0.12,M.glowM,0.25,1.05,0));
+  [-1,1].forEach(s=>{
+    const ear = cyl(0.2,0.2,0.14,M.dark,s*0.62,0,0); ear.rotation.z = Math.PI/2; headGrp.add(ear);
+    const earGlow = new THREE.Mesh(new THREE.TorusGeometry(0.13,0.035,10,24), M.glowC);
+    earGlow.position.set(s*0.7,0,0); earGlow.rotation.y = Math.PI/2; headGrp.add(earGlow);
+  });
+  astra.add(headGrp);
+
+  // arms (pivot at shoulder)
+  function makeArm(side){ // side -1 left(robot right? viewer left), +1 right
+    const shoulder = new THREE.Group(); shoulder.position.set(side*1.02, 0.62, 0);
+    shoulder.add(sph(0.42, M.violet));
+    const upper = cyl(0.21,0.25,1.1,M.white,0,-0.6,0); shoulder.add(upper);
+    const strip = box(0.1,0.55,0.05,M.glowC,0,-0.55,0.24); shoulder.add(strip);
+    const fore = new THREE.Group(); fore.position.set(0,-1.12,0);
+    fore.add(sph(0.27,M.dark));
+    fore.add(cyl(0.26,0.3,1.0,M.white,0,-0.52,0));
+    const fist = box(0.5,0.48,0.5,M.dark,0,-1.12,0); fore.add(fist);
+    [-0.13,0,0.13].forEach(dx=> fore.add(sph(0.09,M.glowC,dx,-1.38,0.1)));
+    shoulder.add(fore);
+    shoulder.userData.fore = fore;
+    astra.add(shoulder);
+    return shoulder;
+  }
+  armR = makeArm(-1); armL = makeArm(1); foreL = armL.userData.fore;
+
+  // legs (pivot at hip)
+  function makeLeg(side){
+    const hip = new THREE.Group(); hip.position.set(side*0.44,-1.32,0);
+    hip.add(cyl(0.27,0.3,1.1,M.white,0,-0.55,0));
+    const shin = new THREE.Group(); shin.position.set(0,-1.12,0);
+    shin.add(sph(0.26,M.violet));
+    shin.add(cyl(0.24,0.28,0.95,M.dark,0,-0.48,0));
+    shin.add(box(0.46,0.24,0.9,M.white,0,-1.0,0.16));
+    shin.add(box(0.4,0.08,0.5,M.glowC,0,-1.06,0.35));
+    hip.add(shin); hip.userData.shin = shin;
+    astra.add(hip);
+    return hip;
+  }
+  legL = makeLeg(-1); legR = makeLeg(1);
+
+  // backpack + jets
+  astra.add(box(1.05,1.25,0.5,M.dark,0,0.25,-0.62));
+  [-0.38,0.38].forEach((x,i)=>{
+    const noz = cyl(0.16,0.24,0.4,M.violet,x,-0.45,-0.7); noz.rotation.x = 0.9; astra.add(noz);
+    const flameMat = new THREE.MeshBasicMaterial({color: i?0xff5ce1:0x55eeff, transparent:true, opacity:0.85});
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.26,1.5,18), flameMat);
+    flame.rotation.x = -Math.PI/2 - 0.35; flame.position.set(x,-0.85,-1.25);
+    astra.add(flame);
+    if(i===0) flameL = flame; else flameR = flame;
+    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.13,0.95,14),
+      new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.9}));
+    inner.rotation.copy(flame.rotation); inner.position.set(x,-0.8,-1.1); astra.add(inner);
+  });
+
+  // wings
+  function makeWing(side){
+    const w = new THREE.Group(); w.position.set(side*0.85,0.85,-0.45);
+    const blade = box(1.9,0.09,0.75,M.white,side*0.95,0,0);
+    const tip = box(0.5,0.11,0.78,M.glowC,side*1.95,0,0);
+    w.add(blade, tip); w.rotation.z = side*0.32; w.rotation.y = -side*0.35;
+    astra.add(w); return w;
+  }
+  wingL = makeWing(-1); wingR = makeWing(1);
+}
+scene.add(astra);
+
+/* shockwave rings */
+const waves = [];
+[0xff5ce1, 0x55eeff].forEach((c,i)=>{
+  const w = new THREE.Mesh(new THREE.TorusGeometry(1,0.07,12,72),
+    new THREE.MeshBasicMaterial({color:c, transparent:true, opacity:0}));
+  w.position.set(0,0,1.2); w.userData.delay = i*0.18;
+  waves.push(w); scene.add(w);
+});
+
+/* engine trail particles */
+const TRAIL_N = 220;
+const trailPos = new Float32Array(TRAIL_N*3);
+const trailLife = new Float32Array(TRAIL_N);
+const trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos,3));
+const trail = new THREE.Points(trailGeo, new THREE.PointsMaterial({color:0x66eaff, size:0.22, transparent:true, opacity:0.85, depthWrite:false}));
+scene.add(trail);
+let trailIdx = 0;
+function emitTrail(dt, playing){
+  for(let i=0;i<TRAIL_N;i++){
+    if(trailLife[i] > 0){
+      trailLife[i] -= dt;
+      trailPos[i*3+2] += dt * 7;
+      trailPos[i*3+1] += dt * 0.5 * Math.sin(i);
+      if(trailLife[i] <= 0) trailPos[i*3+2] = 999;
+    }
+  }
+  if(playing){
+    const n = 5;
+    for(let k=0;k<n;k++){
+      const i = trailIdx; trailIdx = (trailIdx+1)%TRAIL_N;
+      trailLife[i] = 0.5 + Math.random()*0.4;
+      trailPos[i*3]   = astra.position.x + (Math.random()-0.5)*0.9;
+      trailPos[i*3+1] = astra.position.y - 1.6 + (Math.random()-0.5)*0.5;
+      trailPos[i*3+2] = astra.position.z - 1.4;
+    }
+  }
+  trailGeo.attributes.position.needsUpdate = true;
+}
+
+/* ---------- camera path ---------- */
+const camKeys = [
+  {t:0.0, p:new THREE.Vector3( 0.0, 0.6,16.5), l:new THREE.Vector3(0,0,-2)},
+  {t:1.4, p:new THREE.Vector3(-5.2, 1.9,11.5), l:new THREE.Vector3(0,0,-3)},
+  {t:2.6, p:new THREE.Vector3( 4.6,-1.1, 8.5), l:new THREE.Vector3(0,0,-4)},
+  {t:4.0, p:new THREE.Vector3(-4.2, 2.6, 7.5), l:new THREE.Vector3(0,0.3,-3)},
+  {t:5.2, p:new THREE.Vector3( 0.0, 0.4,10.0), l:new THREE.Vector3(0,0,0)},
+  {t:6.5, p:new THREE.Vector3( 5.0, 1.0, 8.5), l:new THREE.Vector3(0,0,0)},
+  {t:7.6, p:new THREE.Vector3( 0.0, 0.0,10.5), l:new THREE.Vector3(0,0,0)},
+  {t:8.6, p:new THREE.Vector3(-2.2, 1.0,11.5), l:new THREE.Vector3(0,0.4,0)},
+  {t:10.0,p:new THREE.Vector3( 0.0, 0.4,13.5), l:new THREE.Vector3(0,0.3,0)},
+];
+function camAt(t, outP, outL){
+  let a = camKeys[0], b = camKeys[camKeys.length-1];
+  for(let i=0;i<camKeys.length-1;i++){
+    if(t >= camKeys[i].t && t <= camKeys[i+1].t){ a = camKeys[i]; b = camKeys[i+1]; break; }
+  }
+  const f = smooth((t - a.t) / Math.max(0.0001,(b.t - a.t)));
+  outP.lerpVectors(a.p, b.p, f);
+  outL.lerpVectors(a.l, b.l, f);
+}
+const _cp = new THREE.Vector3(), _cl = new THREE.Vector3();
+
+/* ---------- world reset ---------- */
+function resetWorld(){
+  rings.forEach((g,i)=>{ g.position.set(Math.sin(i*1.7)*1.4, Math.cos(i*2.3)*0.8, -8 - i*10); });
+  rocks.forEach(m=>{ m.position.z = -Math.random()*75; });
+  streaks.forEach(m=>{ m.position.z = -Math.random()*70; });
+  for(let i=0;i<TRAIL_N;i++){ trailLife[i]=0; trailPos[i*3+2]=999; }
+  trailGeo.attributes.position.needsUpdate = true;
+}
+
+function speedAt(t){
+  let s = 5;
+  s += 14 * smooth((t-0.4)/1.6);            // warp launch
+  if(t > 5 && t < 6.8) s += 5;               // roll burst
+  if(t > 8.2) s *= 1 - 0.75*smooth((t-8.2)/1.5); // finale slowdown
+  return s;
+}
+
+/* ---------- robot pose from timeline ---------- */
+function poseAstra(t, wall){
+  const intro = smooth(t/1.6);
+  const finale = smooth((t-8.2)/1.2);
+  astra.position.x = Math.sin(t*1.35) * 1.0 * intro - finale*0.0;
+  astra.position.y = Math.sin(t*2.1) * 0.28 + finale*1.15;
+  astra.position.z = lerp(-7, 0, intro) - finale*1.2;
+
+  let roll = 0;
+  if(t > 5 && t < 6.8){ const p = smooth((t-5)/1.8); roll = p * Math.PI*2; }
+  else if(t >= 6.8){ roll = Math.PI*2; }
+
+  astra.rotation.set(
+    lerp(0.38, 0.08, intro) + Math.sin(t*1.8)*0.05,   // x lean
+    lerp(-0.7, 0, intro) + Math.sin(t*0.9)*0.12,       // y
+    roll + Math.sin(t*1.35)*-0.16                      // z (banking + barrel roll)
+  );
+
+  // arms: swimming flight, alternating
+  const punch = smooth((t-6.8)/0.5) * (1 - smooth((t-7.9)/0.8));
+  armR.rotation.set(0.55 + Math.sin(t*3.2)*0.3, 0,  0.75 + Math.sin(t*3.2)*0.12);
+  armL.rotation.set(lerp(0.55 + Math.sin(t*3.2+3.14)*0.3, -Math.PI/2, punch), 0, -0.75 - Math.sin(t*3.2+3.14)*0.12);
+  foreL.rotation.x = punch * 0.15;
+  armR.userData.fore.rotation.x = Math.sin(t*3.2)*0.25;
+
+  // legs trailing
+  legL.rotation.set(0.62 + Math.sin(t*3.2)*0.14, 0,  0.14);
+  legR.rotation.set(0.62 + Math.sin(t*3.2+3.14)*0.14, 0, -0.14);
+  legL.userData.shin.rotation.x = 0.35 + Math.sin(t*3.2+0.6)*0.18;
+  legR.userData.shin.rotation.x = 0.35 + Math.sin(t*3.2+3.7)*0.18;
+
+  // head looks around, finale looks at camera
+  headGrp.rotation.y = Math.sin(t*0.8)*0.3*(1-finale);
+  headGrp.rotation.z = Math.sin(t*1.35)*-0.1;
+
+  // blinking eyes + wing flap
+  const blink = (Math.sin(wall*0.7) > 0.985) ? 0.15 : 1;
+  eyeL.scale.y = eyeR.scale.y = blink;
+  wingL.rotation.z = -0.32 - Math.sin(t*6)*0.06 - finale*0.1;
+  wingR.rotation.z =  0.32 + Math.sin(t*6)*0.06 + finale*0.1;
+
+  // core pulse grows before blast
+  const pulse = 1 + Math.sin(t*7)*0.12 + (t>6.2&&t<6.8 ? (t-6.2)*0.7 : 0);
+  coreMesh.scale.setScalar(pulse);
+  coreMesh.rotation.y = t*2.2;
+
+  // jet flames flicker
+  const fl = 1 + Math.sin(wall*38)*0.22 + Math.sin(wall*61)*0.1;
+  const boost = 0.55 + smooth((t-0.4)/1.6)*0.65;
+  flameL.scale.set(1, fl*boost, 1); flameR.scale.set(1, fl*boost, 1);
+
+  // shockwaves
+  waves.forEach(w=>{
+    const lt = t - 6.85 - w.userData.delay;
+    if(lt > 0 && lt < 1.3){
+      const p = lt/1.3;
+      w.scale.setScalar(0.5 + p*8);
+      w.material.opacity = (1-p)*0.95;
+      w.position.set(astra.position.x, astra.position.y+0.3, astra.position.z+1.4);
+    } else w.material.opacity = 0;
+  });
+}
+
+/* ---------- overlays / UI from timeline ---------- */
+const SCENES = [
+  [0.0, 'SCENE 1 — WARP LAUNCH'],
+  [2.0, 'SCENE 2 — RING RUN'],
+  [5.0, 'SCENE 3 — BARREL ROLL'],
+  [6.8, 'SCENE 4 — POWER BLAST'],
+  [8.2, 'FINALE — ASTRA 3.6'],
+];
+let lastScene = '';
+function updateUI(t){
+  openingEl.style.opacity = rangeFade(t, 0.25, 0.8, 1.5, 2.1).toFixed(3);
+  finaleEl.style.opacity  = smooth((t-8.25)/0.85).toFixed(3);
+  const flashPulse = Math.max(0, 1 - Math.abs(t-2.0)/0.28) * 0.75
+                   + Math.max(0, 1 - Math.abs(t-6.9)/0.22) * 0.6;
+  flashEl.style.opacity = Math.min(0.85, flashPulse).toFixed(3);
+  let label = SCENES[0][1];
+  for(const [st, txt] of SCENES){ if(t >= st) label = txt; }
+  if(label !== lastScene){ sceneTag.textContent = label; lastScene = label; }
+  timeNow.textContent = t.toFixed(1) + 's';
+  progBar.style.width = (t/DUR*100).toFixed(1) + '%';
+  if(document.activeElement !== scrub) scrub.value = t;
+  playBtn.textContent = playing ? '⏸ Ruko (Pause)' : (t >= DUR-0.01 ? '↺ Dobara Chalao' : '▶ Movie Chalao');
+}
+
+/* ---------- recording overlay (drawn into .webm) ---------- */
+function drawRecOverlay(ctx, t, W, H){
+  ctx.save();
+  ctx.textAlign = 'center';
+  const openA = rangeFade(t, 0.25, 0.8, 1.5, 2.1);
+  if(openA > 0.01){
+    ctx.globalAlpha = openA;
+    ctx.font = `600 ${Math.round(H*0.032)}px "Segoe UI", Arial, sans-serif`;
+    ctx.fillStyle = '#cfd6ff';
+    ctx.shadowColor = '#5f7cff'; ctx.shadowBlur = 18;
+    ctx.fillText('M I N E X U S   T V   P R E S E N T S', W/2, H*0.46);
+    const grd = ctx.createLinearGradient(W*0.35,0,W*0.65,0);
+    grd.addColorStop(0,'rgba(75,232,255,0)'); grd.addColorStop(0.5,'rgba(75,232,255,0.9)');
+    grd.addColorStop(1,'rgba(255,92,225,0)');
+    ctx.shadowBlur = 0; ctx.fillStyle = grd;
+    ctx.fillRect(W*0.35, H*0.495, W*0.3, 3);
+  }
+  const finA = smooth((t-8.25)/0.85);
+  if(finA > 0.01){
+    ctx.globalAlpha = finA;
+    const grad = ctx.createLinearGradient(W*0.2,0,W*0.8,0);
+    grad.addColorStop(0,'#7df3ff'); grad.addColorStop(0.5,'#b18bff'); grad.addColorStop(1,'#ff5ce1');
+    ctx.font = `900 ${Math.round(H*0.17)}px "Segoe UI", Arial, sans-serif`;
+    ctx.fillStyle = grad; ctx.shadowColor = 'rgba(150,100,255,0.8)'; ctx.shadowBlur = 34;
+    ctx.fillText('ASTRA', W/2, H*0.80);
+    ctx.shadowBlur = 0;
+    ctx.font = `700 ${Math.round(H*0.030)}px "Segoe UI", Arial, sans-serif`;
+    ctx.fillStyle = '#e8ecff';
+    ctx.fillText('3 . 6   •   A  3 D  G R A P H I C S  M O V I E', W/2, H*0.862);
+  }
+  ctx.restore();
+}
+
+/* ---------- playback ---------- */
+let currentT = 0;
+let playing = false;
+let lastNow = performance.now();
+let recording = false;
+let recCanvas = null, recCtx = null, recorder = null, recChunks = [];
+
+function setStatus(html){ statusEl.innerHTML = html; }
+
+function restart(){
+  currentT = 0; resetWorld();
+}
+function togglePlay(){
+  if(recording) return;
+  if(!playing && currentT >= DUR - 0.01) restart();
+  playing = !playing;
+  lastNow = performance.now();
+  setStatus(playing ? '🎬 Movie chal rahi hai... Scrub bar se kahin se bhi chala sakte ho.'
+                    : '⏸ Ruki hui hai — Play dabao ya timeline ghaseeto.');
+}
+playBtn.addEventListener('click', togglePlay);
+replayBtn.addEventListener('click', ()=>{ if(recording) return; restart(); playing = true; lastNow = performance.now(); });
+scrub.addEventListener('input', ()=>{
+  if(recording) return;
+  playing = false;
+  currentT = parseFloat(scrub.value);
+  updateUI(currentT);
+});
+window.addEventListener('keydown', e=>{
+  if(e.code === 'Space' && !/INPUT|BUTTON/.test(document.activeElement.tagName)){ e.preventDefault(); togglePlay(); }
+});
+
+function pickMime(){
+  const opts = ['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'];
+  for(const o of opts){ if(window.MediaRecorder && MediaRecorder.isTypeSupported(o)) return o; }
+  return '';
+}
+
+dlBtn.addEventListener('click', ()=>{
+  if(recording) return;
+  if(!window.MediaRecorder){ setStatus('⚠️ Is browser mein recording support nahi hai — Chrome/Edge try karo.'); return; }
+  const mime = pickMime();
+  const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+  recCanvas = document.createElement('canvas');
+  recCanvas.width = 1280; recCanvas.height = 720;
+  recCtx = recCanvas.getContext('2d');
+  const stream = recCanvas.captureStream(30);
+  recChunks = [];
+  try{
+    recorder = new MediaRecorder(stream, mime ? {mimeType:mime, videoBitsPerSecond:8_000_000} : undefined);
+  }catch(err){ setStatus('⚠️ Recording start nahi ho saki: ' + err.message); return; }
+  recorder.ondataavailable = e => { if(e.data.size) recChunks.push(e.data); };
+  recorder.onstop = ()=>{
+    recording = false; recDot.style.display = 'none';
+    dlBtn.disabled = false; playBtn.disabled = false; replayBtn.disabled = false;
+    const blob = new Blob(recChunks, {type: mime || 'video/webm'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'astra-3d-movie-10s.' + ext;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 5000);
+    setStatus(`✅ <b>Movie download ho gayi!</b> File: astra-3d-movie-10s.${ext} — ab isay WhatsApp / Shorts par laga sakte ho.`);
+  };
+  restart();
+  recording = true;
+  playing = true; lastNow = performance.now();
+  recDot.style.display = 'flex';
+  dlBtn.disabled = true; playBtn.disabled = true; replayBtn.disabled = true;
+  recorder.start(200);
+  setStatus('🔴 <b>Recording ho rahi hai...</b> 10 second ruko, movie khud file ban kar download ho jayegi.');
+});
+
+/* ---------- resize ---------- */
+function resize(){
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if(w > 0 && h > 0){
+    renderer.setSize(w, h, false);
+    camera.aspect = w/h; camera.updateProjectionMatrix();
+  }
+}
+window.addEventListener('resize', resize);
+resize();
+
+/* ---------- main loop ---------- */
+function animate(now){
+  requestAnimationFrame(animate);
+  const wall = now/1000;
+  let dt = Math.min(0.05, (now - lastNow)/1000);
+  lastNow = now;
+
+  if(playing){
+    currentT += dt;
+    if(currentT >= DUR){
+      if(recording){
+        currentT = DUR;
+        poseAstra(currentT, wall);
+        if(recorder && recorder.state !== 'inactive') recorder.stop();
+        playing = false;
+      } else if(loopChk.checked){
+        restart();
+      } else {
+        currentT = DUR; playing = false;
+        setStatus('🏁 <b>Movie khatam (10s).</b> Dobara dekhne ke liye “Dobara Chalao” dabao, ya Download karke file save karo.');
+      }
+    }
+    if(playing || recording){
+      const sp = speedAt(Math.min(currentT, DUR)) * dt;
+      rings.forEach((g,i)=>{
+        g.position.z += sp * (1 + i*0.02);
+        g.rotation.z += dt * (0.6 + i*0.08) * (i%2 ? -1 : 1);
+        g.userData.inner.rotation.z -= dt * 1.6;
+        if(g.position.z > 14){
+          g.position.z -= 72;
+          g.position.x = (Math.random()-0.5)*4;
+          g.position.y = (Math.random()-0.5)*2.4;
+        }
+      });
+      streaks.forEach(m=>{
+        m.position.z += sp * 3.2;
+        m.material.opacity = 0.75; // shared material
+        if(m.position.z > 16) m.position.z -= 75;
+      });
+      rocks.forEach(m=>{
+        m.position.z += sp * 0.55;
+        m.rotation.x += dt * m.userData.spin;
+        m.rotation.y += dt * m.userData.spin * 0.7;
+        if(m.position.z > 16) m.position.z -= 78;
+      });
+      emitTrail(dt, true);
+    }
+  }
+
+  const t = Math.min(currentT, DUR);
+  poseAstra(t, wall);
+  camAt(t, _cp, _cl);
+  // subtle handheld shake during warp
+  const shake = smooth((t-0.4)/1.6) * (1-smooth((t-2.2)/1.2)) * 0.05;
+  camera.position.set(_cp.x + Math.sin(wall*31)*shake, _cp.y + Math.cos(wall*27)*shake, _cp.z);
+  camera.lookAt(_cl);
+
+  stars.rotation.y += dt * 0.004;
+  stars2.rotation.y -= dt * 0.003;
+  planet.rotation.y += dt * 0.02;
+  moon.rotation.y += dt * 0.05;
+  pCyan.intensity = 55 + Math.sin(wall*5)*12;
+  pMag.intensity  = 38 + Math.cos(wall*4)*10;
+
+  updateUI(t);
+  renderer.render(scene, camera);
+
+  if(recording && recCtx){
+    const W = recCanvas.width, H = recCanvas.height;
+    const src = renderer.domElement;
+    const sA = src.width/src.height, dA = W/H;
+    let sw, sh, sx, sy;
+    if(sA > dA){ sh = src.height; sw = sh*dA; sx = (src.width-sw)/2; sy = 0; }
+    else { sw = src.width; sh = sw/dA; sx = 0; sy = (src.height-sh)/2; }
+    recCtx.fillStyle = '#000'; recCtx.fillRect(0,0,W,H);
+    recCtx.drawImage(src, sx, sy, sw, sh, 0, 0, W, H);
+    drawRecOverlay(recCtx, t, W, H);
+  }
+}
+
+resetWorld();
+updateUI(0);
+playing = true; // auto-play once on load (loop checkbox controls repeats)
+lastNow = performance.now();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
