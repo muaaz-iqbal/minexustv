@@ -14,6 +14,7 @@
 <script src="/js/seasonal-events.js?v=20261219f" defer></script>
 <script src="/js/calendar-ui.js?v=20261228auth" defer></script>
 <script src="/js/newyear-celebration.js?v=20261231ny" defer></script>
+<script src="/js/affiliate.js?v=20261231aff" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Mizanflix Cinema — Movies, Web Series, Verified Release Calendar &amp; Live TV</title>
 <meta name="description" content="Explore Pakistani, Indian, Punjabi &amp; international movies, web series, a trustworthy movies &amp; episodes release calendar, Live TV, Music and daily Quran ayat on Mizanflix Cinema.">
@@ -3474,6 +3475,19 @@ html[data-mx-theme="oled"] body{background:#000000}
   <div class="mx-adsterra-slot mx-ad-boundary" role="complementary" aria-label="Advertisement" data-mx-adsterra-slot="1" data-mx-azone="below-hero" data-ad-boundary="1">
     <div class="ad-banner-slot" data-ad-formats="970x250,728x90,468x60,320x50" data-ad-placement="BELOW HERO"></div>
   </div>
+
+  <!-- HOT DEALS — admin-managed Daraz / AliExpress / Mizanora affiliate slots
+       (js/affiliate.js, Firebase app_config/affiliate). Hidden automatically
+       when deals are disabled or none are saved in /admin. -->
+  <section class="section mx-hot-deals" id="hotDealsSection" aria-label="Hot Deals" data-affiliate-section hidden>
+    <div class="section-inner">
+      <div class="section-header">
+        <h2 class="section-title"><span class="accent"><i class="fas fa-fire"></i></span> Hot Deals — Daraz &amp; AliExpress</h2>
+        <a class="see-all" href="/deals">All deals →</a>
+      </div>
+      <div data-affiliate-mount data-affiliate-limit="8" data-affiliate-empty="hide" aria-live="polite"></div>
+    </div>
+  </section>
 
   <!-- CONTINUE WATCHING — rendered from localStorage + Firebase history by js/cinema-upgrade.js -->
   <section class="section mx-cw-section" id="continueWatchingSection" style="display:none">
@@ -15843,6 +15857,7 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
 <link rel="stylesheet" href="/css/prayer-times.css?v=20261230prayer">
 <link rel="stylesheet" href="/css/ad-slot-states.css?v=20261228d">
 <link rel="stylesheet" href="/css/newyear.css?v=20261231ny">
+<link rel="stylesheet" href="/css/affiliate.css?v=20261231aff">
 <script>
 /* ================= ANIMATION ENGINE (intro upgrade) =====================
    1. Scroll reveal: [data-mx-reveal] elements fade/rise in once visible.
