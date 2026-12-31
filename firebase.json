@@ -238,6 +238,10 @@
         "destination": "/about.html"
       },
       {
+        "source": "/deals",
+        "destination": "/deals.html"
+      },
+      {
         "source": "/admin",
         "destination": "/admin.html"
       },

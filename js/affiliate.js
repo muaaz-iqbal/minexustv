@@ -1,0 +1,236 @@
+/* Mizanflix Affiliate / Deals controller — Daraz, AliExpress & Mizanora links.
+ *
+ * Separate from the Adsterra banner controller: this module renders ordinary
+ * outbound <a> affiliate links configured by the admin in
+ * Firebase RTDB `app_config/affiliate`. It never creates iframes, injects
+ * third-party scripts, or touches ad slots.
+ *
+ * Config shape (RTDB):
+ * {
+ *   enabled: true,
+ *   disclosure: "Sponsored links — we may earn a commission at no extra cost to you.",
+ *   products: {
+ *     "-pushKey": { title, network: "daraz"|"aliexpress"|"mizanora", url, image?, badge? }
+ *   }
+ * }
+ */
+(function (root) {
+  'use strict';
+
+  var MAX_PRODUCTS = 24;
+  var DEFAULT_DISCLOSURE = 'Sponsored / affiliate links — we may earn a small commission at no extra cost to you.';
+
+  var NETWORKS = {
+    daraz: {
+      label: 'Daraz',
+      hosts: ['daraz.pk'],
+      suffixes: ['.daraz.pk']
+    },
+    aliexpress: {
+      label: 'AliExpress',
+      hosts: ['aliexpress.com', 'admitad.com', 'admitad.cn', 'aliegw.com'],
+      suffixes: ['.aliexpress.com', '.admitad.com']
+    },
+    mizanora: {
+      label: 'Mizanora',
+      hosts: ['mizanora.vercel.app'],
+      suffixes: []
+    }
+  };
+
+  function cleanText(value, max) {
+    return String(value == null ? '' : value).replace(/\s+/g, ' ').trim().slice(0, max);
+  }
+
+  function parseHttpsUrl(raw) {
+    var value = cleanText(raw, 2048);
+    if (!value) return null;
+    try {
+      var u = new URL(value);
+      if (u.protocol !== 'https:') return null;
+      return u;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function hostAllowed(hostname, network) {
+    var host = String(hostname || '').toLowerCase();
+    var rule = NETWORKS[network];
+    if (!rule) return false;
+    return rule.hosts.indexOf(host) >= 0 || rule.suffixes.some(function (s) {
+      return host.slice(-s.length) === s;
+    });
+  }
+
+  function inferNetwork(hostname) {
+    var host = String(hostname || '').toLowerCase();
+    return Object.keys(NETWORKS).find(function (name) {
+      return hostAllowed(host, name);
+    }) || '';
+  }
+
+  function validateProduct(input) {
+    if (!input || typeof input !== 'object') return null;
+    var url = parseHttpsUrl(input.url);
+    if (!url) return null;
+    var network = cleanText(input.network, 24).toLowerCase();
+    if (!NETWORKS[network]) network = inferNetwork(url.hostname);
+    if (!network || !hostAllowed(url.hostname, network)) return null;
+    var title = cleanText(input.title, 100);
+    if (title.length < 2) return null;
+    var image = parseHttpsUrl(input.image || '');
+    return {
+      title: title,
+      url: url.href,
+      network: network,
+      image: image ? image.href : '',
+      badge: cleanText(input.badge, 24)
+    };
+  }
+
+  function productList(rawProducts) {
+    if (!rawProducts) return [];
+    var items = Array.isArray(rawProducts) ? rawProducts : Object.keys(rawProducts).map(function (k) {
+      return rawProducts[k];
+    });
+    return items.map(validateProduct).filter(Boolean).slice(0, MAX_PRODUCTS);
+  }
+
+  function normalizeConfig(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      return { enabled: false, disclosure: DEFAULT_DISCLOSURE, products: [] };
+    }
+    var disclosure = cleanText(raw.disclosure, 240);
+    return {
+      enabled: raw.enabled === true,
+      disclosure: disclosure || DEFAULT_DISCLOSURE,
+      products: productList(raw.products)
+    };
+  }
+
+  function buildCard(product, doc) {
+    var d = doc || document;
+    var card = d.createElement('article');
+    card.className = 'mx-aff-card';
+    card.setAttribute('data-affiliate-network', product.network);
+
+    var link = d.createElement('a');
+    link.className = 'mx-aff-link';
+    link.href = product.url;
+    link.target = '_blank';
+    link.rel = 'sponsored nofollow noopener noreferrer';
+    link.setAttribute('aria-label', product.title + ' — opens ' + NETWORKS[product.network].label + ' in a new tab');
+
+    if (product.image) {
+      var img = d.createElement('img');
+      img.className = 'mx-aff-img';
+      img.src = product.image;
+      img.alt = product.title;
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      link.appendChild(img);
+    }
+
+    var body = d.createElement('div');
+    body.className = 'mx-aff-body';
+
+    var meta = d.createElement('div');
+    meta.className = 'mx-aff-meta';
+    var badge = d.createElement('span');
+    badge.className = 'mx-aff-network';
+    badge.textContent = NETWORKS[product.network].label;
+    meta.appendChild(badge);
+    if (product.badge) {
+      var extra = d.createElement('span');
+      extra.className = 'mx-aff-badge';
+      extra.textContent = product.badge;
+      meta.appendChild(extra);
+    }
+
+    var title = d.createElement('h3');
+    title.className = 'mx-aff-title';
+    title.textContent = product.title;
+
+    var cta = d.createElement('span');
+    cta.className = 'mx-aff-cta';
+    cta.textContent = 'View deal →';
+
+    body.appendChild(meta);
+    body.appendChild(title);
+    body.appendChild(cta);
+    link.appendChild(body);
+    card.appendChild(link);
+    return card;
+  }
+
+  function render(container, config, opts) {
+    if (!container) return;
+    var options = opts || {};
+    var d = container.ownerDocument || document;
+    var normalized = normalizeConfig(config);
+    container.textContent = '';
+    container.setAttribute('data-affiliate-state', normalized.enabled && normalized.products.length ? 'ready' : 'empty');
+
+    if (!normalized.enabled || !normalized.products.length) {
+      var empty = d.createElement('p');
+      empty.className = 'mx-aff-empty';
+      empty.textContent = options.emptyMessage || 'No deals are available right now. Check back soon.';
+      container.appendChild(empty);
+      return;
+    }
+
+    if (options.showDisclosure !== false) {
+      var note = d.createElement('p');
+      note.className = 'mx-aff-disclosure';
+      note.textContent = normalized.disclosure;
+      container.appendChild(note);
+    }
+
+    var grid = d.createElement('div');
+    grid.className = 'mx-aff-grid';
+    normalized.products.forEach(function (product) {
+      grid.appendChild(buildCard(product, d));
+    });
+    container.appendChild(grid);
+  }
+
+  function init(options) {
+    var opts = options || {};
+    var selector = opts.mount || '#affiliateGrid';
+    var container = typeof selector === 'string' ? document.querySelector(selector) : selector;
+    var dbRef = opts.ref || (root.firebase && root.firebase.database ? function () {
+      return root.firebase.database().ref('app_config/affiliate');
+    } : null);
+
+    if (!container) return null;
+    if (typeof dbRef !== 'function') {
+      render(container, null, opts);
+      return null;
+    }
+
+    try {
+      dbRef().on('value', function (snap) {
+        render(container, snap && typeof snap.val === 'function' ? snap.val() : null, opts);
+      }, function () {
+        render(container, null, opts);
+      });
+    } catch (_) {
+      render(container, null, opts);
+    }
+    return container;
+  }
+
+  var api = {
+    NETWORKS: NETWORKS,
+    DEFAULT_DISCLOSURE: DEFAULT_DISCLOSURE,
+    MAX_PRODUCTS: MAX_PRODUCTS,
+    validateProduct: validateProduct,
+    normalizeConfig: normalizeConfig,
+    buildCard: buildCard,
+    render: render,
+    init: init
+  };
+  root.MizanflixAffiliate = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);

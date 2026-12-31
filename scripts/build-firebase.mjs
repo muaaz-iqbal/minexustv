@@ -23,6 +23,7 @@ const STATIC_FILES = [
   'admin.html',
   'admin-recover.html',
   'about.html',
+  'deals.html',
   'privacy-policy.html',
   'terms-of-service.html',
   'contact.html',

@@ -1,0 +1,129 @@
+/* ================= NEW YEAR 2027 CELEBRATION =================
+   Lightweight, non-blocking fireworks + confetti + glowing 2027 card.
+   Loaded only during the festive window / on demand; never blocks first paint. */
+
+#mxNewYearCanvas{
+  position:fixed;inset:0;width:100%;height:100%;
+  z-index:9990;pointer-events:none;
+  display:none;
+}
+#mxNewYearCanvas.mx-ny-active{display:block}
+
+.mx-ny-stage{
+  position:fixed;inset:0;z-index:9991;
+  display:none;align-items:center;justify-content:center;
+  padding:20px;pointer-events:none;
+}
+.mx-ny-stage.mx-ny-active{display:flex}
+
+.mx-ny-card{
+  pointer-events:auto;
+  position:relative;
+  text-align:center;
+  max-width:560px;width:100%;
+  padding:34px 26px 28px;
+  border-radius:24px;
+  background:radial-gradient(circle at 50% 0%,rgba(229,9,20,.22),transparent 58%),
+             radial-gradient(circle at 50% 100%,rgba(0,210,255,.14),transparent 60%),
+             rgba(10,12,20,.92);
+  border:1px solid rgba(245,197,24,.38);
+  box-shadow:0 0 0 1px rgba(255,255,255,.04) inset,
+             0 24px 80px rgba(0,0,0,.65),
+             0 0 70px rgba(229,9,20,.22),
+             0 0 110px rgba(0,210,255,.12);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  animation:mxNyCardIn .7s cubic-bezier(.16,1,.3,1) both, mxNyGlow 3.4s ease-in-out infinite alternate;
+  overflow:hidden;
+}
+.mx-ny-card::before{
+  content:'';position:absolute;inset:-2px;border-radius:24px;pointer-events:none;
+  background:conic-gradient(from 0deg,transparent 0 24%,rgba(245,197,24,.45) 30%,transparent 36% 72%,rgba(0,210,255,.4) 78%,transparent 84%);
+  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  mask-composite:exclude;-webkit-mask-composite:exclude;
+  padding:1.5px;
+  animation:mxNySpin 7s linear infinite;
+}
+.mx-ny-kicker{
+  font-size:11px;font-weight:900;letter-spacing:4px;text-transform:uppercase;
+  color:#f5c518;margin-bottom:6px;
+  text-shadow:0 0 18px rgba(245,197,24,.7);
+}
+.mx-ny-year{
+  font-family:'Space Grotesk',Inter,sans-serif;
+  font-size:clamp(66px,17vw,132px);font-weight:900;line-height:1;
+  letter-spacing:-5px;margin:2px 0 4px;
+  background:linear-gradient(115deg,#fff 10%,#f5c518 32%,#ff3b47 52%,#fff 70%,#00d2ff 90%);
+  background-size:260% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 26px rgba(245,197,24,.5)) drop-shadow(0 0 50px rgba(229,9,20,.35));
+  animation:mxNyShimmer 3.2s linear infinite, mxNyPop .9s cubic-bezier(.2,1.5,.4,1) both;
+}
+.mx-ny-title{
+  font-size:clamp(16px,3.4vw,22px);font-weight:800;letter-spacing:.6px;
+  color:#fff;margin-bottom:8px;
+}
+.mx-ny-sub{font-size:13px;color:#b8cde6;margin:0 auto 20px;max-width:420px;line-height:1.6}
+.mx-ny-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.mx-ny-btn{
+  font-family:inherit;font-size:12.5px;font-weight:800;
+  border-radius:999px;padding:10px 20px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.18);
+  background:rgba(255,255,255,.08);color:#fff;
+  transition:transform .15s,background .15s,border-color .15s;
+}
+.mx-ny-btn:hover{transform:translateY(-2px);background:rgba(255,255,255,.15)}
+.mx-ny-btn.primary{
+  background:linear-gradient(135deg,#e50914,#f5c518);
+  border-color:transparent;color:#0b0b10;
+  box-shadow:0 8px 28px rgba(229,9,20,.4);
+}
+.mx-ny-spark{
+  position:absolute;width:6px;height:6px;border-radius:50%;
+  background:#fff;box-shadow:0 0 12px 3px rgba(245,197,24,.8);
+  pointer-events:none;animation:mxNyTwinkle 2.2s ease-in-out infinite;
+}
+.mx-ny-spark.s1{top:14%;left:16%;animation-delay:.1s}
+.mx-ny-spark.s2{top:22%;right:14%;animation-delay:.7s;background:#00d2ff;box-shadow:0 0 12px 3px rgba(0,210,255,.8)}
+.mx-ny-spark.s3{bottom:20%;left:10%;animation-delay:1.2s;background:#ff4b5c;box-shadow:0 0 12px 3px rgba(255,75,92,.8)}
+.mx-ny-spark.s4{bottom:16%;right:18%;animation-delay:1.7s}
+
+/* Small always-available festive launcher (visible only in the festive window) */
+.mx-ny-launcher{
+  position:fixed;right:16px;bottom:calc(74px + var(--footer-offset, 0px));z-index:9992;
+  display:none;align-items:center;gap:7px;
+  font-family:inherit;font-size:12px;font-weight:800;
+  padding:9px 15px;border-radius:999px;cursor:pointer;
+  color:#0b0b10;border:1px solid rgba(255,255,255,.5);
+  background:linear-gradient(135deg,#f5c518,#ff6a3d 55%,#e50914);
+  box-shadow:0 8px 28px rgba(229,9,20,.45),0 0 24px rgba(245,197,24,.35);
+  animation:mxNyFloat 2.8s ease-in-out infinite;
+}
+.mx-ny-launcher.mx-ny-show{display:inline-flex}
+.mx-ny-launcher:hover{filter:brightness(1.1)}
+.mx-ny-launcher .mx-ny-launcher-pill{
+  background:rgba(0,0,0,.22);border-radius:999px;padding:2px 7px;font-size:10px;letter-spacing:.5px
+}
+
+@keyframes mxNyCardIn{from{opacity:0;transform:translateY(28px) scale(.88)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes mxNyGlow{from{box-shadow:0 24px 80px rgba(0,0,0,.65),0 0 50px rgba(229,9,20,.18)}to{box-shadow:0 24px 80px rgba(0,0,0,.65),0 0 95px rgba(245,197,24,.3),0 0 130px rgba(0,210,255,.16)}}
+@keyframes mxNySpin{to{transform:rotate(360deg)}}
+@keyframes mxNyShimmer{to{background-position:260% 0}}
+@keyframes mxNyPop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
+@keyframes mxNyTwinkle{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.5)}}
+@keyframes mxNyFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+
+.mx-ny-stage.mx-ny-closing{opacity:0;transition:opacity .45s ease}
+
+@media (max-width:480px){
+  .mx-ny-card{padding:28px 16px 22px;border-radius:18px}
+  .mx-ny-launcher{right:10px;font-size:11px;padding:8px 12px}
+}
+
+@media (prefers-reduced-motion: reduce){
+  .mx-ny-card,.mx-ny-year,.mx-ny-card::before,.mx-ny-spark,.mx-ny-launcher{
+    animation:none!important;
+  }
+  #mxNewYearCanvas{display:none!important}
+}
