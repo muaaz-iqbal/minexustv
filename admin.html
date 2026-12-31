@@ -1070,11 +1070,19 @@ tr:hover td{background:var(--bg-card-hover)}
           </div>
           <div class="form-group">
             <label>Direct Movie Source (optional — HLS/MP4/DASH for the Custom Player)</label>
-            <input type="text" class="form-control" id="csDirectMovie" placeholder="https://cdn.example.com/movie/{id}/master.m3u8">
+            <input type="text" class="form-control" id="csDirectMovie" placeholder="https://cdn.example.com/movie/{id}/{quality}/{lang}/{format}?sub={sub}">
           </div>
           <div class="form-group">
             <label>Direct Series Source (optional)</label>
-            <input type="text" class="form-control" id="csDirectSeries" placeholder="https://cdn.example.com/show/{id}/{s}/{e}/master.m3u8">
+            <input type="text" class="form-control" id="csDirectSeries" placeholder="https://cdn.example.com/show/{id}/{s}/{e}/{quality}/{lang}?sub={sub}">
+          </div>
+          <div class="form-group">
+            <label>Download Movie Source (optional — direct MP4/WebM only)</label>
+            <input type="text" class="form-control" id="csDownloadMovie" placeholder="https://cdn.example.com/media-file/{id}/{quality}/{lang}/{format}?sub={sub}">
+          </div>
+          <div class="form-group">
+            <label>Download Series Source (optional — direct MP4/WebM only)</label>
+            <input type="text" class="form-control" id="csDownloadSeries" placeholder="https://cdn.example.com/media-file/{id}/{s}/{e}/{quality}/{lang}?sub={sub}">
           </div>
           <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center">
             <button type="submit" class="btn btn-primary" id="csSubmitBtn"><i class="fas fa-plus"></i> Add Firebase Server</button>
@@ -1091,6 +1099,52 @@ tr:hover td{background:var(--bg-card-hover)}
           <button type="button" class="btn" style="background:var(--bg3);margin-bottom:6px" onclick="quickAddServer('MeowTV','tmdb','https://meowtv.ru/play/movie/{id}','https://meowtv.ru/play/tv/{id}/{s}/{e}')">+ MeowTV</button>
           <p style="font-size:10.5px;color:var(--text-muted);margin-top:6px">No legacy built-in servers ship hardcoded anymore — click any quick-add button above to add it directly into Firebase.</p>
         </div>
+      </div>
+
+      <!-- AUTHORIZED DIRECT-MEDIA DOWNLOAD PREFERENCES -->
+      <div class="card" style="margin-top:20px;border-color:rgba(245,197,24,.3)" id="cinemaDownloadsSettings">
+        <div class="card-header">
+          <h2 class="card-title"><i class="fas fa-hard-drive" style="color:var(--gold)"></i> Cinema Downloads &amp; Offline Library</h2>
+        </div>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;line-height:1.6">
+          Preferences for the player's <strong>authorized direct MP4/WebM</strong> downloads. Downloaded blobs stay in the visitor's browser IndexedDB and play in the in-app Offline library. Embed, DRM, HLS playlists and third-party <code>/download/</code> pages are never downloaded or proxied. Direct source patterns support <code>{id}</code> (TMDB or IMDb), <code>{imdb}</code>, <code>{tmdb}</code>, <code>{s}</code> (season), <code>{e}</code> (episode), numeric <code>{quality}</code> such as <code>480</code>/<code>1080</code>, <code>{lang}</code> such as <code>en</code>/<code>hi</code>, <code>{format}</code> and <code>{sub}</code>.
+        </p>
+        <form id="cinemaDownloadsForm" class="form-grid">
+          <div class="form-group">
+            <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="dlEnabled" checked> Enable movie/series downloads</label>
+          </div>
+          <div class="form-group">
+            <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="dlDeviceDownload" checked> Also save a device copy</label>
+          </div>
+          <div class="form-group">
+            <label for="dlMaxMb">Queue size limit (MB, max 120)</label>
+            <input type="number" class="form-control" id="dlMaxMb" min="1" max="120" step="1" value="120" required>
+          </div>
+          <div class="form-group">
+            <label for="dlQuality">Default quality placeholder</label>
+            <select class="form-control" id="dlQuality">
+              <option value="auto">Auto</option><option value="2160">2160</option><option value="1080">1080</option><option value="720">720</option><option value="480">480</option><option value="360">360</option><option value="2160p">2160p (legacy)</option><option value="1080p">1080p (legacy)</option><option value="720p">720p (legacy)</option><option value="480p">480p (legacy)</option><option value="360p">360p (legacy)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="dlFormat">Default format placeholder</label>
+            <select class="form-control" id="dlFormat">
+              <option value="auto">Auto</option><option value="mp4">MP4</option><option value="webm">WebM</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="dlAudio">Default audio/language placeholder</label>
+            <input type="text" class="form-control" id="dlAudio" value="auto" maxlength="40" placeholder="auto, hi, ur, en">
+          </div>
+          <div class="form-group">
+            <label for="dlSubtitles">Default subtitle placeholder</label>
+            <input type="text" class="form-control" id="dlSubtitles" value="off" maxlength="40" placeholder="off, en, ur, hi">
+          </div>
+          <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <button type="submit" class="btn btn-primary" id="dlSaveBtn"><i class="fas fa-floppy-disk"></i> Save Download Settings</button>
+            <span id="dlStatus" style="font-size:11px;color:var(--text-muted)"></span>
+          </div>
+        </form>
       </div>
 
       <!-- STREAMING CONTROL MATRIX — per-server On/Off, language visibility &
@@ -2953,6 +3007,53 @@ document.getElementById('defaultServerForm').onsubmit = async (e) => {
   toast(`Default Firebase Server set to ${label}!`);
 };
 
+/* ---- AUTHORIZED DIRECT-MEDIA DOWNLOAD PREFERENCES ---- */
+function _fillCinemaDownloadSettings(raw) {
+  const value = raw && typeof raw === 'object' ? raw : {};
+  const set = (id, next) => { const el = document.getElementById(id); if (el) el.value = next; };
+  const check = (id, next) => { const el = document.getElementById(id); if (el) el.checked = next; };
+  check('dlEnabled', value.enabled !== false);
+  check('dlDeviceDownload', value.deviceDownload !== false);
+  set('dlMaxMb', Math.min(120, Math.max(1, Number(value.maxMb) || 120)));
+  set('dlQuality', ['auto', '2160', '1080', '720', '480', '360', '2160p', '1080p', '720p', '480p', '360p'].includes(String(value.quality || '').toLowerCase()) ? String(value.quality).toLowerCase() : 'auto');
+  set('dlAudio', value.audio || value.lang || 'auto');
+  set('dlSubtitles', value.subtitles || value.sub || 'off');
+  set('dlFormat', ['auto', 'mp4', 'webm'].includes(value.format) ? value.format : 'auto');
+}
+
+db.ref('app_config/cinema_downloads').on('value', snap => _fillCinemaDownloadSettings(snap.val()));
+
+document.getElementById('cinemaDownloadsForm')?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const maxMb = Math.round(Number(document.getElementById('dlMaxMb').value));
+  const audio = document.getElementById('dlAudio').value.trim().toLowerCase();
+  const subtitles = document.getElementById('dlSubtitles').value.trim().toLowerCase();
+  const validLanguage = (value, allowOff) => value === 'auto' || (allowOff && value === 'off') || /^[a-z]{2,3}(?:-[a-z0-9]{2,8})?$/.test(value);
+  if (!Number.isFinite(maxMb) || maxMb < 1 || maxMb > 120) return toast('Download limit must be between 1 and 120 MB', 'error');
+  if (!validLanguage(audio, false) || !validLanguage(subtitles, true)) return toast('Use a language code such as hi, ur, en, or auto/off', 'error');
+  const payload = {
+    enabled: document.getElementById('dlEnabled').checked,
+    deviceDownload: document.getElementById('dlDeviceDownload').checked,
+    maxMb,
+    quality: document.getElementById('dlQuality').value,
+    audio,
+    subtitles,
+    format: document.getElementById('dlFormat').value,
+    updatedAt: Date.now()
+  };
+  const button = document.getElementById('dlSaveBtn');
+  if (button) button.disabled = true;
+  try {
+    await db.ref('app_config/cinema_downloads').set(payload);
+    await logAdminAction('cinema_downloads_update', `${payload.enabled ? 'ON' : 'OFF'} · ${maxMb}MB · ${payload.quality}`);
+    toast('Cinema download settings saved');
+  } catch (error) {
+    toast(error && error.message || 'Could not save download settings', 'error');
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
+
 /* ---- FIREBASE SERVER MANAGEMENT ----
    All movie/series embed servers live exclusively under Firebase `custom_servers/{key}`. */
 
@@ -2993,27 +3094,33 @@ document.getElementById('customServerForm').onsubmit = async (e) => {
   const seriesUrl = document.getElementById('csSeriesUrl').value.trim();
   const directMovie = document.getElementById('csDirectMovie').value.trim();
   const directSeries = document.getElementById('csDirectSeries').value.trim();
+  const downloadMovie = document.getElementById('csDownloadMovie').value.trim();
+  const downloadSeries = document.getElementById('csDownloadSeries').value.trim();
   const editKey = document.getElementById('csEditKey').value;
   if (!name || !movieUrl || !seriesUrl) return;
   if (!movieUrl.includes('{id}') || !seriesUrl.includes('{id}')) {
     toast('URL pattern must include {id}', 'error');
     return;
   }
-  if ((directMovie && !/^https?:\/\//i.test(directMovie)) || (directSeries && !/^https?:\/\//i.test(directSeries))) {
+  if ([directMovie, directSeries, downloadMovie, downloadSeries].some(value => value && !/^https?:\/\//i.test(value))) {
     toast('Direct source patterns must start with http(s)://', 'error');
+    return;
+  }
+  if ([directMovie, directSeries, downloadMovie, downloadSeries].some(value => value && /\/download\//i.test(value))) {
+    toast('Use a direct MP4/WebM media URL, not a third-party /download/ page', 'error');
     return;
   }
   if (directMovie && !directMovie.includes('{id}')) {
     toast('Direct movie source should include {id} so the resolver can build it', 'info');
   }
   if (editKey) {
-    await db.ref(`custom_servers/${editKey}`).update({ name, idType, movieUrl, seriesUrl, directMovie, directSeries });
+    await db.ref(`custom_servers/${editKey}`).update({ name, idType, movieUrl, seriesUrl, directMovie, directSeries, downloadMovie, downloadSeries });
     cancelServerEdit();
     toast(`Server "${name}" updated!`);
   } else {
     const key = 'custom' + Date.now();
     const maxOrder = Object.values(_customServersCache).reduce((m, s) => Math.max(m, s.order ?? 0), 0);
-    await db.ref(`custom_servers/${key}`).set({ name, idType, movieUrl, seriesUrl, directMovie, directSeries, order: maxOrder + 1, addedAt: firebase.database.ServerValue.TIMESTAMP });
+    await db.ref(`custom_servers/${key}`).set({ name, idType, movieUrl, seriesUrl, directMovie, directSeries, downloadMovie, downloadSeries, order: maxOrder + 1, addedAt: firebase.database.ServerValue.TIMESTAMP });
     document.getElementById('customServerForm').reset();
     toast(`Server "${name}" added!`);
   }
@@ -3027,6 +3134,8 @@ function quickAddServer(name, idType, movieUrl, seriesUrl) {
   document.getElementById('csSeriesUrl').value = seriesUrl;
   document.getElementById('csDirectMovie').value = '';
   document.getElementById('csDirectSeries').value = '';
+  document.getElementById('csDownloadMovie').value = '';
+  document.getElementById('csDownloadSeries').value = '';
   document.getElementById('csSubmitBtn').innerHTML = '<i class="fas fa-plus"></i> Add Server';
   document.getElementById('csCancelEditBtn').style.display = 'none';
   document.getElementById('customServerForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -3044,6 +3153,8 @@ function editCustomServer(key) {
   document.getElementById('csSeriesUrl').value = s.seriesUrl || '';
   document.getElementById('csDirectMovie').value = s.directMovie || '';
   document.getElementById('csDirectSeries').value = s.directSeries || '';
+  document.getElementById('csDownloadMovie').value = s.downloadMovie || '';
+  document.getElementById('csDownloadSeries').value = s.downloadSeries || '';
   document.getElementById('csSubmitBtn').innerHTML = '<i class="fas fa-check"></i> Save Changes';
   document.getElementById('csCancelEditBtn').style.display = 'inline-flex';
   document.getElementById('customServerForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -3092,7 +3203,7 @@ function renderCustomServerList() {
   el.innerHTML = entries.map(([key, s], i) => {
     const safeKey = _safeAdminEscape(key);
     const on = !_mxServerToggles || _mxServerToggles[key] !== false;
-    const hasDirect = !!(s.directMovie || s.directSeries);
+    const hasDirect = !!(s.directMovie || s.directSeries || s.downloadMovie || s.downloadSeries);
     return `
     <div style="background:var(--bg3);border:1px solid ${on ? 'var(--border)' : 'rgba(255,71,87,.35)'};border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;opacity:${on ? 1 : 0.62}">
       <div style="display:flex;flex-direction:column;gap:2px;flex-shrink:0">

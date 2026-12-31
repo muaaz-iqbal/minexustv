@@ -78,7 +78,17 @@ test('leaderboard/$uid forbids PII and requires authoritative, monotonic stats',
   assert.ok(lb['.validate'].includes("!newData.hasChild('email')"));
   assert.ok(lb['.validate'].includes("!newData.hasChild('phone')"));
   assert.ok(lb['.write'].includes("root.child('users').child($uid).child('stats').child('points')"));
-  assert.ok(lb['.write'].includes("newData.child('points').val() >= (data.child('points').val() || 0)"));
+  for (const field of ['points', 'watchCount']) {
+    assert.ok(
+      lb['.write'].includes(`root.child('users').child($uid).child('stats').child('${field}').isNumber() ? root.child('users').child($uid).child('stats').child('${field}').val() : 0`),
+      `${field} must fall back to zero only when the authoritative stats value is not numeric`,
+    );
+    assert.ok(
+      lb['.write'].includes(`newData.child('${field}').val() >= (data.child('${field}').isNumber() ? data.child('${field}').val() : 0)`),
+      `${field} must remain monotonic with a type-safe existing-value fallback`,
+    );
+  }
+  assert.ok(!lb['.write'].includes('|| 0'), 'numeric values must not be operands of a boolean || expression');
   assert.equal(lb.$other['.validate'], false, 'unknown public fields cannot bypass the schema');
   assert.ok(lb.daily.$day['.validate'].includes('$day.matches'), 'daily keys are bounded date buckets');
   assert.ok(lb.daily.$day['.validate'].includes('newData.val() <= 10000000'));

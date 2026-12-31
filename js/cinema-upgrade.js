@@ -69,6 +69,7 @@
       facets: { type: 'all', region: 'all', genre: 'all', year: 'all', rating: 'all' },
       serverToggles: null,
       langMatrix: null,
+      downloadSettings: null,
       cinemaDocked: false,
       native: null,
       resolverCache: null,
@@ -3223,6 +3224,8 @@
   MXFX.applyAppConfig = function (cfg) {
     cfg = cfg || {};
     MXFX._state.serverToggles = cfg.server_toggles || null;
+    MXFX._state.downloadSettings = cfg.cinema_downloads || null;
+    try { if (window.MXCinemaDownloads) window.MXCinemaDownloads.setSettings(cfg.cinema_downloads); } catch (_) {}
     try {
       if (typeof mergeCustomServers === 'function' && window._mxCustomServersRaw) {
         mergeCustomServers(window._mxCustomServersRaw, false);
@@ -3250,7 +3253,7 @@
      flow (the required fallback).
      ======================================================================== */
 
-  function buildDirectCandidates(item, serverKey, embedUrl) {
+  function buildDirectCandidates(item, serverKey, embedUrl, forDownload = false) {
     // SERVERS lives in index.html's main script scope (global lexical binding)
     if (typeof SERVERS === 'undefined' || !item) return [];
     const keys = Object.keys(SERVERS);
@@ -3259,33 +3262,73 @@
     const ordered = startIdx >= 0 ? keys.slice(startIdx).concat(keys.slice(0, startIdx)) : keys;
     const current = typeof window.mxCurrentPlayerItem === 'function' ? window.mxCurrentPlayerItem(item) : item;
     const isSeries = current && (current.type === 'series' || current.type === 'episode' || current._kind === 'series');
-    const rawId = (current && current.id) || item.id || '';
+    const rawId = String((current && current.id) || item.id || '').trim();
     const explicitImdb = (current && current.imdbId) || item.imdbId || '';
-    const imdbCandidate = /^tt\d{5,12}$/i.test(String(rawId)) ? rawId : explicitImdb;
-    const tmdbCandidate = (current && current.tmdbId) || item.tmdbId || null;
-    const tmdbMatch = String(rawId || '').match(/^tmdb-(?:(?:tv|movie)-)?(\d+)(?:-|$)/i);
+    const tmdbCandidate = (current && current.tmdbId) || item.tmdbId || '';
+    const imdbFrom = (value) => {
+      const text = String(value || '').trim();
+      const match = text.match(/(?:^|[-_:])(tt\d{5,12})(?:$|[-_:])/i);
+      return match ? match[1] : (/^tt\d{5,12}$/i.test(text) ? text : '');
+    };
+    const tmdbFrom = (value) => {
+      const text = String(value || '').trim();
+      if (/^\d+$/.test(text)) return text;
+      const match = text.match(/^tmdb-(?:(?:tv|movie)-)?(\d+)(?:-|$)/i);
+      return match ? match[1] : '';
+    };
     const ids = {
-      imdb: /^tt\d{5,12}$/i.test(String(imdbCandidate || '')) ? imdbCandidate : null,
-      tmdb: tmdbCandidate || (tmdbMatch ? Number(tmdbMatch[1]) : null)
+      imdb: imdbFrom(explicitImdb) || imdbFrom(rawId) || null,
+      tmdb: tmdbFrom(tmdbCandidate) || tmdbFrom(rawId) || null,
+      raw: rawId
     };
     const season = Number((current && current.season) || (typeof S !== 'undefined' && S.activeSeason) || 1);
     const episode = Number((current && current.episode) || (typeof S !== 'undefined' && S.activeEpisode) || 1);
     const cands = [];
+    const downloadSettings = (window.MXCinemaDownloads && typeof window.MXCinemaDownloads.getSettings === 'function'
+      ? window.MXCinemaDownloads.getSettings()
+      : (MXFX._state.downloadSettings || {}));
+    const replacePattern = (pattern, finalId, ids) => {
+      const values = {
+        id: finalId,
+        imdb: ids.imdb || '',
+        tmdb: ids.tmdb || '',
+        s: season,
+        season,
+        e: episode,
+        episode,
+        quality: downloadSettings.quality || 'auto',
+        lang: downloadSettings.audio || 'auto',
+        audio: downloadSettings.audio || 'auto',
+        format: downloadSettings.format || 'auto',
+        sub: downloadSettings.subtitles || 'off',
+        subtitles: downloadSettings.subtitles || 'off'
+      };
+      const replaced = String(pattern).replace(/\{(id|imdb|tmdb|s|season|e|episode|quality|lang|audio|format|sub|subtitles)\}/gi,
+        (match, key) => values[key.toLowerCase()] == null || values[key.toLowerCase()] === ''
+          ? match : encodeURIComponent(String(values[key.toLowerCase()])));
+      return /\{[^}]+\}/.test(replaced) ? '' : replaced;
+    };
     for (const k of ordered) {
       const srv = SERVERS[k];
       if (!srv) continue;
       // Belt & suspenders: SERVERS is already filtered, but never probe a key
       // the admin has switched Off (stale cache / race during re-merge).
       if (typeof MXFX.serverEnabled === 'function' && !MXFX.serverEnabled(k)) continue;
-      const pat = isSeries ? srv.directSeries : srv.directMovie;
+      const pat = isSeries
+        ? (forDownload && srv.downloadSeries ? srv.downloadSeries : srv.directSeries)
+        : (forDownload && srv.downloadMovie ? srv.downloadMovie : srv.directMovie);
       if (!pat || typeof pat !== 'string' || !/^https?:\/\//i.test(pat)) continue;
       const chosen = srv.idType === 'tmdb' ? ids.tmdb : ids.imdb;
-      const finalId = chosen || ids.imdb || ids.tmdb;
+      const finalId = chosen || ids.imdb || ids.tmdb || ids.raw;
       if (!finalId) continue;
+      const directUrl = replacePattern(pat, finalId, ids);
+      if (!directUrl) continue;
       cands.push({
         key: k,
         server: String(srv.name || k).slice(0, 60),
-        url: pat.replace(/\{id\}/gi, String(finalId)).replace(/\{s\}/gi, season).replace(/\{e\}/gi, episode)
+        url: directUrl,
+        quality: downloadSettings.quality || 'auto',
+        language: downloadSettings.audio || 'auto'
       });
     }
     if (!cands.length && embedUrl && /\.(m3u8|mp4|mpd)(\?|#|$)/i.test(embedUrl)) {
@@ -3299,7 +3342,7 @@
   MXFX.tryDirectSource = async function (opts) {
     try {
       if (typeof fetch !== 'function') return null;
-      const cands = buildDirectCandidates(opts && opts.item, opts && opts.serverKey, opts && opts.embedUrl);
+      const cands = buildDirectCandidates(opts && opts.item, opts && opts.serverKey, opts && opts.embedUrl, Boolean(opts && opts.forDownload));
       if (!cands.length) return null;
       const cache = MXFX._state.resolverCache || (MXFX._state.resolverCache = new Map());
       const cacheKey = cands.map(c => c.url).join('|');
@@ -3472,7 +3515,7 @@
           const hls = new hlsLibrary({ enableWorker: true, lowLatencyMode: false, backBufferLength: 60 });
           st.hls = hls;
           hls.on(hlsLibrary.Events.ERROR, (_e, d) => { if (d && d.fatal) fail(); });
-          hls.on(hlsLibrary.Events.MANIFEST_PARSED, () => { updateNativeQualityOptions(); updateNativeAudioOptions(); });
+          hls.on(hlsLibrary.Events.MANIFEST_PARSED, () => { updateNativeQualityOptions(); updateNativeAudioOptions(); updateNativeSubtitleOptions(); });
           hls.loadSource(src.url);
           hls.attachMedia(video);
           return;
@@ -3518,6 +3561,7 @@
     }
     updateNativeQualityOptions();
     updateNativeAudioOptions();
+    updateNativeSubtitleOptions();
     if (typeof S !== 'undefined' && S.activeItem && src.key && typeof recordServerSuccess === 'function') {
       try { recordServerSuccess(S.activeItem, src.key); } catch (_) {}
     }
@@ -3578,11 +3622,33 @@
     } catch (_) {}
   }
 
+  function updateNativeSubtitleOptions() {
+    const sel = $('nativeSubtitleSel');
+    const st = MXFX._state.native;
+    if (!sel || !st || !st.video) return;
+    try {
+      const hlsTracks = st.hls && Array.isArray(st.hls.subtitleTracks) ? st.hls.subtitleTracks : [];
+      const tracks = hlsTracks.length ? hlsTracks : Array.from(st.video.textTracks || []);
+      const previous = sel.value;
+      sel.innerHTML = '<option value="-1">Subtitles: Off</option>' + tracks.map((track, i) =>
+        '<option value="' + i + '">' + esc(track.name || track.lang || track.label || ('Subtitle ' + (i + 1))) + '</option>').join('');
+      if (previous && Array.from(sel.options).some(option => option.value === previous)) sel.value = previous;
+    } catch (_) {}
+  }
+
   /* Speed / quality / audio / PiP / CC controls for the native player — all
      live in the existing player pro bar and only appear while a direct
      source is mounted (body.mx-native-on). */
   function wireNativeControls(video) {
     if (!video) return;
+    const refreshSubtitles = () => updateNativeSubtitleOptions();
+    video.addEventListener('loadedmetadata', refreshSubtitles);
+    try {
+      if (video.textTracks && video.textTracks.addEventListener) {
+        video.textTracks.addEventListener('addtrack', refreshSubtitles);
+        video.textTracks.addEventListener('removetrack', refreshSubtitles);
+      }
+    } catch (_) {}
     const speed = $('nativeSpeedSel');
     if (speed && !speed._mxWired) {
       speed._mxWired = true;
@@ -3614,6 +3680,23 @@
         }
       });
     }
+    const subtitles = $('nativeSubtitleSel');
+    if (subtitles && !subtitles._mxWired) {
+      subtitles._mxWired = true;
+      subtitles.addEventListener('change', () => {
+        const st = MXFX._state.native;
+        if (!st || !st.video) return;
+        const idx = parseInt(subtitles.value, 10);
+        try {
+          if (st.hls && Array.isArray(st.hls.subtitleTracks) && st.hls.subtitleTracks.length) {
+            st.hls.subtitleTrack = idx;
+            st.hls.subtitleDisplay = idx >= 0;
+          } else {
+            Array.from(st.video.textTracks || []).forEach((track, i) => { track.mode = i === idx ? 'showing' : 'hidden'; });
+          }
+        } catch (_) {}
+      });
+    }
     const pip = $('nativePipBtn');
     if (pip && !pip._mxWired) {
       pip._mxWired = true;
@@ -3636,6 +3719,8 @@
         if (!tracks.length) { toast('No subtitles in this source', 'info'); return; }
         const showing = tracks.some(t => t.mode === 'showing');
         tracks.forEach(t => { t.mode = showing ? 'hidden' : 'showing'; });
+        const subtitleSel = $('nativeSubtitleSel');
+        if (subtitleSel) subtitleSel.value = showing ? '-1' : '0';
         cc.classList.toggle('active', !showing);
       });
     }

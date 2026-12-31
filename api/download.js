@@ -24,8 +24,7 @@ import {
   checkRateLimit,
   getClientIp,
   assertPublicHostname,
-  ALLOWED_STREAM_HOST_SUFFIXES,
-  SAFE_MEDIA_CONTENT_TYPES
+  ALLOWED_STREAM_HOST_SUFFIXES
 } from '../lib/security.js';
 import { RTDB_BASE } from '../lib/domain.js';
 
@@ -52,7 +51,7 @@ async function getAllowedHosts() {
     if (resp.ok) {
       const servers = await resp.json();
       for (const s of Object.values(servers || {})) {
-        for (const key of ['movieUrl', 'seriesUrl', 'directMovie', 'directSeries']) {
+        for (const key of ['movieUrl', 'seriesUrl', 'directMovie', 'directSeries', 'downloadMovie', 'downloadSeries']) {
           const raw = String((s && s[key]) || '');
           if (!raw) continue;
           try {
@@ -68,22 +67,34 @@ async function getAllowedHosts() {
   return hosts;
 }
 
-function sanitizeFilename(name, urlPath) {
+function sanitizeFilename(name, urlPath, contentType = '') {
   let base = String(name || '').replace(/[^A-Za-z0-9._ -]/g, '').trim().slice(0, 64);
   if (!base) {
     try { base = decodeURIComponent(urlPath.split('/').pop() || ''); } catch { base = ''; }
     base = String(base).replace(/[^A-Za-z0-9._ -]/g, '').trim().slice(0, 64);
   }
   if (!base) base = 'mizanflix-download';
-  if (!/\.[A-Za-z0-9]{2,5}$/.test(base)) base += '.mp4';
-  return base;
+  const type = String(contentType || '').toLowerCase();
+  const extension = type.includes('webm') || (!type && /\.webm$/i.test(urlPath)) ? '.webm' : '.mp4';
+  base = base.replace(/\.(mp4|webm)$/i, '');
+  return `${base || 'mizanflix-download'}${extension}`;
 }
 
-function isMediaContentType(ct) {
-  const c = String(ct || '').toLowerCase();
-  if (!c) return true; // sniff later via extension
-  if (SAFE_MEDIA_CONTENT_TYPES.some((t) => (t.endsWith('/') ? c.startsWith(t) : c === t))) return true;
-  return /mpegurl|dash\+xml|mp4|webm|octet-stream/.test(c);
+// This endpoint is intentionally narrower than the general stream proxy:
+// downloads are single MP4/WebM files, never HLS/DASH playlists or images.
+export function isMediaContentType(ct) {
+  const c = String(ct || '').split(';', 1)[0].trim().toLowerCase();
+  return ['video/mp4', 'video/webm', 'application/mp4', 'application/octet-stream', 'binary/octet-stream'].includes(c);
+}
+
+function isDirectMediaPath(url) {
+  const pathname = String(url.pathname || '').toLowerCase();
+  if (/\.(m3u8|mpd|html?|php)$/.test(pathname)) return false;
+  // A page that merely ends in .mp4 is still not a direct media file.
+  if (/\/(download|watch|embed|play)(?:\/|$)/.test(pathname)) return false;
+  // Signed CDN URLs may omit an extension; the strict response MIME check
+  // below is the final media-type boundary.
+  return true;
 }
 
 function sendJson(res, status, body) {
@@ -136,6 +147,10 @@ export default async function handler(req, res) {
     sendJson(res, 400, { error: 'bad_url' });
     return;
   }
+  if (!isDirectMediaPath(current)) {
+    sendJson(res, 415, { error: 'not_media' });
+    return;
+  }
 
   const allowed = await getAllowedHosts();
   let hops = 0;
@@ -150,6 +165,10 @@ export default async function handler(req, res) {
     }
     if (hops > MAX_REDIRECTS) {
       sendJson(res, 502, { error: 'too_many_redirects' });
+      return;
+    }
+    if (!isDirectMediaPath(current)) {
+      sendJson(res, 415, { error: 'not_media' });
       return;
     }
     try {
@@ -196,7 +215,7 @@ export default async function handler(req, res) {
     return;
   }
 
-  const filename = sanitizeFilename(rawName, current.pathname);
+  const filename = sanitizeFilename(rawName, current.pathname, contentType);
   const upstreamLength = Number(resp.headers.get('content-length') || 0);
   if (upstreamLength > MAX_DOWNLOAD_BYTES) {
     try { if (resp.body && typeof resp.body.cancel === 'function') await resp.body.cancel(); } catch { /* noop */ }
