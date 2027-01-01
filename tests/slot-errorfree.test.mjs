@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'css/cinema-grade.css'), 'utf8');
-const stateCss = fs.readFileSync(path.join(root, 'css/ad-slot-states.css'), 'utf8');
+const adCss = fs.readFileSync(path.join(root, 'css/mizanora-ads.css'), 'utf8');
 const upgrade = fs.readFileSync(path.join(root, 'js/cinema-upgrade.js'), 'utf8');
 
 test('ad pair: explicit full-width grid, items always stretch', () => {
@@ -25,11 +25,13 @@ test('ad pair: explicit full-width grid, items always stretch', () => {
   assert.ok(css.includes('.view .ad-pair .ad-banner-slot { height: 74px; }'));
 });
 
-test('slots: silent empty shells and no active house-promo loader', () => {
-  assert.ok(stateCss.includes('content: none'), 'shared state CSS has no empty-shell text');
-  const controller = fs.readFileSync('js/ad-controller.js', 'utf8');
-  assert.ok(!controller.includes('mx-house-filled'), 'controller never marks a house fallback');
-  assert.ok(!controller.includes('mx-house-ad'), 'controller never renders a house promo');
+test('slots: empty shells stay silent and house creatives are a labelled fallback', () => {
+  assert.ok(adCss.includes('.mz-ad-filled'), 'the only visible state is a real filled creatives');
+  assert.ok(/\.ad-banner-slot[\s\S]{0,80}display: none/.test(adCss), 'an unfilled shell reserves no space');
+  const engine = fs.readFileSync('js/mizanora-ads.js', 'utf8');
+  assert.ok(engine.includes('HOUSE_ADS'), 'house creatives are local, not a third-party loader');
+  assert.ok(engine.includes("'House ad'"), 'a house creative is clearly labelled');
+  assert.ok(engine.includes("if (this._config.houseAds)"), 'a slot can opt out of the house fallback');
 });
 
 test('leaderboard order preserved (podium before strip ad)', () => {

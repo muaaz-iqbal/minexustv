@@ -1,337 +1,352 @@
+// Mizanora Ads is the site's only ad system: no Adsterra, no frame document,
+// no third-party loader. These tests drive the real engine inside jsdom with a
+// stubbed fetch and prove that a served creative really renders, that an empty
+// answer falls back to a labelled house creative, and that a broken or disabled
+// system collapses the slot instead of leaving a hole.
 import { test as nodeTest } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 let JSDOM = null;
 try { ({ JSDOM } = await import('jsdom')); } catch { /* optional dev dependency */ }
 const test = JSDOM ? nodeTest : (name) => nodeTest(name, (t) => t.skip('jsdom unavailable — run: npm ci'));
 
-const bridgeSource = fs.readFileSync('js/mizanora-ads.js', 'utf8');
-const controllerSource = fs.readFileSync('js/ad-controller.js', 'utf8');
-const KEY = 'mza_TESTKEY123456';
-const HOST = 'https://mizanora.vercel.app';
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const engineSource = fs.readFileSync(path.join(root, 'js/mizanora-ads.js'), 'utf8');
+const adCss = fs.readFileSync(path.join(root, 'css/mizanora-ads.css'), 'utf8');
 
-const PAGE = `
-  <div class="mx-adsterra-slot" data-mx-azone="below-hero" data-ad-boundary="1">
-    <div class="ad-banner-slot" id="heroBanner" data-ad-formats="970x250,728x90"></div>
-  </div>
-  <div class="ad-pair" data-mx-azone="home-top" data-ad-boundary="1">
-    <div class="ad-slot-adsterra" id="adsterraSlot320x50" style="display:none"></div>
-  </div>
-  <div class="ad-grid-card mx-grid-ad"><span class="ad-grid-badge">AD</span>
-    <div class="ad-grid-frame">
-      <div class="ad-banner-slot ad-banner-slot-grid-1" data-ad-grid-slot="1" data-ad-formats="160x300,300x250"></div>
-    </div>
-  </div>
-  <div class="ad-slot-adsterra" id="adsterraSlotNative"></div>
-  <div class="ad-banner-slot-native"></div>
-  <div class="h-scroll"><div class="ad-banner-slot" id="railSlot"></div></div>
-  <div data-mx-azone="music"><div class="ad-banner-slot" id="musicSlot"></div></div>
-  <div class="ad-pair" data-ad-boundary="1">
-    <div class="ad-banner-slot" id="pairFirst"></div>
-    <div class="ad-banner-slot" id="pairSecond"></div>
-  </div>
-`;
+const BANNER = {
+  id: 'camp-1', type: 'banner', name: 'Mizanora Store', headline: 'Big winter sale',
+  sub: 'Up to 60% off', cta: 'Shop now', href: 'https://mizanora.vercel.app/', token: 'tok-1', ctoken: 'ctok-1',
+  bg: 'linear-gradient(135deg,#0B6B45,#0E8556)'
+};
+const SECOND = Object.assign({}, BANNER, { id: 'camp-2', headline: 'Second creative', token: 'tok-2' });
+const PRODUCT = {
+  id: 'camp-3', type: 'product', name: 'Wireless Earbuds', headline: 'Wireless Earbuds',
+  sub: 'Bluetooth 5.4', cta: 'Buy now', href: '/product/earbuds', token: 'tok-3',
+  product: { title: 'Wireless Earbuds', price: '2,499', oldPrice: '3,999', href: '/product/earbuds', img: 'https://cdn.example/earbuds.jpg' }
+};
 
-function makeBridge(t, options = {}) {
-  const dom = new JSDOM(`<!doctype html><html><head></head><body>${options.body || PAGE}</body></html>`, {
-    url: 'https://minexustvs.web.app/',
+const tick = () => new Promise((resolve) => setTimeout(resolve, 10));
+
+function page(body, options = {}) {
+  const dom = new JSDOM(`<!doctype html><html><body>${body}</body></html>`, {
+    url: options.url || 'https://minexustvs.web.app/',
     runScripts: 'outside-only',
     pretendToBeVisual: true
   });
   const { window } = dom;
-  window.MX_MIZANORA_ADS = Object.assign({
-    key: KEY, host: HOST, slotType: 'auto', fillTimeoutMs: 2000, fallbackAdsterra: true
-  }, options.config || {});
-  if (options.controller) window.MizanflixAdController = options.controller;
-  window.eval(bridgeSource);
-  const bridge = window.MizanoraAds;
-  bridge.init();
-  t.after(() => window.close());
-  return { dom, window, bridge };
-}
-
-function embedScripts(window) {
-  return Array.from(window.document.querySelectorAll('script[src*="embed.js"]'));
-}
-
-test('the bridge installs one global and loads the Mizanora embed script once', (t) => {
-  const { window, bridge } = makeBridge(t);
-  assert.equal(window.MizanoraAds, bridge);
-  assert.equal(window.MizanoraAds.version, '1.0.0');
-  assert.equal(window.MizanflixAdsEngine, undefined);
-  const scripts = embedScripts(window);
-  assert.equal(scripts.length, 1);
-  const url = new URL(scripts[0].src);
-  assert.equal(url.origin, HOST);
-  assert.equal(url.pathname, '/api/ads/embed.js');
-  assert.equal(url.searchParams.get('key'), KEY);
-  assert.equal(scripts[0].async, true);
-  // The embed must never invent its own top banner on this site.
-  assert.equal(window.MZADS.auto, false);
-  assert.equal(window.MZADS.key, KEY);
-  assert.equal(window.MZADS.rotate, 8000);
-});
-
-test('every real mount point is claimed exactly like the Adsterra controller sees it', (t) => {
-  const { window, bridge } = makeBridge(t);
-  const doc = window.document;
-  for (const id of ['heroBanner', 'adsterraSlot320x50', 'pairFirst']) {
-    const el = doc.getElementById(id);
-    assert.equal(el.getAttribute('data-mz-ads'), 'auto', `${id} is a Mizanora slot`);
-    assert.equal(el.getAttribute('data-mz-state'), 'claiming');
-    assert.ok(el.classList.contains('mx-mz-slot'));
-    assert.ok(el.classList.contains('ad-banner-visible'), `${id} is shown by the shared lifecycle CSS`);
-    assert.equal(el.getAttribute('data-mz-skip'), null);
-  }
-  const grid = doc.querySelector('.ad-banner-slot-grid-1');
-  assert.equal(grid.getAttribute('data-mz-ads'), 'auto');
-  // hero + home-top + grid + one of the duplicate pair + the music zone
-  // (no placement policy configured in this test, so every zone is allowed).
-  assert.equal(doc.getElementById('musicSlot').getAttribute('data-mz-ads'), 'auto');
-  assert.equal(bridge.report().length, 5);
-});
-
-test('retired, native, rail and zone-disabled mounts are never claimed', (t) => {
-  const { window, bridge } = makeBridge(t, {
-    controller: { getPlacementConfig: () => ({ zones: { music: false } }) }
-  });
-  const doc = window.document;
-  for (const id of ['adsterraSlotNative', 'railSlot', 'musicSlot']) {
-    const el = doc.getElementById(id);
-    assert.equal(el.getAttribute('data-mz-ads'), null, `${id} stays Adsterra inventory`);
-    assert.ok(!el.classList.contains('mx-mz-slot'));
-  }
-  assert.equal(doc.querySelector('.ad-banner-slot-native').getAttribute('data-mz-ads'), null);
-  assert.equal(doc.getElementById('pairSecond').getAttribute('data-mz-ads'), null, 'one ad per boundary');
-  assert.equal(bridge.report().length, 4);
-});
-
-test('a claimed slot is unregistered from the Adsterra frame controller', (t) => {
-  const unregistered = [];
-  const { window } = makeBridge(t, {
-    controller: {
-      unregister: (el) => unregistered.push(el.id || el.className),
-      scan: () => {},
-      getPlacementConfig: () => ({})
+  const calls = [];
+  window.fetch = (url, init = {}) => {
+    calls.push({ url: String(url), method: init.method || 'GET', body: init.body || '' });
+    if (String(url).includes('/api/ads/')) {
+      const answer = typeof options.answer === 'function' ? options.answer(String(url)) : options.answer;
+      if (answer instanceof Error) return Promise.reject(answer);
+      const payload = answer === undefined ? { ok: true, ads: [BANNER], rotateMs: 8000 } : answer;
+      return Promise.resolve({ status: payload.status || 200, ok: true, json: async () => payload.body || payload });
     }
-  });
-  assert.ok(unregistered.includes('heroBanner'));
-  assert.ok(unregistered.includes('adsterraSlot320x50'));
-  assert.equal(window.document.getElementById('adsterraSlotNative').getAttribute('data-mz-ads'), null);
-});
-
-test('a rendered creative confirms the fill', (t) => {
-  const { window, bridge } = makeBridge(t);
-  const el = window.document.getElementById('heroBanner');
-  const creative = window.document.createElement('a');
-  creative.className = 'mza-creative mza-anim-pop';
-  creative.textContent = 'Sponsored';
-  el.appendChild(creative);
-  // jsdom delivers MutationObserver records on a microtask/task tick.
-  return new Promise((resolve) => setTimeout(resolve, 0)).then(() => {
-    assert.equal(el.getAttribute('data-mz-state'), 'filled');
-    assert.equal(el.getAttribute('data-mz-filled'), '1');
-    assert.equal(bridge.report().find((row) => row.id === 'heroBanner').state, 'filled');
-    assert.equal(bridge.providerReport().filledSlots, 1);
-  });
-});
-
-test('an empty slot is released back to Adsterra and not claimed again', async (t) => {
-  const scanned = [];
-  const { window, bridge } = makeBridge(t, {
-    controller: {
-      unregister: () => {},
-      scan: (el) => { if (el) scanned.push(el.id || 'scanned-scope'); },
-      getPlacementConfig: () => ({})
-    }
-  });
-  const el = window.document.getElementById('heroBanner');
-  assert.equal(el.getAttribute('data-mz-ads'), 'auto');
-  // The embed cannot load inside jsdom, so arm the timers the way the script
-  // load event would and let the fill timeout expire.
-  bridge._embedArmed = true;
-  bridge._armAll();
-  await new Promise((resolve) => setTimeout(resolve, 2300));
-  assert.equal(el.getAttribute('data-mz-ads'), null, 'slot is handed back');
-  assert.equal(el.getAttribute('data-mz-state'), null);
-  assert.equal(el.getAttribute('data-mz-skip'), '1', 'a failed slot is not retried in a loop');
-  assert.equal(el.getAttribute('data-mz-fallback'), 'fallback');
-  assert.ok(!el.classList.contains('mx-mz-slot'));
-  assert.ok(!el.classList.contains('ad-banner-visible'));
-  assert.ok(scanned.includes('heroBanner'), 'Adsterra gets the slot back');
-  // Every other claimed slot timed out too, so the bridge keeps no records at
-  // all and the whole inventory falls back to Adsterra.
-  assert.equal(bridge.report().length, 0);
-  bridge.refresh();
-  assert.equal(el.getAttribute('data-mz-ads'), null, 'a later scan does not re-claim a released slot');
-});
-
-test('refresh({retry:true}) clears previous failures', (t) => {
-  const { window, bridge } = makeBridge(t);
-  const el = window.document.getElementById('heroBanner');
-  el.setAttribute('data-mz-skip', '1');
-  bridge.refresh({ retry: true });
-  assert.equal(el.getAttribute('data-mz-skip'), null);
-  assert.equal(el.getAttribute('data-mz-ads'), 'auto');
-});
-
-test('the bridge can be switched off without touching Adsterra', (t) => {
-  const scanned = [];
-  const { window, bridge } = makeBridge(t, {
-    config: { enabled: false },
-    controller: { unregister: () => {}, scan: (el) => scanned.push(el), getPlacementConfig: () => ({}) }
-  });
-  assert.equal(window.document.querySelectorAll('[data-mz-ads]').length, 0);
-  assert.equal(embedScripts(window).length, 0, 'no third-party script when disabled');
-  assert.equal(bridge.report().length, 0);
-  assert.equal(bridge.providerReport().primary, 'none');
-  assert.equal(scanned.length, 0);
-});
-
-test('disable() releases every claimed slot', (t) => {
-  const { window, bridge } = makeBridge(t);
-  assert.ok(bridge.report().length > 0);
-  bridge.disable();
-  assert.equal(window.document.querySelectorAll('[data-mz-ads]').length, 0);
-  assert.equal(bridge.report().length, 0);
-});
-
-test('the admin control room is not public inventory unless previewed', (t) => {
-  for (const [path, expected] of [['/admin.html', 0], ['/admin', 0], ['/admin.html?mzads=1', 1], ['/', 1]]) {
-    const dom = new JSDOM(`<!doctype html><html><body><div class="ad-banner-slot"></div></body></html>`, {
-      url: `https://minexustvs.web.app${path}`, runScripts: 'outside-only', pretendToBeVisual: true
-    });
-    const { window } = dom;
-    window.MX_MIZANORA_ADS = { key: KEY, host: HOST };
-    window.eval(bridgeSource);
-    window.MizanoraAds.init();
-    const claimed = window.document.querySelectorAll('[data-mz-ads]').length;
-    assert.equal(claimed, expected, `${path} claim count`);
-    window.close();
-  }
-});
-
-test('the Adsterra controller never registers or mounts a Mizanora-owned slot', (t) => {
-  const dom = new JSDOM(`<!doctype html><html><body>
-    <div class="ad-banner-slot-320x50" id="mizanoraOwned"></div>
-    <div class="h-scroll"><div class="ad-banner-slot-320x50" id="adsterraOnly"></div></div>
-  </body></html>`, {
-    url: 'https://minexustvs.web.app/', runScripts: 'outside-only', pretendToBeVisual: true
-  });
-  const { window } = dom;
-  window.IntersectionObserver = undefined;
-  window.eval(controllerSource);
-  const controller = window.MizanflixAdController;
-  controller.init();
-  controller.configure({
-    adsterra: { key320x50: '0a6d2096c22915f0f992169cd34920ea' },
-    toggles: { adsterraBanners: true }, density: 'high', placement: {}
-  });
-  window.MX_MIZANORA_ADS = { key: KEY, host: HOST };
-  window.eval(bridgeSource);
-  const bridge = window.MizanoraAds;
-  bridge.init();
-  const owned = window.document.getElementById('mizanoraOwned');
-  assert.equal(owned.getAttribute('data-mz-ads'), 'auto');
-  assert.equal(controller._records.has(owned), false, 'Mizanora slot is not an Adsterra record');
-  assert.equal(controller.register(owned), null, 'register() refuses a claimed slot');
-  // A rail mount point is not Mizanora inventory, so it stays with Adsterra.
-  const adsterraSlot = window.document.getElementById('adsterraOnly');
-  assert.equal(adsterraSlot.getAttribute('data-mz-ads'), null);
-  assert.ok(controller._records.has(adsterraSlot), 'the rail slot still belongs to Adsterra');
-  controller._sync();
-  assert.equal(owned.querySelector('iframe'), null, 'no Adsterra frame inside a Mizanora slot');
-  assert.equal(controller.slotReport().some((row) => row.id === 'mizanoraOwned'), false);
-  window.close();
-});
-
-test('a slot in an inactive view is armed only when it comes on screen', (t) => {
-  const dom = new JSDOM('<!doctype html><html><body><div class="ad-banner-slot" id="lateSlot"></div></body></html>', {
-    url: 'https://minexustvs.web.app/', runScripts: 'outside-only', pretendToBeVisual: true
-  });
-  const { window } = dom;
-  const observed = [];
-  let notify = null;
-  window.IntersectionObserver = class {
-    constructor(callback) { notify = callback; }
-    observe(el) { observed.push(el); }
-    unobserve() {}
-    disconnect() {}
+    return Promise.resolve({ status: 204, ok: true, json: async () => ({}) });
   };
-  window.MX_MIZANORA_ADS = { key: KEY, host: HOST };
-  window.eval(bridgeSource);
-  const bridge = window.MizanoraAds;
-  bridge.init();
-  const el = window.document.getElementById('lateSlot');
-  const record = bridge._records.get(el);
-  assert.equal(el.getAttribute('data-mz-ads'), 'auto');
-  assert.equal(observed.length, 1, 'an off-screen slot is watched, not timed out');
-  window.document.querySelector('script[src*="embed.js"]').dispatchEvent(new window.Event('load'));
-  assert.equal(record.timer, null, 'no fill timeout before the slot is near the viewport');
-  notify([{ target: el, isIntersecting: true }]);
-  assert.equal(record.nearViewport, true);
-  assert.ok(record.timer, 'the fill timeout starts on intersection');
-  window.close();
+  window.open = () => null; // keep jsdom quiet; navigation itself is asserted through tracking
+  if (options.config) window.MX_MIZANORA_ADS = options.config;
+  window.eval(engineSource);
+  return { dom, window, engine: window.MizanoraAds, calls };
+}
+
+/* ------------------------------------------------------------- inventory */
+
+test('the engine is the only advertising runtime and exposes its public API', () => {
+  assert.match(engineSource, /win\.MizanoraAds = engine;/);
+  assert.ok(engineSource.includes("var VERSION = '2.0.0'"));
+  const { dom, engine } = page('<div class="ad-banner-slot"></div>');
+  try {
+    for (const name of ['init', 'scan', 'claim', 'refresh', 'report', 'api', 'setConfig', 'config', 'placement', 'providerReport', 'releaseAll']) {
+      assert.equal(typeof engine[name], 'function', `${name}() is part of the public API`);
+    }
+    assert.equal(engine._initialized, true, 'the engine boots itself on load');
+    assert.equal(typeof engine.version, 'string');
+  } finally { dom.window.close(); }
 });
 
-test('the embed load event arms fill timeouts and the error event releases inventory', (t) => {
-  const scanned = [];
-  const { window, bridge } = makeBridge(t, {
-    controller: { unregister: () => {}, scan: (el) => scanned.push(el.id || 'scope'), getPlacementConfig: () => ({}) }
-  });
-  const script = embedScripts(window)[0];
-  script.dispatchEvent(new window.Event('load'));
-  assert.equal(bridge._embedArmed, true);
-  const record = bridge._records.get(window.document.getElementById('heroBanner'));
-  assert.ok(record.timer, 'a claimed slot now has a fill timeout');
-  // A script that cannot load must hand the whole inventory back to Adsterra.
-  script.dispatchEvent(new window.Event('error'));
-  assert.equal(bridge._embedFailed, true);
-  assert.equal(window.document.querySelectorAll('[data-mz-ads]').length, 0);
-  assert.ok(scanned.includes('heroBanner'));
-});
-
-test('per-slot slot types and RTDB config changes are applied', (t) => {
-  const { window, bridge } = makeBridge(t, {
-    body: '<div class="ad-pair" data-mz-type="product"><div class="ad-banner-slot" id="typedSlot"></div></div>',
-    controller: { unregister: () => {}, scan: () => {}, getPlacementConfig: () => ({}) }
-  });
-  assert.equal(window.document.getElementById('typedSlot').getAttribute('data-mz-ads'), 'product');
-  assert.equal(embedScripts(window).length, 1);
-  bridge.setConfig({ key: 'mza_ROTATED998877', slotType: 'banner' });
-  const scripts = embedScripts(window);
-  assert.equal(scripts.length, 1, 'the old embed script is replaced, never duplicated');
-  assert.equal(new URL(scripts[0].src).searchParams.get('key'), 'mza_ROTATED998877');
-  const slot = window.document.getElementById('typedSlot');
-  assert.equal(slot.getAttribute('data-mz-ads'), 'product', 'an explicit data-mz-type still wins');
-  assert.equal(bridge.config().key, 'mza_…8877');
-});
-
-test('every advertising page loads the bridge and its stylesheet', () => {
-  const pages = ['index.html', 'admin.html', 'contact.html', 'disclaimer.html', 'dmca.html', 'privacy-policy.html', 'terms-of-service.html',
-    ...fs.readdirSync('blog').filter((name) => name.endsWith('.html')).map((name) => `blog/${name}`)];
-  let withAds = 0;
-  for (const page of pages) {
-    const html = fs.readFileSync(page, 'utf8');
-    if (!html.includes('/js/ad-controller.js')) continue;
-    withAds += 1;
-    assert.ok(html.includes('/js/mizanora-ads.js'), `${page} loads the Mizanora bridge`);
-    assert.ok(html.includes('/css/mizanora-ads.css'), `${page} loads the Mizanora slot layout`);
-    const cssIndex = html.indexOf('/css/ad-slot-states.css');
-    assert.ok(cssIndex > -1 && html.indexOf('/css/mizanora-ads.css') > cssIndex, `${page} loads Mizanora CSS after the lifecycle CSS`);
-    assert.ok(html.indexOf('/js/mizanora-ads.js') > html.indexOf('/js/ad-controller.js'), `${page} loads the bridge after the controller`);
+test('every page loads the single ad engine and stylesheet, and no retired runtime', () => {
+  const pages = ['index.html', 'contact.html', 'disclaimer.html', 'privacy-policy.html', 'terms-of-service.html', 'dmca.html', 'blog/index.html']
+    .filter((file) => fs.existsSync(path.join(root, file)));
+  for (const file of pages) {
+    const html = fs.readFileSync(path.join(root, file), 'utf8');
+    assert.ok(html.includes('/js/mizanora-ads.js'), `${file} loads the Mizanora engine`);
+    assert.ok(html.includes('/css/mizanora-ads.css'), `${file} loads the Mizanora stylesheet`);
+    for (const retired of ['js/ad-controller.js', 'ad-frame.html', 'css/adsterra-slot.css', 'css/ad-slot-states.css']) {
+      assert.ok(!html.includes(retired), `${file} no longer references ${retired}`);
+    }
+    assert.ok(!html.includes('MizanflixAdController'), `${file} has no controller init`);
+    assert.ok(!/adsterra/i.test(html), `${file} carries no Adsterra markup`);
   }
-  assert.ok(withAds >= 14, `advertising pages found: ${withAds}`);
+  for (const retired of ['js/ad-controller.js', 'ad-frame.html', 'css/adsterra-slot.css', 'css/ad-slot-states.css']) {
+    assert.ok(!fs.existsSync(path.join(root, retired)), `${retired} is deleted from the repo`);
+  }
 });
 
-test('the integration is documented and the firebase build ships the new assets', () => {
-  const doc = fs.readFileSync('MIZANORA_ADS.md', 'utf8');
-  assert.ok(doc.includes('app_config/mizanoraAds'));
-  assert.ok(doc.includes('data-mz-ads'));
-  const build = fs.readFileSync('scripts/build-firebase.mjs', 'utf8');
-  assert.ok(build.includes("'js'") && build.includes("'css'"), 'js/ and css/ are copied to firebase-dist');
-  const css = fs.readFileSync('css/mizanora-ads.css', 'utf8');
-  assert.ok(css.includes('.mx-mz-slot'));
-  assert.ok(css.includes('.mza-creative'));
+/* ---------------------------------------------------------------- serving */
+
+test('a served banner renders inside the slot with the sponsored link contract', async () => {
+  const { dom, engine, calls, window } = page('<div class="ad-banner-slot ad-banner-slot-320x50" id="mzAdSlot320x50"></div>');
+  try {
+    await tick();
+    const slot = window.document.getElementById('mzAdSlot320x50');
+    assert.ok(calls.some((call) => call.url.includes('/api/ads/serve?key=mza_')), 'the serve endpoint is called with the key');
+    assert.ok(calls[0].url.includes('&slot=') && calls[0].url.includes('&count='), 'slot type and count are requested');
+    assert.equal(slot.getAttribute('data-mz-state'), 'filled');
+    assert.equal(slot.getAttribute('data-mz-source'), 'mizanora');
+    assert.ok(slot.classList.contains('mz-ad-filled'), 'the filled class reveals the wrapper');
+    const link = slot.querySelector('a.mz-card.mz-banner');
+    assert.ok(link, 'a banner creative was rendered');
+    assert.equal(link.getAttribute('target'), '_blank');
+    assert.match(link.getAttribute('rel') || '', /noopener/);
+    assert.match(link.getAttribute('rel') || '', /sponsored/);
+    assert.ok(link.textContent.includes('Big winter sale'), 'the headline is shown');
+    assert.equal(slot.querySelector('.mz-ad-badge').textContent, 'Ad');
+    assert.ok(slot.querySelector('.mz-ad-close'), 'every creative can be dismissed');
+    assert.equal(engine.report().length, 1);
+    assert.equal(engine.api().ok, true);
+  } finally { dom.window.close(); }
+});
+
+test('a product creative renders price and CTA from the product payload', async () => {
+  const { dom, window } = page('<div class="ad-banner-slot" data-mz-type="product"></div>', { answer: { ok: true, ads: [PRODUCT] } });
+  try {
+    await tick();
+    const slot = window.document.querySelector('.ad-banner-slot');
+    assert.ok(slot.classList.contains('mz-ad-product'), 'product creatives get their own layout');
+    assert.ok(slot.textContent.includes('2,499'), 'the price is displayed');
+    assert.ok(/buy|shop/i.test(slot.textContent), 'a call to action is displayed');
+  } finally { dom.window.close(); }
+});
+
+test('an empty answer falls back to a labelled house creative instead of an empty hole', async () => {
+  const { dom, window, calls } = page('<div class="ad-banner-slot"></div>', { answer: { ok: true, ads: [] } });
+  try {
+    await tick();
+    const slot = window.document.querySelector('.ad-banner-slot');
+    assert.equal(slot.getAttribute('data-mz-source'), 'house');
+    assert.ok(slot.classList.contains('mz-ad-house'));
+    assert.equal(slot.querySelector('.mz-ad-badge').textContent, 'House ad');
+    assert.ok(slot.querySelector('a.mz-card'), 'a house creative is rendered');
+    assert.ok(!calls.some((call) => call.url.includes('/api/ads/impression')), 'house creatives are never tracked');
+  } finally { dom.window.close(); }
+});
+
+test('a network or API failure is reported and still leaves the layout complete', async () => {
+  const { dom, window, engine } = page('<div class="ad-banner-slot"></div>', { answer: { status: 503, body: { ok: false, error: 'Ads are switched off.' } } });
+  try {
+    await tick();
+    const slot = window.document.querySelector('.ad-banner-slot');
+    assert.equal(engine.api().status, 503);
+    assert.equal(engine.api().ok, false);
+    assert.match(engine.api().error || '', /switched off/i);
+    assert.match(slot.getAttribute('data-mz-error') || '', /switched off/i);
+    assert.equal(slot.getAttribute('data-mz-source'), 'house', 'the failure is visible and the slot is still filled');
+  } finally { dom.window.close(); }
+});
+
+test('with the house fallback disabled a broken slot collapses completely', async () => {
+  const { dom, window } = page('<div class="ad-banner-slot"></div>', { answer: { ok: true, ads: [] } });
+  try {
+    const engine = window.MizanoraAds;
+    engine.setConfig({ houseAds: false });
+    engine.refresh({ retry: true });
+    await tick();
+    const slot = window.document.querySelector('.ad-banner-slot');
+    assert.equal(slot.getAttribute('data-mz-state'), 'empty');
+    assert.equal(slot.getAttribute('data-mz-source'), null);
+    assert.ok(!slot.classList.contains('mz-ad-filled'));
+    assert.match(slot.getAttribute('style') || '', /display:\s*none/);
+  } finally { dom.window.close(); }
+});
+
+/* -------------------------------------------------------------- inventory */
+
+test('rails, retired mounts, disabled boundaries and admin pages are never claimed', async () => {
+  const { dom, window } = page(`
+    <div class="ad-banner-slot" id="good"></div>
+    <div class="h-scroll"><div class="ad-banner-slot" id="rail"></div></div>
+    <div class="ad-banner-slot" id="adSlotPlayer"></div>
+    <div class="ad-banner-slot" id="off" data-mz-ads="off"></div>
+    <div data-mx-azone="player"><div class="ad-banner-slot" id="zoned"></div></div>
+    <div data-ad-disabled="1"><div class="ad-banner-slot" id="disabled"></div></div>`,
+    { config: { placement: { zones: { player: false } } } });
+  try {
+    await tick();
+    const claimed = (id) => window.document.getElementById(id).hasAttribute('data-mz-slot');
+    assert.equal(claimed('good'), true);
+    assert.equal(claimed('rail'), false, 'horizontal content rails stay untouched');
+    assert.equal(claimed('adSlotPlayer'), false, 'retired admin mounts stay dead');
+    assert.equal(claimed('off'), false, 'data-mz-ads="off" opts a slot out');
+    assert.equal(claimed('zoned'), false, 'a disabled placement zone stays empty');
+    assert.equal(claimed('disabled'), false, 'data-ad-disabled="1" opts every child out');
+  } finally { dom.window.close(); }
+});
+
+test('density caps how many slots carry an ad and the rest collapse', async () => {
+  const slots = Array.from({ length: 9 }, (_, i) => `<div class="ad-banner-slot" id="s${i}"></div>`).join('');
+  const { dom, window } = page(slots);
+  try {
+    await tick();
+    const engine = window.MizanoraAds;
+    assert.equal(engine.report().length, 6, 'the "high" density cap is six slots');
+    engine.setConfig({ density: 'low' });
+    await tick();
+    assert.equal(engine.report().length, 2, 'a lower density releases the extra slots');
+    assert.equal(window.document.querySelectorAll('.ad-banner-slot.mz-ad-filled').length, 2, 'released slots keep no creative');
+    assert.equal(window.document.querySelectorAll('.ad-banner-slot.mz-ad-slot').length, 2);
+  } finally { dom.window.close(); }
+});
+
+test('every view keeps its own density budget, so no view is left without an ad', async () => {
+  const slots = (prefix, n) => Array.from({ length: n }, (_, i) => `<div class="ad-banner-slot" id="${prefix}${i}"></div>`).join('');
+  const { dom, window } = page(`
+    <div class="view active" id="viewHome">${slots('home', 10)}</div>
+    <div class="view" id="viewMovies">${slots('movies', 1)}</div>
+    <div class="view" id="viewDeveloper">${slots('dev', 1)}</div>`);
+  try {
+    await tick();
+    const engine = window.MizanoraAds;
+    const byView = engine.report().reduce((acc, row) => {
+      acc[row.view] = (acc[row.view] || 0) + 1;
+      return acc;
+    }, {});
+    assert.equal(byView.viewHome, 6, 'the home view spends its own budget');
+    assert.equal(byView.viewMovies, 1, 'a second view is not blocked by the home cap');
+    assert.equal(byView.viewDeveloper, 1, 'a third view is not blocked either');
+  } finally { dom.window.close(); }
+});
+
+test('the shipped index.html advertises in every view', () => {
+  const source = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const dom = new JSDOM(source);
+  try {
+    const { document } = dom.window;
+    const selector = '.ad-banner-slot, .mz-ad-slot, [data-mz-ads], [id^="mzAdSlot"]';
+    const slots = [...document.querySelectorAll(selector)];
+    assert.ok(slots.length >= 25, `index.html still carries its slot inventory (${slots.length})`);
+    for (const slot of slots) {
+      assert.ok(!slot.closest('.h-scroll, .mx-feeds-rail, .mx-shorts-rail'), 'no slot sits inside a content rail');
+      assert.ok(!slot.closest('[data-mz-ads="off"]'), 'no slot is opted out of the engine');
+    }
+    const views = new Set(slots.map((slot) => (slot.closest('.view') || {}).id || 'page'));
+    assert.ok(views.size >= 12, `slots are spread across the views (${views.size})`);
+    for (const id of ['viewHome', 'viewPlayer', 'viewIslamic', 'viewDeveloper']) {
+      assert.ok(views.has(id), `${id} keeps its ad slot`);
+    }
+    assert.ok(!source.includes('ad-frame'), 'no frame document is referenced');
+  } finally { dom.window.close(); }
+});
+
+test('only one creative is claimed per visual boundary', async () => {
+  const { dom, window } = page(`
+    <div class="ad-pair"><div class="ad-banner-slot" id="pairA"></div><div class="ad-banner-slot" id="pairB"></div></div>`);
+  try {
+    await tick();
+    const engine = window.MizanoraAds;
+    assert.equal(engine.report().length, 1);
+    assert.equal(window.document.querySelectorAll('.ad-banner-slot.mz-ad-slot').length, 1);
+  } finally { dom.window.close(); }
+});
+
+/* ---------------------------------------------------------------- tracking */
+
+test('an impression is posted once per campaign with the signed token', async () => {
+  const { dom, calls } = page('<div class="ad-banner-slot"></div><div class="ad-banner-slot"></div>');
+  try {
+    await tick();
+    const impressions = calls.filter((call) => call.url.includes('/api/ads/impression'));
+    assert.equal(impressions.length, 1, 'the same campaign is not counted twice in a minute');
+    assert.equal(impressions[0].method, 'POST');
+    const body = JSON.parse(impressions[0].body);
+    assert.equal(body.campaign, 'camp-1');
+    assert.equal(body.token, 'tok-1');
+    assert.match(body.key, /^mza_/);
+  } finally { dom.window.close(); }
+});
+
+test('a click posts the click token to the click endpoint', async () => {
+  const { dom, engine, calls } = page('<div class="ad-banner-slot"></div>');
+  try {
+    await tick();
+    engine._track('click', BANNER);
+    const clicks = calls.filter((call) => call.url.includes('/api/ads/click'));
+    assert.equal(clicks.length, 1);
+    assert.equal(JSON.parse(clicks[0].body).token, 'ctok-1');
+  } finally { dom.window.close(); }
+});
+
+test('rotation shows the next creative from the same serve answer', async () => {
+  const { dom, window, engine } = page('<div class="ad-banner-slot"></div>', { answer: { ok: true, ads: [BANNER, SECOND], rotateMs: 3000 } });
+  try {
+    await tick();
+    const slot = window.document.querySelector('.ad-banner-slot');
+    const record = engine._records.get(slot);
+    assert.equal(record.ads.length, 2);
+    assert.ok(slot.textContent.includes('Big winter sale'));
+    engine._show(record, 1);
+    assert.ok(slot.textContent.includes('Second creative'), 'the next creative replaces the first in place');
+    assert.ok(slot.querySelector('a.mz-card'), 'the slot keeps a single creative node');
+  } finally { dom.window.close(); }
+});
+
+/* --------------------------------------------------------------- lifecycle */
+
+test('disabling the engine releases every slot back to its original state', async () => {
+  const { dom, window } = page('<div class="ad-banner-slot" style="display:none"></div>');
+  try {
+    await tick();
+    const engine = window.MizanoraAds;
+    const slot = window.document.querySelector('.ad-banner-slot');
+    assert.ok(slot.classList.contains('mz-ad-filled'));
+    engine.setConfig({ enabled: false });
+    assert.equal(engine.report().length, 0, 'no slot is owned by the engine any more');
+    assert.ok(!slot.classList.contains('mz-ad-filled'));
+    assert.equal(slot.children.length, 0, 'the creative is removed');
+    assert.equal(slot.hasAttribute('data-mz-state'), false);
+  } finally { dom.window.close(); }
+});
+
+test('the admin page never runs advertising', async () => {
+  const { dom, window } = page('<div class="ad-banner-slot"></div>', { url: 'https://minexustvs.web.app/admin.html' });
+  try {
+    await tick();
+    assert.equal(window.MizanoraAds.report().length, 0);
+    assert.equal(window.document.querySelectorAll('.mz-ad-filled').length, 0);
+  } finally { dom.window.close(); }
+});
+
+test('the debug panel needs ?adsdebug=1 and lists the real slot state', async () => {
+  const plain = page('<div class="ad-banner-slot"></div>');
+  try {
+    await tick();
+    assert.equal(plain.window.MizanoraAds._debugEnabled(), false);
+    assert.equal(plain.window.document.querySelectorAll('#mxMizanoraDebug').length, 0);
+  } finally { plain.dom.window.close(); }
+
+  const debugged = page('<div class="ad-banner-slot"></div>', { url: 'https://minexustvs.web.app/?adsdebug=1' });
+  try {
+    await tick();
+    const engine = debugged.window.MizanoraAds;
+    assert.equal(engine._debugEnabled(), true);
+    const panel = engine._renderDebug();
+    assert.ok(panel);
+    assert.match(panel.textContent, /MIZANORA ADS/);
+    assert.match(panel.textContent, /filled/);
+  } finally { debugged.dom.window.close(); }
+});
+
+test('the stylesheet sizes slots from their content, never from a fixed Adsterra box', () => {
+  assert.ok(adCss.includes('.mz-ad-filled'), 'the filled state is the only visible state');
+  assert.ok(adCss.includes('.mz-ad-house'), 'house creatives are styled as a fallback');
+  assert.ok(adCss.includes('.mz-card'), 'network creatives use the cinema card');
+  assert.ok(adCss.includes('.mz-ad-badge') && adCss.includes('.mz-ad-close'), 'badge and dismiss are styled');
+  assert.ok(adCss.includes('prefers-reduced-motion'), 'motion is optional');
+  assert.ok(!/\.ad-slot-adsterra\s*\{[^}]*height:\s*\d+px/.test(adCss), 'no fixed Adsterra heights survive');
+  assert.ok(!adCss.includes('#adsterraSlot'), 'no Adsterra id selectors survive');
 });

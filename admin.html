@@ -118,8 +118,8 @@ input,select,textarea{font-family:inherit;border:none;outline:none}
 .status-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
 
 .content-body{padding:28px;max-width:1300px}
-/* Repeatable ad banner slot — filled by js/ad-controller.js from the same
-   Adsterra 320x50 key used across the main app (see index.html), so
+/* Repeatable ad banner slot — filled by js/mizanora-ads.js from the same
+   Mizanora Ads key used across the main app (see index.html), so
    Admin Panel picks up Monetization config automatically too. */
 .ad-banner-slot{
   border-radius:var(--radius);overflow:hidden;
@@ -308,7 +308,6 @@ tr:hover td{background:var(--bg-card-hover)}
 .switch input:focus-visible + .switch-slider{box-shadow:0 0 0 3px rgba(0,210,255,.4)}
 @media (prefers-reduced-motion: reduce){.switch-slider,.switch-slider:before{transition:none}}
 </style>
-<link rel="stylesheet" href="/css/ad-slot-states.css?v=20261225e">
 <link rel="stylesheet" href="/css/mizanora-ads.css?v=20270101">
 </head>
 <body>
@@ -654,7 +653,7 @@ tr:hover td{background:var(--bg-card-hover)}
             <button type="button" class="btn btn-danger" id="clearAdLogsBtn" style="padding:5px 10px;font-size:11px"><i class="fas fa-broom"></i> Prune Ad Logs</button>
           </div>
         </div>
-        <p style="padding:0 16px;font-size:11.5px;color:var(--text-muted)">Banner slots are monitored by js/ad-controller.js — a load is counted only after the correlated frame confirms real content. Legacy Monetag, native, social-bar and custom-HTML loaders are retired. Fill Rate and Estimated Earnings update from confirmed impressions &amp; eCPM setting.</p>
+        <p style="padding:0 16px;font-size:11.5px;color:var(--text-muted)">Ad slots are filled by js/mizanora-ads.js from the Mizanora Ads API; an impression counts only when a creative really rendered. Adsterra, Monetag, native, social-bar and custom-HTML loaders are all retired.</p>
         <div class="stats-grid" style="padding:0 16px 16px">
           <div class="stat-card">
             <div class="stat-icon" style="color:var(--green)"><i class="fas fa-circle-check"></i></div>
@@ -687,7 +686,7 @@ tr:hover td{background:var(--bg-card-hover)}
                 <option value="cinemasafe">Cinema-Safe — 3 slots</option>
               </select>
               <button type="button" class="btn" id="adRotationTestBtn" style="margin-top:8px;background:var(--bg-card);border:1px solid var(--border);color:var(--cyan);padding:6px 12px;font-size:11.5px"><i class="fas fa-rotate"></i> Test Slot Rotation</button>
-              <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11.5px;color:var(--text-muted);cursor:pointer" title="Shows the MizanflixAdController debug panel only on this admin origin while it remains enabled. Public Mizanflix Cinema pages require explicit ?addebug=1.">
+              <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11.5px;color:var(--text-muted);cursor:pointer" title="Shows the Mizanora ad-slot debug panel on this admin preview. Public pages use ?adsdebug=1 (or ?addebug=1).">
                 <input type="checkbox" id="adDebugToggle" style="width:15px;height:15px;accent-color:var(--cyan)">
                 <span><strong style="color:var(--text)">Ad Slot Debug</strong> — admin-origin preview; public pages use <code>?addebug=1</code></span>
               </label>
@@ -1287,115 +1286,58 @@ tr:hover td{background:var(--bg-card-hover)}
     <div class="tab-content" id="tab-monetization">
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title"><i class="fas fa-toggle-on" style="color:var(--green)"></i> Ad Controls — Adsterra banners</h2>
+          <h2 class="card-title"><i class="fas fa-bullhorn" style="color:var(--green)"></i> Mizanora Ads — the only ad network</h2>
         </div>
         <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px;line-height:1.7">
-          The new controller loads only Adsterra banner units. Use the banner switch to pause them live without touching keys.
-          Monetag, native, social-bar, custom-HTML and house-promo loaders are retired. Their saved values remain only in
-          the backup/export and cannot start the legacy system again.
+          Adsterra — its iframe document, frame controller, eight banner keys and toggles — has been removed from this site.
+          Every ad slot on every page is now filled by the <strong>Mizanora Ads API</strong> (<code>js/mizanora-ads.js</code>).
+          When the API has no campaign to serve, the slot shows a local house creative, so the page never has an empty box.
+          Nothing on this screen can start a third-party ad script again.
         </p>
-        <div id="adTogglesGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
-          <label class="ad-toggle-row">
-            <span><strong>Adsterra Banners</strong><br><span style="font-size:11px;color:var(--text-muted)">All configured banner sizes, in-feed, studio/catalog and player-adjacent units</span></span>
-            <input type="checkbox" class="ad-toggle-switch" id="toggle-adsterraBanners" checked>
-          </label>
-        </div>
-        <p id="adProviderSummary" role="status" style="margin-top:12px;font-size:11.5px;color:var(--text-muted);line-height:1.6"></p>
-        <div style="margin-top:14px">
-          <span id="adTogglesStatus" style="font-size:11px;color:var(--text-muted)"></span>
-        </div>
-      </div>
-
-      <div class="card" style="margin-top:16px">
-        <div class="card-header">
-          <h2 class="card-title"><i class="fas fa-dollar-sign" style="color:var(--gold)"></i> Monetag — retired backup</h2>
-        </div>
-        <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px;line-height:1.7">Monetag loaders are retired. The saved Zone IDs and raw snippets below are read-only backup data; they are not executed by the site.</p>
-
-        <div class="form-grid" aria-label="Monetag backup values">
-          <div class="form-group">
-            <label>🎬 Vignette Banner — Zone ID</label>
-            <input type="text" class="form-control" id="monetagVignetteZone" placeholder="e.g. 11656016" inputmode="numeric" readonly>
-          </div>
-          <div class="form-group">
-            <label>📌 In-Page Push — Zone ID</label>
-            <input type="text" class="form-control" id="monetagIppZone" placeholder="e.g. 11656097" inputmode="numeric" readonly>
-          </div>
-          <div style="grid-column:1/-1"><span id="adSlotsStatus" style="font-size:11px;color:var(--text-muted);margin-left:10px"></span></div>
-        </div>
-
-        <details style="margin-top:16px">
-          <summary style="cursor:pointer;font-size:12px;color:var(--text-muted);font-weight:700">Saved raw Monetag snippets (backup only)</summary>
-          <p style="font-size:11.5px;color:var(--text-muted);margin:10px 0;line-height:1.6">
-            These raw snippets are preserved only in the backup/export. Monetag is retired; nothing in this panel is executed or editable.
-          </p>
-          <div class="form-group">
-            <label>Vignette — saved raw script (backup)</label>
-            <textarea class="form-control" id="monetagVignetteRaw" rows="3" placeholder="No saved raw snippet" readonly style="font-family:monospace;font-size:11px"></textarea>
-          </div>
-          <div class="form-group">
-            <label>In-Page Push — saved raw script (backup)</label>
-            <textarea class="form-control" id="monetagIppRaw" rows="3" placeholder="No saved raw snippet" readonly style="font-family:monospace;font-size:11px"></textarea>
-          </div>
-        </details>
-      </div>
-
-      <div class="card" style="margin-top:16px">
-        <div class="card-header">
-          <h2 class="card-title"><i class="fas fa-chart-line" style="color:#00d9ff"></i> Adsterra — banner keys + retired backup</h2>
-        </div>
-        <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px;line-height:1.7">Edit only the eight sized Adsterra banner keys. Each unit runs in its own real <code>/ad-frame.html</code> document. Native, Social Bar and SmartLink values are read-only backup data and are not loaded.</p>
-
-        <form id="adsterraForm" class="form-grid">
-          <div class="form-group">
-            <label>320x50 Banner — Key</label>
-            <input type="text" class="form-control" id="adsterra320x50" placeholder="e.g. a1b2c3d4e5f6...">
-          </div>
-          <div class="form-group">
-            <label>468x60 Banner — Key</label>
-            <input type="text" class="form-control" id="adsterra468x60" placeholder="e.g. a1b2c3d4e5f6...">
-          </div>
-          <div class="form-group">
-            <label>160x300 Banner — Key</label>
-            <input type="text" class="form-control" id="adsterra160x300" placeholder="e.g. a1b2c3d4e5f6...">
-          </div>
-          <div class="form-group">
-            <label>300x250 Box — Key</label>
-            <input type="text" class="form-control" id="adsterra300x250" placeholder="e.g. a1b2c3d4e5f6...">
-          </div>
-          <div class="form-group">
-            <label>728x90 Leaderboard — Key</label>
-            <input type="text" class="form-control" id="adsterra728x90" placeholder="e.g. a1b2c3d4e5f6...">
-          </div>
-          <div class="form-group">
-            <label>970x250 Billboard — Key (optional)</label>
-            <input type="text" class="form-control" id="adsterra970x250" placeholder="Desktop studio/catalog header">
-          </div>
-          <div class="form-group">
-            <label>300x600 Half Page — Key (optional)</label>
-            <input type="text" class="form-control" id="adsterra300x600" placeholder="Player-adjacent / inline unit">
-          </div>
-          <div class="form-group">
-            <label>336x280 Large Rectangle — Key (optional)</label>
-            <input type="text" class="form-control" id="adsterra336x280" placeholder="In-feed / mid-content unit">
-          </div>
+        <form id="mizanoraForm" class="form-grid">
           <div class="form-group" style="grid-column:1/-1">
-            <label>Native Banner — retired backup URL</label>
-            <input type="text" class="form-control" id="adsterraNative" placeholder="//pl12345678.revenuecpmgate.com/xx/xx/xx/invoke.js" readonly>
+            <label>Mizanora API key</label>
+            <input type="text" class="form-control" id="mizanoraKey" placeholder="mza_xxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off" spellcheck="false">
           </div>
-          <div class="form-group" style="grid-column:1/-1">
-            <label>Social Bar — retired backup URL</label>
-            <input type="text" class="form-control" id="adsterraSocialBar" placeholder="//pl12345678.revenuecpmgate.com/xx/xx/xx/invoke.js" readonly>
+          <div class="form-group">
+            <label>API host</label>
+            <input type="url" class="form-control" id="mizanoraHost" placeholder="https://mizanora.vercel.app">
           </div>
-          <div class="form-group" style="grid-column:1/-1">
-            <label>Direct Link / SmartLink — retired backup URL</label>
-            <input type="text" class="form-control" id="adsterraSmartlink" placeholder="https://..." readonly>
+          <div class="form-group">
+            <label>Slot type requested</label>
+            <select class="form-control" id="mizanoraSlotType">
+              <option value="auto">auto — server picks the best</option>
+              <option value="banner">banner</option>
+              <option value="product">product card</option>
+              <option value="video">video</option>
+              <option value="animation">animation</option>
+              <option value="html">custom HTML</option>
+            </select>
           </div>
-          <div style="grid-column:1/-1">
-            <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save banner keys</button>
-            <span id="adsterraStatus" style="font-size:11px;color:var(--text-muted);margin-left:10px"></span>
+          <div class="form-group">
+            <label>Ads per slot (1–6)</label>
+            <input type="number" min="1" max="6" class="form-control" id="mizanoraCount" value="3">
           </div>
-          <div id="adsterraDuplicateStatus" role="status" style="grid-column:1/-1;font-size:11px;color:var(--gold);line-height:1.5"></div>
+          <div class="form-group">
+            <label>Rotation (ms)</label>
+            <input type="number" min="3000" max="60000" step="500" class="form-control" id="mizanoraRotate" value="8000">
+          </div>
+          <div class="form-group" style="grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">
+            <label class="ad-toggle-row">
+              <span><strong>Show ads</strong><br><span style="font-size:11px;color:var(--text-muted)">Master switch for every page</span></span>
+              <input type="checkbox" class="ad-toggle-switch" id="toggle-mizanoraEnabled" checked>
+            </label>
+            <label class="ad-toggle-row">
+              <span><strong>House fallback</strong><br><span style="font-size:11px;color:var(--text-muted)">Local promo when the API returns no ad</span></span>
+              <input type="checkbox" class="ad-toggle-switch" id="toggle-mizanoraHouse" checked>
+            </label>
+          </div>
+          <div style="grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save ad settings</button>
+            <button type="button" class="btn" id="mizanoraTestBtn" style="background:var(--bg-card);border:1px solid var(--border);color:var(--cyan);padding:8px 14px"><i class="fas fa-plug"></i> Test API now</button>
+            <span id="mizanoraStatus" style="font-size:11px;color:var(--text-muted)"></span>
+          </div>
+          <pre id="mizanoraTestResult" style="grid-column:1/-1;display:none;white-space:pre-wrap;word-break:break-word;background:#090b12;border:1px solid var(--border);border-radius:10px;padding:10px;font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#cfd4e6;max-height:240px;overflow:auto"></pre>
         </form>
       </div>
 
@@ -2368,14 +2310,13 @@ function escapeHtml(s) {
 }
 </script>
 <script src="/js/player-core.js?v=20261225f"></script>
-<script src="/js/ad-controller.js?v=20261228ui"></script>
 <script src="/js/mizanora-ads.js?v=20270101"></script>
 <script>
 // Loads the same frame controller used across index.html and the
 // standalone Privacy/Terms pages, so the .ad-banner-slot placed at the
 // bottom of the Admin Panel (see the markup above) picks up whatever
-// Adsterra key is configured in Monetization, same as everywhere else.
-if (window.MizanflixAdController) window.MizanflixAdController.init(db);
+// js/mizanora-ads.js boots itself; this page is not public inventory, so add
+// ?mzads=1 to the URL if you want a live preview inside the admin panel.
 </script>
 <script>
 
@@ -3300,142 +3241,88 @@ db.ref('custom_servers').on('value', snap => {
   renderCustomServerList();
 });
 
-// ---- Ad Controls (banner switch + retired-format notices) ----
-// The new controller listens to app_config/adToggles and app_config/adsterra.
-// Only adsterraBanners is writable here; retired switches are disabled and
-// their old values remain untouched in RTDB for backup/reference.
-const AD_TOGGLE_KEYS = ['adsterraBanners'];
-let _adTogglesSuppressChange = false;
-db.ref('app_config/adToggles').on('value', snap => {
-  const toggles = snap.val() || {};
-  _adTogglesSuppressChange = true;
-  AD_TOGGLE_KEYS.forEach(key => {
-    const el = document.getElementById(`toggle-${key}`);
-    if (el) el.checked = toggles[key] !== false;
-  });
-  _adTogglesSuppressChange = false;
-  document.getElementById('adTogglesStatus').textContent = toggles.adsterraBanners === false
-    ? 'Adsterra banners are switched off'
-    : 'Adsterra banners are on — new frame controller active';
-  const summary = document.getElementById('adProviderSummary');
-  if (summary) {
-    summary.innerHTML = '✅ <b>New frame system active:</b> only configured Adsterra banner units are loaded through /ad-frame.html. Legacy Monetag, native, social-bar, custom-HTML and house-promo loaders are retired and cannot run from these switches.';
-  }
-});
-AD_TOGGLE_KEYS.forEach(key => {
-  const el = document.getElementById(`toggle-${key}`);
-  if (!el) return;
-  el.addEventListener('change', async () => {
-    if (_adTogglesSuppressChange) return;
-    try {
-      await db.ref(`app_config/adToggles/${key}`).set(el.checked);
-      toast(`${key} ${el.checked ? 'enabled' : 'disabled'} — live now`);
-    } catch (e) {
-      toast('Could not save toggle — try again', 'error');
-      el.checked = !el.checked;
-    }
-  });
-});
-
-// Monetization — Monetag Zone IDs (Vignette + In-Page Push)
-db.ref('app_config/monetag').on('value', snap => {
-  const cfg = snap.val() || {};
-  const vEl = document.getElementById('monetagVignetteZone');
-  const iEl = document.getElementById('monetagIppZone');
-  const vRawEl = document.getElementById('monetagVignetteRaw');
-  const iRawEl = document.getElementById('monetagIppRaw');
-  if (vEl) vEl.value = cfg.vignetteZone || '';
-  if (iEl) iEl.value = cfg.ippZone || '';
-  if (vRawEl) vRawEl.value = cfg.vignetteRaw || '';
-  if (iRawEl) iRawEl.value = cfg.ippRaw || '';
-  const activeCount = [cfg.vignetteZone || cfg.vignetteRaw, cfg.ippZone || cfg.ippRaw].filter(Boolean).length;
-  document.getElementById('adSlotsStatus').textContent = activeCount
-    ? `${activeCount} saved Monetag backup record(s) — loader retired`
-    : 'No Monetag backup values configured';
-});
-
-// Monetization — Adsterra banner keys plus read-only legacy backup fields.
-const ADSTERRA_FIELDS = {
-  adsterra320x50: 'key320x50',
-  adsterra468x60: 'key468x60',
-  adsterra160x300: 'key160x300',
-  adsterra300x250: 'key300x250',
-  adsterra728x90: 'key728x90',
-  adsterra970x250: 'key970x250',
-  adsterra300x600: 'key300x600',
-  adsterra336x280: 'key336x280',
-  adsterraNative: 'nativeScriptSrc',
-  adsterraSocialBar: 'socialBarScriptSrc',
-  adsterraSmartlink: 'smartlinkUrl'
+// ---- Mizanora Ads (the only ad network) ----
+// Stored in app_config/mizanoraAds. js/mizanora-ads.js watches this node live,
+// so a save here changes the live site without a redeploy.
+const MIZANORA_DEFAULTS = {
+  enabled: true, key: '', host: 'https://mizanora.vercel.app',
+  slotType: 'auto', count: 3, rotateMs: 8000, houseAds: true
 };
-const ADSTERRA_BANNER_FIELDS = Object.fromEntries(
-  Object.entries(ADSTERRA_FIELDS).filter(([, cfgKey]) => /^key\d+x\d+$/.test(cfgKey))
-);
-// These values remain visible for backup/export, but the frame controller
-// never reads them and the banner form cannot overwrite them.
-['adsterraNative', 'adsterraSocialBar', 'adsterraSmartlink'].forEach((id) => {
-  const el = document.getElementById(id);
-  if (el) el.readOnly = true;
-});
+let _mzConfig = Object.assign({}, MIZANORA_DEFAULTS);
+let _mzSuppress = false;
+const _mzField = (id) => document.getElementById(id);
 
-function _adsterraDuplicateGroups(cfg) {
-  const groups = new Map();
-  Object.entries(ADSTERRA_FIELDS).forEach(([elId, cfgKey]) => {
-    if (!/^key\d+x\d+$/.test(cfgKey)) return;
-    const key = String(cfg[cfgKey] || '').trim().toLowerCase();
-    if (!key) return;
-    const size = cfgKey.slice(3);
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(size);
-  });
-  return Array.from(groups.values()).filter(sizes => sizes.length > 1);
+function _mzRenderConfig() {
+  _mzSuppress = true;
+  if (_mzField('mizanoraKey')) _mzField('mizanoraKey').value = _mzConfig.key || '';
+  if (_mzField('mizanoraHost')) _mzField('mizanoraHost').value = _mzConfig.host || MIZANORA_DEFAULTS.host;
+  if (_mzField('mizanoraSlotType')) _mzField('mizanoraSlotType').value = _mzConfig.slotType || 'auto';
+  if (_mzField('mizanoraCount')) _mzField('mizanoraCount').value = _mzConfig.count || 3;
+  if (_mzField('mizanoraRotate')) _mzField('mizanoraRotate').value = _mzConfig.rotateMs || 8000;
+  if (_mzField('toggle-mizanoraEnabled')) _mzField('toggle-mizanoraEnabled').checked = _mzConfig.enabled !== false;
+  if (_mzField('toggle-mizanoraHouse')) _mzField('toggle-mizanoraHouse').checked = _mzConfig.houseAds !== false;
+  if (_mzField('mizanoraStatus')) {
+    _mzField('mizanoraStatus').textContent = _mzConfig.key
+      ? 'Key saved · ' + String(_mzConfig.key).slice(0, 4) + '…' + String(_mzConfig.key).slice(-4)
+      : 'No API key saved yet — slots will show house ads only';
+  }
+  _mzSuppress = false;
 }
 
-db.ref('app_config/adsterra').on('value', snap => {
-  const cfg = snap.val() || {};
-  let activeCount = 0;
-  Object.entries(ADSTERRA_FIELDS).forEach(([elId, cfgKey]) => {
-    const el = document.getElementById(elId);
-    if (el) el.value = cfg[cfgKey] || '';
-  });
-  Object.entries(ADSTERRA_BANNER_FIELDS).forEach(([, cfgKey]) => {
-    if (String(cfg[cfgKey] || '').trim()) activeCount++;
-  });
-  document.getElementById('adsterraStatus').textContent = activeCount
-    ? `${activeCount} of ${Object.keys(ADSTERRA_BANNER_FIELDS).length} banner keys configured`
-    : 'No Adsterra banner keys configured yet';
-  const duplicateStatus = document.getElementById('adsterraDuplicateStatus');
-  const duplicateGroups = _adsterraDuplicateGroups(cfg);
-  if (duplicateStatus) {
-    duplicateStatus.textContent = duplicateGroups.length
-      ? 'Shared key pruned: ' + duplicateGroups.map(sizes => sizes.join(' + ')).join('; ') +
-        '. The controller prefers a unique key and limits shared-key embeds; use a separate key for each size if you want every unit available.'
-      : '';
-  }
-});
+if (_mzField('mizanoraForm')) {
+  db.ref('app_config/mizanoraAds').on('value', snap => {
+    _mzConfig = Object.assign({}, MIZANORA_DEFAULTS, snap.val() || {});
+    _mzRenderConfig();
+  }, () => { _mzRenderConfig(); });
+  _mzRenderConfig();
 
-document.getElementById('adsterraForm').onsubmit = async (e) => {
-  e.preventDefault();
-  const payload = {};
-  Object.entries(ADSTERRA_BANNER_FIELDS).forEach(([elId, cfgKey]) => {
-    payload[cfgKey] = document.getElementById(elId).value.trim();
+  _mzField('mizanoraForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const payload = {
+      enabled: _mzField('toggle-mizanoraEnabled').checked,
+      key: _mzField('mizanoraKey').value.trim(),
+      host: _mzField('mizanoraHost').value.trim() || MIZANORA_DEFAULTS.host,
+      slotType: _mzField('mizanoraSlotType').value,
+      count: Math.min(6, Math.max(1, parseInt(_mzField('mizanoraCount').value, 10) || 3)),
+      rotateMs: Math.min(60000, Math.max(3000, parseInt(_mzField('mizanoraRotate').value, 10) || 8000)),
+      houseAds: _mzField('toggle-mizanoraHouse').checked
+    };
+    try {
+      await db.ref('app_config/mizanoraAds').update(payload);
+      _mzConfig = Object.assign({}, _mzConfig, payload);
+      toast('Mizanora ad settings saved — live on every page');
+      if (window.MizanoraAds) { try { window.MizanoraAds.setConfig(payload); } catch (_) {} }
+    } catch (err) {
+      toast('Save failed — check your admin login', 'error');
+    }
   });
-  // Uses update() instead of set() — set() replaces the ENTIRE
-  // app_config/adsterra node with only these fields, which is normally
-  // fine since the form is always pre-filled with the current saved
-  // values before someone edits it. But if this form were ever submitted
-  // before its own db.ref(...).on('value', ...) listener above had
-  // finished its first read (a genuine race on a slow connection, or a
-  // browser autofill/reset quirk leaving a field blank), set() would
-  // SILENTLY WIPE OUT a working, previously-saved key for a size Muaaz
-  // never intended to touch — which looks exactly like "this one ad size
-  // just stopped loading" with no obvious cause. update() only touches
-  // the specific keys provided, so a moment like that can only ever clear
-  // the field that's actually blank, never accidentally erase a sibling
-  // key it never should have touched.
-  await db.ref('app_config/adsterra').update(payload);
-  toast('Adsterra banner keys saved — legacy backup fields were not changed');
-};
+
+  _mzField('mizanoraTestBtn').addEventListener('click', async () => {
+    const out = _mzField('mizanoraTestResult');
+    const host = (_mzField('mizanoraHost').value.trim() || MIZANORA_DEFAULTS.host).replace(/\/+$/, '');
+    const key = _mzField('mizanoraKey').value.trim();
+    const slot = _mzField('mizanoraSlotType').value;
+    out.style.display = 'block';
+    out.textContent = 'GET ' + host + '/api/ads/serve?key=' + (key ? key.slice(0, 4) + '…' : '(missing)') + '&slot=' + slot + '&count=1 …';
+    try {
+      const res = await fetch(host + '/api/ads/serve?key=' + encodeURIComponent(key) + '&slot=' + encodeURIComponent(slot) + '&count=1', { cache: 'no-store' });
+      let body;
+      try { body = await res.json(); } catch (_) { body = null; }
+      out.textContent = 'HTTP ' + res.status + '\n' + JSON.stringify(body, null, 2).slice(0, 4000);
+      if (body && body.ok && Array.isArray(body.ads) && body.ads.length) {
+        toast(body.ads.length + ' ad(s) served — the slots will fill', 'success');
+      } else if (body && body.ok) {
+        toast('API works but has no active campaign — create one in Mizanora → Admin → Ads', 'info');
+      } else {
+        toast('API error: ' + ((body && body.error) || 'HTTP ' + res.status), 'error');
+      }
+    } catch (err) {
+      out.textContent = 'Request failed: ' + (err && err.message ? err.message : err);
+      toast('Could not reach the Mizanora API', 'error');
+    }
+  });
+}
+
 
 // Monetization — Daraz / AliExpress affiliate deals (app_config/affiliate).
 // Kept strictly separate from the Adsterra controller: only tracked HTTPS
@@ -4375,7 +4262,8 @@ async function loadStreamErrorLogs() {
 }
 
 /* Reads the last 7 days' worth of ad load-confirmations and errors from
-   adAnalytics (written by js/ad-controller.js through _logLoad and _logError).
+   adAnalytics (legacy impression log; the Mizanora engine reports through the
+   Mizanora Ads API itself and keeps its own local diagnostics).
    This is deliberately a bounded, recent-only read
    (limitToLast) rather than scanning the whole node forever, since every
    page view across every ad slot on every page (including Privacy Policy
@@ -4600,7 +4488,7 @@ if (_exportJsonBtn) {
   });
 }
 
-/* ---- Ad density + rotation tester (MizanflixAdController control) ---- */
+/* ---- Ad density + rotation tester (js/mizanora-ads.js control) ---- */
 const _adDensitySelect = document.getElementById('adDensitySelect');
 if (_adDensitySelect) {
   db.ref('app_config/adDensity').once('value').then(snap => {
@@ -4648,8 +4536,8 @@ if (_adRotationBtn) {
   _adRotationBtn.addEventListener('click', () => {
     const box = document.getElementById('adRotationPreview');
     rotation += 1;
-    if (box) box.innerHTML = `<div style="min-height:64px;padding:12px;border:1px solid var(--border);border-radius:10px;color:var(--text-muted)">Frame rotation test #${rotation} — live banner slots were recycled by the new controller.</div>`;
-    if (window.MizanflixAdController) { try { window.MizanflixAdController.testRotation(); } catch (_) {} }
+    if (box) box.innerHTML = `<div style="min-height:64px;padding:12px;border:1px solid var(--border);border-radius:10px;color:var(--text-muted)">Rotation test #${rotation} — every Mizanora slot re-requests a creative.</div>`;
+    if (window.MizanoraAds) { try { window.MizanoraAds.refresh({ retry: true }); } catch (_) {} }
   });
 }
 
@@ -4663,8 +4551,8 @@ if (_adDebugToggle) {
   _adDebugToggle.addEventListener('change', () => {
     localStorage.setItem('mizanflix.admin', _adDebugToggle.checked ? '1' : '0');
     try { window.__MX_AD_DEBUG__ = _adDebugToggle.checked; } catch (_) {}
-    if (window.MizanflixAdController && typeof window.MizanflixAdController.renderDebug === 'function') {
-      try { window.MizanflixAdController.renderDebug(); } catch (_) {}
+    if (window.MizanoraAds && typeof window.MizanoraAds._renderDebug === 'function') {
+      try { window.MizanoraAds._config.debug = _adDebugToggle.checked; window.MizanoraAds._renderDebug(); } catch (_) {}
     }
     toast(_adDebugToggle.checked ? 'Ad slot debug ON — open a watch page to see slot status' : 'Ad slot debug OFF');
   });

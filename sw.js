@@ -16,7 +16,7 @@ const PRECACHE_ASSETS = [
 // Hosts/paths that must NEVER be cached or intercepted
 const BYPASS_PATTERNS = [
   '/admin', '/admin.html', '/admin-recover', '/admin-recover.html',
-  '/login', '/login.html', '/api/', 'mizanflix.vercel.app/api/', '/ad-frame.html',
+  '/login', '/login.html', '/api/', 'mizanflix.vercel.app/api/', 'mizanora.vercel.app/api/ads',
   // Only remote Firebase services are private/bypassed. The local, static
   // /vendor/firebase-compat.js bundle is safe to cache for repeat visits.
   'firebaseio', 'firebasedatabase.app', 'googleapis',

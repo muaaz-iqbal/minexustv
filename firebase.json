@@ -130,15 +130,6 @@
         ]
       },
       {
-        "source": "/ad-frame.html",
-        "headers": [
-          {
-            "key": "Cache-Control",
-            "value": "no-cache, must-revalidate"
-          }
-        ]
-      },
-      {
         "source": "/admin*",
         "headers": [
           {

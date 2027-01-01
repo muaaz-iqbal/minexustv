@@ -6,40 +6,34 @@ let JSDOM = null;
 try { ({ JSDOM } = await import('jsdom')); } catch { /* optional dev dependency */ }
 const test = JSDOM ? nodeTest : (name) => nodeTest(name, (t) => t.skip('jsdom unavailable — run: npm ci'));
 const html = fs.readFileSync('index.html', 'utf8');
-const controllerSource = fs.readFileSync('js/ad-controller.js', 'utf8');
+const engineSource = fs.readFileSync('js/mizanora-ads.js', 'utf8');
 const gradeCss = fs.readFileSync('css/cinema-grade.css', 'utf8');
 
-test('public debug overlay needs an explicit opt-in, not a saved admin preference', (t) => {
-  const dom = new JSDOM('<!doctype html><body></body>', {
+test('the ad debug overlay needs an explicit opt-in, not a saved admin preference', (t) => {
+  const dom = new JSDOM('<!doctype html><body><div class="ad-banner-slot"></div></body>', {
     url: 'https://minexustvs.web.app/', runScripts: 'outside-only', pretendToBeVisual: true
   });
   const { window } = dom;
   t.after(() => window.close());
   window.localStorage.setItem('mizanflix.admin', '1');
-  window.eval(controllerSource);
-  const controller = window.MizanflixAdController;
+  window.fetch = () => Promise.resolve({ status: 503, json: async () => ({ ok: false, error: 'Ads are switched off.' }) });
+  window.eval(engineSource);
+  const engine = window.MizanoraAds;
+  engine.init();
 
-  assert.equal(controller._debugEnabled(), false, 'saved admin preference is ignored on a public page');
-  assert.equal(controller.renderDebug(), null);
-  assert.equal(window.document.querySelectorAll('.mx-ad-debug-panel').length, 0);
+  assert.equal(engine._debugEnabled(), false, 'a saved admin preference is ignored on a public page');
+  assert.equal(window.document.querySelectorAll('#mxMizanoraDebug').length, 0);
 
-  window.__MX_AD_DEBUG__ = true;
-  assert.ok(controller.renderDebug(), 'an explicit admin preview can opt in');
-  assert.equal(window.document.querySelectorAll('.mx-ad-debug-panel').length, 1);
-
-  delete window.__MX_AD_DEBUG__;
-  assert.equal(controller.renderDebug(), null, 'removing opt-in removes the overlay');
-  assert.equal(window.document.querySelectorAll('.mx-ad-debug-panel').length, 0);
-
-  window.history.replaceState({}, '', '/?addebug=1');
-  assert.ok(controller.renderDebug(), 'the documented query flag still enables diagnostics');
-  assert.equal(window.document.querySelectorAll('.mx-ad-debug-panel').length, 1);
+  window.history.replaceState({}, '', '/?adsdebug=1');
+  assert.equal(engine._debugEnabled(), true, 'the documented query flag enables diagnostics');
+  assert.ok(engine._renderDebug(), 'the panel renders');
+  assert.equal(window.document.querySelectorAll('#mxMizanoraDebug').length, 1);
 });
 
-test('inline inspector and shared controller share one panel id', () => {
-  assert.ok(html.includes("panel.id = 'mxAdControllerDebug'"));
-  assert.ok(!html.includes("panel.id = 'mxAdSlotInspector'"), 'fallback cannot create a second overlay');
-  assert.ok(html.includes('activeEngine.renderDebug()'), 'available controller owns diagnostics');
+test('the inline inspector delegates to the single ad engine panel', () => {
+  assert.ok(html.includes('mxMizanoraDebug'), 'the panel id is owned by the engine');
+  assert.ok(!html.includes("panel.id = 'mxAdControllerDebug'"), 'no second overlay can be created');
+  assert.ok(html.includes('MizanoraAds._renderDebug()'), 'the page delegates diagnostics to the engine');
 });
 
 test('developer page sections stay inside their view and reuse the full profile', () => {

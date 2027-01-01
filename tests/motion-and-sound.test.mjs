@@ -29,13 +29,10 @@ test('external player frames are unsandboxed while ad frames stay contained', ()
   assert.ok(!ytFactory.includes("setAttribute('sandbox'"), 'YouTube fallback must not reintroduce a sandbox');
   assert.ok(idx.includes("frame.removeAttribute('sandbox');"), 'replacement/dock path re-asserts compatibility');
 
-  const adController = fs.readFileSync('js/ad-controller.js', 'utf8');
-  const adStart = adController.indexOf('frame.src =');
-  const adEnd = adController.indexOf('record.frame = frame;', adStart);
-  assert.ok(adStart > -1 && adEnd > adStart, 'ad frame factory must exist');
-  const adFactory = adController.slice(adStart, adEnd);
-  assert.ok(adFactory.includes("frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms');"));
-  assert.ok(!/allow-popups|allow-top-navigation/.test(adFactory), 'first-party ads cannot open popups or redirect the top page');
+  const adEngine = fs.readFileSync('js/mizanora-ads.js', 'utf8');
+  assert.ok(adEngine.includes('noopener sponsored nofollow'), 'ad links are rel="noopener sponsored nofollow"');
+  assert.ok(adEngine.includes("_blank', 'noopener'"), 'an ad click opens a new tab with noopener');
+  assert.ok(!/allow-popups|allow-top-navigation/.test(adEngine), 'ads cannot open popups or redirect the top page');
 });
 
 /* ---- Sound engine -------------------------------------------------- */

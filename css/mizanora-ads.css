@@ -1,109 +1,334 @@
-/* Mizanora Ads — layout for slots owned by js/mizanora-ads.js (2027-01)
+/* Mizanora Ads — the site's only ad layout (v2, 2027-01)
  *
- * The Adsterra frame controller reserves a fixed-height shell per format
- * (css/ad-slot-states.css + the inline #adsterraSlot… rules on index.html)
- * because an <iframe> paints asynchronously. A Mizanora creative is real DOM
- * inside the page, so the shell must instead size to its content: no fixed
- * height, no clipping, no aspect-ratio lock.
+ * Replaces css/adsterra-slot.css and css/ad-slot-states.css. There is no ad
+ * iframe any more: js/mizanora-ads.js renders a real DOM creative inside the
+ * existing mount points, so every box here sizes to its content and collapses
+ * completely when a slot has no creative.
  *
- * Visibility itself is still owned by css/ad-slot-states.css. The bridge adds
- * the same `ad-banner-visible` class the controller uses, so a claimed slot
- * and its wrapper (.ad-pair / .mx-adsterra-slot / .ad-grid-card / ribbon) are
- * shown by the existing lifecycle rules instead of fighting them here.
+ * State contract (set by the engine):
+ *   [data-mz-slot]              – claimed, still loading  → collapsed
+ *   .mz-ad-filled               – creative rendered       → visible
+ *   .mz-ad-house                – local house creative (network had nothing)
+ *   [data-mz-state="closed"]    – visitor closed the ad    → collapsed
  */
 
-/* ---- the claimed shell ------------------------------------------------- */
-.ad-banner-slot.mx-mz-slot,
-[class*="ad-banner-slot-"].mx-mz-slot,
-.ad-slot-adsterra.mx-mz-slot,
-.ad-slot-policy.mx-mz-slot,
-[id^="adsterraSlot"].mx-mz-slot {
-  position: relative;
-  display: block !important;
-  visibility: visible !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  height: auto !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  aspect-ratio: auto !important;
-  overflow: visible !important;
-  contain: none !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-  background: transparent !important;
-  transform: none !important;
+/* ---- un-filled slots collapse completely ------------------------------ */
+.ad-banner-slot,
+.mz-ad-slot,
+[data-mz-ads],
+.ad-slot-policy,
+.ad-slot-mizanora,
+[class*="ad-banner-slot-"],
+[id^="mzAdSlot"] {
+  display: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: hidden;
 }
 
-/* The Mizanora creative already carries its own "Ad" badge; the Adsterra
-   label strip would duplicate it. */
-.ad-banner-slot.mx-mz-slot::before,
-.ad-banner-slot.mx-mz-slot::after,
-.ad-slot-adsterra.mx-mz-slot::before,
-.ad-slot-adsterra.mx-mz-slot::after,
-.ad-slot-policy.mx-mz-slot::before,
-.ad-slot-policy.mx-mz-slot::after {
-  content: none !important;
+/* Retired Adsterra mount points are never inventory. */
+div.ad-slot,
+div.mx-ad-rail-slot,
+div.ad-banner-slot-native,
+#mzAdSlotNative,
+#adSlotPlayer,
+#adSlotHomeTop,
+#adSlotHomeMid {
   display: none !important;
 }
 
-/* ---- wrappers stay visible while a Mizanora slot is inside ------------ */
-.ad-pair:has(.mx-mz-slot),
-.mx-adsterra-slot:has(.mx-mz-slot),
-.mx-ad-ribbon:has(.mx-mz-slot),
-.mx-studio-sponsored:has(.mx-mz-slot),
-.ad-grid-card:has(.mx-mz-slot) {
-  height: auto !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  overflow: visible !important;
-}
-.ad-pair:has(.mx-mz-slot) { display: grid !important; }
-.mx-adsterra-slot:has(.mx-mz-slot) { display: flex !important; }
-.mx-ad-ribbon:has(.mx-mz-slot) { display: flex !important; }
-
-/* ---- the creative ----------------------------------------------------- */
-.mx-mz-slot > .mza-creative,
-.mx-mz-slot > .mza-card,
-.mx-mz-slot > .mza-slot,
-.mx-mz-slot > .mza-video {
+/* ---- a filled slot is a normal block of the page ---------------------- */
+.ad-banner-slot.mz-ad-filled,
+.mz-ad-slot.mz-ad-filled,
+.ad-slot-policy.mz-ad-filled,
+.ad-slot-mizanora.mz-ad-filled,
+[class*="ad-banner-slot-"].mz-ad-filled,
+[id^="mzAdSlot"].mz-ad-filled,
+.mz-ad-filled[data-mz-ads] {
+  display: block;
+  position: relative;
   width: 100%;
+  max-width: 100%;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+  overflow: visible;
+  contain: none;
+  margin: 14px auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 16px;
+  transform: none;
+  box-shadow: 0 10px 28px -18px rgba(0, 0, 0, .85);
+}
+
+/* ---- wrappers: visible only when their slot really has an ad ---------- */
+.mx-ad-slot-wrap,
+.mx-ad-ribbon,
+.mx-ad-boundary,
+.ad-pair,
+.ad-grid-card,
+.mx-studio-sponsored {
+  display: none;
+}
+.mx-ad-slot-wrap:has(.mz-ad-filled),
+.mx-ad-ribbon:has(.mz-ad-filled),
+.mx-ad-boundary:has(.mz-ad-filled),
+.ad-pair:has(.mz-ad-filled),
+.ad-grid-card:has(.mz-ad-filled),
+.mx-studio-sponsored:has(.mz-ad-filled) {
+  display: flex;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+}
+.mx-ad-slot-wrap:has(.mz-ad-filled) {
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: min(970px, calc(100% - 28px));
+  margin: 14px auto;
+}
+.ad-pair:has(.mz-ad-filled) {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  align-items: center;
+}
+.ad-pair:has(.mz-ad-filled) .ad-banner-slot.mz-ad-filled,
+.ad-pair:has(.mz-ad-filled) .ad-slot-mizanora.mz-ad-filled { margin: 0; }
+/* An affiliate banner keeps its own place even when the ad slot is empty. */
+.ad-pair:has(.mx-aff-banner-slot:not([hidden])) { display: grid; }
+.mx-studio-sponsored:has(.mz-ad-filled) { justify-content: center; }
+
+/* ---- the creative cards ---------------------------------------------- */
+.mz-card {
+  display: flex;
+  position: relative;
+  gap: 14px;
+  align-items: center;
   box-sizing: border-box;
-  border-radius: 14px;
+  width: 100%;
+  min-height: 96px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  color: #fff;
+  text-decoration: none;
+  cursor: pointer;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0B6B45, #0E8556);
+  transition: transform .2s ease, box-shadow .2s ease;
 }
-.mx-mz-slot > .mza-card { min-height: 0; }
-.mx-mz-slot .mza-badge,
-.mx-mz-slot .mza-close { z-index: 8; }
-/* Nothing but the creative may stretch the ad shell on a phone. */
-@media (max-width: 560px) {
-  .mx-mz-slot > .mza-creative { padding: 12px 14px; }
+.mz-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px -18px rgba(11, 107, 69, .9);
 }
+.mz-banner-pic { position: absolute; inset: 0; }
+.mz-banner-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mz-banner-shade {
+  position: absolute; inset: 0;
+  background: linear-gradient(120deg, rgba(4, 30, 20, .92), rgba(4, 30, 20, .55) 55%, rgba(4, 30, 20, .22));
+}
+.mz-banner-body { position: relative; z-index: 2; min-width: 0; flex: 1; }
+.mz-banner-title {
+  font: 800 15px/1.3 -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mz-banner-sub {
+  font: 500 12.5px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif;
+  opacity: .9; margin-top: 3px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.mz-banner-price { font: 800 13px/1 -apple-system, "Segoe UI", Roboto, sans-serif; color: #F2C766; margin-top: 5px; }
+.mz-banner-cta,
+.mz-product-cta {
+  display: inline-block;
+  margin-top: 9px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #F2C766;
+  color: #073D28;
+  font: 800 12px/1 -apple-system, "Segoe UI", Roboto, sans-serif;
+  white-space: nowrap;
+}
+
+/* product card */
+.mz-product {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  min-height: 0;
+  background: linear-gradient(180deg, #12241d, #0b1712);
+  border: 1px solid rgba(255, 255, 255, .08);
+}
+.mz-product-pic { width: 100%; aspect-ratio: 16/10; overflow: hidden; background: #0b1712; }
+.mz-product-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mz-product-body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; }
+.mz-product-name {
+  font: 700 13.5px/1.35 -apple-system, "Segoe UI", Roboto, sans-serif;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.mz-product-row { display: flex; align-items: baseline; gap: 8px; }
+.mz-product-price { font: 800 15px/1 -apple-system, "Segoe UI", Roboto, sans-serif; color: #F2C766; }
+.mz-product-old { font: 500 11px/1 -apple-system, "Segoe UI", Roboto, sans-serif; opacity: .6; text-decoration: line-through; }
+.mz-product-cta { align-self: flex-start; margin-top: 2px; }
+
+/* video player */
+.mz-video {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16/9;
+  max-height: 420px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #000;
+}
+.mz-video-vertical { aspect-ratio: 9/16; max-width: 330px; margin: 0 auto; }
+.mz-v-play {
+  position: absolute; inset: 0; z-index: 3;
+  display: grid; place-items: center;
+  border: 0; background: rgba(0, 0, 0, .28);
+  color: #fff; cursor: pointer;
+}
+.mz-v-play i {
+  width: 58px; height: 58px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: rgba(11, 107, 69, .95);
+  font-size: 20px; padding-left: 4px;
+  box-shadow: 0 10px 26px -6px rgba(0, 0, 0, .7);
+}
+.mz-v-mute {
+  position: absolute; right: 8px; top: 8px; z-index: 5;
+  width: 30px; height: 30px; border: 0; border-radius: 50%;
+  background: rgba(0, 0, 0, .55); color: #fff; cursor: pointer; font-size: 13px;
+}
+.mz-v-bar {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 4;
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, .82));
+  pointer-events: none;
+}
+.mz-v-label {
+  flex: 1; min-width: 0; color: #fff;
+  font: 700 13px/1.3 -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .8);
+}
+.mz-v-cta {
+  pointer-events: auto; border: 0; cursor: pointer;
+  padding: 8px 12px; border-radius: 999px;
+  background: #F2C766; color: #073D28;
+  font: 800 11px/1 -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* custom HTML creative */
+.mz-html { display: block; padding: 0; background: none; min-height: 0; }
+.mz-html > * { max-width: 100%; }
+
+/* ---- badge + close ---------------------------------------------------- */
+.mz-ad-badge {
+  position: absolute; top: 8px; left: 8px; z-index: 6;
+  padding: 3px 7px; border-radius: 8px;
+  background: rgba(7, 61, 40, .88); color: #fff;
+  font: 800 9px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: .08em; text-transform: uppercase;
+  pointer-events: none;
+}
+.mz-ad-house .mz-ad-badge { background: rgba(70, 52, 12, .9); color: #F2C766; }
+.mz-ad-close {
+  position: absolute; top: 6px; right: 6px; z-index: 7;
+  width: 22px; height: 22px; border: 0; border-radius: 50%;
+  background: rgba(0, 0, 0, .5); color: #fff;
+  font: 700 13px/20px -apple-system, "Segoe UI", Roboto, sans-serif;
+  cursor: pointer; display: grid; place-items: center;
+}
+.mz-ad-close:hover { background: rgba(0, 0, 0, .75); }
 
 /* ---- inside a 2/3 poster grid card ------------------------------------ */
-.ad-grid-card.mx-grid-ad .ad-grid-frame .mx-mz-slot {
-  position: absolute;
-  inset: 0;
-  display: flex !important;
+.ad-grid-card.mx-grid-ad {
+  grid-column: auto;
+  margin: 0;
+  aspect-ratio: 2/3;
+  border-radius: var(--card-radius, 14px);
+  border: 1px solid var(--border, rgba(255, 255, 255, .1));
+  background: linear-gradient(180deg, var(--bg3, #151822), var(--bg2, #0d0f16));
+  overflow: hidden;
   align-items: stretch;
-  justify-content: center;
-  width: 100% !important;
-  height: 100% !important;
-  max-height: none !important;
-  transform: none !important;
+  justify-content: stretch;
 }
-.ad-grid-card.mx-grid-ad .ad-grid-frame .mx-mz-slot > .mza-card,
-.ad-grid-card.mx-grid-ad .ad-grid-frame .mx-mz-slot > .mza-creative {
+.ad-grid-card.mx-grid-ad > .ad-grid-frame {
+  position: relative;
+  inset: auto;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.ad-grid-card.mx-grid-ad > .ad-grid-frame > .mz-ad-filled {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.ad-grid-card.mx-grid-ad > .ad-grid-frame > .mz-ad-filled > .mz-card {
   height: 100%;
   min-height: 100%;
   border-radius: 0;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  padding: 0;
 }
-.ad-grid-card.mx-grid-ad .ad-grid-frame .mx-mz-slot > .mza-card .mza-pimg {
-  flex: 1 1 auto;
-  height: auto;
-  min-height: 55%;
-}
-.ad-grid-card:has(.mx-mz-slot) > .ad-grid-badge { display: none; }
+.ad-grid-card.mx-grid-ad .mz-banner-body { padding: 14px; }
+.ad-grid-card.mx-grid-ad .mz-banner-title { white-space: normal; }
+.ad-grid-card.mx-grid-ad .mz-product-pic { flex: 1 1 auto; aspect-ratio: auto; min-height: 45%; }
+.ad-grid-card .ad-grid-badge { display: none; }
 
-/* ---- a wide ribbon / leaderboard slot keeps its Adsterra neighbours --- */
-.mx-ad-ribbon .mx-mz-slot { max-width: min(728px, 100%); margin: 0 auto; }
+/* ---- rails / ribbons -------------------------------------------------- */
+.mx-ad-ribbon {
+  grid-column: 1 / -1;
+  justify-content: center;
+  margin: 10px 0;
+}
+.mx-ad-ribbon .mz-ad-filled { max-width: min(728px, 100%); margin: 0 auto; }
+
+/* ---- motion presets (prefers-reduced-motion safe) --------------------- */
+.mz-anim-float { animation: mz-float 4.5s ease-in-out infinite; }
+@keyframes mz-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.mz-anim-pulse { animation: mz-pulse 2.6s ease-in-out infinite; }
+@keyframes mz-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(242, 199, 102, .45); } 50% { box-shadow: 0 0 0 12px rgba(242, 199, 102, 0); } }
+.mz-anim-pop { animation: mz-pop .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes mz-pop { 0% { transform: scale(.94); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.mz-anim-shine { overflow: hidden; }
+.mz-anim-shine::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, .4) 50%, transparent 65%);
+  transform: translateX(-130%);
+  animation: mz-shine 3.2s ease-in-out infinite;
+}
+@keyframes mz-shine { 0%, 60% { transform: translateX(-130%); } 100% { transform: translateX(130%); } }
+.mz-anim-gradient { background-size: 220% 220%; animation: mz-gradient 8s ease infinite; }
+@keyframes mz-gradient { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@media (prefers-reduced-motion: reduce) {
+  .mz-anim-float, .mz-anim-pulse, .mz-anim-pop, .mz-anim-gradient, .mz-anim-shine::after {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+/* ---- phones ----------------------------------------------------------- */
+@media (max-width: 560px) {
+  .mz-card { flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; }
+  .mz-banner-cta, .mz-product-cta { align-self: flex-start; }
+  .mz-ad-filled { margin: 12px auto; border-radius: 14px; }
+  .ad-banner-slot-728x90 { display: none !important; }
+}

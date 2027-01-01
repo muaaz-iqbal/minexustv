@@ -1,125 +1,149 @@
-# Mizanora Ads — site-wide ad network integration (2027-01)
+# MIZANORA ADS — site ka wahid ad system (v2)
 
-**Short version (Roman Urdu):** Mizanora ka ad API (embed script + `mza_…` key)
-ab Minexus/Mizanflix ke **har ad slot** par lagaya gaya hai. Slot pehle Mizanora
-se bharta hai, aur agar Mizanora koi creative na de (ya script load na ho) to
-wahi slot wapas Adsterra ko mil jata hai — is liye koi ad space khali nahi
-rehta aur page par kabhi do ads ek hi slot mein nahi aate.
+**Status:** Adsterra, uska iframe document (`ad-frame.html`), uska controller
+(`js/ad-controller.js`), uske 8 banner keys, uske toggles aur uske do
+stylesheets — sab **delete** ho chuke hain. Site par har ad ab sirf
+**Mizanora Ads API** se aata hai, aur `js/mizanora-ads.js` khud render karta
+hai. Koi iframe, koi third-party loader, koi fallback network nahi.
 
-## Files
+---
 
-| File | Role |
+## 1. Files
+
+| File | Kaam |
 | --- | --- |
-| `js/mizanora-ads.js` | The bridge: claims slots, loads the embed, confirms fills, falls back to Adsterra. |
-| `css/mizanora-ads.css` | Slot layout for Mizanora creatives (no fixed Adsterra shell height, grid-card fit). |
-| `js/ad-controller.js` | Gives up any slot another network owns (`data-mz-ads`) and unregisters it. |
-| `ad-frame.html` | Unchanged — Adsterra's own frame, used only for fallback slots. |
+| `js/mizanora-ads.js` | **Wahid ad engine** (`window.MizanoraAds`). Slots claim karta hai, `/api/ads/serve` se creatives laata hai, render + rotate + track karta hai. |
+| `css/mizanora-ads.css` | **Wahid ad stylesheet**. Khali slot `display:none`; sirf `.mz-ad-filled` visible; banner / product / video / grid card / house card sab yahin. |
+| `js/ad-grid.js` | Poster grid aur feed ke andar ad cells (`MizanoraAds.placement().gridInterval`, phir `MizanoraAds.scan()`). |
+| `admin.html` → **Mizanora Ads** card | Key, host, slot type, count, rotation, house ads, API test, debug. `app_config/mizanoraAds` me save. |
 
-Every advertising page loads the bridge right after the frame controller:
+Deleted forever (dobara na banaayein): `ad-frame.html`, `js/ad-controller.js`,
+`css/adsterra-slot.css`, `css/ad-slot-states.css`, `ADSTERRA_SLOTS.md`,
+`docs/ad-lifecycle-recovery.md`.
 
-```html
-<script src="/js/ad-controller.js?v=…"></script>
-<script src="/js/mizanora-ads.js?v=20270101"></script>
-```
+---
 
-The bridge boots itself on `DOMContentLoaded` (an explicit
-`window.MizanoraAds.init(db)` is optional and idempotent).
-
-## How a slot is filled
+## 2. Kaam kaise karta hai
 
 ```
-Adsterra controller registered the mount point (.ad-banner-slot / #adsterraSlot*)
-                          │
-        js/mizanora-ads.js claims it (data-mz-ads="auto", mx-mz-slot, ad-banner-visible)
-                          │  └─ controller.unregister(el) → no Adsterra iframe here
-                          ▼
-   https://mizanora.vercel.app/api/ads/embed.js?key=mza_…  (loaded once)
-                          │
-             POST/GET /api/ads/serve?key=…&slot=…&count=3
-                          │
-      creative (banner / product card / video / animation / HTML) rendered in the slot
-                          │
-        MutationObserver sees the creative → data-mz-state="filled"
-                          │
-   no creative within fillTimeoutMs, or the embed script fails to load
-                          ▼
-   slot released (data-mz-skip="1") → MizanflixAdController.scan(el) → Adsterra mounts
+page load
+  └─ mizanora-ads.js boot
+       ├─ config = DEFAULTS ← window.MX_MIZANORA_ADS ← RTDB app_config/mizanoraAds
+       ├─ scan(document)
+       │    ├─ slot selector: .ad-banner-slot, .mz-ad-slot, [data-mz-ads],
+       │    │   .ad-banner-slot-<size>, [id^="mzAdSlot"]
+       │    ├─ skip: content rails, retired admin mounts, data-mz-ads="off",
+       │    │   data-ad-disabled="1", disabled placement zone, 2nd slot in
+       │    │   the same boundary, slot over the per-view density cap
+       │    └─ claim → GET {host}/api/ads/serve?key&slot&count
+       │         ├─ ads.length > 0  → render (data-mz-source="mizanora")
+       │         └─ empty / error    → house creative (data-mz-source="house")
+       │                              ya houseAds:false par slot collapse
+       ├─ rotate every rotateMs (min 3s) jab ek se zyada creative milein
+       └─ impression / click → POST /api/ads/impression | /api/ads/click
 ```
 
-One ad per boundary (`.ad-pair`, `.mx-ad-boundary`, `.ad-grid-card`,
-`.mx-studio-sponsored`) and the same exclusions as the frame controller:
-retired IDs (`#adSlotPlayer`, `#adsterraSlotNative`, …), native mounts,
-horizontal rails (`.h-scroll`, `.ad-grid-rail-card`) and zones disabled by the
-admin placement policy.
+### Slot states (`data-mz-state`)
 
-## Configuration
+| State | Matlab |
+| --- | --- |
+| `loading` | serve request chal rahi hai (slot invisible rehta hai) |
+| `filled` | creative render ho gaya — `data-mz-source="mizanora"` network, `"house"` local |
+| `empty` | kuch nahi mila aur house ads off — slot `display:none` |
+| `closed` | user ne × dabaya — is load ke liye band |
 
-Defaults are in `DEFAULTS` at the top of `js/mizanora-ads.js`. Live values come
-from Firebase RTDB (public read, `/admin` writes it from the same project):
+### Density — per view, not per page
 
+Site SPA hai (ek waqt me ek `.view` visible). Cap har **view** ke andar ginte
+hain, warna home view poora budget kha jaata aur Developer / Islamic /
+Leaderboard views khali reh jaate. Defaults: `low 2`, `cinemasafe 3`,
+`balanced 4`, `high 6`. `app_config/adPlacement.maxAdsPerViewport` isse aur
+kam kar sakta hai.
+
+---
+
+## 3. Config
+
+Runtime precedence: `DEFAULTS` → `window.MX_MIZANORA_ADS` → RTDB
+`app_config/mizanoraAds` (live, `on('value')`).
+
+```json
+{
+  "enabled": true,
+  "key": "mza_RHJsd61iapuJXF1dB17XtJy5",
+  "host": "https://mizanora.vercel.app",
+  "slotType": "auto",
+  "count": 3,
+  "rotateMs": 8000,
+  "requestTimeoutMs": 9000,
+  "density": "high",
+  "houseAds": true,
+  "lazy": true
+}
 ```
-app_config/mizanoraAds
-  {
-    "enabled": true,            // false → bridge stands down, Adsterra keeps everything
-    "key": "mza_RHJsd61iapuJXF1dB17XtJy5",
-    "host": "https://mizanora.vercel.app",
-    "slotType": "auto",         // auto | banner | product | video | animation | html
-    "rotateMs": 8000,           // 3000–60000, the embed rotates creatives itself
-    "fillTimeoutMs": 6000,      // 2000–30000 before a slot falls back to Adsterra
-    "maxSlots": 0,              // 0 = no cap: every eligible mount point is claimed
-    "fallbackAdsterra": true    // false → a slot that Mizanora cannot fill stays empty
-  }
-```
 
-Per-slot overrides (no JS change needed):
+Related config: `app_config/adDensity` (`low|balanced|high|cinemasafe`),
+`app_config/adPlacement` (`zones`, `maxAdsPerViewport`, `gridInterval`,
+`ribbonInterval`).
 
-```html
-<div class="ad-banner-slot" data-mz-type="product"></div>
-<div class="ad-pair" data-mz-type="video">…</div>
-<div class="ad-banner-slot" data-mz-ads="off"></div>  <!-- keep this one on Adsterra -->
-```
+---
 
-The key is a **public embed key** — it is the same value Mizanora tells you to
-paste into the `<script>` tag, and the serve endpoint still validates the
-publisher origin. Rotate it in `app_config/mizanoraAds` (no redeploy needed:
-the live listener swaps the key, reloads the embed and re-claims the slots).
-
-## Diagnostics
-
-Open any advertising page with `?addebug=1` (frame controller panel) or run in
-the console — the Mizanora bridge has its own report:
+## 4. Public API
 
 ```js
-MizanoraAds.report()          // id, slotType, zone, state, live, key mask
-MizanoraAds.providerReport()  // primary: mizanora, claimed/filled counts, embed loaded
-MizanoraAds.config()          // effective configuration (key masked)
-MizanoraAds.refresh()         // re-scan the DOM after a manual edit
-MizanoraAds.refresh({retry:true}) // retry slots that failed earlier
-MizanoraAds.disable()         // release everything back to Adsterra right now
+MizanoraAds.init(db)              // boot (script khud bhi kar leta hai)
+MizanoraAds.scan(root)            // naye DOM nodes ke slots claim karo
+MizanoraAds.refresh({retry:true}) // cache clear + sab slots dobara
+MizanoraAds.report()              // har slot: state, source, view, error
+MizanoraAds.api()                 // last serve: url, status, ok, error, ads
+MizanoraAds.providerReport()      // slots / filled / network / house / lastError
+MizanoraAds.setConfig({...})      // live apply (admin card yahi use karta hai)
+MizanoraAds.config()              // effective config (key masked)
+MizanoraAds.releaseAll()          // sab slots wapas khaali
+MizanoraAds.version               // "2.0.0"
 ```
 
-On `/admin` the bridge stays off (it is not public inventory); append
-`?mzads=1` to preview it there.
+---
 
-## Acceptance checklist (production, incognito)
+## 5. Admin panel (Admin → Monetization → Mizanora Ads)
 
-1. Network shows `embed.js` from `mizanora.vercel.app`, then a
-   `/api/ads/serve?key=…` request, then the creative image/video.
-2. The slot in DevTools has `data-mz-ads="auto"`, `data-mz-state="filled"`,
-   classes `mx-mz-slot ad-banner-visible`, and no `/ad-frame.html` iframe.
-3. `MizanoraAds.report()` lists the slot as `filled`.
-4. With `app_config/mizanoraAds.enabled = false`, the same page shows the
-   Adsterra frame again at that slot (proves the fallback works).
+- **API key / host / slot type / count / rotation** — save karte hi
+  `app_config/mizanoraAds` me jaate hain aur `MizanoraAds.setConfig()` se
+  foran apply hote hain (page reload ki zarurat nahi).
+- **Test API now** — `GET {host}/api/ads/serve?key&slot&count=1` chala kar HTTP
+  status + poora JSON dikhata hai. `200 OK` ka matlab ad nahi: `{"ok":true,
+  "ads":[]}` ka matlab server par koi scheduled campaign / budget khatam /
+  key ka `allowedAds` mismatch hai.
+- **House ads** — off karein to network khali hote hi slot collapse ho jaata
+  hai (kabhi bhi khali dabba nahi).
+- **Rotation test** — `MizanoraAds.refresh({retry:true})`.
+- **Debug** — `?adsdebug=1` (ya `?addebug=1`) par live panel `#mxMizanoraDebug`.
 
-If serve returns nothing for your origin, confirm in the Mizanora dashboard
-that the key is active and that `minexustvs.web.app` / `mizanflix.vercel.app`
-are in the allowed origins for that key. Empty serve responses are not retried
-in a loop: the slot is marked `data-mz-skip="1"` and handed to Adsterra, and
-`MizanoraAds.refresh({retry:true})` (or a config edit) clears that guard.
+---
 
-## Reverting
+## 6. Debug / troubleshooting
 
-Set `app_config/mizanoraAds/enabled = false` (instant, no deploy), or remove the
-`/js/mizanora-ads.js` and `/css/mizanora-ads.css` tags from the pages. Because
-the bridge was the only thing adding `data-mz-ads`, the Adsterra frame
-controller immediately owns every slot again.
+| Symptom | Check |
+| --- | --- |
+| Slot dikh hi nahi raha | `?adsdebug=1` → panel me last serve HTTP status. 503/"Ads are switched off" = server config `siteMeta/ads.enabled`. |
+| `data-mz-source="house"` | Network ne kuch nahi diya — campaign schedule karein ya house ads chhod dein. |
+| Chhoti width ka creative | `mzAdSlot320x50` jaise fixed-size cells content ke hisaab se fit hote hain (`_fit()` inline `!important`). |
+| Slot neeche khali | Us view ka density cap khatam — density badhaayein ya `maxAdsPerViewport` hatayein. |
+| Sab slots khali | `app_config/mizanoraAds.enabled` false, key invalid, ya `admin.html` (wahan engine kabhi nahi chalta). |
+
+---
+
+## 7. Tests
+
+`tests/mizanora-ads.test.mjs` (jsdom + stubbed fetch) cover karta hai:
+
+- serve se aaya banner/product render hota hai, `rel="noopener sponsored nofollow"`;
+- khali answer → house creative, `House ad` badge, koi tracking nahi;
+- API error → `data-mz-error` + house fallback, `houseAds:false` par collapse;
+- rails / retired mounts / `data-mz-ads="off"` / disabled zone / admin page claim nahi hote;
+- per-view density cap aur boundary par ek hi creative;
+- impression/click token POST, rotation, `enabled:false` par release;
+- har page `mizanora-ads.js` + `css/mizanora-ads.css` load karta hai aur deleted
+  runtime files ko reference nahi karta.
+
+Run: `npm test`.

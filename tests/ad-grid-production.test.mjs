@@ -28,13 +28,13 @@ test('feed helper inserts one ad after every four cards and never trails the las
   } finally { dom.window.close(); }
 });
 
-test('DOM injection is idempotent and leaves mounting to the controller scan', () => { const dom = gridDom();
+test('DOM injection is idempotent and leaves rendering to the ad engine scan', () => { const dom = gridDom();
   try {
     const { window } = dom;
     const root = window.document.getElementById('root');
     root.innerHTML = Array.from({ length: 8 }, (_, i) => `<div class="card" data-key="${i}">${i}</div>`).join('');
     let scans = 0;
-    window.MizanflixAdController = { scan: () => { scans += 1; } };
+    window.MizanoraAds = { scan: () => { scans += 1; } };
     assert.equal(window.AdGrid.inject(root), 1);
     assert.equal(root.querySelectorAll('[data-ad-grid-card="1"]').length, 1);
     assert.equal(window.AdGrid.inject(root), 0);
@@ -43,11 +43,11 @@ test('DOM injection is idempotent and leaves mounting to the controller scan', (
   } finally { dom.window.close(); }
 });
 
-test('grid cadence uses placement config and leaves unit selection to the controller', () => {
+test('grid cadence uses placement config and leaves creative selection to the engine', () => {
   const dom = gridDom();
   try {
     const { window } = dom;
-    window.MizanflixAdController = { getPlacementConfig: () => ({ gridInterval: 2 }), scan: () => {} };
+    window.MizanoraAds = { placement: () => ({ gridInterval: 2 }), scan: () => {} };
     const html = window.AdGrid.interleaveHtml(['<div class="card">1</div>', '<div class="card">2</div>', '<div class="card">3</div>', '<div class="card">4</div>', '<div class="card">5</div>'], { rail: false });
     assert.equal((html.match(/data-ad-grid-card="1"/g) || []).length, 2);
     assert.ok(!html.includes('data-ad-format='), 'a missing configured unit can fall back to another allowed size');
