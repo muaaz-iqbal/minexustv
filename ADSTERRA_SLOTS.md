@@ -1,5 +1,11 @@
 # MIZANFLIX advertising — naya frame controller
 
+> **2027-01 update:** every mount point listed here is now filled by the
+> Mizanora ads network first (`js/mizanora-ads.js`, see `MIZANORA_ADS.md`).
+> When Mizanora cannot fill a slot, the slot is released back to this frame
+> controller exactly as described below. A slot owned by Mizanora carries
+> `data-mz-ads` and is never registered or mounted by the controller.
+
 **Current system (2026-12-28):** `js/ad-controller.js` + `ad-frame.html`.
 The old `ads-engine.js`, `js/ad-slot-manager.js`, `js/adsterra-slot.js`,
 `srcdoc` producer and legacy native/social/Monetag/custom-HTML loaders are

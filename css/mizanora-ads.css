@@ -1,0 +1,109 @@
+/* Mizanora Ads — layout for slots owned by js/mizanora-ads.js (2027-01)
+ *
+ * The Adsterra frame controller reserves a fixed-height shell per format
+ * (css/ad-slot-states.css + the inline #adsterraSlot… rules on index.html)
+ * because an <iframe> paints asynchronously. A Mizanora creative is real DOM
+ * inside the page, so the shell must instead size to its content: no fixed
+ * height, no clipping, no aspect-ratio lock.
+ *
+ * Visibility itself is still owned by css/ad-slot-states.css. The bridge adds
+ * the same `ad-banner-visible` class the controller uses, so a claimed slot
+ * and its wrapper (.ad-pair / .mx-adsterra-slot / .ad-grid-card / ribbon) are
+ * shown by the existing lifecycle rules instead of fighting them here.
+ */
+
+/* ---- the claimed shell ------------------------------------------------- */
+.ad-banner-slot.mx-mz-slot,
+[class*="ad-banner-slot-"].mx-mz-slot,
+.ad-slot-adsterra.mx-mz-slot,
+.ad-slot-policy.mx-mz-slot,
+[id^="adsterraSlot"].mx-mz-slot {
+  position: relative;
+  display: block !important;
+  visibility: visible !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  overflow: visible !important;
+  contain: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  transform: none !important;
+}
+
+/* The Mizanora creative already carries its own "Ad" badge; the Adsterra
+   label strip would duplicate it. */
+.ad-banner-slot.mx-mz-slot::before,
+.ad-banner-slot.mx-mz-slot::after,
+.ad-slot-adsterra.mx-mz-slot::before,
+.ad-slot-adsterra.mx-mz-slot::after,
+.ad-slot-policy.mx-mz-slot::before,
+.ad-slot-policy.mx-mz-slot::after {
+  content: none !important;
+  display: none !important;
+}
+
+/* ---- wrappers stay visible while a Mizanora slot is inside ------------ */
+.ad-pair:has(.mx-mz-slot),
+.mx-adsterra-slot:has(.mx-mz-slot),
+.mx-ad-ribbon:has(.mx-mz-slot),
+.mx-studio-sponsored:has(.mx-mz-slot),
+.ad-grid-card:has(.mx-mz-slot) {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+.ad-pair:has(.mx-mz-slot) { display: grid !important; }
+.mx-adsterra-slot:has(.mx-mz-slot) { display: flex !important; }
+.mx-ad-ribbon:has(.mx-mz-slot) { display: flex !important; }
+
+/* ---- the creative ----------------------------------------------------- */
+.mx-mz-slot > .mza-creative,
+.mx-mz-slot > .mza-card,
+.mx-mz-slot > .mza-slot,
+.mx-mz-slot > .mza-video {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 14px;
+}
+.mx-mz-slot > .mza-card { min-height: 0; }
+.mx-mz-slot .mza-badge,
+.mx-mz-slot .mza-close { z-index: 8; }
+/* Nothing but the creative may stretch the ad shell on a phone. */
+@media (max-width: 560px) {
+  .mx-mz-slot > .mza-creative { padding: 12px 14px; }
+}
+
+/* ---- inside a 2/3 poster grid card ------------------------------------ */
+.ad-grid-card.mx-grid-ad .ad-grid-frame .mx-mz-slot {
+  position: absolute;
+  inset: 0;
+  display: flex !important;
+  align-items: stretch;
+  justify-content: center;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+  transform: none !important;
+}
+.ad-grid-card.mx-grid-ad .ad-grid-frame .mx-mz-slot > .mza-card,
+.ad-grid-card.mx-grid-ad .ad-grid-frame .mx-mz-slot > .mza-creative {
+  height: 100%;
+  min-height: 100%;
+  border-radius: 0;
+}
+.ad-grid-card.mx-grid-ad .ad-grid-frame .mx-mz-slot > .mza-card .mza-pimg {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 55%;
+}
+.ad-grid-card:has(.mx-mz-slot) > .ad-grid-badge { display: none; }
+
+/* ---- a wide ribbon / leaderboard slot keeps its Adsterra neighbours --- */
+.mx-ad-ribbon .mx-mz-slot { max-width: min(728px, 100%); margin: 0 auto; }
