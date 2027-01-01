@@ -96,6 +96,51 @@ img/video, start–end, priority, Active). Website side par sirf key chahiye —
 House ads ka faida: page par khali dabba nahi banta. Band karna ho to Admin →
 Mizanora Ads → **House ads** off — phir aisa slot `display:none` ho jata hai.
 
+## 2c. Official integration (Mizanora ke apne embed.js se)
+
+Yeh wahi tareeqa hai jo Mizanora shop **"Give this to the other website"** me
+deta hai:
+
+```html
+<!-- 1) head me ek line -->
+<script async src="https://mizanora.vercel.app/api/ads/embed.js?key=YOUR_API_KEY"></script>
+
+<!-- 2) jahan ad chahiye wahan slot -->
+<div data-mz-ads></div>              <!-- auto -->
+<div data-mz-ads="banner"></div>
+<div data-mz-ads="product"></div>    <!-- product card: photo, name, price -->
+<div data-mz-ads="video"></div>      <!-- mp4/webm/HLS/YouTube/FB/IG/TikTok/Vimeo -->
+<div data-mz-ads="animation"></div>
+<div data-mz-ads="html"></div>
+```
+
+`window.MZADS = { key: 'mza_…', rotate: 8000, auto: true }` (script se pehle) se
+auto top-banner bhi chalta hai, aur `window.MZADS_API.refresh()` late slots ke
+liye.
+
+**Hamari site par yeh dono cheezein maujood hain:**
+
+| Cheez | Kahan |
+| --- | --- |
+| Har slot par `data-mz-ads="…"` | index, policy pages, blog, aur in-feed grid cells (`data-mz-ads="product"`) |
+| Official script | Engine khud inject karta hai (`#mzads-embed`), `renderer: 'official'` par |
+
+### Renderer modes (Admin → Mizanora Ads → Renderer)
+
+| Mode | Kaam |
+| --- | --- |
+| `official` (default) | Mizanora ka `embed.js` slots bharta hai — bilkul documented integration. Engine chup rehta hai |
+| `native` | Site ka apna renderer (`js/mizanora-ads.js`) sab types khud banata hai |
+
+**Guardian (dono modes me safety):** official mode me engine har slot ko dekhta
+hai; jo slot `officialTimeoutMs` (default 7s) tak khaali rahe — script block,
+`ads: []`, ya network error — usko engine khud bhar deta hai (network ad ya house
+creative). Aur jab official script baad me woh slot paint kar de, engine turant
+us slot ko chhod deta hai (`_handOver`) — double creative kabhi nahi.
+
+Yani: **official API hi asli source hai**, engine sirf guarantee hai ke page par
+khali dabba na rahe.
+
 ## 3. Config
 
 Runtime precedence: `DEFAULTS` → `window.MX_MIZANORA_ADS` → RTDB

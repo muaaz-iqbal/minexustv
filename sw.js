@@ -5,7 +5,7 @@
    - Only caches verified HTTP 200 responses
    - Supports explicit SKIP_WAITING activation when user confirms update prompt */
 
-const CACHE_VERSION = 'mizanflix-cinema-v46-20270102ads3';
+const CACHE_VERSION = 'mizanflix-cinema-v47-20270102ads4';
 const STATIC_CACHE = CACHE_VERSION + '-static';
 
 const PRECACHE_ASSETS = [

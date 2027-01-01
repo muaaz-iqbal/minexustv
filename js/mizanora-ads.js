@@ -69,7 +69,14 @@
     density: 'high',
     houseAds: true,
     lazy: true,
-    debug: false
+    debug: false,
+    // 'official' = MIZANORA's own embed.js fills [data-mz-ads] slots (the
+    // documented integration), 'native' = this file renders them. In official
+    // mode this engine still guards every slot: whatever the embed leaves
+    // empty after officialTimeoutMs is filled natively (network or house), so a
+    // blocked/silent script can never leave a hole in the page.
+    renderer: 'official',
+    officialTimeoutMs: 7000
   };
 
   // House creatives: shown only when the network returns nothing, so a slot is
@@ -269,6 +276,8 @@
         houseAds: !falsey(merged.houseAds),
         lazy: !falsey(merged.lazy),
         placement: asObject(merged.placement),
+        renderer: String(merged.renderer || '').toLowerCase() === 'native' ? 'native' : 'official',
+        officialTimeoutMs: num(merged.officialTimeoutMs, 200, 30000, DEFAULTS.officialTimeoutMs),
         debug: !!merged.debug || debugRequested()
       };
     },
@@ -290,6 +299,13 @@
         return this;
       }
       // A key/host/type change invalidates every cached serve answer.
+      if (before.renderer !== this._config.renderer) {
+        clearTimeout(this._guardTimer);
+        clearTimeout(this._guardTimer2);
+        this.releaseAll();
+        this._cache.clear();
+        if (this._config.renderer === 'native') this._removeOfficial();
+      }
       if (before.key !== this._config.key || before.host !== this._config.host ||
           before.slotType !== this._config.slotType || before.count !== this._config.count ||
           before.density !== this._config.density) {
@@ -392,6 +408,10 @@
     },
 
     _typeFor(el) {
+      var official = el.getAttribute('data-mz-ads');
+      if (official && SLOT_TYPES.indexOf(String(official).toLowerCase()) >= 0) {
+        return slotType(official, this._config.slotType);
+      }
       var explicit = el.getAttribute('data-mz-type');
       if (explicit) return slotType(explicit, this._config.slotType);
       var boundary = this._boundary(el);
@@ -436,6 +456,7 @@
 
     scan(root) {
       if (!this._enabled()) return 0;
+      if (this._config.renderer === 'official') return this._officialScan(root);
       var scope = root && root.querySelectorAll ? root : doc;
       var found = [];
       if (scope.nodeType === 1 && scope.matches && scope.matches(SLOT_SELECTOR)) found.push(scope);
@@ -445,6 +466,70 @@
       var claimed = 0;
       for (var i = 0; i < found.length; i++) {
         if (this.claim(found[i])) claimed += 1;
+      }
+      if (this._debugEnabled()) this._renderDebug();
+      return claimed;
+    },
+
+    /* ------------------------------------------------- official embed mode */
+
+    _officialScript() {
+      return doc.getElementById('mzads-embed');
+    },
+
+    _loadOfficial() {
+      var existing = this._officialScript();
+      if (existing) return existing;
+      var script = doc.createElement('script');
+      script.id = 'mzads-embed';
+      script.async = true;
+      script.src = this._config.host.replace(/\/+$/, '') + '/api/ads/embed.js?key=' + encodeURIComponent(this._config.key);
+      script.setAttribute('data-mzads-embed', '1');
+      // If the shop is unreachable / blocked, the guardian fills everything.
+      script.onerror = () => this._guardian(true);
+      (doc.head || doc.documentElement).appendChild(script);
+      this._embedScript = script;
+      return script;
+    },
+
+    _removeOfficial() {
+      var script = this._officialScript();
+      if (script && script.parentNode) script.parentNode.removeChild(script);
+      try {
+        if (win.MZADS_API && typeof win.MZADS_API.disable === 'function') win.MZADS_API.disable();
+      } catch (_) {}
+    },
+
+    _officialScan(root) {
+      this._loadOfficial();
+      // The embed asks the same API, lazily per slot. Give it a fair head start,
+      // then claim whatever it left empty (empty answer, blocked script, …).
+      var timeout = this._config.officialTimeoutMs;
+      clearTimeout(this._guardTimer);
+      this._guardTimer = setTimeout(() => this._guardian(false), timeout);
+      clearTimeout(this._guardTimer2);
+      this._guardTimer2 = setTimeout(() => this._guardian(false), timeout * 2);
+      return 0;
+    },
+
+    // A slot counts as "already handled" when MIZANORA's embed rendered into it.
+    _officialOwned(el) {
+      if (!el) return false;
+      if (el.getAttribute('data-mza-skipped') === '1') return true;
+      if (el.querySelector('.mza-creative, .mza-slot, .mza-badge, .mza-close')) return true;
+      return false;
+    },
+
+    _guardian(immediate) {
+      if (!this._enabled() || this._config.renderer !== 'official') return 0;
+      var scope = doc;
+      var found = Array.prototype.slice.call(scope.querySelectorAll(SLOT_SELECTOR));
+      var claimed = 0;
+      for (var i = 0; i < found.length; i++) {
+        var el = found[i];
+        if (this._records.has(el) || this._officialOwned(el)) continue;
+        if (el.getAttribute('data-mz-state') === 'closed') continue;
+        if (this.claim(el)) claimed += 1;
       }
       if (this._debugEnabled()) this._renderDebug();
       return claimed;
@@ -605,6 +690,15 @@
     refresh(options) {
       var opts = options || {};
       if (!this._enabled()) return this;
+      if (this._config.renderer === 'official') {
+        this._cache.clear();
+        try {
+          if (win.MZADS_API && typeof win.MZADS_API.refresh === 'function') win.MZADS_API.refresh();
+        } catch (_) {}
+        this._officialScan(doc);
+        if (opts.retry) this._guardian(true);
+        return this;
+      }
       this._cache.clear();
       if (opts.retry) this.releaseAll();
       this.scan(doc);
@@ -613,6 +707,23 @@
       });
       if (this._debugEnabled()) this._renderDebug();
       return this;
+    },
+
+    _handOver(record) {
+      // Drop the record without touching the DOM: MIZANORA's own embed painted
+      // this slot and its creative must survive.
+      clearInterval(record.timer);
+      clearTimeout(record.timer);
+      record.timer = null;
+      this._records.delete(record.el);
+      try {
+        record.el.classList.remove('mz-ad-slot', 'mz-ad-filled', 'mz-ad-house', 'mz-ad-enter',
+          'mz-ad-banner', 'mz-ad-product', 'mz-ad-video', 'mz-ad-html', 'mz-ad-animation');
+        record.el.removeAttribute('data-mz-state');
+        record.el.removeAttribute('data-mz-slot');
+        record.el.removeAttribute('data-mz-source');
+        record.el.style.removeProperty('min-height');
+      } catch (_) {}
     },
 
     release(record) {
@@ -713,6 +824,8 @@
       var gap = Math.max(3000, Number(record.rotateMs) || this._config.rotateMs);
       var tick = () => {
         if (record.busy) return;
+        // The official embed took this slot over — stop rotating our creative.
+        if (this._officialOwned(record.el)) { this._handOver(record); return; }
         if (doc.hidden) return;
         // Never swap a creative the visitor cannot see: offscreen slots used to
         // rebuild themselves in bursts, which read as the page twitching.
@@ -1074,6 +1187,7 @@
       var rows = this.report();
       return {
         primary: this._enabled() ? 'mizanora' : 'none',
+        renderer: this._config.renderer,
         version: VERSION,
         slots: rows.length,
         filled: rows.filter(function (row) { return row.state === 'filled'; }).length,

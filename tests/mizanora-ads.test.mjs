@@ -50,7 +50,9 @@ function page(body, options = {}) {
     return Promise.resolve({ status: 204, ok: true, json: async () => ({}) });
   };
   window.open = () => null; // keep jsdom quiet; navigation itself is asserted through tracking
-  if (options.config) window.MX_MIZANORA_ADS = options.config;
+  // Native rendering is the default for these unit tests; the official
+  // embed.js path is exercised by its own tests below.
+  window.MX_MIZANORA_ADS = Object.assign({ renderer: 'native', officialTimeoutMs: 200 }, options.config || {});
   window.eval(engineSource);
   return { dom, window, engine: window.MizanoraAds, calls };
 }
@@ -86,6 +88,82 @@ test('every page loads the single ad engine and stylesheet, and no retired runti
   for (const retired of ['js/ad-controller.js', 'ad-frame.html', 'css/adsterra-slot.css', 'css/ad-slot-states.css']) {
     assert.ok(!fs.existsSync(path.join(root, retired)), `${retired} is deleted from the repo`);
   }
+});
+
+/* --------------------------------------------------- official embed mode */
+
+test('official mode loads MIZANORA\'s own embed.js and lets it own the slots', async () => {
+  const { dom, window } = page('<div class="ad-banner-slot" data-mz-ads="auto"></div>', { config: { renderer: 'official' } });
+  try {
+    await tick();
+    const script = window.document.getElementById('mzads-embed');
+    assert.ok(script, 'the documented one-line integration is injected');
+    assert.match(script.src, /mizanora\.vercel\.app\/api\/ads\/embed\.js\?key=mza_/);
+    assert.equal(script.async, true, 'it is loaded async, as documented');
+    assert.equal(window.MizanoraAds.report().length, 0, 'the engine does not fight the official renderer');
+  } finally { dom.window.close(); }
+});
+
+test('the guardian fills whatever the official script leaves empty', async () => {
+  const { dom, window } = page('<div class="ad-banner-slot" data-mz-ads="auto"></div>', {
+    config: { renderer: 'official', officialTimeoutMs: 200 }
+  });
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    const slot = window.document.querySelector('.ad-banner-slot');
+    assert.equal(window.MizanoraAds.report().length, 1, 'an empty slot is taken over after the grace period');
+    assert.equal(slot.getAttribute('data-mz-state'), 'filled');
+    assert.ok(slot.querySelector('.mz-card'), 'the fallback creative is a real card');
+  } finally { dom.window.close(); }
+});
+
+test('the guardian never overwrites a slot the official script already painted', async () => {
+  const { dom, window } = page('<div class="ad-banner-slot" data-mz-ads="auto"><div class="mza-creative">official</div></div>', {
+    config: { renderer: 'official', officialTimeoutMs: 200 }
+  });
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    const slot = window.document.querySelector('.ad-banner-slot');
+    assert.equal(window.MizanoraAds.report().length, 0, 'the official creative is left alone');
+    assert.equal(slot.querySelectorAll('.mza-creative').length, 1);
+    assert.equal(slot.querySelectorAll('.mz-card').length, 0, 'no second creative is injected');
+  } finally { dom.window.close(); }
+});
+
+test('switching renderer at runtime releases or claims the slots', async () => {
+  const { dom, window } = page('<div class="ad-banner-slot" data-mz-ads="auto"></div>');
+  try {
+    const engine = window.MizanoraAds;
+    await tick();
+    const slot = window.document.querySelector('.ad-banner-slot');
+    assert.equal(engine.report().length, 1, 'native mode renders');
+    engine.setConfig({ renderer: 'official' });
+    assert.equal(engine.report().length, 0, 'switching to official hands the slot over');
+    assert.ok(window.document.getElementById('mzads-embed'), 'and loads the official script');
+    engine.setConfig({ renderer: 'native' });
+    assert.equal(window.document.getElementById('mzads-embed'), null, 'switching back removes the script');
+    await tick();
+    assert.equal(engine.report().length, 1, 'native rendering resumes');
+    assert.ok(slot.querySelector('.mz-card'));
+  } finally { dom.window.close(); }
+});
+
+test('every slot carries the official data-mz-ads contract', () => {
+  const dom = new JSDOM(fs.readFileSync(path.join(root, 'index.html'), 'utf8'));
+  try {
+    const slots = [...dom.window.document.querySelectorAll('.ad-banner-slot, .ad-slot-mizanora')];
+    assert.ok(slots.length >= 25, 'the inventory is still there');
+    for (const slot of slots) {
+      const value = slot.getAttribute('data-mz-ads');
+      assert.ok(value, `${slot.className} exposes data-mz-ads for the official embed`);
+      assert.ok(['auto', 'banner', 'video', 'animation', 'product', 'html'].includes(value), `${value} is a documented slot type`);
+    }
+  } finally { dom.window.close(); }
+  const grid = fs.readFileSync(path.join(root, 'js/ad-grid.js'), 'utf8');
+  assert.ok(grid.includes('data-mz-ads="product"'), 'in-feed grid cells ask for a product card');
+  const css = adCss;
+  assert.ok(css.includes('.mza-creative'), 'official creatives are revealed by the stylesheet');
+  assert.ok(css.includes('.mza-badge') || css.includes(':has(.mza-creative)'), 'official fills are not hidden');
 });
 
 /* --------------------------------------------------------------- styling */
@@ -132,10 +210,10 @@ test('every page loads the current, cache-busted ad assets', () => {
     const html = fs.readFileSync(path.join(root, file), 'utf8');
     const engine = html.match(/\/js\/mizanora-ads\.js\?v=([\w-]+)/);
     const css = html.match(/\/css\/mizanora-ads\.css\?v=([\w-]+)/);
-    if (engine) assert.equal(engine[1], '20270102c', `${file} loads the current engine build`);
-    if (css) assert.equal(css[1], '20270102c', `${file} loads the current stylesheet build`);
+    if (engine) assert.equal(engine[1], '20270102d', `${file} loads the current engine build`);
+    if (css) assert.equal(css[1], '20270102d', `${file} loads the current stylesheet build`);
   }
-  assert.match(sw, /CACHE_VERSION = 'mizanflix-cinema-v46-20270102ads3'/);
+  assert.match(sw, /CACHE_VERSION = 'mizanflix-cinema-v47-20270102ads4'/);
 });
 
 test('the admin panel explains where a real ad comes from', () => {

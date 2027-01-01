@@ -308,7 +308,7 @@ tr:hover td{background:var(--bg-card-hover)}
 .switch input:focus-visible + .switch-slider{box-shadow:0 0 0 3px rgba(0,210,255,.4)}
 @media (prefers-reduced-motion: reduce){.switch-slider,.switch-slider:before{transition:none}}
 </style>
-<link rel="stylesheet" href="/css/mizanora-ads.css?v=20270102c">
+<link rel="stylesheet" href="/css/mizanora-ads.css?v=20270102d">
 </head>
 <body>
 
@@ -1297,6 +1297,7 @@ tr:hover td{background:var(--bg-card-hover)}
         <details style="margin:-4px 0 16px;border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.02)">
           <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--text)">Ad kahan se aata hai? (Mizanora serving kaise chalti hai)</summary>
           <div style="font-size:11.5px;color:var(--text-muted);line-height:1.75;margin-top:8px">
+            <p style="margin:0 0 8px"><strong>Renderer:</strong> <code>official</code> = Mizanora ka apna <code>embed.js</code> slots bharta hai (jo code shop deta hai: ek <code>&lt;script&gt;</code> + <code>&lt;div data-mz-ads&gt;</code>), <code>native</code> = is site ka built-in renderer. Dono soorat me engine guardian ka kaam karta hai: 7 second tak khali slot ko khud bhar deta hai aur official creative ko chhedta nahi.</p>
             <ol style="margin:0 0 8px 16px;padding:0">
               <li>Is form ka <strong>API key</strong> <code>mza_…</code> wahi key hai jo Mizanora shop ne <em>Admin → Ads API → API Keys</em> me banai aur aap ko di.</li>
               <li>Page par jo ad dikhta hai woh <strong>Mizanora ki <code>ads</code> collection ka campaign</strong> hai. Campaign banayein: <em>Mizanora Admin → Ads API → Ads → Create ad</em> (type, headline, sub, CTA, link, poster/video, start–end date, priority, <strong>Active</strong>).</li>
@@ -1330,6 +1331,13 @@ tr:hover td{background:var(--bg-card-hover)}
               <option value="video">video</option>
               <option value="animation">animation</option>
               <option value="html">custom HTML</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Renderer</label>
+            <select class="form-control" id="mizanoraRenderer">
+              <option value="official">Official embed.js — Mizanora ka apna script (recommended)</option>
+              <option value="native">Native engine — is site ka built-in renderer</option>
             </select>
           </div>
           <div class="form-group">
@@ -2256,7 +2264,7 @@ tr:hover td{background:var(--bg-card-hover)}
        which section is active, without needing to duplicate it into
        every single tab-content block). -->
   <div class="ad-pair" style="margin:20px 28px">
-    <div class="ad-banner-slot"></div>
+    <div class="ad-banner-slot" data-mz-ads="auto"></div>
   </div>
 </main>
 
@@ -2328,7 +2336,7 @@ function escapeHtml(s) {
 }
 </script>
 <script src="/js/player-core.js?v=20261225f"></script>
-<script src="/js/mizanora-ads.js?v=20270102c"></script>
+<script src="/js/mizanora-ads.js?v=20270102d"></script>
 <script>
 // Loads the same frame controller used across index.html and the
 // standalone Privacy/Terms pages, so the .ad-banner-slot placed at the
@@ -3264,7 +3272,8 @@ db.ref('custom_servers').on('value', snap => {
 // so a save here changes the live site without a redeploy.
 const MIZANORA_DEFAULTS = {
   enabled: true, key: '', host: 'https://mizanora.vercel.app',
-  slotType: 'auto', count: 3, rotateMs: 8000, houseAds: true
+  slotType: 'auto', count: 3, rotateMs: 8000, houseAds: true,
+  renderer: 'official', officialTimeoutMs: 7000
 };
 let _mzConfig = Object.assign({}, MIZANORA_DEFAULTS);
 let _mzSuppress = false;
@@ -3275,6 +3284,7 @@ function _mzRenderConfig() {
   if (_mzField('mizanoraKey')) _mzField('mizanoraKey').value = _mzConfig.key || '';
   if (_mzField('mizanoraHost')) _mzField('mizanoraHost').value = _mzConfig.host || MIZANORA_DEFAULTS.host;
   if (_mzField('mizanoraSlotType')) _mzField('mizanoraSlotType').value = _mzConfig.slotType || 'auto';
+  if (_mzField('mizanoraRenderer')) _mzField('mizanoraRenderer').value = _mzConfig.renderer === 'native' ? 'native' : 'official';
   if (_mzField('mizanoraCount')) _mzField('mizanoraCount').value = _mzConfig.count || 3;
   if (_mzField('mizanoraRotate')) _mzField('mizanoraRotate').value = _mzConfig.rotateMs || 8000;
   if (_mzField('toggle-mizanoraEnabled')) _mzField('toggle-mizanoraEnabled').checked = _mzConfig.enabled !== false;
@@ -3303,7 +3313,8 @@ if (_mzField('mizanoraForm')) {
       slotType: _mzField('mizanoraSlotType').value,
       count: Math.min(6, Math.max(1, parseInt(_mzField('mizanoraCount').value, 10) || 3)),
       rotateMs: Math.min(60000, Math.max(3000, parseInt(_mzField('mizanoraRotate').value, 10) || 8000)),
-      houseAds: _mzField('toggle-mizanoraHouse').checked
+      houseAds: _mzField('toggle-mizanoraHouse').checked,
+      renderer: _mzField('mizanoraRenderer') ? _mzField('mizanoraRenderer').value : 'official'
     };
     try {
       await db.ref('app_config/mizanoraAds').update(payload);

@@ -81,7 +81,8 @@
       '<span class="ad-grid-badge" aria-hidden="true">AD</span>' +
       '<div class="ad-grid-frame">' +
       '<div class="ad-banner-slot ad-banner-slot-' + esc(format) + ' ' + esc(id) + '"' +
-      ' data-ad-grid-slot="1" data-ad-formats="' + esc(allowed.join(',')) + '" data-ad-rotation="' + rotation + '"></div>' +
+      ' data-mz-ads="product" data-ad-grid-slot="1" data-ad-formats="' + esc(allowed.join(',')) +
+      '" data-ad-rotation="' + rotation + '"></div>' +
       '</div></div>';
   }
 
