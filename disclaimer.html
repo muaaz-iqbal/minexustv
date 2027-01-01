@@ -26,28 +26,11 @@ p, li{color:#c4c8d6;margin-bottom:10px}
 ul{padding-left:20px;margin-bottom:14px}
 a{color:#00d2ff}
 .contact-box{background:#141724;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px;margin-top:20px}
-.ad-slot-policy{margin:24px 0;border-radius:12px;overflow:hidden;background:#141724;border:1px solid rgba(255,255,255,.08);min-height:50px;display:flex;align-items:center;justify-content:center;position:relative;padding-top:14px}
-.ad-slot-policy::before{content:'Advertisement';position:absolute;top:4px;left:8px;font-size:9px;font-weight:700;color:#5d637a;letter-spacing:.5px;text-transform:uppercase;opacity:.6;pointer-events:none}
-/* No empty ADVERTISEMENT box: the label only exists once a real creative
-   or a confirmed fill is present. Unfilled slots collapse entirely. */
-.ad-slot-policy:not(.ad-banner-visible):not(.mx-house-filled):not(.mx-ad-custom-loaded)::before{content:none}
-.ad-slot-policy:not(.ad-banner-visible):not(.mx-house-filled):not(.mx-ad-custom-loaded):not(.ad-observing):not(.ad-pending){display:none!important;min-height:0;padding-top:0}
-.ad-banner-slot{margin:20px 0;border-radius:12px;overflow:hidden;background:#141724;border:1px solid rgba(255,255,255,.08);min-height:66px;display:none;align-items:center;justify-content:center;position:relative;padding-top:16px}
-.ad-banner-slot.ad-banner-visible{display:flex}
-.ad-banner-slot::before{content:'Advertisement';position:absolute;top:5px;left:10px;font-size:9px;font-weight:800;color:#5d637a;letter-spacing:.6px;text-transform:uppercase;opacity:.65;pointer-events:none}
-.ad-banner-slot-native{margin:0;border-radius:12px;overflow:hidden;background:#141724;border:1px solid rgba(255,255,255,.08);min-height:90px;display:none;align-items:center;justify-content:center;position:relative;padding-top:16px}
-.ad-banner-slot-native.ad-banner-visible{display:flex}
-.ad-banner-slot-native::before{content:'Advertisement';position:absolute;top:5px;left:10px;font-size:9px;font-weight:800;color:#5d637a;letter-spacing:.6px;text-transform:uppercase;opacity:.65;pointer-events:none}
-.ad-pair{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0}
-.ad-pair .ad-banner-slot, .ad-pair .ad-banner-slot-native{margin:0;flex:1;min-width:240px}
 .page-links{font-size:12px;color:#5d637a;margin-top:36px;border-top:1px solid rgba(255,255,255,.08);padding-top:16px}
 .page-links a{color:#9ea4b8;margin-right:14px;text-decoration:none}
 .page-links a:hover{color:#fff}
 </style>
 <script src="/mx-domain.js"></script>
-<link rel="preconnect" href="https://mizanora.vercel.app" crossorigin>
-<link rel="dns-prefetch" href="https://mizanora.vercel.app">
-<link rel="stylesheet" href="/css/mizanora-ads.css?v=20270102i">
 </head>
 <body>
 
@@ -56,7 +39,7 @@ a{color:#00d2ff}
 <h1>Disclaimer</h1>
 <p class="updated">Last updated: 24 December 2026</p>
 
-<div class="ad-slot-policy" data-mz-ads="banner" id="mzAdSlot320x50" style="display:none"></div>
+
 
 <p>Mizanflix Cinema is operated by <a href="https://mizanoraorg.web.app/" target="_blank" rel="noopener">Mizanora Org</a> (developed by Muaaz Iqbal &amp; MI Org Partners) and served from <strong>minexustvs.web.app</strong> and <strong>mizanflix.vercel.app</strong>. Please read this disclaimer carefully before using the service.</p>
 
@@ -75,12 +58,10 @@ a{color:#00d2ff}
 </ul>
 
 <!-- AD: mid-content -->
-<div class="ad-pair">
-  <div class="ad-banner-slot" data-mz-ads="auto"></div>
-</div>
 
-<h2>External Links &amp; Advertisements</h2>
-<p>Pages on this site may contain links to third-party websites and advertisements from our own Mizanora Ads network. We do not control those sites or ads and are not responsible for their content, accuracy, or practices. Advertisements are clearly labelled “Advertisement” where they appear. Never enter personal or payment information on any page that is not part of our own domains.</p>
+
+<h2>External Links</h2>
+<p>Pages on this site may contain links to third-party websites. We do not control those sites and are not responsible for their content, accuracy, or practices. This site currently displays no advertising: no ad network script runs on any page, and no ad slot is loaded. If advertising returns, every unit will be clearly labelled as an advertisement. Never enter personal or payment information on any page that is not part of our own domains.</p>
 
 <h2>Islamic Content</h2>
 <p>The Quran verses and translations shown in the Islamic section are provided through public APIs (such as AlQuran Cloud) for convenience and reflection. Translations can differ between editions. For religious rulings and interpretation, please consult qualified scholars and authoritative sources.</p>
@@ -92,9 +73,7 @@ a{color:#00d2ff}
 <p>We may update this Disclaimer from time to time. Continued use of the site after changes means you accept the updated version.</p>
 
 <!-- AD: below main content -->
-<div class="ad-pair">
-  <div class="ad-banner-slot" data-mz-ads="auto"></div>
-</div>
+
 
 <h2>Questions</h2>
 <div class="contact-box">
@@ -125,6 +104,5 @@ firebase.initializeApp({
 });
 const db = firebase.database();
 </script>
-<script src="/js/mizanora-ads.js?v=20270102i"></script>
 </body>
 </html>

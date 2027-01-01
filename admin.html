@@ -1290,11 +1290,18 @@ tr:hover td{background:var(--bg-card-hover)}
         <div class="card-header">
           <h2 class="card-title"><i class="fas fa-bullhorn" style="color:var(--green)"></i> Mizanora Ads — the only ad network</h2>
         </div>
+        <div style="border:1px solid rgba(255,71,87,.35);background:rgba(255,71,87,.08);border-radius:12px;padding:12px 14px;margin:0 0 16px">
+          <strong style="color:#ff6b7a;font-size:12.5px">Ads are OFF on the public site.</strong>
+          <span style="font-size:12px;color:var(--text-muted);line-height:1.65">
+            Owner ke kehne par poora ad system site se hata diya gaya hai: kisi bhi page par na slot hai, na ad script, na
+            advertising cookie. Yahan sirf key test hoti hai (Test API now) — public pages is panel ko read nahi karte.
+            Ads dobara chalu karne ke liye <code>MIZANORA_ADS.md</code> ka “Turn ads back on” section dekhein.
+          </span>
+        </div>
         <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px;line-height:1.7">
           Adsterra — its iframe document, frame controller, eight banner keys and toggles — has been removed from this site.
-          Every ad slot on every page is now filled by the <strong>Mizanora Ads API</strong> (<code>js/mizanora-ads.js</code>).
-          When the API has no campaign to serve, the slot shows a local house creative, so the page never has an empty box.
-          Nothing on this screen can start a third-party ad script again.
+          The <strong>Mizanora Ads API</strong> engine (<code>js/mizanora-ads.js</code>) stays in the repo, tested, but no page
+          mounts a slot today. Nothing on this screen can start a third-party ad script.
         </p>
         <details style="margin:-4px 0 16px;border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.02)">
           <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--text)">Ad kahan se aata hai? (Mizanora serving kaise chalti hai)</summary>
@@ -2265,9 +2272,6 @@ tr:hover td{background:var(--bg-card-hover)}
        .content-body's per-tab divs, so it always shows regardless of
        which section is active, without needing to duplicate it into
        every single tab-content block). -->
-  <div class="ad-pair" style="margin:20px 28px">
-    <div class="ad-banner-slot" data-mz-ads="auto"></div>
-  </div>
 </main>
 
 </div>

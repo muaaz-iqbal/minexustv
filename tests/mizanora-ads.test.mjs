@@ -79,13 +79,18 @@ test('the engine is the only advertising runtime and exposes its public API', ()
   } finally { dom.window.close(); }
 });
 
-test('every page loads the single ad engine and stylesheet, and no retired runtime', () => {
-  const pages = ['index.html', 'contact.html', 'disclaimer.html', 'privacy-policy.html', 'terms-of-service.html', 'dmca.html', 'blog/index.html']
+test('the public site carries no advertising at all', () => {
+  const pages = ['index.html', 'contact.html', 'disclaimer.html', 'privacy-policy.html', 'terms-of-service.html', 'dmca.html', 'about.html', 'blog/index.html']
     .filter((file) => fs.existsSync(path.join(root, file)));
+  assert.ok(pages.length >= 6);
   for (const file of pages) {
     const html = fs.readFileSync(path.join(root, file), 'utf8');
-    assert.ok(html.includes('/js/mizanora-ads.js'), `${file} loads the Mizanora engine`);
-    assert.ok(html.includes('/css/mizanora-ads.css'), `${file} loads the Mizanora stylesheet`);
+    for (const retired of ['/js/mizanora-ads.js', '/css/mizanora-ads.css', '/js/ad-grid.js']) {
+      assert.ok(!html.includes(retired), `${file} loads no ad runtime (${retired})`);
+    }
+    for (const retired of ['data-mz-ads', 'ad-banner-slot', 'ad-slot-mizanora', 'ad-slot-policy', 'mx-ad-boundary', 'ad-pair', 'ad-grid-card']) {
+      assert.ok(!html.includes(retired), `${file} carries no ad mount (${retired})`);
+    }
     for (const retired of ['js/ad-controller.js', 'ad-frame.html', 'css/adsterra-slot.css', 'css/ad-slot-states.css']) {
       assert.ok(!html.includes(retired), `${file} no longer references ${retired}`);
     }
@@ -155,22 +160,21 @@ test('switching renderer at runtime releases or claims the slots', async () => {
   } finally { dom.window.close(); }
 });
 
-test('every slot carries the official data-mz-ads contract', () => {
-  const dom = new JSDOM(fs.readFileSync(path.join(root, 'index.html'), 'utf8'));
-  try {
-    const slots = [...dom.window.document.querySelectorAll('.ad-banner-slot, .ad-slot-mizanora')];
-    assert.ok(slots.length >= 25, 'the inventory is still there');
-    for (const slot of slots) {
-      const value = slot.getAttribute('data-mz-ads');
-      assert.ok(value, `${slot.className} exposes data-mz-ads for the official embed`);
-      assert.ok(['auto', 'banner', 'video', 'animation', 'product', 'html'].includes(value), `${value} is a documented slot type`);
-    }
-  } finally { dom.window.close(); }
+test('no page mounts an ad slot (the engine stays repo-only until ads return)', () => {
+  const pages = ['index.html', 'contact.html', 'privacy-policy.html', 'terms-of-service.html', 'disclaimer.html', 'dmca.html']
+    .filter((file) => fs.existsSync(path.join(root, file)));
+  for (const file of pages) {
+    const dom = new JSDOM(fs.readFileSync(path.join(root, file), 'utf8'));
+    try {
+      const slots = dom.window.document.querySelectorAll('.ad-banner-slot, .ad-slot-mizanora, .ad-slot-policy, [data-mz-ads], .ad-grid-card, .ad-pair');
+      assert.equal(slots.length, 0, `${file} mounts no ad slot`);
+    } finally { dom.window.close(); }
+  }
+  // The renderer itself is kept, documented, and still honours the contract —
+  // re-enabling ads is one markup + script line per page.
   const grid = fs.readFileSync(path.join(root, 'js/ad-grid.js'), 'utf8');
-  assert.ok(grid.includes('data-mz-ads="product"'), 'in-feed grid cells ask for a product card');
-  const css = adCss;
-  assert.ok(css.includes('.mza-creative'), 'official creatives are revealed by the stylesheet');
-  assert.ok(css.includes('.mza-badge') || css.includes(':has(.mza-creative)'), 'official fills are not hidden');
+  assert.ok(grid.includes('data-mz-ads'), 'the renderer still speaks the official contract');
+  assert.ok(adCss.includes('.mza-creative'), 'the ad stylesheet is kept for re-enable');
 });
 
 /* --------------------------------------------------------------- styling */
@@ -209,18 +213,20 @@ test('the stylesheet hides duplicate legacy labels instead of doubling our badge
   assert.ok(adCss.includes('.mz-ad-house .mz-ad-badge'), 'house creatives keep their own badge colour');
 });
 
-test('every page loads the current, cache-busted ad assets', () => {
-  const pages = ['index.html', 'contact.html', 'privacy-policy.html', 'terms-of-service.html', 'disclaimer.html', 'dmca.html', 'blog/index.html', 'admin.html']
+test('nothing loads the ad assets today, and the service worker moved past them', () => {
+  const pages = ['index.html', 'contact.html', 'privacy-policy.html', 'terms-of-service.html', 'disclaimer.html', 'dmca.html', 'blog/index.html']
     .filter((file) => fs.existsSync(path.join(root, file)));
-  const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   for (const file of pages) {
     const html = fs.readFileSync(path.join(root, file), 'utf8');
-    const engine = html.match(/\/js\/mizanora-ads\.js\?v=([\w-]+)/);
-    const css = html.match(/\/css\/mizanora-ads\.css\?v=([\w-]+)/);
-    if (engine) assert.equal(engine[1], '20270102i', `${file} loads the current engine build`);
-    if (css) assert.equal(css[1], '20270102i', `${file} loads the current stylesheet build`);
+    assert.ok(!html.includes('/js/mizanora-ads.js'), `${file} loads no ad engine`);
+    assert.ok(!html.includes('/css/mizanora-ads.css'), `${file} loads no ad stylesheet`);
   }
-  assert.match(sw, /CACHE_VERSION = 'mizanflix-cinema-v52-20270102ads9'/);
+  // Admin keeps the engine so the key tester works — that page is not inventory.
+  const admin = fs.readFileSync(path.join(root, 'admin.html'), 'utf8');
+  const engine = admin.match(/\/js\/mizanora-ads\.js\?v=([\w-]+)/);
+  if (engine) assert.equal(engine[1], '20270102i', 'admin loads the current engine build');
+  const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  assert.match(sw, /CACHE_VERSION = 'mizanflix-cinema-v[5-9]\d-/, 'the cache was bumped past the ad build');
 });
 
 test('the admin panel explains where a real ad comes from', () => {
@@ -366,24 +372,15 @@ test('every view keeps its own density budget, so no view is left without an ad'
   } finally { dom.window.close(); }
 });
 
-test('the shipped index.html advertises in every view', () => {
+test('no view of the shipped index.html shows an ad', () => {
   const source = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const dom = new JSDOM(source);
   try {
     const { document } = dom.window;
-    const selector = '.ad-banner-slot, .mz-ad-slot, [data-mz-ads], [id^="mzAdSlot"]';
-    const slots = [...document.querySelectorAll(selector)];
-    assert.ok(slots.length >= 25, `index.html still carries its slot inventory (${slots.length})`);
-    for (const slot of slots) {
-      assert.ok(!slot.closest('.h-scroll, .mx-feeds-rail, .mx-shorts-rail'), 'no slot sits inside a content rail');
-      assert.ok(!slot.closest('[data-mz-ads="off"]'), 'no slot is opted out of the engine');
-    }
-    const views = new Set(slots.map((slot) => (slot.closest('.view') || {}).id || 'page'));
-    assert.ok(views.size >= 12, `slots are spread across the views (${views.size})`);
-    for (const id of ['viewHome', 'viewPlayer', 'viewIslamic', 'viewDeveloper']) {
-      assert.ok(views.has(id), `${id} keeps its ad slot`);
-    }
+    const slots = [...document.querySelectorAll('.ad-banner-slot, .mz-ad-slot, [data-mz-ads], [id^="mzAdSlot"], .ad-pair, .mx-ad-boundary')];
+    assert.equal(slots.length, 0, `the app carries no ad inventory (${slots.length})`);
     assert.ok(!source.includes('ad-frame'), 'no frame document is referenced');
+    assert.ok(!source.includes('mizanora-ads.js'), 'the engine is not loaded by the app');
   } finally { dom.window.close(); }
 });
 
@@ -522,12 +519,11 @@ test('the shop\'s own product card is never hidden by our slot rules', () => {
   assert.ok(engineSource.includes('_picPlaceholder'), 'the engine can paint the tile');
 });
 
-test('ad density scales with the shop inventory', () => {
-  const source = engineSource;
-  assert.match(source, /var DENSITY = \{ low: 3, cinemasafe: 6, balanced: 10, high: 14 \}/,
-    'a busy page may show a lot of slots');
+test('the retired engine still documents its density map', () => {
+  assert.match(engineSource, /var DENSITY = \{ low: 3, cinemasafe: 6, balanced: 10, high: 14 \}/,
+    'the map survives so re-enabling ads needs no rewrite');
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.ok((index.match(/data-mz-ads=/g) || []).length >= 38, 'the home page carries a deep inventory');
+  assert.equal((index.match(/data-mz-ads=/g) || []).length, 0, 'but the home page carries no slots today');
 });
 
 test('a creative can never grow past its slot (grid stays intact)', async () => {
