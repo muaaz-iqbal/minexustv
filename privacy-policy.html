@@ -50,7 +50,6 @@ a{color:#00d2ff}
 .page-links a:hover{color:#fff}
 </style>
 <script src="/mx-domain.js"></script>
-<link rel="stylesheet" href="/css/ad-slot-states.css?v=20261225e">
 <link rel="stylesheet" href="/css/mizanora-ads.css?v=20270101">
 </head>
 <body>
@@ -60,7 +59,7 @@ a{color:#00d2ff}
 <h1>Privacy Policy</h1>
 <p class="updated">Last updated: 30 December 2026</p>
 
-<div class="ad-slot-policy" id="adsterraSlot320x50" style="display:none"></div>
+<div class="ad-slot-policy" id="mzAdSlot320x50" style="display:none"></div>
 <div class="ad-banner-slot-970x250" style="display:none"></div>
 
 <p>This Privacy Policy explains how <strong>Mizanflix Cinema</strong> (“we”, “our”, “the app”) collects, uses, and protects information when you use our website and app, served from <strong>minexustvs.web.app</strong> and <strong>mizanflix.vercel.app</strong>. Mizanflix Cinema is a <a href="https://mizanoraorg.web.app/" target="_blank" rel="noopener">Mizanora Org</a> product developed by Muaaz Iqbal &amp; MI Org Partners. By using Mizanflix Cinema, you agree to the practices described here.</p>
@@ -90,14 +89,13 @@ a{color:#00d2ff}
   <li><strong>Vercel:</strong> hosting for the vercel.app domain and our serverless APIs.</li>
   <li><strong>TMDB / Cinemeta:</strong> movie and series metadata (titles, posters, descriptions) — we don't send them any personal information about you.</li>
   <li><strong>YouTube embeds:</strong> titles played through the “MIZANFLIX YT” server are embedded from YouTube. When the player loads, YouTube/Google may set cookies and collect data under <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google’s Privacy Policy</a>. We only send YouTube the video you chose to watch.</li>
-  <li><strong>Adsterra:</strong> may show banner advertisements and use cookies or device identifiers to deliver and measure them, governed by Adsterra's own privacy policy.</li>
-  <li><strong>Mizanora Ads:</strong> our own Mizanora advertising network (mizanora.vercel.app) may fill an ad slot before Adsterra does. It reports an anonymous impression or click (campaign id, creative token, page address) so the owner can measure delivery; it sets no login cookies and receives no account information from us.</li>
+  <li><strong>Mizanora Ads:</strong> our own advertising network (<a href="https://mizanora.vercel.app/" target="_blank" rel="noopener">mizanora.vercel.app</a>) fills the ad slots on this site. A slot reports an anonymous impression or click (campaign id, creative token, page address) so delivery can be measured. It sets no login cookies and receives no account information from us.</li>
   <li><strong>Third-party streaming embed providers:</strong> when you play a title through a non-YouTube server, the video is served by an external embed provider. We don't control their data practices; avoid entering personal information on any page that isn't part of minexustvs.web.app or mizanflix.vercel.app itself.</li>
 </ul>
 
 <h2>Advertising &amp; Cookies</h2>
 <ul>
-  <li>Ad slots on this site are filled by our own <strong>Mizanora Ads</strong> network first and by <strong>Adsterra</strong> as a fallback. Mizanora receives an anonymous impression/click token (campaign id, page address) and no account data; Adsterra may show banner advertisements and use cookies or device identifiers to deliver and measure them, governed by Adsterra's own privacy policy.</li>
+  <li>Ad slots on this site are filled only by our own <strong>Mizanora Ads</strong> network, which receives an anonymous impression/click token (campaign id, page address) and no account data. No third-party ad network script runs on this site. When the network has nothing to serve, the slot shows a local house promotion that sets no cookies at all.</li>
   <li>Third-party streaming embed providers may also use cookies or similar technologies when you choose to play a title. We do not control those providers' data practices.</li>
   <li>Essential cookies/storage (for example your sign-in session and preferences) are required for the app to function; disabling cookies in your browser may break sign-in and saved features.</li>
 </ul>
@@ -132,7 +130,7 @@ a{color:#00d2ff}
 </div>
 
 <h2>Contact Us</h2>
-<div class="ad-slot-policy" id="adsterraSlot160x300" style="display:none;min-height:300px"></div>
+<div class="ad-slot-policy" id="mzAdSlot160x300" style="display:none;min-height:300px"></div>
 <div class="contact-box">
   <p style="margin:0">Questions about this policy or your data? Email <a href="mailto:muaaziqbal.vip@gmail.com">muaaziqbal.vip@gmail.com</a>, WhatsApp <a href="https://wa.me/923062015326" target="_blank" rel="noopener">+92 306 2015326</a>, or see our <a href="/contact">Contact page</a>.</p>
 </div>
@@ -151,7 +149,7 @@ a{color:#00d2ff}
 <script>
 // Same Firebase project as the main app — read-only here (only reads
 // app_config for ad settings, writes nothing except ad proof/error logs
-// via js/ad-controller.js, same as the main app).
+// via the Mizanora ads engine, same as the main app).
 firebase.initializeApp({
   apiKey: "AIzaSyAgjxJcPAhqtT2AlmE4xSyfzzA1f9b7IcY",
   authDomain: "minexustvs.firebaseapp.com",
@@ -164,8 +162,6 @@ firebase.initializeApp({
 });
 const db = firebase.database();
 </script>
-<script src="/js/ad-controller.js?v=20261228ui"></script>
 <script src="/js/mizanora-ads.js?v=20270101"></script>
-<script>if (window.MizanflixAdController) window.MizanflixAdController.init(db);</script>
 </body>
 </html>

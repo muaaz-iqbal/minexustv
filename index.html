@@ -91,14 +91,13 @@
 }
 </script>
 <!-- Legacy hardcoded Monetag loaders were removed. All active advertising
-     now goes through js/ad-controller.js and the isolated /ad-frame.html
+     now goes through js/mizanora-ads.js (Mizanora Ads API, real DOM)
      banner document; retired provider values remain backup data only. -->
 <!-- Fonts & Icons -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="/css/adsterra-slot.css?v=20261228c">
 
 <!-- Firebase app/auth/database are bundled locally at the initialization
      point below. This removes three render-blocking CDN round trips and the
@@ -287,8 +286,8 @@ input,select{font-family:inherit}
 body.cinema-lights-off{background:#020305 !important}
 body.cinema-lights-off .navbar,body.cinema-lights-off .bottom-bar,body.cinema-lights-off .server-section,
 body.cinema-lights-off .player-info,body.cinema-lights-off .episodes-section,body.cinema-lights-off .ad-slot,
-body.cinema-lights-off .ad-slot-adsterra,body.cinema-lights-off .ad-pair,
-body.cinema-lights-off .mx-adsterra-slot,body.cinema-lights-off .ad-banner-slot,
+body.cinema-lights-off .ad-slot-mizanora,body.cinema-lights-off .ad-pair,
+body.cinema-lights-off .mx-ad-slot-wrap,body.cinema-lights-off .ad-banner-slot,
 body.cinema-lights-off .pwa-install-banner,body.cinema-lights-off .pwa-nudge,
 body.cinema-lights-off .toast,body.cinema-lights-off .mx-ad-cinema-dock{opacity:.08;pointer-events:none;transition:opacity .28s}
 body.cinema-lights-off .navbar:hover,body.cinema-lights-off .server-section:hover,
@@ -568,7 +567,7 @@ body.cinema-lights-off .player-frame-wrap{
    aspect ratio, same width classes) so a native ad sits naturally inside
    a horizontal-scroll row between real title cards, instead of looking
    like a foreign banner interrupting the carousel. Filled the same way as
-   every other .ad-banner-slot by js/ad-controller.js; the inner wrapper just
+   every other .ad-banner-slot by js/mizanora-ads.js; the inner wrapper just
    gives it the right proportions and a centered placeholder look before
    (and in case) an ad actually loads into it. */
 .card-ad-inline{
@@ -1328,13 +1327,13 @@ body.in-player .mini-player{bottom:0}
   color:var(--text3);letter-spacing:.5px;text-transform:uppercase;
   opacity:.6;pointer-events:none;
 }
-.ad-slot-adsterra{
+.ad-slot-mizanora{
   margin:14px;border-radius:12px;overflow:hidden;
   background:var(--bg3);border:1px solid var(--border);
   min-height:50px;display:flex;align-items:center;justify-content:center;
   position:relative;padding-top:14px;
 }
-.ad-slot-adsterra::before{
+.ad-slot-mizanora::before{
   content:'Advertisement';
   position:absolute;top:4px;left:8px;font-size:9px;font-weight:700;
   color:var(--text3);letter-spacing:.5px;text-transform:uppercase;
@@ -1342,14 +1341,14 @@ body.in-player .mini-player{bottom:0}
 }
 
 /* ===== REPEATABLE 320x50 AD BANNER (v8 — Ads Everywhere) =====
-   Muaaz asked for a 320x50 Adsterra banner under every grid/list/section
+   Muaaz asked for a banner ad under every grid/list/section
    across the whole app (Movies, Series, Home rows, Live TV, Music,
    Account, Leaderboard, Calendar, even the standalone Admin/Privacy/Terms
    pages) — not just the 3 spots that existed before. Rather than needing a
    unique element id + a unique Admin config field for every single one of
-   those (which would mean editing js/ad-controller.js AND admin.html every time
+   those (which would mean editing js/mizanora-ads.js AND admin.html every time
    a new placement is wanted), banner mount points are discovered automatically and filled from the
-   configured Adsterra banner keys in Admin → Monetization. Drop as many of these divs
+   settings in Admin → Monetization (app_config/mizanoraAds). Drop as many of these divs
    anywhere in the markup as wanted; no JS or Admin changes needed per spot.
    Styled as a clean, rounded "Sponsored" card — matches the app's existing
    dark card look instead of a plain ad-network box, so it reads as a
@@ -1464,16 +1463,10 @@ body.in-player .mini-player{bottom:0}
    Ad iframes paint asynchronously; without a reserved box every load shifts
    the page. These shells lock the height per format, clip overflow, and the
    upgrade module caps how many are visible at once (.mx-ad-capped). */
-.ad-slot,.ad-slot-adsterra{overflow:hidden;contain:layout paint}
+.ad-slot,.ad-slot-mizanora{overflow:hidden;contain:layout paint}
 #adSlotHomeTop,#adSlotHomeMid,#adSlotPlayer{height:94px;min-height:0;overflow:hidden}
-#adsterraSlot320x50{height:66px;min-height:0;overflow:hidden}
-#adsterraSlot468x60{height:76px;min-height:0;overflow:hidden}
-#adsterraSlotNative{height:300px;min-height:0;overflow:hidden}
-.ad-banner-slot{height:66px;min-height:0;overflow:hidden;contain:layout paint;aspect-ratio:320/66}
-.ad-banner-slot-native{height:106px;min-height:0;overflow:hidden;contain:layout paint;aspect-ratio:320/106}
-.ad-banner-slot-160x300{height:316px;min-height:0;overflow:hidden;contain:layout paint;aspect-ratio:160/300}
-.ad-banner-slot-300x250{height:266px;min-height:0;overflow:hidden;contain:layout paint;aspect-ratio:300/250}
-.ad-banner-slot-728x90{height:106px;min-height:0;overflow:hidden;contain:layout paint;aspect-ratio:728/90}
+/* Ad shells are content-sized now (css/mizanora-ads.css): the creative is real
+   DOM, not a fixed-size iframe, so no format height is reserved here. */
 /* New configurable formats use the same zero-unfilled-space model. The
    reserved box exists only after a fill; empty shells collapse completely. */
 .mx-ad-rail-slot,.ad-banner-slot-970x250,.ad-banner-slot-300x600,.ad-banner-slot-336x280{
@@ -3472,7 +3465,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   </section>
 
   <!-- AD: below hero banner -->
-  <div class="mx-adsterra-slot mx-ad-boundary" role="complementary" aria-label="Advertisement" data-mx-adsterra-slot="1" data-mx-azone="below-hero" data-ad-boundary="1">
+  <div class="mx-ad-slot-wrap mx-ad-boundary" role="complementary" aria-label="Advertisement" data-mx-ad-slot-wrap="1" data-mx-azone="below-hero" data-ad-boundary="1">
     <div class="ad-banner-slot" data-ad-formats="970x250,728x90,468x60,320x50" data-ad-placement="BELOW HERO"></div>
     <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
   </div>
@@ -3495,10 +3488,9 @@ html[data-mx-theme="oled"] body{background:#000000}
   </div>
 
   <!-- ===== AD BOUNDARY: HOME TOP =========================================
-       One Adsterra banner per boundary. The controller keeps an observing
-       probe measurable; a hidden ancestor would prevent intersection. -->
+       One Mizanora ad per boundary (js/mizanora-ads.js). -->
   <div class="ad-pair mx-ad-boundary" id="mxAdBoundaryHomeTop" data-ad-boundary="1" data-mx-azone="home-top" role="complementary" aria-label="Advertisement">
-    <div class="ad-slot-adsterra" id="adsterraSlot320x50" style="display:none"></div>
+    <div class="ad-slot-mizanora" id="mzAdSlot320x50" style="display:none"></div>
     <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
   </div>
 
@@ -4309,8 +4301,8 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
     <!-- External video providers such as 2Embed reject every sandboxed
          iframe, including an inherited sandbox on a parent frame. Keep the
-         player frame unsandboxed; first-party advertising frames stay
-         sandboxed separately in js/ad-controller.js. -->
+         player frame unsandboxed; the ad creative is rendered by
+         js/mizanora-ads.js as plain DOM (no iframe at all). -->
     <iframe id="cinemaFrame" src="" title="Mizanflix Cinema Player"
       allow="autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write; screen-wake-lock; display-capture"
       referrerpolicy="origin"></iframe>
@@ -4391,9 +4383,9 @@ html[data-mx-theme="oled"] body{background:#000000}
   </div>
 
   <!-- AD SLOT: Player (below server picker, never covers the video — highest natural engagement zone).
-       Watch-view ad caps (MizanflixAdController): exactly ONE below-player slot may mount
-       (one Adsterra banner per player zone) instead of stacking broken/duplicate boxes. -->
-  <div class="ad-slot-adsterra mx-ad-slot-watch mx-ad-fixed" id="adsterraSlot468x60" data-adslot="watch-below-adsterra" style="display:none;min-height:60px" data-mx-azone="player"></div>
+       js/mizanora-ads.js keeps exactly ONE ad per boundary, so the watch view can
+       never stack duplicate boxes. -->
+  <div class="ad-slot-mizanora mx-ad-slot-watch mx-ad-fixed" id="mzAdSlot468x60" data-adslot="watch-below-ad" style="display:none;min-height:60px" data-mx-azone="player"></div>
   <div class="ad-banner-slot-300x600 mx-ad-slot-watch" data-adslot="watch-skyscraper-300x600" role="complementary" aria-label="Player adjacent advertisement" style="display:none" data-mx-azone="player"></div>
 
   <!-- Series Episode Bar -->
@@ -4926,17 +4918,13 @@ auth.setPersistence(window.firebase.auth.Auth.Persistence.LOCAL).catch(err => {
 });
 </script>
 <script src="/js/player-core.js?v=20261230perf"></script>
-<script src="/js/ad-grid.js?v=20261228c"></script>
-<script src="/js/ad-controller.js?v=20261228ui"></script>
-<script src="/js/mizanora-ads.js?v=20270101"></script>
+<script src="/js/mizanora-ads.js?v=20270101mz"></script>
+<script src="/js/ad-grid.js?v=20270101mz"></script>
 <script>
-// Wire up the shared frame controller (see js/ad-controller.js) now that Firebase is
-// ready — this replaces the old inline Monetag/Adsterra loading logic
-// that used to live directly in this file, so Privacy Policy and Terms of
-// Service (which load the same js/ad-controller.js) stay in sync automatically
-// whenever ad logic is updated, instead of three separate copies drifting
-// apart over time.
-if (window.MizanflixAdController) window.MizanflixAdController.init(db);
+// js/mizanora-ads.js is the only ad engine. It boots itself: it finds the ad
+// mount points, calls the Mizanora Ads API and renders the creative in the
+// page. Nothing else has to be wired here, and every page (blog, policy,
+// admin preview) uses the exact same engine.
 </script>
 <script>
 'use strict';
@@ -6728,7 +6716,7 @@ function buildGridWithAds(items, size, everyN) {
   // Cadence comes from the admin placement config (app_config/adPlacement →
   // gridInterval); falls back to every 4th card when the module is absent.
   if (!everyN) {
-    try { everyN = window.MizanflixAdController.getPlacementConfig().gridInterval || 4; } catch (_) { everyN = 4; }
+    try { everyN = Number(window.MizanoraAds.placement().gridInterval) || 4; } catch (_) { everyN = 4; }
   }
   const pieces = (items || []).map(item => buildCard(item, size));
   if (window.AdGrid && typeof window.AdGrid.interleaveHtml === 'function') {
@@ -6773,67 +6761,32 @@ function interleaveAdCards(htmlPieces) {
 
 /* ---- AD SLOT INSPECTOR (?addebug=1) ------------------------------------
    Read-only diagnostic. Visit any page with ?addebug=1 to see every ad slot
-   the controller knows about: the size it asked for, the size it actually
-   mounted, the (masked) Adsterra key, and why it is empty
-   (idle / observing / loading / filled / empty / duplicate / disabled).
+   the engine knows about: the slot type, its live state and source
+   (network / house / empty), the (masked) Mizanora key, the last serve
+   HTTP status, and why a slot is empty.
    Example: https://mizanflix.vercel.app/?addebug=1
    It never creates an ad, never changes a toggle and is not loaded at all
    unless the query parameter is present. */
 function mxAdSlotInspector() {
   let enabled = false;
-  try { enabled = new URLSearchParams(location.search).get('addebug') === '1'; } catch (_) {}
+  try {
+    const params = new URLSearchParams(location.search);
+    enabled = params.get('addebug') === '1' || params.get('adsdebug') === '1';
+  } catch (_) {}
   if (!enabled) return;
-  // Delegate to the shared controller whenever it is available. The fallback
-  // uses the same panel id so a late-loading controller can never create a
-  // second overlay alongside this inspector.
-  const activeEngine = window.MizanflixAdController;
-  if (activeEngine && typeof activeEngine.renderDebug === 'function') {
-    activeEngine.renderDebug();
+  // js/mizanora-ads.js is the only ad engine and owns the diagnostics panel.
+  // It draws every slot, the key, the last /api/ads/serve status and the exact
+  // error text (Ads are switched off / Invalid API key / no campaigns).
+  if (window.MizanoraAds && typeof window.MizanoraAds._renderDebug === 'function') {
+    window.MizanoraAds._renderDebug();
+    setInterval(() => window.MizanoraAds._renderDebug(), 3000);
     return;
   }
-  if (document.getElementById('mxAdControllerDebug')) return;
   const panel = document.createElement('div');
-  panel.id = 'mxAdControllerDebug';
-  panel.className = 'mx-ad-debug-panel';
-  panel.style.cssText = 'position:fixed;right:8px;bottom:calc(var(--bottom-h,64px) + 8px);z-index:99998;max-width:min(420px,92vw);max-height:46vh;overflow:auto;background:rgba(9,11,18,.96);color:#cfd4e6;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;font:11px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;box-shadow:0 16px 44px rgba(0,0,0,.55)';
-  const render = () => {
-    const engine = window.MizanflixAdController;
-    if (engine && typeof engine.renderDebug === 'function') {
-      engine.renderDebug();
-      return;
-    }
-    if (!engine || typeof engine.slotReport !== 'function') {
-      panel.innerHTML = '<b>MIZANFLIX ad slots</b><br>engine not loaded yet…';
-      return;
-    }
-    const rows = engine.slotReport();
-    const provider = typeof engine.providerReport === 'function' ? engine.providerReport() : {};
-    const counts = {};
-    rows.forEach(r => { const k = r.size || r.requestedSize || '?'; counts[k] = (counts[k] || 0) + 1; });
-    const summary = Object.keys(counts).sort().map(k => `${k}×${counts[k]}`).join(' · ');
-    const filled = rows.filter(r => r.state === 'filled').length;
-    const color = (state) => state === 'filled' ? '#4ade80'
-      : (state === 'pending' || state === 'observing') ? '#fbbf24'
-      : state === 'empty' ? '#f87171' : '#94a3b8';
-    panel.innerHTML = `
-      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px">
-        <b style="color:#fff">MIZANFLIX · ${rows.length} slots · ${filled} filled</b>
-        <button type="button" data-addebug-refresh style="background:#1c2130;color:#cfd4e6;border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:2px 7px;font:11px ui-monospace,monospace;cursor:pointer">↻</button>
-      </div>
-      <div style="color:#8b93ab;margin-bottom:6px">provider: <b style="color:${provider.primary === 'adsterra' ? '#4ade80' : '#fbbf24'}">${provider.primary || '?'}</b> · Mizanora first, Adsterra fallback${provider.mizanoraSlots ? ` · ${provider.mizanoraSlots} Mizanora slot(s)` : ''}</div>
-      <div style="color:#8b93ab;margin-bottom:8px">${summary || 'no slots on this view'}</div>
-      ${rows.map(r => `<div style="display:flex;gap:6px;align-items:baseline;border-top:1px solid rgba(255,255,255,.07);padding:3px 0">
-        <span style="color:${color(r.state)};min-width:62px">${r.state}</span>
-        <span style="color:#fff;min-width:58px">${r.size || r.requestedSize || '—'}</span>
-        <span style="color:#8b93ab;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${(r.placement || '').replace(/[<>&]/g, '').slice(0, 46)}</span>
-        <span style="color:#6b7280">${r.key || (r.duplicate ? 'dup' : '—')}</span>
-      </div>`).join('')}`;
-    const btn = panel.querySelector('[data-addebug-refresh]');
-    if (btn) btn.addEventListener('click', render);
-  };
+  panel.id = 'mxMizanoraDebug';
+  panel.style.cssText = 'position:fixed;right:8px;bottom:calc(var(--bottom-h,64px) + 8px);z-index:99998;max-width:min(420px,92vw);background:rgba(9,11,18,.96);color:#fbbf24;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;font:11px/1.55 ui-monospace,monospace';
+  panel.textContent = 'Mizanora ad engine is not loaded yet…';
   document.body.appendChild(panel);
-  render();
-  setInterval(render, 3000);
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mxAdSlotInspector);
 else mxAdSlotInspector();
@@ -7808,7 +7761,7 @@ function goToLiveChannel(delta) {
    and refuse to play when any iframe sandbox is present. A parent-level
    sandbox would not help either: the restriction is inherited by nested
    frames. The main player therefore uses an unsandboxed external frame,
-   while the first-party /ad-frame.html frames remain sandboxed separately.
+   while every ad creative is plain DOM rendered by js/mizanora-ads.js.
    This helper is shared by initial, server-switch, YouTube and dock/reload
    paths so none of them accidentally restores the incompatible attribute. */
 const MX_PLAYER_FRAME_ALLOW = 'autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write; screen-wake-lock; display-capture';
@@ -14987,12 +14940,10 @@ db.ref('stream_fixes').on('value', snap => {
 }, err => console.warn('[MIZANFLIX] stream fixes unavailable:', err && err.message));
 
 /* ---- ADS ----
-   All active Adsterra banner loading lives in the shared
-   js/ad-controller.js (see MizanflixAdController.init(db) call above, right after
-   Firebase initializes) instead of duplicated inline here — this is what
-   lets Privacy Policy and Terms of Service load real, live ads too,
-   from the exact same Admin-configured Zone IDs, without copy-pasting
-   this logic three times. */
+   All advertising lives in the shared js/mizanora-ads.js engine, which boots
+   itself on every page (Home, blog and the policy pages) and fills the ad
+   mount points from the Mizanora Ads API. Admin only stores the key and the
+   placement policy in Firebase (app_config/mizanoraAds). */
 
 
 
@@ -15855,7 +15806,6 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
 <link rel="stylesheet" href="/css/cinema-grade.css?v=20261230aitheme">
 <link rel="stylesheet" href="/css/cinema-downloads.css?v=20261230downloads">
 <link rel="stylesheet" href="/css/prayer-times.css?v=20261230prayer">
-<link rel="stylesheet" href="/css/ad-slot-states.css?v=20261228d">
 <link rel="stylesheet" href="/css/mizanora-ads.css?v=20270101">
 <link rel="stylesheet" href="/css/newyear.css?v=20261231ny">
 <link rel="stylesheet" href="/css/affiliate.css?v=20261231aff">

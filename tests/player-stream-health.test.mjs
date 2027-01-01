@@ -1,11 +1,12 @@
 // Player server state machine and shared layout guarantees.
-// Advertising lifecycle behaviour lives in ad-controller.test.mjs.
+// Advertising lifecycle behaviour lives in mizanora-ads.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const idx = fs.readFileSync('index.html', 'utf8');
-const controller = fs.readFileSync('js/ad-controller.js', 'utf8');
+const engine = fs.readFileSync('js/mizanora-ads.js', 'utf8');
+const adCss = fs.readFileSync('css/mizanora-ads.css', 'utf8');
 const cinema = fs.readFileSync('js/cinema-upgrade.js', 'utf8');
 const gradeCss = fs.readFileSync('css/cinema-grade.css', 'utf8');
 const rules = JSON.parse(fs.readFileSync('database.rules.json', 'utf8'));
@@ -75,10 +76,10 @@ test('player: Lights Off / Fullscreen / Mini-player survive a server switch', ()
   assert.ok(cinema.includes('nativeVid.parentElement === dockFrame'), 'undock resolves live native node');
 });
 
-test('ads: fixed aspect-ratio reserved boxes (zero CLS) + aligned Enjoy-the-film control', () => {
-  assert.ok(idx.includes('.ad-banner-slot{height:66px') && idx.includes('aspect-ratio:320/66'), 'banner reserves ratio');
-  assert.ok(gradeCss.includes('.ad-banner-slot-300x250{aspect-ratio:300/250}'), '300x250 ratio');
-  assert.ok(gradeCss.includes('.ad-banner-slot-728x90{aspect-ratio:728/90}'), '728x90 ratio');
+test('ads: only a filled creative reserves space (zero CLS) + aligned Enjoy-the-film control', () => {
+  assert.ok(adCss.includes('.mz-ad-filled'), 'space is reserved by the filled state, not an empty shell');
+  assert.ok(adCss.includes('aspect-ratio: 16/9'), 'video creatives keep a stable ratio');
+  assert.ok(adCss.includes('aspect-ratio: 16/10'), 'product creatives keep a stable ratio');
   assert.ok(gradeCss.includes('.mx-ad-duplicate,.mx-ad-watch-capped{display:none!important}'), 'duplicate/capped collapse');
   // "Enjoy the film" dismiss: fixed-width, vertically centred, no jump
   assert.ok(gradeCss.includes('.mx-cinema-dock-skip{min-width:118px'), 'fixed-width skip/dismiss');
@@ -89,6 +90,6 @@ test('ads: fixed aspect-ratio reserved boxes (zero CLS) + aligned Enjoy-the-film
   assert.ok(gradeCss.includes('.srv-btn { border-radius: 10px; }'), 'soft server-button corners');
 });
 
-test('modules parse cleanly (controller + upgrade)', () => {
-  for (const src of [controller, cinema]) assert.doesNotThrow(() => new Function(src));
+test('modules parse cleanly (ad engine + upgrade)', () => {
+  for (const src of [engine, cinema]) assert.doesNotThrow(() => new Function(src));
 });

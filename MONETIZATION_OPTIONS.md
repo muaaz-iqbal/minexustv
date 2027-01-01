@@ -1,5 +1,12 @@
 # MinexusTV / Mizanflix Cinema — Adsterra ke ilawa paisa kamane ke raaste
 
+> **Update (2027-01-01):** Adsterra aur uske saare loaders site se **delete** ho
+> chuke hain. Site par ads sirf **Mizanora Ads** se chalte hain — dekhein
+> [`MIZANORA_ADS.md`](MIZANORA_ADS.md). Neeche Adsterra ka zikr sirf market /
+> payout research ke taur par hai (kis network ka CPM kitna hai, Payoneer se
+> Pakistan tak paisa kaise aata hai), implementation ke taur par nahi.
+
+
 > Research date: 31 Dec 2026 · Target: Pakistan (Kasur, Punjab) publisher · Site: `minexustvs.web.app` + `mizanflix.vercel.app`
 > Ye sirf research + plan hai. Koi naya tracker, key, affiliate ID ya payment link abhi code me nahi daala gaya.
 

@@ -29,7 +29,6 @@ const STATIC_FILES = [
   'contact.html',
   'disclaimer.html',
   'dmca.html',
-  'ad-frame.html',
   'mx-domain.js',
   'ads.txt',
   'manifest.json',

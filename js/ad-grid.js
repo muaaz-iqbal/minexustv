@@ -1,9 +1,8 @@
 /* Mizanflix Cinema — feed advertisement card markup.
-   This file deliberately does NOT observe the document, fetch Firebase, or
-   mount an iframe. The MizanflixAdController owns those jobs. A grid emits one
-   marked slot after every four content cards and supplies the allowed formats;
-   the controller chooses a configured format that fits the
-   actual container when it hydrates the slot. */
+   This file deliberately does NOT observe the document, fetch the ad API or
+   render a creative: js/mizanora-ads.js (the only ad engine) owns those jobs.
+   A grid emits one marked ad slot after every four content cards. The slot is
+   an aspect-matched 2/3 cell, and the Mizanora creative fills it. */
 (function (win, doc) {
   'use strict';
 
@@ -90,7 +89,7 @@
     options = options || {};
     if (options.rail) return (pieces || []).join('');
     var configuredEvery = 0;
-    try { configuredEvery = Number(win.MizanflixAdController && win.MizanflixAdController.getPlacementConfig().gridInterval) || 0; } catch (_) {}
+    try { configuredEvery = Number(win.MizanoraAds && win.MizanoraAds.placement().gridInterval) || 0; } catch (_) {}
     var every = Math.max(1, Math.floor(Number(options.every) || configuredEvery || 4)); // default policy: four content cards
     var maxAds = Number.isFinite(Number(options.maxAds)) ? Math.max(0, Math.floor(Number(options.maxAds))) : 0;
     var ads = 0;
@@ -130,7 +129,7 @@
       parents.get(card.parentElement).push(card);
     });
     var configuredEvery = 0;
-    try { configuredEvery = Number(win.MizanflixAdController && win.MizanflixAdController.getPlacementConfig().gridInterval) || 0; } catch (_) {}
+    try { configuredEvery = Number(win.MizanoraAds && win.MizanoraAds.placement().gridInterval) || 0; } catch (_) {}
     var every = Math.max(1, Math.floor(Number(options.every) || configuredEvery || 4));
     parents.forEach(function (group, parent) {
       // Never turn a horizontal content rail into an ad track.
@@ -157,10 +156,10 @@
         inserted++;
       });
     });
-    // Only the controller scans; if it is absent the document observer
+    // Only the ad engine scans; if it is absent the document observer
     // discovers the inserted nodes. Never invoke both discovery paths here.
-    if (inserted && win.MizanflixAdController && typeof win.MizanflixAdController.scan === 'function') {
-      try { win.MizanflixAdController.scan(scope); } catch (_) {}
+    if (inserted && win.MizanoraAds && typeof win.MizanoraAds.scan === 'function') {
+      try { win.MizanoraAds.scan(scope); } catch (_) {}
     }
     return inserted;
   }

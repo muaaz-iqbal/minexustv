@@ -1,3 +1,8 @@
+> **Historical document.** 2026-12-25 ke Adsterra-only enforcement ka record.
+> 2027-01-01 ko woh poora system (controller, frame, CSS, keys, toggles) delete
+> ho gaya; current advertising = **Mizanora Ads only**, dekhein
+> [`MIZANORA_ADS.md`](MIZANORA_ADS.md). Neeche ka code is waqt maujood nahi.
+
 # Mizanflix Cinema — Emergency Rollback & Fix
 
 **Date:** 2026-12-25 · **Branch:** `arena/57458cae-minexustv` (base `e88f857`) · **Scope:** Adsterra-only enforcement, grid/carousel restoration, MIZANFLIX YT repair.
