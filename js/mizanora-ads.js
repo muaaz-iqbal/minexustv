@@ -316,6 +316,18 @@
       return Object.assign({}, this._config, { key: maskKey(this._config.key) });
     },
 
+    // What actually happened on the wire — admin and ?adsdebug=1 read this.
+    apiStatus() {
+      return {
+        key: maskKey(this._config.key),
+        host: this._config.host,
+        renderer: this._config.renderer,
+        blocked: !!this._authFailed,
+        authFailed: this._authFailed ? Object.assign({}, this._authFailed) : null,
+        last: this._lastApi ? Object.assign({}, this._lastApi) : null
+      };
+    },
+
     placement() {
       // app_config/adPlacement (zones, gridInterval, maxAdsPerViewport, …)
       return asObject(this._config.placement);
@@ -327,6 +339,13 @@
       if (!this._config.enabled) {
         this.releaseAll();
         return this;
+      }
+      if (before.key !== this._config.key || before.host !== this._config.host) {
+        this._authFailed = null;
+        this._warned = {};
+        this._probe = null;
+        this._probeDone = false;
+        this._forgetAuthFailure();
       }
       // A key/host/type change invalidates every cached serve answer.
       if (before.renderer !== this._config.renderer) {
@@ -640,7 +659,72 @@
         '&slot=' + encodeURIComponent(type) + '&count=' + encodeURIComponent(this._config.count);
     },
 
+    _authMemory() {
+      try {
+        var raw = win.localStorage && win.localStorage.getItem('mzAdsAuthFail');
+        var hit = raw ? JSON.parse(raw) : null;
+        if (!hit || !hit.at || !hit.key || hit.key !== this._config.key) return null;
+        if (Date.now() - hit.at > 10 * 60 * 1000) return null;
+        return hit;
+      } catch (_) { return null; }
+    },
+
+    _rememberAuthFailure(status, error) {
+      try {
+        if (!win.localStorage) return;
+        win.localStorage.setItem('mzAdsAuthFail', JSON.stringify({
+          at: Date.now(), status: status, error: String(error || ''), key: this._config.key
+        }));
+      } catch (_) {}
+    },
+
+    _forgetAuthFailure() {
+      try { if (win.localStorage) win.localStorage.removeItem('mzAdsAuthFail'); } catch (_) {}
+    },
+
     _fetchAds(type) {
+      // Key already rejected (this page-load, or in the last 10 minutes): never
+      // fire the same doomed request again — the console stays clean and the
+      // slots fall back to house creatives until a new key is pasted.
+      if (!this._authFailed) {
+        var memory = this._authMemory();
+        if (memory) {
+          this._authFailed = { status: memory.status, error: memory.error || 'API key rejected' };
+          this._warn('API key rejected (HTTP ' + memory.status + '): ' +
+            (memory.error || 'invalid key') + ' — paste a fresh key in Minexus Admin → Mizanora Ads.');
+        }
+      }
+      if (this._authFailed) return Promise.resolve(this._authResult());
+
+      // First call on the page doubles as the KEY PROBE: every slot waits for
+      // it, so a rejected key costs exactly one request instead of one per
+      // creative type (that is what filled the console with 401s).
+      if (!this._probeDone) {
+        if (!this._probe) {
+          this._probe = this._fetchType('auto').then((result) => {
+            this._probeDone = true;
+            this._probeResult = result;
+            return result;
+          }, (error) => {
+            this._probeDone = true;
+            this._probeResult = this._authResult();
+            throw error;
+          });
+        }
+        return this._probe.then((result) => (result && result.ok) ? this._fetchType(type) : (this._authFailed ? this._authResult() : result));
+      }
+      return this._fetchType(type);
+    },
+
+    _authResult() {
+      return {
+        ok: false, status: this._authFailed ? this._authFailed.status : 0,
+        error: this._authFailed ? this._authFailed.error : '',
+        authFailed: true, ads: [], rotateMs: this._config.rotateMs, base: this._config.host
+      };
+    },
+
+    _fetchType(type) {
       var cacheKey = type + ':' + this._config.count;
       var cached = this._cache.get(cacheKey);
       if (cached && Date.now() - cached.at < 30000) return Promise.resolve(cached.result);
@@ -648,6 +732,7 @@
       var url = this._serveUrl(type);
       var promise = this._request(url).then((result) => {
         this._cache.set(cacheKey, { at: Date.now(), result: result });
+        if (result.ok) this._forgetAuthFailure();
         return result;
       });
       this._cache.set(cacheKey, { at: 0, promise: promise, result: null });
@@ -674,7 +759,17 @@
           ads: ads.length,
           at: Date.now()
         };
-        if (!result.ok) this._warn(result.error);
+        // A rejected key (401/403) is not retried: the same request would fail
+        // for every slot on every page and flood the console. One clear warning
+        // instead, and the slots fall back to house creatives.
+        if (status === 401 || status === 403) {
+          this._authFailed = { status: status, error: result.error || 'HTTP ' + status };
+          this._rememberAuthFailure(status, this._authFailed.error);
+          this._warn('API key rejected (HTTP ' + status + '): ' + (result.error || 'invalid key') +
+            ' — create a fresh key in Mizanora Admin → Ads API, then paste it in Minexus Admin → Mizanora Ads.');
+        } else if (!result.ok) {
+          this._warn(result.error);
+        }
         return result;
       };
       if (typeof win.fetch !== 'function') {
