@@ -15,6 +15,7 @@ const test = JSDOM ? nodeTest : (name) => nodeTest(name, (t) => t.skip('jsdom un
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const engineSource = fs.readFileSync(path.join(root, 'js/mizanora-ads.js'), 'utf8');
+const cinemaCss = fs.readFileSync(path.join(root, 'css/cinema-grade.css'), 'utf8');
 const adCss = fs.readFileSync(path.join(root, 'css/mizanora-ads.css'), 'utf8');
 
 const BANNER = {
@@ -23,6 +24,11 @@ const BANNER = {
   bg: 'linear-gradient(135deg,#0B6B45,#0E8556)'
 };
 const SECOND = Object.assign({}, BANNER, { id: 'camp-2', headline: 'Second creative', token: 'tok-2' });
+// A real key usually has several campaigns; these three let the tests check
+// that the same creative is never pasted twice on one page.
+const CAMPAIGNS = [BANNER, Object.assign({}, BANNER, { id: 'ad-2', headline: 'Second campaign' }),
+  Object.assign({}, BANNER, { id: 'ad-3', headline: 'Third campaign' })];
+
 const PRODUCT = {
   id: 'camp-3', type: 'product', name: 'Wireless Earbuds', headline: 'Wireless Earbuds',
   sub: 'Bluetooth 5.4', cta: 'Buy now', href: '/product/earbuds', token: 'tok-3',
@@ -211,10 +217,10 @@ test('every page loads the current, cache-busted ad assets', () => {
     const html = fs.readFileSync(path.join(root, file), 'utf8');
     const engine = html.match(/\/js\/mizanora-ads\.js\?v=([\w-]+)/);
     const css = html.match(/\/css\/mizanora-ads\.css\?v=([\w-]+)/);
-    if (engine) assert.equal(engine[1], '20270102h', `${file} loads the current engine build`);
-    if (css) assert.equal(css[1], '20270102h', `${file} loads the current stylesheet build`);
+    if (engine) assert.equal(engine[1], '20270102i', `${file} loads the current engine build`);
+    if (css) assert.equal(css[1], '20270102i', `${file} loads the current stylesheet build`);
   }
-  assert.match(sw, /CACHE_VERSION = 'mizanflix-cinema-v51-20270102ads8'/);
+  assert.match(sw, /CACHE_VERSION = 'mizanflix-cinema-v52-20270102ads9'/);
 });
 
 test('the admin panel explains where a real ad comes from', () => {
@@ -328,7 +334,7 @@ test('rails, retired mounts, disabled boundaries and admin pages are never claim
 
 test('density caps how many slots carry an ad and the rest collapse', async () => {
   const slots = Array.from({ length: 9 }, (_, i) => `<div class="ad-banner-slot" id="s${i}"></div>`).join('');
-  const { dom, window } = page(slots);
+  const { dom, window } = page(slots, { answer: { ok: true, ads: CAMPAIGNS } });
   try {
     await tick();
     const engine = window.MizanoraAds;
@@ -606,6 +612,59 @@ test('pasting a new key clears the rejection and serves again', async () => {
   } finally { dom.window.close(); }
 });
 
+/* ------------------------------------------------------- one ad per creative */
+
+test('the same creative is never pasted twice on one page', async () => {
+  const { dom, window } = page(
+    '<div class="mx-ad-boundary" data-ad-boundary="1"><div class="ad-banner-slot" id="a"></div></div>' +
+    '<div class="mx-ad-boundary" data-ad-boundary="1"><div class="ad-banner-slot" id="b"></div></div>' +
+    '<div class="mx-ad-boundary" data-ad-boundary="1"><div class="ad-banner-slot" id="c"></div></div>',
+    { answer: { ok: true, ads: [BANNER] } }
+  );
+  try {
+    await tick(); await tick();
+    const filled = window.document.querySelectorAll('.ad-banner-slot.mz-ad-filled');
+    assert.equal(filled.length, 1, 'the single campaign shows in one slot, not three');
+    const hidden = window.document.getElementById('b');
+    assert.equal(hidden.style.display, 'none', 'the duplicate collapses instead of repeating the photo');
+    assert.match(hidden.getAttribute('data-mz-error') || '', /already showing/i);
+  } finally { dom.window.close(); }
+});
+
+test('three campaigns fill three slots, each with its own creative', async () => {
+  const { dom, window } = page(
+    '<div class="ad-banner-slot" id="a"></div><div class="ad-banner-slot" id="b"></div><div class="ad-banner-slot" id="c"></div>',
+    { answer: { ok: true, ads: CAMPAIGNS } }
+  );
+  try {
+    await tick(); await tick();
+    const filled = [...window.document.querySelectorAll('.ad-banner-slot.mz-ad-filled')];
+    assert.equal(filled.length, 3, 'every distinct campaign gets a slot');
+    const heads = filled.map(s => s.querySelector('.mz-banner-title').textContent.trim());
+    assert.equal(new Set(heads).size, 3, 'and no two slots show the same headline');
+  } finally { dom.window.close(); }
+});
+
+test('releasing a slot frees its creative for the next one', async () => {
+  const { dom, window } = page('<div class="ad-banner-slot" id="a"></div><div class="ad-banner-slot" id="b"></div>',
+    { answer: { ok: true, ads: [BANNER] } });
+  try {
+    await tick(); await tick();
+    assert.equal(window.document.querySelectorAll('.ad-banner-slot.mz-ad-filled').length, 1);
+    window.MizanoraAds.refresh({ retry: true });
+    await tick(); await tick();
+    assert.ok(window.document.querySelectorAll('.ad-banner-slot.mz-ad-filled').length >= 1, 'a retry re-opens the pool');
+  } finally { dom.window.close(); }
+});
+
+test('one label per ad: the wrapper strip is retired in both stylesheets', () => {
+  assert.ok(!/content: 'ADVERTISEMENT'/.test(cinemaCss), 'no CSS still prints ADVERTISEMENT on the wrapper');
+  assert.ok(/\.ad-pair::before \{ content: none !important/.test(cinemaCss), 'the retired strip is explicitly disabled');
+  assert.ok(!/content: 'Sponsored'/.test(cinemaCss), 'the Sponsored fallback pill is gone');
+  assert.ok(engineSource.includes('[data-ad-boundary]::before'), 'the critical CSS kills wrapper labels too');
+  assert.ok(adCss.includes('.mza-creative'), 'official creatives are capped like native ones');
+});
+
 /* ------------------------------------------------------ no zoom / tidy row */
 
 test('an ad can never zoom the app and its photo always sits on the side', () => {
@@ -660,7 +719,7 @@ test('the stylesheet pins the creative height so rotation cannot resize the page
 test('policy and blog pages fill their slots too', async () => {
   const { dom, window } = page(`
     <div class="ad-slot-policy" id="mzAdSlot320x50" style="display:none"></div>
-    <div class="ad-banner-slot" data-ad-placement="BLOG INLINE"></div>`, { answer: { ok: true, ads: [BANNER] } });
+    <div class="ad-banner-slot" data-ad-placement="BLOG INLINE"></div>`, { answer: { ok: true, ads: CAMPAIGNS } });
   try {
     await tick();
     const slots = [...window.document.querySelectorAll('.ad-banner-slot, .ad-slot-policy')];

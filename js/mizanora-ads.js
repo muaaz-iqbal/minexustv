@@ -145,6 +145,13 @@
     'background:rgba(7,61,40,.88);color:#fff;font:800 9px/1.4 system-ui,sans-serif;' +
     'letter-spacing:.08em;text-transform:uppercase;pointer-events:none}' +
     '.mz-ad-house .mz-ad-badge{background:rgba(70,52,12,.9);color:#F2C766}' +
+    // exactly one label per ad, whatever painted the creative
+    '[data-ad-boundary]::before,[data-ad-boundary]::after,.ad-pair::before,.ad-pair::after,' +
+    '.mx-ad-boundary::before,.mx-ad-boundary::after,.mx-ad-slot-wrap::before,.mx-ad-slot-wrap::after' +
+    '{content:none!important;display:none!important}' +
+    '.mza-creative{max-height:132px!important;overflow:hidden!important}' +
+    '.mza-creative img,.mza-creative .mza-pimg{max-height:132px!important;object-fit:cover}' +
+    '.ad-grid-card{min-width:0;max-width:100%}' +
     '.mz-ad-close{position:absolute;top:6px;right:6px;z-index:7;width:22px;height:22px;border:0;border-radius:50%;' +
     'background:rgba(0,0,0,.55);color:#fff;font:700 13px/20px system-ui,sans-serif;cursor:pointer;' +
     'display:grid;place-items:center;padding:0}' +
@@ -659,6 +666,41 @@
         '&slot=' + encodeURIComponent(type) + '&count=' + encodeURIComponent(this._config.count);
     },
 
+    // One campaign = one place on the page. The same watch photo rendered in
+    // two boundaries stacked on top of each other reads as a broken layout.
+    _adId(ad) {
+      if (!ad) return '';
+      return String(ad.id || ad.campaign || ad.campaignId || ad.name || ad.headline || ad.image || ad.img || '').trim();
+    },
+
+    _usedByOther(record, ad) {
+      var id = this._adId(ad);
+      if (!id) return false;
+      var owner = this._used && this._used.get(id);
+      return !!owner && owner !== record.el;
+    },
+
+    _markUsed(record, ad) {
+      var id = this._adId(ad);
+      if (!id || !record || record.source !== 'network') return;
+      if (!this._used) this._used = new Map();
+      this._used.set(id, record.el);
+    },
+
+    _unmarkUsed(record) {
+      if (!this._used) return;
+      this._used.forEach(function (el, id) { if (el === record.el) this._used.delete(id); }, this);
+    },
+
+    _nextUnused(record) {
+      var ads = record.ads || [];
+      for (var step = 1; step <= ads.length; step += 1) {
+        var index = (record.index + step) % ads.length;
+        if (!this._usedByOther(record, ads[index])) return index;
+      }
+      return -1;
+    },
+
     _authMemory() {
       try {
         var raw = win.localStorage && win.localStorage.getItem('mzAdsAuthFail');
@@ -814,11 +856,22 @@
       el.setAttribute('data-mz-state', 'loading');
       this._fetchAds(record.type).then((result) => {
         if (!el.isConnected) { this._records.delete(el); return; }
-        if (result.ok) {
+        var fresh = result.ok
+          ? (result.ads || []).filter((ad) => !this._usedByOther(record, ad))
+          : [];
+        if (result.ok && !fresh.length) {
+          // Every creative this key serves is already on the page: show the
+          // sponsored card instead of pasting the same photo a second time.
+          record.error = 'Already showing this creative elsewhere on the page.';
+          el.setAttribute('data-mz-error', record.error);
+          record.state = 'empty';
+          el.setAttribute('data-mz-state', 'empty');
+          this._hide(el);
+        } else if (result.ok) {
           record.state = 'filled';
           record.source = 'network';
           record.error = '';
-          record.ads = result.ads;
+          record.ads = fresh;
           record.rotateMs = result.rotateMs;
           el.setAttribute('data-mz-state', 'filled');
           el.setAttribute('data-mz-source', 'mizanora');
@@ -847,6 +900,7 @@
 
     refresh(options) {
       var opts = options || {};
+      if (opts.retry) this._used = new Map();
       if (!this._enabled()) return this;
       if (this._config.renderer === 'official') {
         this._cache.clear();
@@ -902,6 +956,7 @@
       el.style.removeProperty('contain');
       el.style.removeProperty('overflow');
       el.style.removeProperty('display');
+      this._unmarkUsed(record);
       this._records.delete(el);
     },
 
@@ -939,6 +994,7 @@
       while (el.firstChild) el.removeChild(el.firstChild);
       el.appendChild(node);
       el.classList.add(typeClass);
+      this._markUsed(record, ad);
       var badge = doc.createElement('span');
       badge.className = 'mz-ad-badge';
       badge.textContent = record.source === 'house' ? 'House ad' : 'Ad';
@@ -990,7 +1046,9 @@
         // Never swap a creative the visitor cannot see: offscreen slots used to
         // rebuild themselves in bursts, which read as the page twitching.
         if (!record.el.isConnected || record.el.getClientRects().length === 0) return;
-        this._show(record, (record.index + 1) % record.ads.length);
+        var next = this._nextUnused(record);
+        if (next < 0) return;
+        this._show(record, next);
       };
       // Stagger the first swap per slot, so a page with several ads does not
       // flash them all in the same frame.
