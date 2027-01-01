@@ -88,6 +88,65 @@ test('every page loads the single ad engine and stylesheet, and no retired runti
   }
 });
 
+/* --------------------------------------------------------------- styling */
+
+test('the engine injects its own critical CSS so a stale stylesheet cannot break a creative', async () => {
+  const { dom, window } = page('<div class="ad-banner-slot"></div>');
+  try {
+    await tick();
+    const style = window.document.getElementById('mzAdsCritical');
+    assert.ok(style, 'a critical style block is appended at runtime');
+    assert.equal(window.document.querySelectorAll('#mzAdsCritical').length, 1, 'it is injected exactly once');
+    for (const rule of ['.mz-card', '.mz-banner-title', '.mz-banner-cta', '.mz-ad-badge', '.mz-ad-close']) {
+      assert.ok(style.textContent.includes(rule), `critical CSS styles ${rule}`);
+    }
+    assert.ok(style.textContent.includes('ad-banner-slot::after'), 'the legacy Sponsored placeholder is switched off');
+    assert.ok(style.textContent.includes('content:none'), 'legacy labels are cleared');
+  } finally { dom.window.close(); }
+});
+
+test('a filled slot claims the legacy visible flag so old placeholder CSS stands down', async () => {
+  const { dom, window } = page('<div class="ad-banner-slot"></div>', { answer: { ok: true, ads: [] } });
+  try {
+    await tick();
+    const slot = window.document.querySelector('.ad-banner-slot');
+    assert.ok(slot.classList.contains('ad-banner-visible'), 'legacy .ad-banner-visible is set on fill');
+    assert.equal(slot.querySelectorAll('.mz-ad-badge').length, 1, 'exactly one label is rendered');
+    assert.equal(slot.querySelector('.mz-ad-badge').textContent, 'House ad');
+    assert.equal(slot.querySelectorAll('.mz-ad-close').length, 1, 'exactly one close button is rendered');
+  } finally { dom.window.close(); }
+});
+
+test('the stylesheet hides duplicate legacy labels instead of doubling our badge', () => {
+  assert.ok(adCss.includes("content: none !important"), 'placeholder labels are cleared');
+  assert.ok(/\.ad-pair:has\(\.mz-ad-filled\)::before/.test(adCss), 'the ADVERTISEMENT label hides when the pair is filled');
+  assert.ok(adCss.includes('.ad-grid-card:has(.mz-ad-filled) > .ad-grid-badge'), 'the grid AD chip hides behind a real creative');
+  assert.ok(adCss.includes('.mz-ad-house .mz-ad-badge'), 'house creatives keep their own badge colour');
+});
+
+test('every page loads the current, cache-busted ad assets', () => {
+  const pages = ['index.html', 'contact.html', 'privacy-policy.html', 'terms-of-service.html', 'disclaimer.html', 'dmca.html', 'blog/index.html', 'admin.html']
+    .filter((file) => fs.existsSync(path.join(root, file)));
+  const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  for (const file of pages) {
+    const html = fs.readFileSync(path.join(root, file), 'utf8');
+    const engine = html.match(/\/js\/mizanora-ads\.js\?v=([\w-]+)/);
+    const css = html.match(/\/css\/mizanora-ads\.css\?v=([\w-]+)/);
+    if (engine) assert.equal(engine[1], '20270102a', `${file} loads the current engine build`);
+    if (css) assert.equal(css[1], '20270102a', `${file} loads the current stylesheet build`);
+  }
+  assert.match(sw, /CACHE_VERSION = 'mizanflix-cinema-v44-20270102ads'/);
+});
+
+test('the admin panel explains where a real ad comes from', () => {
+  const admin = fs.readFileSync(path.join(root, 'admin.html'), 'utf8');
+  assert.ok(admin.includes('Ad kahan se aata hai?'), 'the serving pipeline is documented in place');
+  assert.ok(admin.includes('401'), 'key failures are mapped');
+  assert.ok(admin.includes('Ads are switched off'), 'the 503 config failure is mapped');
+  assert.ok(admin.includes('data-mz-source="house"'), 'house creatives are explained');
+  assert.ok(admin.includes('mizanora.vercel.app'), 'the shop admin is linked');
+});
+
 /* ---------------------------------------------------------------- serving */
 
 test('a served banner renders inside the slot with the sponsored link contract', async () => {

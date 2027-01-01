@@ -308,7 +308,7 @@ tr:hover td{background:var(--bg-card-hover)}
 .switch input:focus-visible + .switch-slider{box-shadow:0 0 0 3px rgba(0,210,255,.4)}
 @media (prefers-reduced-motion: reduce){.switch-slider,.switch-slider:before{transition:none}}
 </style>
-<link rel="stylesheet" href="/css/mizanora-ads.css?v=20270101">
+<link rel="stylesheet" href="/css/mizanora-ads.css?v=20270102a">
 </head>
 <body>
 
@@ -1294,6 +1294,24 @@ tr:hover td{background:var(--bg-card-hover)}
           When the API has no campaign to serve, the slot shows a local house creative, so the page never has an empty box.
           Nothing on this screen can start a third-party ad script again.
         </p>
+        <details style="margin:-4px 0 16px;border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.02)">
+          <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--text)">Ad kahan se aata hai? (Mizanora serving kaise chalti hai)</summary>
+          <div style="font-size:11.5px;color:var(--text-muted);line-height:1.75;margin-top:8px">
+            <ol style="margin:0 0 8px 16px;padding:0">
+              <li>Is form ka <strong>API key</strong> <code>mza_…</code> wahi key hai jo Mizanora shop ne <em>Admin → Ads API → API Keys</em> me banai aur aap ko di.</li>
+              <li>Page par jo ad dikhta hai woh <strong>Mizanora ki <code>ads</code> collection ka campaign</strong> hai. Campaign banayein: <em>Mizanora Admin → Ads API → Ads → Create ad</em> (type, headline, sub, CTA, link, poster/video, start–end date, priority, <strong>Active</strong>).</li>
+              <li>Campaign tab hi serve hota hai jab: status <strong>active</strong>, schedule ke andar, daily impression budget baaki, aur key ki <code>allowedAds</code> me <code>all</code> ya woh campaign id ho. Server setting <code>siteMeta/ads.enabled</code> bhi on honi chahiye.</li>
+            </ol>
+            <p style="margin:0 0 8px"><strong>Test API now</strong> ka result samajhne ka tareeqa:</p>
+            <table style="width:100%;border-collapse:collapse;font-size:11px">
+              <tr><td style="padding:3px 6px;border-top:1px solid var(--border);white-space:nowrap"><code>401</code> Invalid / revoked / expired API key</td><td style="padding:3px 6px;border-top:1px solid var(--border)">Key dobara generate karein aur yahan paste karein.</td></tr>
+              <tr><td style="padding:3px 6px;border-top:1px solid var(--border);white-space:nowrap"><code>503</code> Ads are switched off</td><td style="padding:3px 6px;border-top:1px solid var(--border)">Mizanora Admin → Ads API → Stats &amp; Auto me ads on karein.</td></tr>
+              <tr><td style="padding:3px 6px;border-top:1px solid var(--border);white-space:nowrap"><code>200</code> with <code>ads: []</code></td><td style="padding:3px 6px;border-top:1px solid var(--border)">Key theek hai, magar koi campaign live nahi — campaign banayein / date aur budget check karein.</td></tr>
+              <tr><td style="padding:3px 6px;border-top:1px solid var(--border);white-space:nowrap"><code>200</code> with ads</td><td style="padding:3px 6px;border-top:1px solid var(--border)">Real ad chal raha hai. Site par <code>?adsdebug=1</code> se har slot ka source dekhein.</td></tr>
+            </table>
+            <p style="margin:8px 0 0"><strong>House ad</strong> (badge = “House ad”, <code>data-mz-source="house"</code>) koi network ad nahi: yeh <code>js/mizanora-ads.js</code> ke andar likhi hui Mizanora apni promos hain (Mizanora Store / Advertise / Mizanora Org) jo sirf is liye chalti hain ke network ne kuch serve na kiya — page par khali dabba na rahe. Neeche “House ads” toggle off karte hi aisay slots poori tarah collapse ho jate hain.</p>
+          </div>
+        </details>
         <form id="mizanoraForm" class="form-grid">
           <div class="form-group" style="grid-column:1/-1">
             <label>Mizanora API key</label>
@@ -2310,7 +2328,7 @@ function escapeHtml(s) {
 }
 </script>
 <script src="/js/player-core.js?v=20261225f"></script>
-<script src="/js/mizanora-ads.js?v=20270101"></script>
+<script src="/js/mizanora-ads.js?v=20270102a"></script>
 <script>
 // Loads the same frame controller used across index.html and the
 // standalone Privacy/Terms pages, so the .ad-banner-slot placed at the

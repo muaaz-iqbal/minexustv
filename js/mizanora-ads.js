@@ -104,6 +104,40 @@
     }
   ];
 
+
+  // The engine owns the look of its own creatives. The stylesheet does the same
+  // job, but a visitor whose browser still has an older /css/mizanora-ads.css
+  // cached (the service worker serves it stale-while-revalidate) would otherwise
+  // see raw text and legacy "Sponsored"/"ADVERTISEMENT" labels. This block is
+  // appended at runtime, so it always wins and is never stale.
+  var CRITICAL_CSS =
+    '.ad-banner-slot::after,.ad-banner-slot-native::after,.ad-slot-mizanora::after{content:none!important;display:none!important}' +
+    '.ad-pair:has(.mz-ad-filled)::before,.mx-ad-boundary:has(.mz-ad-filled)::before,' +
+    '.ad-pair:has(.mz-ad-filled)::after,.mx-ad-boundary:has(.mz-ad-filled)::after{content:none!important}' +
+    '.ad-grid-card:has(.mz-ad-filled) > .ad-grid-badge{display:none!important}' +
+    '.ad-banner-slot.mz-ad-filled,.ad-slot-mizanora.mz-ad-filled,' +
+    '.ad-banner-slot.mz-ad-filled:not(.ad-banner-visible),.ad-slot-mizanora.mz-ad-filled:not(.ad-banner-visible)' +
+    '{display:block!important;border:0!important;background:none!important;overflow:visible!important}' +
+    '.mz-card{display:flex;position:relative;gap:14px;align-items:center;width:100%;min-height:96px;' +
+    'padding:16px 18px;border-radius:16px;color:#fff;text-decoration:none;overflow:hidden;' +
+    'background:linear-gradient(135deg,#0B6B45,#0E8556)}' +
+    '.mz-banner-body{position:relative;z-index:2;min-width:0;flex:1}' +
+    '.mz-banner-title{font:800 15px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff}' +
+    '.mz-banner-sub{font:500 12.5px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;opacity:.9;margin-top:3px}' +
+    '.mz-banner-price{font:800 13px/1 system-ui,sans-serif;color:#F2C766;margin-top:5px}' +
+    '.mz-banner-cta,.mz-product-cta{display:inline-block;margin-top:9px;padding:8px 14px;border-radius:999px;' +
+    'background:#F2C766;color:#073D28;font:800 12px/1 system-ui,sans-serif;white-space:nowrap}' +
+    '.mz-ad-badge{position:absolute;top:8px;left:8px;z-index:6;padding:3px 7px;border-radius:8px;' +
+    'background:rgba(7,61,40,.88);color:#fff;font:800 9px/1.4 system-ui,sans-serif;' +
+    'letter-spacing:.08em;text-transform:uppercase;pointer-events:none}' +
+    '.mz-ad-house .mz-ad-badge{background:rgba(70,52,12,.9);color:#F2C766}' +
+    '.mz-ad-close{position:absolute;top:6px;right:6px;z-index:7;width:22px;height:22px;border:0;border-radius:50%;' +
+    'background:rgba(0,0,0,.55);color:#fff;font:700 13px/20px system-ui,sans-serif;cursor:pointer;' +
+    'display:grid;place-items:center;padding:0}' +
+    '.mz-product{display:flex;position:relative;gap:14px;align-items:center;width:100%;padding:12px;' +
+    'border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);color:#fff}' +
+    '.mz-video{position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000}';
+
   /* ---------------------------------------------------------------- helpers */
 
   function asObject(value) {
@@ -182,11 +216,20 @@
       if (this._initialized) return this;
       this._initialized = true;
       this._config = this._normalize(this._config);
+      this._ensureStyles();
       this._bindDom();
       this._watchConfig();
       this.scan(doc);
       if (this._debugEnabled()) this._renderDebug();
       return this;
+    },
+
+    _ensureStyles() {
+      if (doc.getElementById('mzAdsCritical')) return;
+      var style = doc.createElement('style');
+      style.id = 'mzAdsCritical';
+      style.textContent = CRITICAL_CSS;
+      (doc.head || doc.documentElement).appendChild(style);
     },
 
     _normalize(next) {
@@ -556,7 +599,8 @@
       record.timer = null;
       var el = record.el;
       while (el.firstChild) el.removeChild(el.firstChild);
-      el.classList.remove('mz-ad-slot', 'mz-ad-filled', 'mz-ad-house', 'mz-ad-banner', 'mz-ad-product', 'mz-ad-video', 'mz-ad-html', 'mz-ad-animation');
+      el.classList.remove('mz-ad-slot', 'mz-ad-filled', 'mz-ad-house', 'mz-ad-banner', 'mz-ad-product',
+        'mz-ad-video', 'mz-ad-html', 'mz-ad-animation', 'ad-banner-visible');
       el.removeAttribute('data-mz-state');
       el.removeAttribute('data-mz-slot');
       el.removeAttribute('data-mz-source');
@@ -616,6 +660,9 @@
       });
       el.appendChild(close);
       el.classList.add('mz-ad-filled');
+      // Legacy cinema-grade.css paints a "Sponsored" placeholder on any
+      // .ad-banner-slot without .ad-banner-visible, so a filled slot claims it.
+      el.classList.add('ad-banner-visible');
       el.classList.toggle('mz-ad-house', record.source === 'house');
       el.setAttribute('data-mz-state', record.state === 'closed' ? 'closed' : 'filled');
       this._fit(record);

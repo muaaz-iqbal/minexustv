@@ -28,6 +28,29 @@
   overflow: hidden;
 }
 
+/* ---- legacy placeholder labels stand down ------------------------------ */
+/* cinema-grade.css paints "Sponsored" on any .ad-banner-slot that is missing
+   .ad-banner-visible, and .ad-pair::before prints "ADVERTISEMENT". The engine
+   marks its own state, so those placeholders are never useful on a filled slot
+   and only ever doubled our badge. */
+.ad-banner-slot::after,
+.ad-slot-mizanora::after,
+.ad-slot-policy::after,
+[class*="ad-banner-slot-"]::after,
+[id^="mzAdSlot"]::after {
+  content: none !important;
+  display: none !important;
+}
+.ad-pair:has(.mz-ad-filled)::before,
+.ad-pair:has(.mz-ad-filled)::after,
+.mx-ad-boundary:has(.mz-ad-filled)::before,
+.mx-ad-boundary:has(.mz-ad-filled)::after,
+.mx-ad-slot-wrap:has(.mz-ad-filled)::before,
+.mx-ad-slot-wrap:has(.mz-ad-filled)::after {
+  content: none !important;
+}
+.ad-grid-card:has(.mz-ad-filled) > .ad-grid-badge { display: none !important; }
+
 /* Retired Adsterra mount points are never inventory. */
 div.ad-slot,
 div.mx-ad-rail-slot,
