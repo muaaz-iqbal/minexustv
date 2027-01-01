@@ -310,7 +310,7 @@ tr:hover td{background:var(--bg-card-hover)}
 </style>
 <link rel="preconnect" href="https://mizanora.vercel.app" crossorigin>
 <link rel="dns-prefetch" href="https://mizanora.vercel.app">
-<link rel="stylesheet" href="/css/mizanora-ads.css?v=20270102g">
+<link rel="stylesheet" href="/css/mizanora-ads.css?v=20270102h">
 </head>
 <body>
 
@@ -2338,7 +2338,7 @@ function escapeHtml(s) {
 }
 </script>
 <script src="/js/player-core.js?v=20261225f"></script>
-<script src="/js/mizanora-ads.js?v=20270102g"></script>
+<script src="/js/mizanora-ads.js?v=20270102h"></script>
 <script>
 // Loads the same frame controller used across index.html and the
 // standalone Privacy/Terms pages, so the .ad-banner-slot placed at the
@@ -3272,8 +3272,11 @@ db.ref('custom_servers').on('value', snap => {
 // ---- Mizanora Ads (the only ad network) ----
 // Stored in app_config/mizanoraAds. js/mizanora-ads.js watches this node live,
 // so a save here changes the live site without a redeploy.
+// The baked key is the fallback. Saving this form with an empty field used to
+// write key:'' and silently switch every ad slot off (or, worse, produce a
+// 401 on every page) — so the field starts on the real key.
 const MIZANORA_DEFAULTS = {
-  enabled: true, key: '', host: 'https://mizanora.vercel.app',
+  enabled: true, key: 'mza_RHJsd61iapuJXF1dB17XtJy5', host: 'https://mizanora.vercel.app',
   slotType: 'auto', count: 3, rotateMs: 8000, houseAds: true,
   renderer: 'native', officialTimeoutMs: 7000
 };
@@ -3292,9 +3295,14 @@ function _mzRenderConfig() {
   if (_mzField('toggle-mizanoraEnabled')) _mzField('toggle-mizanoraEnabled').checked = _mzConfig.enabled !== false;
   if (_mzField('toggle-mizanoraHouse')) _mzField('toggle-mizanoraHouse').checked = _mzConfig.houseAds !== false;
   if (_mzField('mizanoraStatus')) {
-    _mzField('mizanoraStatus').textContent = _mzConfig.key
+    const live = window.MizanoraAds && window.MizanoraAds.apiStatus ? window.MizanoraAds.apiStatus() : null;
+    let text = _mzConfig.key
       ? 'Key saved · ' + String(_mzConfig.key).slice(0, 4) + '…' + String(_mzConfig.key).slice(-4)
       : 'No API key saved yet — slots will show house ads only';
+    if (live && live.blocked) text += ' · ⚠ API rejected this key (' + live.authFailed.status + ': ' + live.authFailed.error + ') — paste a fresh one';
+    else if (live && live.last && live.last.ok) text += ' · serving ' + live.last.ads + ' ad(s)';
+    _mzField('mizanoraStatus').textContent = text;
+    _mzField('mizanoraStatus').style.color = live && live.blocked ? '#ff6b7a' : '';
   }
   _mzSuppress = false;
 }
@@ -3310,7 +3318,7 @@ if (_mzField('mizanoraForm')) {
     e.preventDefault();
     const payload = {
       enabled: _mzField('toggle-mizanoraEnabled').checked,
-      key: _mzField('mizanoraKey').value.trim(),
+      key: _mzField('mizanoraKey').value.trim() || MIZANORA_DEFAULTS.key,
       host: _mzField('mizanoraHost').value.trim() || MIZANORA_DEFAULTS.host,
       slotType: _mzField('mizanoraSlotType').value,
       count: Math.min(6, Math.max(1, parseInt(_mzField('mizanoraCount').value, 10) || 3)),
@@ -3344,6 +3352,12 @@ if (_mzField('mizanoraForm')) {
         toast(body.ads.length + ' ad(s) served — the slots will fill', 'success');
       } else if (body && body.ok) {
         toast('API works but has no active campaign — create one in Mizanora → Admin → Ads', 'info');
+      } else if (res.status === 401 || res.status === 403) {
+        out.textContent += '\n\n⚠ THIS KEY IS REJECTED (HTTP ' + res.status + ').\n' +
+          'Fix: open https://mizanora.vercel.app/admin → Ads API → create a new key,\n' +
+          'then paste it in the field above and press Save. Until then every page\n' +
+          'shows house ads only (no 401 spam, no broken slots).';
+        toast('Key rejected — create a fresh key in Mizanora → Ads API', 'error');
       } else {
         toast('API error: ' + ((body && body.error) || 'HTTP ' + res.status), 'error');
       }

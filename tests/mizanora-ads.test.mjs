@@ -211,10 +211,10 @@ test('every page loads the current, cache-busted ad assets', () => {
     const html = fs.readFileSync(path.join(root, file), 'utf8');
     const engine = html.match(/\/js\/mizanora-ads\.js\?v=([\w-]+)/);
     const css = html.match(/\/css\/mizanora-ads\.css\?v=([\w-]+)/);
-    if (engine) assert.equal(engine[1], '20270102g', `${file} loads the current engine build`);
-    if (css) assert.equal(css[1], '20270102g', `${file} loads the current stylesheet build`);
+    if (engine) assert.equal(engine[1], '20270102h', `${file} loads the current engine build`);
+    if (css) assert.equal(css[1], '20270102h', `${file} loads the current stylesheet build`);
   }
-  assert.match(sw, /CACHE_VERSION = 'mizanflix-cinema-v50-20270102ads7'/);
+  assert.match(sw, /CACHE_VERSION = 'mizanflix-cinema-v51-20270102ads8'/);
 });
 
 test('the admin panel explains where a real ad comes from', () => {
@@ -537,6 +537,84 @@ test('a creative can never grow past its slot (grid stays intact)', async () => 
     assert.ok(adCss.includes('[data-mz-ads] .mza-creative { max-height: 120px'), 'official creatives are capped as well');
     assert.ok(engineSource.includes('.mx-ad-slot-wrap:has(.mza-badge)::before'), 'the ADVERTISEMENT label dies for official fills');
   } finally { dom.window.close(); }
+});
+
+/* ------------------------------------------------------- rejected key (401) */
+
+test('a rejected key stops after ONE request and never floods the console', async () => {
+  const { dom, window, calls } = page(
+    '<div class="ad-banner-slot" data-mz-ads="auto"></div><div class="ad-banner-slot" data-mz-ads="product"></div><div class="ad-banner-slot" data-mz-ads="banner"></div>',
+    { answer: { status: 401, body: { ok: false, error: 'Invalid API key.' } } }
+  );
+  const warns = [];
+  window.console.warn = (...args) => warns.push(args.join(' '));
+  try {
+    window.MizanoraAds.scan(window.document);
+    await tick(); await tick();
+    const serveCalls = calls.filter(c => c.url.includes('/api/ads/serve'));
+    assert.equal(serveCalls.length, 1, 'a 401 is never retried per slot');
+    assert.match(serveCalls[0].url, /key=mza_/, 'the key really was sent (the server said no)');
+    const status = window.MizanoraAds.apiStatus();
+    assert.equal(status.blocked, true, 'the engine reports the rejection');
+    assert.equal(status.authFailed.status, 401);
+    assert.ok(window.localStorage.getItem('mzAdsAuthFail'), 'the failure is remembered for the next page-load');
+    assert.ok(warns.some(w => /rejected/i.test(w) && /Admin/i.test(w)), 'the warning says where to get a new key');
+    assert.equal(warns.length, 1, 'exactly one warning, not one per slot');
+  } finally { dom.window.close(); }
+});
+
+test('a remembered rejection keeps the next page-load off the network', async () => {
+  const first = page('<div class="ad-banner-slot"></div>', { answer: { status: 401, body: { ok: false, error: 'Invalid API key.' } } });
+  let saved = null;
+  try {
+    first.window.console.warn = () => {};
+    first.window.MizanoraAds.scan(first.window.document);
+    await tick(); await tick();
+    saved = first.window.localStorage.getItem('mzAdsAuthFail');
+  } finally { first.dom.window.close(); }
+  assert.ok(saved, 'the first page-load stored the rejection');
+
+  const { dom, window, calls } = page('<main id="later"></main>');
+  try {
+    window.console.warn = () => {};
+    window.localStorage.setItem('mzAdsAuthFail', saved);
+    window.MizanoraAds._cache.clear();
+    // The slot appears after boot, exactly like a lazily rendered page section.
+    window.document.getElementById('later').innerHTML = '<div class="ad-banner-slot"></div>';
+    window.MizanoraAds.scan(window.document);
+    await tick(); await tick();
+    assert.equal(calls.filter(c => c.url.includes('/api/ads/serve')).length, 0, 'no doomed request is fired again');
+    assert.equal(window.MizanoraAds.apiStatus().blocked, true);
+  } finally { dom.window.close(); }
+});
+
+test('pasting a new key clears the rejection and serves again', async () => {
+  const { dom, window, calls } = page('<div class="ad-banner-slot"></div>', {
+    answer: (url) => String(url).includes('mza_NEWKEY') ? { ok: true, ads: [BANNER] } : { status: 401, body: { ok: false, error: 'Invalid API key.' } }
+  });
+  try {
+    window.console.warn = () => {};
+    window.MizanoraAds.scan(window.document);
+    await tick(); await tick();
+    assert.equal(window.MizanoraAds.apiStatus().blocked, true);
+    window.MizanoraAds.setConfig({ key: 'mza_NEWKEY' });
+    assert.equal(window.MizanoraAds.apiStatus().blocked, false, 'a new key re-arms the engine');
+    assert.equal(window.localStorage.getItem('mzAdsAuthFail'), null, 'and forgets the old failure');
+    window.MizanoraAds.refresh();
+    await tick(); await tick();
+    assert.ok(calls.some(c => c.url.includes('mza_NEWKEY')), 'the new key is actually used');
+  } finally { dom.window.close(); }
+});
+
+/* ------------------------------------------------------ no zoom / tidy row */
+
+test('an ad can never zoom the app and its photo always sits on the side', () => {
+  assert.ok(/\.mz-product \{[^}]*flex-direction: row/s.test(adCss), 'the product card is a row, not a stacked banner');
+  assert.match(adCss, /@media \(min-width: 360px\)/, 'the row layout starts on phones, not only on desktop');
+  assert.ok(/touch-action: manipulation/.test(adCss), 'double-tap zoom is disabled on ad surfaces');
+  assert.ok(/\[data-mz-ads\] img[^{]*\{[^}]*max-width: 100%/s.test(adCss), 'ad photos can never be wider than their slot');
+  assert.ok(adCss.includes('overflow-x: clip'), 'an ad can never stretch the page sideways');
+  assert.equal(/ad-banner-slot[^{]*\{[^}]*zoom:\s*[2-9]/.test(adCss), false, 'no ad rule scales the page with CSS zoom');
 });
 
 /* --------------------------------------------------------------- stability */

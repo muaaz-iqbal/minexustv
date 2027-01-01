@@ -246,3 +246,17 @@ ganda na kar sake. CSS/JS change karne par:
   runtime files ko reference nahi karta.
 
 Run: `npm test`.
+
+
+## Troubleshooting: the console says `401` on `api/ads/serve`
+
+`401` comes from the Mizanora API, not from this site — the key itself was refused
+(`Invalid API key`, `This key was revoked`, `This key expired`, `Missing API key`).
+
+1. Mizanora → Admin → **Ads API** → create a new key (`mza_…`).
+2. Minexus → Admin → **Mizanora Ads** → paste it → **Test API now** (must say `ok: true`).
+3. Save. The engine re-arms immediately, no redeploy needed.
+
+Until a valid key is pasted the page stays calm on purpose: **one** request is made,
+the rejection is remembered for 10 minutes, the console gets a single warning with
+this link, and every slot falls back to house creatives instead of a broken hole.

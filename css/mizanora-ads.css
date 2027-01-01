@@ -305,6 +305,9 @@ div.ad-banner-slot-native,
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .mz-banner-price { font: 800 13px/1 -apple-system, "Segoe UI", Roboto, sans-serif; color: #F2C766; margin-top: 5px; }
+.mz-banner-cta::after,
+.mz-product-cta::after { content: ' \2192'; font-weight: 900; }
+
 .mz-banner-cta,
 .mz-product-cta {
   display: inline-block;
@@ -338,27 +341,46 @@ div.ad-banner-slot-native,
   flex: none;
 }
 .mz-product-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-/* Wide slots (hero, between sections): the product card becomes a compact row.
-   A 16/10 photo stretched across a 1250px banner was a giant empty picture —
-   a 150px square thumbnail + text reads like an ad instead. */
-@media (min-width: 700px) {
+/* Product card = thumbnail on the SIDE, text beside it (phone included).
+   A 16/10 photo stacked on top of the text made the ad look like a giant
+   banner and pushed everything below it down. Poster cells are the exception:
+   there the photo is the card, so it stays on top. */
+@media (min-width: 360px) {
   .mz-product {
     flex-direction: row;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
     width: 100%;
-    max-height: 116px;
-    padding: 12px;
+    max-height: 132px;
+    padding: 10px;
+    overflow: hidden;
   }
   .mz-product-pic {
-    flex: 0 0 150px;
-    width: 150px;
-    height: 92px;
+    flex: 0 0 96px;
+    width: 96px;
+    height: 96px;
     aspect-ratio: auto;
     min-height: 0;
+    border-radius: 10px;
   }
-  .mz-product-body { padding: 0 2px; gap: 4px; }
-  .ad-grid-card.mx-grid-ad .mz-product { flex-direction: column; max-height: none; padding: 0; }
+  .mz-product-body { padding: 0 2px; gap: 4px; min-width: 0; }
+  .mz-product-name { -webkit-line-clamp: 2; }
+  .mz-product-cta { margin-top: 4px; padding: 7px 12px; }
+  .ad-grid-card.mx-grid-ad .mz-product,
+  .ad-grid-card.ad-grid-rail-card .mz-product {
+    flex-direction: column; align-items: stretch; max-height: none; padding: 0; gap: 0;
+  }
+  .ad-grid-card.mx-grid-ad .mz-product-pic,
+  .ad-grid-card.ad-grid-rail-card .mz-product-pic {
+    flex: 1 1 auto; width: 100%; height: auto; aspect-ratio: 16/10; border-radius: 12px 12px 0 0;
+  }
+  .ad-grid-card.mx-grid-ad .mz-product-body,
+  .ad-grid-card.ad-grid-rail-card .mz-product-body { padding: 10px 12px 12px; }
+}
+@media (min-width: 700px) {
+  .mz-product { gap: 14px; max-height: 116px; padding: 12px; }
+  .mz-product-pic { flex: 0 0 150px; width: 150px; height: 92px; }
+  .mz-product-body { padding: 0 4px; gap: 5px; }
 }
 .mz-product-pic.mz-pic-empty::after {
   content: attr(data-initial);
@@ -375,7 +397,13 @@ div.ad-banner-slot-native,
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .mz-product-row { display: flex; align-items: baseline; gap: 8px; }
-.mz-product-price { font: 800 15px/1 -apple-system, "Segoe UI", Roboto, sans-serif; color: #F2C766; }
+.mz-product-price {
+  font: 800 15px/1 -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #0B1712;
+  background: linear-gradient(135deg, #F7D995, #E5B45A);
+  padding: 5px 9px; border-radius: 8px;
+  box-shadow: 0 6px 16px -10px rgba(242, 199, 102, .9);
+}
 .mz-product-old { font: 500 11px/1 -apple-system, "Segoe UI", Roboto, sans-serif; opacity: .6; text-decoration: line-through; }
 .mz-product-cta { align-self: flex-start; margin-top: 2px; }
 
@@ -552,4 +580,31 @@ div.ad-banner-slot-native,
   .mz-banner-cta, .mz-product-cta { align-self: flex-start; }
   .mz-ad-filled { margin: 12px auto; border-radius: 14px; }
   .ad-banner-slot-728x90 { display: none !important; }
+}
+
+/* a row product ad reads as a listing card: gold hairline, no lift on hover
+   (a transform on tap is what felt like the page zooming) */
+.mz-product { border-color: rgba(242, 199, 102, .18); }
+.mz-product:hover { border-color: rgba(242, 199, 102, .38); }
+.mz-product-pic { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
+
+/* ---- an ad must never zoom the app ----------------------------------- */
+/* A finger landing on an ad used to double-tap-zoom the whole page (mobile
+   fights between scroll, tap and the link). `manipulation` removes only the
+   double-tap zoom, every scroll gesture keeps working. */
+[data-mz-ads], .mz-ad-slot, .mz-ad-filled, .mza-creative, .mza-card,
+.ad-grid-card, .ad-banner-slot, .mz-product, .mz-banner, .mz-card {
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  zoom: 1;
+  max-width: 100%;
+  overflow-x: clip;
+}
+[data-mz-ads] a, .mz-ad-filled a, .mza-creative a, .ad-grid-card a {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+[data-mz-ads] img, .mz-ad-filled img, .mza-creative img, .ad-grid-card img {
+  max-width: 100%;
+  max-height: 100%;
 }
