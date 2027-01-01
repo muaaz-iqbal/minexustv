@@ -52,6 +52,7 @@ function page(body, options = {}) {
   window.open = () => null; // keep jsdom quiet; navigation itself is asserted through tracking
   // Native rendering is the default for these unit tests; the official
   // embed.js path is exercised by its own tests below.
+  if (options.io) window.IntersectionObserver = options.io;
   window.MX_MIZANORA_ADS = Object.assign({ renderer: 'native', officialTimeoutMs: 200 }, options.config || {});
   window.eval(engineSource);
   return { dom, window, engine: window.MizanoraAds, calls };
@@ -210,10 +211,10 @@ test('every page loads the current, cache-busted ad assets', () => {
     const html = fs.readFileSync(path.join(root, file), 'utf8');
     const engine = html.match(/\/js\/mizanora-ads\.js\?v=([\w-]+)/);
     const css = html.match(/\/css\/mizanora-ads\.css\?v=([\w-]+)/);
-    if (engine) assert.equal(engine[1], '20270102e', `${file} loads the current engine build`);
-    if (css) assert.equal(css[1], '20270102e', `${file} loads the current stylesheet build`);
+    if (engine) assert.equal(engine[1], '20270102f', `${file} loads the current engine build`);
+    if (css) assert.equal(css[1], '20270102f', `${file} loads the current stylesheet build`);
   }
-  assert.match(sw, /CACHE_VERSION = 'mizanflix-cinema-v48-20270102ads5'/);
+  assert.match(sw, /CACHE_VERSION = 'mizanflix-cinema-v49-20270102ads6'/);
 });
 
 test('the admin panel explains where a real ad comes from', () => {
@@ -430,6 +431,48 @@ test('rotation shows the next creative from the same serve answer', async () => 
     assert.ok(slot.textContent.includes('Second creative'), 'the next creative replaces the first in place');
     assert.ok(slot.querySelector('a.mz-card'), 'the slot keeps a single creative node');
   } finally { dom.window.close(); }
+});
+
+/* ---------------------------------------------------------------- lazy/fast */
+
+test('offscreen slots are not fetched until they get close (fast first paint)', async () => {
+  const observers = [];
+  function FakeIO(cb) {
+    this.cb = cb;
+    this.targets = [];
+    observers.push(this);
+  }
+  FakeIO.prototype.observe = function (el) { this.targets.push(el); };
+  FakeIO.prototype.unobserve = function () {};
+  FakeIO.prototype.disconnect = function () {};
+
+  const { dom, window } = page([1, 2, 3].map((i) => `<div class="ad-banner-slot" id="s${i}"></div>`).join(''), { io: FakeIO });
+  try {
+    const engine = window.MizanoraAds;
+    await tick();
+    assert.equal(engine.report().length, 0, 'nothing is rendered before the observer answers');
+    assert.equal(observers.length, 1, 'one observer is shared by every slot');
+    assert.equal(observers[0].targets.length, 3, 'every slot is watched');
+
+    observers[0].cb([{ target: window.document.getElementById('s1'), isIntersecting: true }]);
+    await tick();
+    assert.equal(engine.report().length, 1, 'only the visible slot is loaded');
+  } finally { dom.window.close(); }
+});
+
+test('every filled boundary shows exactly one label, native or official', () => {
+  assert.ok(adCss.includes('.ad-pair:has(.mza-badge)::before'), 'the ADVERTISEMENT label hides for official fills');
+  assert.ok(adCss.includes('.ad-pair:has(.mz-ad-filled)::before'), 'and for native fills');
+  assert.ok(adCss.includes('.ad-grid-card:has(.mza-badge) > .ad-grid-badge'), 'the grid AD chip hides too');
+});
+
+test('the fast native renderer is the default; official stays opt-in', () => {
+  assert.match(engineSource, /renderer: 'native',/);
+  const admin = fs.readFileSync(path.join(root, 'admin.html'), 'utf8');
+  assert.match(admin, /renderer: 'native', officialTimeoutMs: 7000/);
+  assert.ok(admin.includes('sab se fast'), 'the admin explains why native is the default');
+  assert.ok(engineSource.includes('placement.gridInterval = 3'), 'in-feed ads come after every three cards by default');
+  assert.ok(engineSource.includes('withPlacementDefaults'), 'and an admin value still wins');
 });
 
 /* ------------------------------------------------------------------ images */

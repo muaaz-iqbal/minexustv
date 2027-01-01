@@ -129,8 +129,8 @@ liye.
 
 | Mode | Kaam |
 | --- | --- |
-| `official` (default) | Mizanora ka `embed.js` slots bharta hai — bilkul documented integration. Engine chup rehta hai |
-| `native` | Site ka apna renderer (`js/mizanora-ads.js`) sab types khud banata hai |
+| `official` | Mizanora ka `embed.js` slots bharta hai — bilkul documented integration, magar **har slot par alag serve call** (slow) |
+| `native` (default) | Site ka apna renderer: **ek hi cached serve call** (30s), lazy slots, reserved height, ek badge — sab se fast |
 
 **Guardian (dono modes me safety):** official mode me engine har slot ko dekhta
 hai; jo slot `officialTimeoutMs` (default 7s) tak khaali rahe — script block,
