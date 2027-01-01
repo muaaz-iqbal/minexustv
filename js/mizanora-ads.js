@@ -43,6 +43,10 @@
   // Space reserved the moment a slot is claimed, so the creative never pushes
   // the page down when it lands (CLS) and rotation never changes slot height.
   var RESERVE = { auto: 96, banner: 96, animation: 96, product: 104, html: 92, video: 0 };
+  // A creative is clipped to its own box. Without this a product photo or a
+  // long headline could overflow the slot and paint over the next section
+  // (the "grid looks broken" screenshots).
+  var MAX_HEIGHT = { auto: 132, banner: 132, animation: 132, product: 168, html: 200, video: 0 };
   var SIZES = ['320x50', '468x60', '160x300', '300x250', '728x90', '970x250', '300x600', '336x280'];
   // Retired Adsterra mount ids are display:none in the old markup and are not
   // advertising inventory. Everything else that looks like a slot is fair game.
@@ -154,7 +158,19 @@
     '.mz-product{display:flex;position:relative;gap:14px;align-items:center;width:100%;padding:12px;' +
     'border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);color:#fff}' +
     '.mz-video{position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000}' +
-    '.mz-card{height:96px}' +
+    '.mz-card{height:96px;max-height:96px;overflow:hidden}' +
+    '.mz-ad-filled{overflow:hidden!important}' +
+    '.ad-pair:has(.mz-ad-filled)::before,.ad-pair:has(.mz-ad-filled)::after,' +
+    '.ad-pair:has(.mza-badge)::before,.ad-pair:has(.mza-badge)::after,' +
+    '.mx-ad-boundary:has(.mz-ad-filled)::before,.mx-ad-boundary:has(.mz-ad-filled)::after,' +
+    '.mx-ad-boundary:has(.mza-badge)::before,.mx-ad-boundary:has(.mza-badge)::after,' +
+    '.mx-ad-slot-wrap:has(.mz-ad-filled)::before,.mx-ad-slot-wrap:has(.mz-ad-filled)::after,' +
+    '.mx-ad-slot-wrap:has(.mza-badge)::before,.mx-ad-slot-wrap:has(.mza-badge)::after' +
+    '{content:none!important;display:none!important}' +
+    '.ad-grid-card:has(.mz-ad-filled) > .ad-grid-badge,.ad-grid-card:has(.mza-badge) > .ad-grid-badge{display:none!important}' +
+    '[data-mz-ads] .mza-creative{max-height:120px;overflow:hidden}' +
+    '[data-mz-ads] .mza-card{max-height:150px;overflow:hidden}' +
+    '[data-mz-ads] .mza-pimg{max-height:120px}' +
     '.mz-ad-enter{animation:mzAdIn .22s ease both}' +
     '@keyframes mzAdIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}' +
     '@media (prefers-reduced-motion: reduce){.mz-ad-enter{animation:none}}';
@@ -445,7 +461,13 @@
       if (RETIRED_IDS.has(id)) return false;
       if (el.classList.contains('ad-banner-slot-native')) return false;
       // Rails are content tracks; carousel math depends on a uniform list.
-      if (closestSafe(el, '.h-scroll, .ad-grid-rail-card, .mx-feeds-rail, .mx-shorts-rail')) return false;
+      // Content rails stay untouched, EXCEPT an explicit ad card that the grid
+      // helper placed in the rail (it is a real product tile, not a banner).
+      if (closestSafe(el, '.mx-feeds-rail, .mx-shorts-rail')) {
+        if (!closestSafe(el, '.ad-grid-rail-card')) return false;
+      } else if (closestSafe(el, '.h-scroll') && !closestSafe(el, '.ad-grid-rail-card')) {
+        return false;
+      }
       var zones = this._zones();
       var node = el;
       while (node && node.nodeType === 1) {
@@ -781,6 +803,8 @@
       el.style.removeProperty('height');
       el.style.removeProperty('min-height');
       el.style.removeProperty('aspect-ratio');
+      el.style.removeProperty('max-height');
+      el.style.removeProperty('contain');
       el.style.removeProperty('overflow');
       el.style.removeProperty('display');
       this._records.delete(el);
@@ -894,7 +918,18 @@
       // drop the reserved space and bring the jump back on every rotation.
       el.style.setProperty('max-height', 'none', 'important');
       el.style.setProperty('aspect-ratio', 'auto', 'important');
-      el.style.setProperty('overflow', 'visible', 'important');
+      el.style.setProperty('overflow', 'hidden', 'important');
+      // Inside a poster cell the ad fills the 2/3 frame instead of being capped
+      // (a cap here would leave a half-empty card and break the grid rhythm).
+      var inGrid = closestSafe(el, '.ad-grid-card');
+      var capType = record.type === 'auto' ? 'banner' : record.type;
+      var cap = inGrid ? 0 : MAX_HEIGHT[capType];
+      if (cap) el.style.setProperty('max-height', cap + 'px', 'important');
+      if (inGrid) {
+        el.style.removeProperty('max-height');
+        el.style.setProperty('height', '100%', 'important');
+      }
+      el.style.setProperty('contain', 'layout paint', 'important');
       var width = Number(el.clientWidth) || 0;
       el.setAttribute('data-mz-width', width ? String(Math.round(width)) : 'auto');
     },
