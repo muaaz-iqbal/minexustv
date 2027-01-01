@@ -26,33 +26,12 @@ p, li{color:#c4c8d6;margin-bottom:10px}
 ul{padding-left:20px;margin-bottom:14px}
 a{color:#00d2ff}
 .contact-box{background:#141724;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px;margin-top:20px}
-.ad-slot-policy{margin:24px 0;border-radius:12px;overflow:hidden;background:#141724;border:1px solid rgba(255,255,255,.08);min-height:50px;display:flex;align-items:center;justify-content:center;position:relative;padding-top:14px}
-.ad-slot-policy::before{content:'Advertisement';position:absolute;top:4px;left:8px;font-size:9px;font-weight:700;color:#5d637a;letter-spacing:.5px;text-transform:uppercase;opacity:.6;pointer-events:none}
-/* No empty ADVERTISEMENT box: the label only exists once a real creative
-   or a confirmed fill is present. Unfilled slots collapse entirely. */
-.ad-slot-policy:not(.ad-banner-visible):not(.mx-house-filled):not(.mx-ad-custom-loaded)::before{content:none}
-.ad-slot-policy:not(.ad-banner-visible):not(.mx-house-filled):not(.mx-ad-custom-loaded):not(.ad-observing):not(.ad-pending){display:none!important;min-height:0;padding-top:0}
-.ad-slot-policy:empty{display:none!important}
-.ad-banner-slot-970x250{width:100%;max-width:970px;height:266px;aspect-ratio:970/250;margin:24px auto;border-radius:12px;overflow:hidden;background:#141724;border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center}
-.ad-banner-slot-970x250:empty:not(.ad-observing){display:none!important}
-.ad-banner-slot.ad-observing,.ad-banner-slot-native.ad-observing,.ad-banner-slot-970x250.ad-observing{display:flex!important;visibility:hidden;pointer-events:none}
-@media(max-width:600px){.ad-banner-slot-970x250{height:auto;min-height:90px;aspect-ratio:970/180}}
-.ad-banner-slot{margin:20px 0;border-radius:12px;overflow:hidden;background:#141724;border:1px solid rgba(255,255,255,.08);min-height:66px;display:none;align-items:center;justify-content:center;position:relative;padding-top:16px}
-.ad-banner-slot.ad-banner-visible{display:flex}
-.ad-banner-slot::before{content:'Advertisement';position:absolute;top:5px;left:10px;font-size:9px;font-weight:800;color:#5d637a;letter-spacing:.6px;text-transform:uppercase;opacity:.65;pointer-events:none}
-.ad-banner-slot-native{margin:0;border-radius:12px;overflow:hidden;background:#141724;border:1px solid rgba(255,255,255,.08);min-height:90px;display:none;align-items:center;justify-content:center;position:relative;padding-top:16px}
-.ad-banner-slot-native.ad-banner-visible{display:flex}
-.ad-banner-slot-native::before{content:'Advertisement';position:absolute;top:5px;left:10px;font-size:9px;font-weight:800;color:#5d637a;letter-spacing:.6px;text-transform:uppercase;opacity:.65;pointer-events:none}
-.ad-pair{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0}
-.ad-pair .ad-banner-slot, .ad-pair .ad-banner-slot-native{margin:0;flex:1;min-width:240px}
+@media(max-width:600px){}
 .page-links{font-size:12px;color:#5d637a;margin-top:36px;border-top:1px solid rgba(255,255,255,.08);padding-top:16px}
 .page-links a{color:#9ea4b8;margin-right:14px;text-decoration:none}
 .page-links a:hover{color:#fff}
 </style>
 <script src="/mx-domain.js"></script>
-<link rel="preconnect" href="https://mizanora.vercel.app" crossorigin>
-<link rel="dns-prefetch" href="https://mizanora.vercel.app">
-<link rel="stylesheet" href="/css/mizanora-ads.css?v=20270102i">
 </head>
 <body>
 
@@ -61,8 +40,8 @@ a{color:#00d2ff}
 <h1>Terms of Service</h1>
 <p class="updated">Last updated: 24 December 2026</p>
 
-<div class="ad-slot-policy" data-mz-ads="banner" id="mzAdSlot320x50" style="display:none"></div>
-<div class="ad-banner-slot-970x250" data-mz-ads="auto" style="display:none"></div>
+
+
 
 <p>By accessing or using Mizanflix Cinema — operated by <a href="https://mizanoraorg.web.app/" target="_blank" rel="noopener">Mizanora Org</a> (developed by Muaaz Iqbal &amp; MI Org Partners) and served from <strong>minexustvs.web.app</strong> and <strong>mizanflix.vercel.app</strong> — you agree to these Terms. If you don't agree, please don't use the app. Our <a href="/disclaimer">Disclaimer</a> and <a href="/privacy-policy">Privacy Policy</a> are part of these Terms.</p>
 
@@ -93,9 +72,7 @@ a{color:#00d2ff}
 <p>Movie posters, titles, and descriptions shown in the app belong to their respective copyright holders and are used for identification/discovery purposes. The Mizanflix Cinema name, branding, and original app code are the property of the developer and may not be copied, redistributed, or rebranded without permission, except where a public repository states an open-source license. Rights holders: see our <a href="/dmca">DMCA &amp; Copyright Policy</a>.</p>
 
 <!-- AD: mid-content -->
-<div class="ad-pair">
-  <div class="ad-banner-slot" data-mz-ads="auto"></div>
-</div>
+
 
 <h2>Disclaimer of Warranties</h2>
 <p>The app is provided “as is” without warranties of any kind. We don't guarantee uninterrupted availability, accuracy of metadata, or that any particular title will always be playable.</p>
@@ -107,12 +84,10 @@ a{color:#00d2ff}
 <p>We may update these Terms from time to time. Continued use after changes means you accept the updated Terms. Material changes will be noted by the “Last updated” date above.</p>
 
 <!-- AD: below main content, before Contact -->
-<div class="ad-pair">
-  <div class="ad-banner-slot" data-mz-ads="auto"></div>
-</div>
+
 
 <h2>Contact</h2>
-<div class="ad-slot-policy" data-mz-ads="banner" id="mzAdSlot160x300" style="display:none;min-height:300px"></div>
+
 <div class="contact-box">
   <p style="margin:0">Questions about these Terms? Email <a href="mailto:muaaziqbal.vip@gmail.com">muaaziqbal.vip@gmail.com</a>, WhatsApp <a href="https://wa.me/923062015326" target="_blank" rel="noopener">+92 306 2015326</a>, or see our <a href="/contact">Contact page</a>.</p>
 </div>
@@ -141,6 +116,5 @@ firebase.initializeApp({
 });
 const db = firebase.database();
 </script>
-<script src="/js/mizanora-ads.js?v=20270102i"></script>
 </body>
 </html>

@@ -1,3 +1,21 @@
+# Mizanora Ads — retired on purpose (ads are OFF)
+
+> **Status: the site serves no advertising.** Owner ke request par (2027-01-01) har page se
+> ad markup, ad script, ad stylesheet aur ad cookies hata diye gaye hain. `index.html`,
+> `blog/*`, policy pages aur `deals` — kahin bhi ek bhi slot nahi hai; `npm test` isi baat ko
+> assert karta hai (`tests/ad-layout.test.mjs`, `tests/policy-ad-css.test.mjs`).
+>
+> Engine (`js/mizanora-ads.js`), grid helper (`js/ad-grid.js`) aur stylesheet
+> (`css/mizanora-ads.css`) repo me maujood aur tested hain, lekin koi page unhe load nahi karta.
+> Admin → Monetization sirf key test karta hai.
+>
+> ### Turn ads back on (jab chahein)
+> 1. `js/mizanora-ads.js` + `css/mizanora-ads.css` ke `<link>`/`<script>` tags page ke `<head>`/body end me wapas daalein
+>    (`?v=` cache-buster ke saath).
+> 2. Jahan ad chahiye wahan `<div data-mz-ads="banner"></div>` (ya `product` / `video`) mount karein.
+> 3. Admin → Mizanora Ads me key paste karke **Test API now** chalayein (`ok: true` chahiye).
+> 4. `sw.js` ka `CACHE_VERSION` bump karein, phir Ctrl+Shift+R.
+
 # MIZANORA ADS — site ka wahid ad system (v2)
 
 **Status:** Adsterra, uska iframe document (`ad-frame.html`), uska controller

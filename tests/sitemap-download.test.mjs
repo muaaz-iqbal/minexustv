@@ -357,8 +357,9 @@ test('UI polish: glass command bars, sort/dedupe/suggestions, PWA pill, Actors c
   assert.ok(bar.includes('data-view="actors"'), 'bottomBar contains Actors');
   assert.ok(bar.includes('data-view="home"') && bar.includes('data-view="account"'), 'existing tabs kept');
 
-  // 5) Core intact — Custom Player, resolver servers, Shorts fallback, Live TV, zero-CLS ads
-  for (const keep of ['openPlayer', 'extractYouTubeId', 'openLivePlayer', 'ad-banner-slot', 'tryDirectSource']) {
+  // 5) Core intact — Custom Player, resolver servers, Shorts fallback, Live TV
+  // (advertising is retired site-wide, so no ad class is a core feature now)
+  for (const keep of ['openPlayer', 'extractYouTubeId', 'openLivePlayer', 'tryDirectSource']) {
     assert.ok(html.includes(keep), `core feature ${keep} preserved`);
   }
   const upgrade = fs.readFileSync('js/cinema-upgrade.js', 'utf8');

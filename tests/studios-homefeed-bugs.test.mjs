@@ -69,17 +69,11 @@ test('duplicate headers: brand strip hidden, feed sync is idempotent', () => {
   assert.ok(gradeCss.includes('#mxHomeStudiosRow:empty{display:none!important}'));
 });
 
-test('sponsored detachment: one dedicated slot after rows, none in rails', () => {
+test('no sponsored slot is injected into studio rows or rails', () => {
   assert.ok(!ui.includes('buildRowWithAds'), 'studios-ui never interleaves ads into poster rails');
-  assert.equal((index.match(/mx-studio-sponsored-slot/g) || []).length, 1, 'exactly one dedicated sponsored slot');
-  const sectionStart = index.indexOf('id="mxHomeStudiosSection"');
-  const rowsAt = index.indexOf('id="mxHomeStudiosRows"');
-  const slotAt = index.indexOf('mx-studio-sponsored-slot');
-  const liveAt = index.indexOf('id="livePrevRow"');
-  assert.ok(sectionStart < rowsAt && rowsAt < slotAt && slotAt < liveAt,
-    'sponsored slot sits after the studio rows, inside the section');
-  assert.ok(index.includes('aria-label="Advertisement"'));
-  assert.ok(gradeCss.includes('.mx-studio-sponsored-slot{margin:0!important;height:66px'));
+  assert.equal((index.match(/mx-studio-sponsored-slot/g) || []).length, 0, 'the sponsored slot is retired');
+  assert.equal((index.match(/aria-label="Advertisement"/g) || []).length, 0, 'no advertisement landmark remains');
+  assert.ok(!/sponsored/i.test(index) || !index.includes('data-mz-ads'), 'no ad mount in the studios section');
 });
 
 test('rating hygiene: blank star slots are never rendered', () => {
@@ -117,15 +111,13 @@ test('release hygiene: future titles can never render "Released"', () => {
     'studio feed sanitizer rewrites stale Released labels');
 });
 
-test('ads: no trailing empty ad slot after the last card in any row/grid', () => {
-  // 2D grids: the ad card is emitted by js/ad-grid.js, which refuses to trail
-  // the last card; the inline fallback keeps the same guard.
-  assert.ok(index.includes('if ((i + 1) % everyN === 0 && i < pieces.length - 1) {'),
-    'buildGridWithAds skips trailing ad');
-  assert.ok(gridSource.includes('index >= pieces.length - 1'), 'AdGrid skips trailing ad');
-  // Carousel rails no longer carry ad slots at all (clean, uniform tracks).
-  assert.ok(!index.includes('rowAds < 3'), 'rail interleave removed');
+test('grids and rows build cards only (no ad card can trail or interrupt)', () => {
+  assert.ok(index.includes('function buildGridWithAds(items, size) {'));
   assert.ok(index.includes('function buildRowWithAds(items, size) {'));
+  assert.ok(!index.includes('AdGrid'), 'the grid builder no longer delegates to an ad module');
+  assert.ok(!index.includes('rowAds < 3'), 'rail interleave stays removed');
+  // The retired module keeps its own trailing guard, so re-enabling is safe.
+  assert.ok(gridSource.includes('index >= pieces.length - 1'), 'AdGrid skips trailing ad');
 });
 
 test('carousel controls: per-row [<][>] inside fixed-height rail wraps', () => {

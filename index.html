@@ -90,9 +90,7 @@
   }
 }
 </script>
-<!-- Legacy hardcoded Monetag loaders were removed. All active advertising
-     now goes through js/mizanora-ads.js (Mizanora Ads API, real DOM)
-     banner document; retired provider values remain backup data only. -->
+
 <!-- Fonts & Icons -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -284,12 +282,7 @@ input,select{font-family:inherit}
 .player-pro-btn:hover{border-color:var(--accent);background:var(--bg4);color:#fff}
 .player-pro-btn.active{background:rgba(229,9,20,.2);border-color:var(--accent);color:#ff8089}
 body.cinema-lights-off{background:#020305 !important}
-body.cinema-lights-off .navbar,body.cinema-lights-off .bottom-bar,body.cinema-lights-off .server-section,
-body.cinema-lights-off .player-info,body.cinema-lights-off .episodes-section,body.cinema-lights-off .ad-slot,
-body.cinema-lights-off .ad-slot-mizanora,body.cinema-lights-off .ad-pair,
-body.cinema-lights-off .mx-ad-slot-wrap,body.cinema-lights-off .ad-banner-slot,
-body.cinema-lights-off .pwa-install-banner,body.cinema-lights-off .pwa-nudge,
-body.cinema-lights-off .toast,body.cinema-lights-off .mx-ad-cinema-dock{opacity:.08;pointer-events:none;transition:opacity .28s}
+
 body.cinema-lights-off .navbar:hover,body.cinema-lights-off .server-section:hover,
 body.cinema-lights-off .player-pro-bar{opacity:1;pointer-events:auto}
 body.cinema-lights-off .player-frame-wrap{
@@ -563,31 +556,6 @@ body.cinema-lights-off .player-frame-wrap{
 .card.wide{width:230px}
 .card.big{width:165px}
 
-/* Inline "sponsored card" — matches the poster-card look (rounded, same
-   aspect ratio, same width classes) so a native ad sits naturally inside
-   a horizontal-scroll row between real title cards, instead of looking
-   like a foreign banner interrupting the carousel. Filled the same way as
-   every other .ad-banner-slot by js/mizanora-ads.js; the inner wrapper just
-   gives it the right proportions and a centered placeholder look before
-   (and in case) an ad actually loads into it. */
-.card-ad-inline{
-  flex-shrink:0;scroll-snap-align:start;border-radius:var(--card-radius);
-  overflow:hidden;background:linear-gradient(180deg, var(--bg3), var(--bg2));
-  border:1px solid var(--border);position:relative;
-  aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;
-}
-.card-ad-inline.featured{width:200px}
-.card-ad-inline.big{width:165px}
-.card-ad-inline::before{
-  content:'Advertisement';position:absolute;top:6px;left:8px;font-size:8px;
-  font-weight:800;color:var(--text3);letter-spacing:.5px;
-  text-transform:uppercase;opacity:.65;pointer-events:none;z-index:1;
-}
-.card-ad-inline .ad-banner-slot{
-  margin:0;border:none;background:transparent;border-radius:0;
-  min-height:0;width:100%;transform:scale(.82);
-}
-.card-ad-inline .ad-banner-slot::before{ display:none; }
 .card-overlay{
   position:absolute;inset:0;
   background:linear-gradient(0deg,rgba(0,0,0,.85) 0%,rgba(0,0,0,.2) 50%,transparent 100%);
@@ -671,7 +639,6 @@ body.cinema-lights-off .player-frame-wrap{
   white-space:nowrap;flex-shrink:0;cursor:pointer;
 }
 
-/* ===== COMMUNITY LEADERBOARD DASHBOARD ===== */
 .leaderboard-wrap{padding:16px;max-width:1400px;margin:0 auto}
 
 /* ===== DEDICATED SEARCH PAGE ===== */
@@ -692,7 +659,6 @@ body.cinema-lights-off .player-frame-wrap{
 .search-result-row img{width:50px;height:74px;border-radius:8px;object-fit:cover;flex-shrink:0;background:var(--bg4)}
 .search-result-row-title{font-size:13.5px;font-weight:700}
 .search-result-row-meta{font-size:11.5px;color:var(--text3);margin-top:2px}
-
 
 /* ===== RELEASE CALENDAR ===== */
 .calendar-wrap{padding:16px;max-width:1200px;margin:0 auto}
@@ -1058,37 +1024,7 @@ body.cinema-lights-off .player-frame-wrap{
 }
 /* Inline ad card matching the Live-channel / Music-card row shapes, same
    idea as .card-ad-inline above but sized for these two specific rows. */
-.channel-card-ad{
-  flex-shrink:0;width:150px;scroll-snap-align:start;border-radius:14px;
-  overflow:hidden;background:linear-gradient(180deg, var(--bg3), var(--bg2));
-  border:1px solid var(--border);position:relative;min-height:96px;
-  display:flex;align-items:center;justify-content:center;
-}
-.channel-card-ad::before{
-  content:'Advertisement';position:absolute;top:5px;left:8px;font-size:8px;
-  font-weight:800;color:var(--text3);letter-spacing:.5px;
-  text-transform:uppercase;opacity:.65;pointer-events:none;z-index:1;
-}
-.music-card-ad{
-  flex-shrink:0;width:118px;position:relative;border-radius:14px;
-  overflow:hidden;background:linear-gradient(180deg, var(--bg3), var(--bg2));
-  border:1px solid var(--border);min-height:118px;
-  display:flex;align-items:center;justify-content:center;
-}
-.music-card-ad::before{
-  content:'Advertisement';position:absolute;top:5px;left:6px;font-size:7px;
-  font-weight:800;color:var(--text3);letter-spacing:.4px;
-  text-transform:uppercase;opacity:.65;pointer-events:none;z-index:1;
-}
-.channel-card-ad .ad-banner-slot, .music-card-ad .ad-banner-slot{
-  margin:0;border:none;background:transparent;border-radius:0;
-  min-height:0;width:100%;transform:scale(.7);
-}
-.channel-card-ad .ad-banner-slot::before, .music-card-ad .ad-banner-slot::before{ display:none; }
-/* Plain passthrough wrapper for ad rows interleaved into vertical lists
-   (Music tab's song list) — the .ad-banner-slot inside it already has its
-   own full card styling, so this wrapper adds no visuals of its own. */
-.ad-banner-slot-list-wrap{ display:contents; }
+
 .music-card-art-wrap{
   width:118px;height:118px;border-radius:14px;overflow:hidden;position:relative;background:var(--bg4);
   box-shadow:0 4px 14px rgba(0,0,0,.35);transition:.2s;
@@ -1309,190 +1245,23 @@ body.in-player .mini-player{bottom:0}
 /* All Servers Bar — elevated z-index + solid background so it always stays clickable above/below player */
 .server-section{padding:12px 14px 8px;flex-shrink:0;position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--border)}
 
-/* ===== AD SLOT CONTAINERS =====
-   Populated at runtime from Firebase app_config/ad_slots (see Admin Panel →
-   Monetization tab) with whatever ad-network embed code is pasted there.
-   Hidden by default (display:none in markup) and only shown once real ad
-   HTML is injected, so an empty/unconfigured slot never leaves a blank box
-   on the page. */
-.ad-slot{
-  margin:14px;border-radius:12px;overflow:hidden;
-  background:var(--bg3);border:1px solid var(--border);
-  min-height:50px;display:flex;align-items:center;justify-content:center;
-  position:relative;
-}
-.ad-slot::before{
-  content:'Advertisement';
-  position:absolute;top:4px;left:8px;font-size:9px;font-weight:700;
-  color:var(--text3);letter-spacing:.5px;text-transform:uppercase;
-  opacity:.6;pointer-events:none;
-}
-.ad-slot-mizanora{
-  margin:14px;border-radius:12px;overflow:hidden;
-  background:var(--bg3);border:1px solid var(--border);
-  min-height:50px;display:flex;align-items:center;justify-content:center;
-  position:relative;padding-top:14px;
-}
-.ad-slot-mizanora::before{
-  content:'Advertisement';
-  position:absolute;top:4px;left:8px;font-size:9px;font-weight:700;
-  color:var(--text3);letter-spacing:.5px;text-transform:uppercase;
-  opacity:.6;pointer-events:none;
-}
-
-/* ===== REPEATABLE 320x50 AD BANNER (v8 — Ads Everywhere) =====
-   Muaaz asked for a banner ad under every grid/list/section
-   across the whole app (Movies, Series, Home rows, Live TV, Music,
-   Account, Leaderboard, Calendar, even the standalone Admin/Privacy/Terms
-   pages) — not just the 3 spots that existed before. Rather than needing a
-   unique element id + a unique Admin config field for every single one of
-   those (which would mean editing js/mizanora-ads.js AND admin.html every time
-   a new placement is wanted), banner mount points are discovered automatically and filled from the
-   settings in Admin → Monetization (app_config/mizanoraAds). Drop as many of these divs
-   anywhere in the markup as wanted; no JS or Admin changes needed per spot.
-   Styled as a clean, rounded "Sponsored" card — matches the app's existing
-   dark card look instead of a plain ad-network box, so it reads as a
-   native part of the design rather than a bolted-on banner. */
-.ad-banner-slot{
-  margin:14px;border-radius:14px;overflow:hidden;
-  background:linear-gradient(180deg, var(--bg3), var(--bg2));
-  border:1px solid var(--border);
-  min-height:66px;display:none;align-items:center;justify-content:center;
-  position:relative;padding-top:16px;
-  box-shadow:0 2px 10px rgba(0,0,0,.15);
-}
-.ad-banner-slot.ad-banner-visible{ display:flex; }
-.ad-banner-slot::before{
-  content:'Advertisement';
-  position:absolute;top:5px;left:10px;font-size:9px;font-weight:800;
-  color:var(--text3);letter-spacing:.6px;text-transform:uppercase;
-  opacity:.65;pointer-events:none;
-}
 /* Grid variant: spans the full grid width so it reads as a clean divider
    row rather than an oddly-sized grid tile squeezed between posters. */
-.grid .ad-banner-slot, .channels-grid .ad-banner-slot{
-  grid-column:1/-1;
-}
-
-/* ===== SECOND AD FORMATS — for doubling every placement (v9) =====
-   Muaaz asked to double up ad coverage everywhere, with varied sizes
-   picked to fit each corner well rather than repeating the exact same
-   320x50 twice in a row. These pair with .ad-banner-slot at every
-   placement across the app (see the paired divs added throughout the
-   markup below). */
-.ad-banner-slot-native{
-  margin:0 14px 14px;border-radius:14px;overflow:hidden;
-  background:linear-gradient(180deg, var(--bg3), var(--bg2));
-  border:1px solid var(--border);
-  min-height:90px;display:none;align-items:center;justify-content:center;
-  position:relative;padding-top:16px;
-  box-shadow:0 2px 10px rgba(0,0,0,.15);
-}
-.ad-banner-slot-native.ad-banner-visible{ display:flex; }
-.ad-banner-slot-native::before{
-  content:'Advertisement';
-  position:absolute;top:5px;left:10px;font-size:9px;font-weight:800;
-  color:var(--text3);letter-spacing:.6px;text-transform:uppercase;
-  opacity:.65;pointer-events:none;
-}
-.grid .ad-banner-slot-native, .channels-grid .ad-banner-slot-native{ grid-column:1/-1; }
-
-.ad-banner-slot-160x300{
-  margin:14px;border-radius:14px;overflow:hidden;
-  background:linear-gradient(180deg, var(--bg3), var(--bg2));
-  border:1px solid var(--border);
-  min-height:300px;display:none;align-items:center;justify-content:center;
-  position:relative;padding-top:16px;
-  box-shadow:0 2px 10px rgba(0,0,0,.15);
-}
-.ad-banner-slot-160x300.ad-banner-visible{ display:flex; }
-.ad-banner-slot-160x300::before{
-  content:'Advertisement';
-  position:absolute;top:5px;left:10px;font-size:9px;font-weight:800;
-  color:var(--text3);letter-spacing:.6px;text-transform:uppercase;
-  opacity:.65;pointer-events:none;
-}
-.grid .ad-banner-slot-160x300, .channels-grid .ad-banner-slot-160x300{ grid-column:1/-1; }
-/* ===== PREMIUM BOX + LEADERBOARD FORMATS (v10) =====
-   300x250 medium box (centered, high engagement) and 728x90 leaderboard
-   (desktop only — hidden on phones where it would crop/disturb). Both
-   fill from their own Admin keys (key300x250 / key728x90) and stay fully
-   hidden — zero empty space — until a key is configured. */
-.ad-banner-slot-300x250{
-  margin:14px auto;border-radius:16px;overflow:hidden;
-  background:linear-gradient(180deg, var(--bg3), var(--bg2));
-  border:1px solid var(--border);
-  width:min(300px,92vw);min-height:266px;display:none;align-items:center;justify-content:center;
-  position:relative;padding-top:16px;
-  box-shadow:0 2px 10px rgba(0,0,0,.15);
-}
-.ad-banner-slot-300x250.ad-banner-visible{ display:flex; }
-.ad-banner-slot-300x250::before{
-  content:'Advertisement';
-  position:absolute;top:5px;left:10px;font-size:9px;font-weight:800;
-  color:var(--text3);letter-spacing:.6px;text-transform:uppercase;
-  opacity:.65;pointer-events:none;
-}
-.grid .ad-banner-slot-300x250, .channels-grid .ad-banner-slot-300x250{ grid-column:1/-1; justify-self:center; }
-
-.ad-banner-slot-728x90{
-  margin:14px auto;border-radius:16px;overflow:hidden;
-  background:linear-gradient(180deg, var(--bg3), var(--bg2));
-  border:1px solid var(--border);
-  max-width:728px;min-height:106px;display:none;align-items:center;justify-content:center;
-  position:relative;padding-top:16px;
-  box-shadow:0 2px 10px rgba(0,0,0,.15);
-}
-.ad-banner-slot-728x90.ad-banner-visible{ display:flex; }
-.ad-banner-slot-728x90::before{
-  content:'Advertisement';
-  position:absolute;top:5px;left:10px;font-size:9px;font-weight:800;
-  color:var(--text3);letter-spacing:.6px;text-transform:uppercase;
-  opacity:.65;pointer-events:none;
-}
-@media(max-width:767px){ .ad-banner-slot-728x90{ display:none!important; } }
 
 /* Side-by-side pairing on wider screens (two ad slots placed back to
    back read as a cramped stack on desktop otherwise); on narrow phone
    widths they naturally fall back to stacked via the flex-wrap. */
-.ad-pair{ display:flex; gap:12px; flex-wrap:wrap; margin:0 14px; }
-.ad-pair .ad-banner-slot, .ad-pair .ad-banner-slot-native, .ad-pair .ad-banner-slot-160x300, .ad-pair .ad-banner-slot-300x250, .ad-pair .ad-banner-slot-728x90{
-  margin:14px 0; flex:1; min-width:280px;
-}
-/* ===== ZERO-CLS AD SHELLS — fixed-height dark-glass containers =====
-   Ad iframes paint asynchronously; without a reserved box every load shifts
-   the page. These shells lock the height per format, clip overflow, and the
-   upgrade module caps how many are visible at once (.mx-ad-capped). */
-.ad-slot,.ad-slot-mizanora{overflow:hidden;contain:layout paint}
+
 #adSlotHomeTop,#adSlotHomeMid,#adSlotPlayer{height:94px;min-height:0;overflow:hidden}
-/* Ad shells are content-sized now (css/mizanora-ads.css): the creative is real
-   DOM, not a fixed-size iframe, so no format height is reserved here. */
 /* New configurable formats use the same zero-unfilled-space model. The
    reserved box exists only after a fill; empty shells collapse completely. */
-.mx-ad-rail-slot,.ad-banner-slot-970x250,.ad-banner-slot-300x600,.ad-banner-slot-336x280{
-  position:relative;box-sizing:border-box;overflow:hidden;contain:layout paint;
-  margin:14px auto;border:1px solid var(--border);border-radius:14px;
-  background:var(--bg2);align-items:center;justify-content:center;max-width:100%;
-}
-.mx-ad-rail-slot:empty,.ad-banner-slot-970x250:empty,.ad-banner-slot-300x600:empty,.ad-banner-slot-336x280:empty{display:none!important}
-.mx-ad-rail-slot{width:min(970px,calc(100% - 28px));min-height:76px}
-.ad-banner-slot-970x250{width:min(970px,calc(100% - 28px));height:266px;aspect-ratio:970/250}
-.ad-banner-slot-300x600{width:min(300px,92vw);height:616px;aspect-ratio:300/600}
-.ad-banner-slot-336x280{width:min(336px,92vw);height:296px;aspect-ratio:336/280}
+
 .mx-studio-cat-ad{margin:12px auto}
 #adSlotHomeFeedInline,#adSlotPlayerModal{display:flex}
 #adSlotPlayerModal{min-height:66px}
-@media(max-width:767px){
-  .ad-banner-slot-970x250{height:auto;min-height:90px;aspect-ratio:970/180}
-  .ad-banner-slot-300x600{height:auto;min-height:300px;aspect-ratio:300/450}
-}
+
 /* Hidden layout box for lazy observation. It has geometry but is not painted;
    the class is removed as soon as a real ad or house promo is mounted. */
-.ad-banner-slot.ad-observing,.ad-banner-slot-native.ad-observing,.ad-banner-slot-160x300.ad-observing,.ad-banner-slot-300x250.ad-observing,.ad-banner-slot-728x90.ad-observing,.ad-banner-slot-970x250.ad-observing,.ad-banner-slot-300x600.ad-observing,.ad-banner-slot-336x280.ad-observing{
-  display:flex!important;visibility:hidden;pointer-events:none;
-}
-.mx-ad-duplicate,.mx-ad-watch-capped{display:none!important}
-.mx-ad-capped{display:none!important}
 
 .server-label{
   font-size:10px;font-weight:800;letter-spacing:1px;
@@ -2177,7 +1946,6 @@ html.light-theme .navbar{background:rgba(255,255,255,0.88);border-bottom:1px sol
 .card-release-pill.st-tba{background:rgba(255,255,255,.07);color:var(--text2);border-color:rgba(255,255,255,.15)}
 .card-release-pill.st-delayed,.card-release-pill.st-cancelled{background:rgba(255,71,87,.14);color:#ff8f99;border-color:rgba(255,71,87,.32)}
 
-/* ===== Mizanflix Cinema RELEASE CALENDAR (.mc-*) — FULL CINEMA-GRADE STYLING ===== */
 .calendar-wrap{max-width:1360px;margin:0 auto;padding:10px 14px 48px}
 .calendar-header{margin-bottom:14px}
 .calendar-title{font-size:22px;font-weight:900;display:flex;align-items:center;gap:9px;margin-bottom:4px}
@@ -3465,10 +3233,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   </section>
 
   <!-- AD: below hero banner -->
-  <div class="mx-ad-slot-wrap mx-ad-boundary" role="complementary" aria-label="Advertisement" data-mx-ad-slot-wrap="1" data-mx-azone="below-hero" data-ad-boundary="1">
-    <div class="ad-banner-slot" data-mz-ads="auto" data-ad-formats="970x250,728x90,468x60,320x50" data-ad-placement="BELOW HERO"></div>
-    <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
-  </div>
+  
 
   <!-- CONTINUE WATCHING — rendered from localStorage + Firebase history by js/cinema-upgrade.js -->
   <section class="section mx-cw-section" id="continueWatchingSection" style="display:none">
@@ -3482,17 +3247,10 @@ html[data-mx-theme="oled"] body{background:#000000}
   </section>
 
   <!-- AD: between Continue Watching and Trending (only when that rail exists) -->
-  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="continue-watching" role="complementary" aria-label="Advertisement">
-    <div class="ad-banner-slot" data-mz-ads="auto" data-ad-formats="728x90,468x60,320x50" data-ad-placement="CONTINUE WATCHING"></div>
-    <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
-  </div>
+  
 
-  <!-- ===== AD BOUNDARY: HOME TOP =========================================
-       One Mizanora ad per boundary (js/mizanora-ads.js). -->
-  <div class="ad-pair mx-ad-boundary" id="mxAdBoundaryHomeTop" data-ad-boundary="1" data-mx-azone="home-top" role="complementary" aria-label="Advertisement">
-    <div class="ad-slot-mizanora" data-mz-ads="banner" id="mzAdSlot320x50" style="display:none"></div>
-    <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
-  </div>
+  
+  
 
   <!-- DIRECT PLAY BAR -->
   <section>
@@ -3530,10 +3288,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   </section>
 
   <!-- AD: below Trending row -->
-  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="trending">
-    <div class="ad-banner-slot" data-mz-ads="auto" data-ad-formats="728x90,970x250,468x60,320x50,300x250" data-ad-placement="TRENDING"></div>
-    <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
-  </div>
+  
 
   <!-- NEW & UPCOMING RELEASES -->
   <section class="section">
@@ -3554,10 +3309,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   </section>
 
   <!-- AD: below New & Upcoming Releases (dedicated rail gap) -->
-  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="new-upcoming">
-    <div class="ad-banner-slot" data-mz-ads="auto" data-ad-formats="970x250,728x90,468x60,320x50,300x250" data-ad-placement="NEW & UPCOMING"></div>
-    <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
-  </div>
+  
 
   <!-- TRENDING TRAILERS & CINEMA SHORTS (vertical 9:16 rail, loaded by js/cinema-upgrade.js) -->
   <section class="section" id="mxShortsSection" style="display:none">
@@ -3568,17 +3320,12 @@ html[data-mx-theme="oled"] body{background:#000000}
       </div>
       <div class="mx-shorts-rail" id="mxShortsRail" role="list" aria-label="Vertical cinema shorts"></div>
       <!-- AD: under the shorts cards -->
-      <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="home" role="complementary" aria-label="Advertisement" style="margin-top:12px">
-        <div class="ad-banner-slot" data-mz-ads="auto" data-ad-placement="SHORTS INLINE"></div>
-      </div>
+      
     </div>
   </section>
 
   <!-- AD: below the shorts rail -->
-  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="home" role="complementary" aria-label="Advertisement">
-    <div class="ad-banner-slot" data-mz-ads="auto" data-ad-placement="SHORTS RAIL"></div>
-    <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
-  </div>
+  
 
   <!-- HOME YOUTUBE FEEDS — For You / Trailers / Shorts / Kids Live / News / Islamic / OSTs (js/cinema-upgrade.js) -->
   <section class="section" id="mxFeedsSection" style="display:none">
@@ -3598,24 +3345,15 @@ html[data-mx-theme="oled"] body{background:#000000}
       </div>
       <div class="mx-feeds-rail h-scroll" id="mxFeedsRail" role="list" aria-label="YouTube feed videos" aria-busy="false"></div>
       <!-- AD: between the YouTube feed tabs and the cards -->
-      <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="home" role="complementary" aria-label="Advertisement" style="margin-top:12px">
-        <div class="ad-banner-slot" data-mz-ads="auto" data-ad-placement="YOUTUBE FEEDS INLINE"></div>
-      </div>
+      
     </div>
   </section>
 
-
   <!-- AD: below the YouTube feeds rail -->
-  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="home" role="complementary" aria-label="Advertisement">
-    <div class="ad-banner-slot" data-mz-ads="auto" data-ad-placement="YOUTUBE FEEDS"></div>
-    <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
-  </div>
+  
 
   <!-- ===== AD BOUNDARY: HOME WIDE (bottom banner, before Live TV) ======== -->
-  <div class="ad-pair mx-ad-boundary" id="mxAdBoundaryHomeWide" data-ad-boundary="1" data-mx-azone="between-rows" role="complementary" aria-label="Advertisement">
-    <div class="ad-banner-slot-970x250" data-mz-ads="auto" data-adslot="home-between-rows-970x250" style="display:none" data-ad-formats="970x250,728x90,468x60,320x50"></div>
-    <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
-  </div>
+  
 
   <!-- PAKISTANI CINEMA -->
   <section class="section">
@@ -3651,10 +3389,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   </section>
 
   <!-- AD: below Bollywood/Desi Cinema row -->
-  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="bollywood">
-    <div class="ad-banner-slot" data-mz-ads="auto" data-ad-formats="728x90,970x250,468x60,320x50,300x250" data-ad-placement="BOLLYWOOD"></div>
-    <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
-  </div>
+  
 
   <!-- TOP WEB SERIES -->
   <section class="section">
@@ -3668,10 +3403,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   </section>
 
   <!-- AD: between Top Web Series and Live Channels rows -->
-  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="web-series">
-    <div class="ad-banner-slot" data-mz-ads="auto" data-ad-formats="970x250,728x90,468x60,320x50,300x250" data-ad-placement="WEB SERIES"></div>
-    <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
-  </div>
+  
 
   <!-- STUDIOS / INDUSTRIES SHELF (filled by js/studios-ui.js) -->
   <section class="section" id="mxHomeStudiosSection">
@@ -3682,14 +3414,6 @@ html[data-mx-theme="oled"] body{background:#000000}
       </div>
       <div class="mx-brand-row" id="mxHomeStudiosRow"></div>
       <div id="mxHomeStudiosRows"></div>
-      <!-- Dedicated sponsored slot: the ONLY ad inside the studios section,
-           clearly marked + fixed-height (CLS-safe). Sponsored items never
-           live inside a poster rail or attached to a studio logo/header. -->
-      <div class="mx-studio-sponsored" role="complementary" aria-label="Advertisement" data-mx-azone="studios">
-        <span class="mx-studio-sponsored-label" aria-hidden="true">Advertisement</span>
-        <div class="ad-banner-slot mx-studio-sponsored-slot" data-mz-ads="auto" data-ad-formats="300x250,336x280,728x90,468x60,320x50,160x300"></div>
-        <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
-      </div>
     </div>
   </section>
 
@@ -3705,10 +3429,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   </section>
 
   <!-- AD: below Live Channels row -->
-  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="live-tv">
-    <div class="ad-banner-slot" data-mz-ads="auto" data-ad-formats="728x90,970x250,468x60,320x50,300x250" data-ad-placement="LIVE TV"></div>
-    <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
-  </div>
+  
 
   <!-- MUSIC PREVIEW (v6 — Home now surfaces Music alongside Movies/Series/Live TV) -->
   <section class="section">
@@ -3722,14 +3443,11 @@ html[data-mx-theme="oled"] body{background:#000000}
   </section>
 
   <!-- AD: premium 300x250 box above the footer pair -->
-  <div class="ad-banner-slot-300x250" data-mz-ads="auto" data-mx-azone="before-footer" data-ad-formats="300x250,336x280" data-ad-placement="FOOTER"></div>
-  <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
+  
+  
 
   <!-- AD: below Music row, just before the footer -->
-  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1" data-mx-azone="music">
-    <div class="ad-banner-slot" data-mz-ads="auto" data-ad-formats="970x250,728x90,468x60,320x50,300x250" data-ad-placement="MUSIC"></div>
-    <div class="mx-aff-banner-slot" data-affiliate-mount data-affiliate-variant="banner" data-affiliate-empty="hide" hidden></div>
-  </div>
+  
 
   <footer class="footer" id="homeFooter">
     <div class="footer-logo logo">
@@ -3798,14 +3516,12 @@ html[data-mx-theme="oled"] body{background:#000000}
       <button class="filter-pill" data-filter="sci-fi">Sci-Fi</button>
     </div>
     <!-- AD: desktop leaderboard above Movies grid (phones never see it) -->
-    <div class="ad-banner-slot-728x90" data-mz-ads="auto" data-mx-azone="movies"></div>
+    
     <div class="section-inner" style="margin-top:16px">
       <div id="moviesSearchNote" class="tab-search-note" hidden></div>
       <div class="grid" id="moviesGrid"></div>
       <!-- AD: below Movies grid -->
-      <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-        <div class="ad-banner-slot" data-mz-ads="auto" data-mx-azone="movies"></div>
-      </div>
+      
       <div class="load-more-wrap" id="moviesLoadMoreWrap" style="text-align:center;padding:16px">
         <button class="btn btn-secondary" id="moviesLoadMoreBtn"><i class="fas fa-plus"></i> Load More</button>
       </div>
@@ -3841,14 +3557,12 @@ html[data-mx-theme="oled"] body{background:#000000}
       <button class="filter-pill" data-filter="sci-fi">Sci-Fi</button>
     </div>
     <!-- AD: desktop leaderboard above Series grid (phones never see it) -->
-    <div class="ad-banner-slot-728x90" data-mz-ads="auto" data-mx-azone="series"></div>
+    
     <div class="section-inner" style="margin-top:16px">
       <div id="seriesSearchNote" class="tab-search-note" hidden></div>
       <div class="grid" id="seriesGrid"></div>
       <!-- AD: below Series grid -->
-      <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-        <div class="ad-banner-slot" data-mz-ads="auto" data-mx-azone="series"></div>
-      </div>
+      
       <div class="load-more-wrap" id="seriesLoadMoreWrap" style="text-align:center;padding:16px">
         <button class="btn btn-secondary" id="seriesLoadMoreBtn"><i class="fas fa-plus"></i> Load More</button>
       </div>
@@ -3863,9 +3577,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     <p class="live-sub">Live Sports, News & World Broadcasts</p>
   </div>
   <!-- AD: Live TV header pair -->
-  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-    <div class="ad-banner-slot" data-mz-ads="auto" data-mx-azone="live-tv"></div>
-  </div>
+  
   <div class="country-tabs" id="countryTabs">
     <button class="country-tab active" data-country="PK">🇵🇰 Pakistan</button>
     <button class="country-tab" data-country="IN">🇮🇳 India</button>
@@ -3883,9 +3595,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   </div>
   <div id="channelsGrid" class="channels-grid"></div>
   <!-- AD: below Live TV channels grid -->
-  <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-    <div class="ad-banner-slot" data-mz-ads="auto" data-mx-azone="live-tv"></div>
-  </div>
+  
 </div>
 
 <!-- ===== RELEASE CALENDAR & NEWS VIEW ===== -->
@@ -3897,7 +3607,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
 
     <!-- AD: Calendar strip -->
-    <div class="ad-banner-slot" data-mz-ads="auto" data-mx-azone="calendar"></div>
+    
 
     <div class="calendar-tabs" id="calendarTabs">
       <button class="cal-tab active" data-cal="all"><i class="fas fa-calendar-days"></i> All Releases</button>
@@ -3910,9 +3620,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       <div style="text-align:center;padding:30px;color:var(--text3)">Loading...</div>
     </div>
     <!-- AD: below Calendar & News content -->
-    <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-      <div class="ad-banner-slot" data-mz-ads="auto" data-mx-azone="calendar"></div>
-    </div>
+    
   </div>
 </div>
 
@@ -3924,7 +3632,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
     <p class="actors-sub">Top actors, trending cast updates, regional &amp; global talent, and industry news</p>
     <!-- AD: Actors Hub strip -->
-    <div class="ad-banner-slot" data-mz-ads="auto" data-mx-azone="actors"></div>
+    
     <div class="cmdbar" data-cmdbar="actor" style="max-width:640px">
       <i class="fas fa-magnifying-glass cmdbar-icon"></i>
       <input type="search" id="actorsSearchInput" class="cmdbar-input" placeholder="Search actors by name… (e.g. Fawad Khan)" aria-label="Search actors in the Actors tab" autocomplete="off">
@@ -3951,9 +3659,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       <div class="section-header"><h2 class="section-title"><span class="accent">📰</span> Actors News</h2></div>
       <div id="actorsNewsGrid"><div class="mc-cal-loading">Loading casting news…</div></div>
     </section>
-    <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-      <div class="ad-banner-slot" data-mz-ads="auto" data-mx-azone="actors"></div>
-    </div>
+    
   </div>
 </div>
 
@@ -3978,7 +3684,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       <div class="mx-leader-breakdown" id="leaderBreakdown" aria-live="polite"></div>
       <div class="leader-podium" id="leaderPodium"></div>
       <!-- AD: Leaderboard strip (below podium so Top-3 stays the hero) -->
-      <div class="ad-banner-slot" data-mz-ads="auto" data-mx-azone="leaderboard"></div>
+      
     </div>
 
     <h3 style="font-size:14px;font-weight:800;margin-bottom:10px"><i class="fas fa-ranking-star" style="color:var(--cyan)"></i> Global Rankings</h3>
@@ -3986,9 +3692,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       <div style="text-align:center;padding:20px;color:var(--text3)">Loading leaderboard...</div>
     </div>
     <!-- AD: below Leaderboard list -->
-    <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-      <div class="ad-banner-slot" data-mz-ads="auto" data-mx-azone="leaderboard"></div>
-    </div>
+    
   </div>
 </div>
 
@@ -4033,7 +3737,7 @@ html[data-mx-theme="oled"] body{background:#000000}
         </div>
       </div>
       <div class="mx-studio-count" id="mxStudioCount" aria-live="polite"></div>
-      <div class="ad-banner-slot-336x280 mx-studio-cat-ad" data-mz-ads="auto" data-adslot="studio-catalog-336x280" role="complementary" aria-label="Studio catalog advertisement" style="display:none" data-mx-azone="studios"></div>
+      
 
       <div class="mx-studio-toolbar">
         <div class="mx-seg" id="mxStudioMediaBar" role="tablist" aria-label="Media type">
@@ -4080,9 +3784,7 @@ html[data-mx-theme="oled"] body{background:#000000}
         </div>
       </div>
       <!-- AD: below Studios catalog -->
-      <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-        <div class="ad-banner-slot" data-mz-ads="auto" data-mx-azone="studios"></div>
-      </div>
+      
     </div>
   </div>
 </div>
@@ -4110,7 +3812,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
 
     <!-- AD: Search strip (lazy — only fills when results are on screen) -->
-    <div class="ad-banner-slot" data-mz-ads="auto" data-mx-azone="search"></div>
+    
 
     <div class="search-page-results" id="searchPageResults">
       <div style="text-align:center;padding:40px 20px;color:var(--text3)">
@@ -4154,7 +3856,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     </section>
     <div class="isl-hero"><small><i class="fas fa-moon"></i> Ayat of the Day</small><div id="islDaily"><div class="spinner" style="margin:20px auto"></div></div></div>
     <!-- AD: single subtle banner in Islamic section (kept minimal & respectful) -->
-    <div class="ad-banner-slot" data-mz-ads="auto" data-mx-azone="islamic"></div>
+    
     <div class="mx-isl-controls" aria-label="Ayat display controls">
       <label class="mx-isl-toggle"><input type="checkbox" id="islTglAr" checked onchange="mxIslToggleScript('ar')"> Arabic</label>
       <label class="mx-isl-toggle"><input type="checkbox" id="islTglUr" checked onchange="mxIslToggleScript('ur')"> Urdu</label>
@@ -4232,9 +3934,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
 
     <!-- AD: on the Developer/About page -->
-    <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-      <div class="ad-banner-slot" data-mz-ads="auto" data-mx-azone="developer"></div>
-    </div>
+    
 
     <div class="dev-footer-note">
       <i class="fas fa-heart" style="color:var(--accent)"></i> Mizanflix Cinema — Built with passion for great cinema.
@@ -4290,9 +3990,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     <div id="accTabContent" class="acc-list-grid"></div>
 
     <!-- AD: below Account history/watchlist/likes grid -->
-    <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-      <div class="ad-banner-slot" data-mz-ads="auto" data-mx-azone="account"></div>
-    </div>
+    
 
     <div style="margin-top:20px">
       <button class="btn btn-secondary" id="accountLogoutBtn" style="width:100%;justify-content:center;color:#ff6b6b">
@@ -4319,10 +4017,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       <span class="mx-connect-elapsed" id="mxConnectElapsed">0s</span>
       <span class="mx-connect-hint" id="mxConnectHint">If this server is slow we will switch automatically (10s).</span>
     </div>
-    <!-- External video providers such as 2Embed reject every sandboxed
-         iframe, including an inherited sandbox on a parent frame. Keep the
-         player frame unsandboxed; the ad creative is rendered by
-         js/mizanora-ads.js as plain DOM (no iframe at all). -->
+    
     <iframe id="cinemaFrame" src="" title="Mizanflix Cinema Player"
       allow="autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write; screen-wake-lock; display-capture"
       referrerpolicy="origin"></iframe>
@@ -4402,11 +4097,9 @@ html[data-mx-theme="oled"] body{background:#000000}
     <p class="mx-yt-server-note" id="ytServerNote" style="display:none">MIZANFLIX YT auto-searches YouTube for the full movie / exact episode and filters out shorts, edits and reactions. If an embed is blocked it retries the next upload, then offers a direct YouTube link.</p>
   </div>
 
-  <!-- AD SLOT: Player (below server picker, never covers the video — highest natural engagement zone).
-       js/mizanora-ads.js keeps exactly ONE ad per boundary, so the watch view can
-       never stack duplicate boxes. -->
-  <div class="ad-slot-mizanora mx-ad-slot-watch mx-ad-fixed" data-mz-ads="banner" id="mzAdSlot468x60" data-adslot="watch-below-ad" style="display:none;min-height:60px" data-mx-azone="player"></div>
-  <div class="ad-banner-slot-300x600 mx-ad-slot-watch" data-mz-ads="auto" data-adslot="watch-skyscraper-300x600" role="complementary" aria-label="Player adjacent advertisement" style="display:none" data-mx-azone="player"></div>
+  
+  
+  
 
   <!-- Series Episode Bar -->
   <div class="episodes-section" id="episodesSection" style="display:none">
@@ -4506,7 +4199,7 @@ html[data-mx-theme="oled"] body{background:#000000}
   </div>
 
   <!-- AD: below the live video frame, above the controls (never covers video) -->
-  <div class="ad-banner-slot" data-mz-ads="auto" data-mx-azone="live-player"></div>
+  
 
   <!-- Live TV Pro Controls Bar -->
   <div class="live-pro-bar">
@@ -4625,9 +4318,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     <div class="music-list" id="musicResultsList"></div>
 
     <!-- AD: below Music list (Trending/Liked/Downloaded/History all render into musicResultsList above, so this one slot covers all of them) -->
-    <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-      <div class="ad-banner-slot" data-mz-ads="auto" data-mx-azone="music-view"></div>
-    </div>
+    
   </div>
 </div>
 
@@ -4748,9 +4439,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
     <p class="actors-sub">YouTube-only feed — trailers, cinema shorts, interviews &amp; entertainment news. Everything plays in the Mizanflix theater (Shorts open in the 9:16 modal).</p>
     <!-- AD: Media header pair -->
-    <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-      <div class="ad-banner-slot" data-mz-ads="auto" data-mx-azone="media"></div>
-    </div>
+    
     <div class="cmdbar" data-cmdbar="media" style="max-width:640px">
       <i class="fas fa-magnifying-glass cmdbar-icon"></i>
       <input type="search" id="mediaSearchInput" class="cmdbar-input" placeholder="Search YouTube media… trailers, shorts, interviews, news" aria-label="Search YouTube media" autocomplete="off">
@@ -4768,9 +4457,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       <button type="button" class="mdv-chip" data-mcat="later" role="tab" aria-selected="false"><i class="far fa-clock"></i> Watch Later <span id="mediaLaterCount"></span></button>
     </div>
     <div id="mediaFeed" class="media-feed" data-mode=""><div class="mc-cal-loading"><i class="fas fa-spinner fa-spin"></i> Loading media feed…</div></div>
-    <div class="ad-pair mx-ad-boundary" data-ad-boundary="1">
-      <div class="ad-banner-slot" data-mz-ads="auto" data-mx-azone="media"></div>
-    </div>
+    
   </div>
 </div>
 <audio id="musicAudio" preload="metadata"></audio>
@@ -4938,14 +4625,6 @@ auth.setPersistence(window.firebase.auth.Auth.Persistence.LOCAL).catch(err => {
 });
 </script>
 <script src="/js/player-core.js?v=20261230perf"></script>
-<script src="/js/mizanora-ads.js?v=20270102i"></script>
-<script src="/js/ad-grid.js?v=20270102i"></script>
-<script>
-// js/mizanora-ads.js is the only ad engine. It boots itself: it finds the ad
-// mount points, calls the Mizanora Ads API and renders the creative in the
-// page. Nothing else has to be wired here, and every page (blog, policy,
-// admin preview) uses the exact same engine.
-</script>
 <script>
 'use strict';
 
@@ -5724,7 +5403,6 @@ try {
     mxCatalogRevisionChanged();
   }, () => {});
 } catch (_) {}
-
 
 /* ---- DATA HYGIENE / SHARED PLAYER IDENTITY ----
    js/player-core.js is the browser half of lib/data-hygiene.js. These small
@@ -6712,104 +6390,21 @@ function switchView(name) {
 
 const _fallbackPosterSvg = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450"><rect width="300" height="450" fill="%23151822"/><text x="150" y="225" font-family="sans-serif" font-size="16" fill="%235d637a" text-anchor="middle">No Poster</text></svg>')}`;
 
-/* ---- SAFE AD PLACEMENT (zero layout disturbance) ----------------------
-   Two distinct placements, two distinct rules:
-
-   1. 2D grids (#moviesGrid, #seriesGrid, studios/search grids) — one ad card
-      after every N poster cards. The card is emitted by js/ad-grid.js inside
-      an aspect-matched `.mx-grid-ad` frame that keeps the poster card's 2/3
-      ratio, so the surrounding rows keep their uniform height. Only portrait
-      formats (160x300 / 300x250 / 336x280) are offered, never a 320x50 or
-      468x60 strip that would change the row height.
-
-   2. Horizontal carousel rails (.h-scroll: Trending, Releases, Netflix, Hulu,
-      Disney+, HBO, Prime Video, Apple TV+, Paramount+, Peacock, Sony LIV,
-      Geo PK, Live TV, Music…) — NEVER receive an injected ad. The previous
-      behaviour inserted raw ad divs between the flex items, which changed
-      every card's position, broke the scroll math and disabled the arrow
-      buttons. Ads live at section boundaries instead (the .ad-pair /
-      .mx-ad-boundary blocks in the markup) plus the native block between
-      sections, so the carousel stays a clean, uniform track.
-   ---------------------------------------------------------------------- */
-let _gridAdSeq = 0;
-function buildGridWithAds(items, size, everyN) {
-  // Cadence comes from the admin placement config (app_config/adPlacement →
-  // gridInterval); falls back to every 4th card when the module is absent.
-  if (!everyN) {
-    try { everyN = Number(window.MizanoraAds.placement().gridInterval) || 4; } catch (_) { everyN = 4; }
-  }
-  const pieces = (items || []).map(item => buildCard(item, size));
-  if (window.AdGrid && typeof window.AdGrid.interleaveHtml === 'function') {
-    return window.AdGrid.interleaveHtml(pieces, {
-      placement: 'MOVIES / SERIES GRID',
-      every: everyN,
-      rail: false,
-      wrapClass: 'mx-grid-ad-' + (size || 'standard'),
-      width: window.innerWidth || 300
-    });
-  }
-  // Compatibility fallback for a page that embedded only the inline helpers.
-  // Same aspect-matched wrapper, same "never after the last card" rule.
-  let html = '';
-  pieces.forEach((piece, i) => {
-    html += piece;
-    if ((i + 1) % everyN === 0 && i < pieces.length - 1) {
-      const format = (window.innerWidth || 300) >= 300 ? '300x250' : '160x300';
-      html += `<div class="ad-grid-card mx-grid-ad" data-ad-grid-card="1" data-ad-placement="MOVIES / SERIES GRID" data-ad-fit="2/3" role="complementary" aria-label="Advertisement">
-        <span class="ad-grid-badge" aria-hidden="true">AD</span>
-        <div class="ad-grid-frame"><div class="ad-banner-slot ad-banner-slot-${format} ad-banner-slot-grid-${_gridAdSeq++}" data-mz-ads="auto" data-ad-grid-slot="1" data-ad-formats="160x300,300x250,336x280" data-mx-azone="media"></div></div>
-      </div>`;
-    }
-  });
-  return html;
+/* Grids are plain poster lists: advertising is switched off site-wide, so a
+   grid builder must never inject a card. Kept as named helpers because many
+   call sites (and js/studios-ui.js) already use them — the contract is
+   "cards only". */
+function buildGridWithAds(items, size) {
+  return (items || []).map(item => buildCard(item, size)).join('');
 }
 
-/* Carousel rows are intentionally clean: same uniform card list as before
-   any ad code existed. Kept as a named helper because many call sites (and
-   js/studios-ui.js) already use it — the contract is "cards only". */
 function buildRowWithAds(items, size) {
   return (items || []).map(item => buildCard(item, size)).join('');
 }
 
-/* Legacy rail interleaver kept for callers that still pass pre-rendered
-   pieces. It no longer injects anything into the rail: a horizontal track
-   must stay a single uniform list so scroll-snap, arrow buttons and flex
-   maths keep working. Ads are the boundary slots in the markup. */
 function interleaveAdCards(htmlPieces) {
   return (htmlPieces || []).join('');
 }
-
-/* ---- AD SLOT INSPECTOR (?addebug=1) ------------------------------------
-   Read-only diagnostic. Visit any page with ?addebug=1 to see every ad slot
-   the engine knows about: the slot type, its live state and source
-   (network / house / empty), the (masked) Mizanora key, the last serve
-   HTTP status, and why a slot is empty.
-   Example: https://mizanflix.vercel.app/?addebug=1
-   It never creates an ad, never changes a toggle and is not loaded at all
-   unless the query parameter is present. */
-function mxAdSlotInspector() {
-  let enabled = false;
-  try {
-    const params = new URLSearchParams(location.search);
-    enabled = params.get('addebug') === '1' || params.get('adsdebug') === '1';
-  } catch (_) {}
-  if (!enabled) return;
-  // js/mizanora-ads.js is the only ad engine and owns the diagnostics panel.
-  // It draws every slot, the key, the last /api/ads/serve status and the exact
-  // error text (Ads are switched off / Invalid API key / no campaigns).
-  if (window.MizanoraAds && typeof window.MizanoraAds._renderDebug === 'function') {
-    window.MizanoraAds._renderDebug();
-    setInterval(() => window.MizanoraAds._renderDebug(), 3000);
-    return;
-  }
-  const panel = document.createElement('div');
-  panel.id = 'mxMizanoraDebug';
-  panel.style.cssText = 'position:fixed;right:8px;bottom:calc(var(--bottom-h,64px) + 8px);z-index:99998;max-width:min(420px,92vw);background:rgba(9,11,18,.96);color:#fbbf24;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;font:11px/1.55 ui-monospace,monospace';
-  panel.textContent = 'Mizanora ad engine is not loaded yet…';
-  document.body.appendChild(panel);
-}
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mxAdSlotInspector);
-else mxAdSlotInspector();
 
 /* ---- FLAGSHIP: release countdown badges + Remind-Me state + skeletons ----
    mxReleaseCountdown() computes the honest pill copy for a release card:
@@ -7776,14 +7371,6 @@ function goToLiveChannel(delta) {
   openLivePlayer(list[nextIdx]);
 }
 
-/* ---- PLAYER FRAME COMPATIBILITY + POPUP GUARD ----
-   Some third-party players (notably 2Embed) inspect their embedding context
-   and refuse to play when any iframe sandbox is present. A parent-level
-   sandbox would not help either: the restriction is inherited by nested
-   frames. The main player therefore uses an unsandboxed external frame,
-   while every ad creative is plain DOM rendered by js/mizanora-ads.js.
-   This helper is shared by initial, server-switch, YouTube and dock/reload
-   paths so none of them accidentally restores the incompatible attribute. */
 const MX_PLAYER_FRAME_ALLOW = 'autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write; screen-wake-lock; display-capture';
 function mxPreparePlayerFrame(frame, options) {
   if (!frame) return frame;
@@ -10178,7 +9765,6 @@ async function playStream(isAutoFallback, noResolver) {
   // autoAdvanceServer(item, 'timeout') unless onload/error settled first.
 }
 
-
 /* ==========================================================================
    MIZANFLIX YT — YouTube Auto server (movies + exact series episodes)
    Search: movies "{title} {year} full movie" (+ hindi/urdu/english
@@ -11220,7 +10806,6 @@ async function clearMusicSearchHistory() {
   else { try { localStorage.removeItem('mtv_music_search_history'); } catch (e) {} }
   if (musicState.activeTab === 'history') renderMusicSubtab('history');
 }
-
 
 /* Music dedupe + artist avatar fallback (mirrors lib/data-hygiene.js). */
 function mxSongKey(song) {
@@ -12376,7 +11961,6 @@ async function shareSong(song) {
   document.getElementById('miniPlayerInfo')?.addEventListener('click', () => switchView('music'));
 })();
 
-
 /* Watched-episode set for the OPEN series: explicit watchedEps when saved,
    otherwise episodes before the last-watched one this season (honest
    inference, clearly just ticks — never blocks later episodes). */
@@ -13139,7 +12723,6 @@ const MX_ACTOR_NEWS_GROUPS = [
   { key: 'trailers', label: 'Trailers', icon: 'fa-film', q: 'official movie trailer' }
 ];
 
-
 /* Strict Actors-News buckets (mirror of lib/data-hygiene.js actorNewsKind):
    a video's OWN title decides its bucket, so Trailers can never appear
    inside Interviews, and a global seen-set prevents duplicate cards. */
@@ -13356,7 +12939,7 @@ async function openActor(tmdbId) {
         <div class="ax-grid">${films.map((f, i) => filmCard(f, i + known.length, f.character || f.job || '')).join('')}</div>` : ''}
       ${crew.length ? `<h3 class="ax-h"><i class="fas fa-video"></i> Directing credits</h3>
         <div class="ax-chips" style="margin-bottom:14px">${crew.map(c => `<span class="ax-chip">${esc(c.title)}${c.release_date ? ` (${esc(String(c.release_date).slice(0, 4))})` : ''}</span>`).join('')}</div>` : ''}
-      <div class="ad-pair mx-ad-boundary" data-ad-boundary="1"><div class="ad-banner-slot" data-mz-ads="auto" data-mx-azone="media"></div></div>`;
+      `;
 
     // Wire actions (indices point into _axItems.known / _axItems.films)
     const _followBtn = document.getElementById('axFollowBtn');
@@ -13379,7 +12962,6 @@ async function openActor(tmdbId) {
     el.innerHTML = '<div class="mc-cal-loading">Could not load this actor — check your connection.</div>';
   }
 }
-
 
 let searchTimer;
 let _searchRequestSeq = 0; // guards against a slower, older keystroke's response overwriting a newer one — see below
@@ -14163,7 +13745,6 @@ async function renderUnifiedSearches(contentEl, typeFilter, stillCurrent) {
     </div>
   `).join('') : '<div style="grid-column:1/-1;text-align:center;padding:20px;color:var(--text3)">No searches yet</div>';
 }
-
 
 /* ---- REFERRAL CREDITING ----
    Called on every sign-in. The serverless endpoint verifies the Firebase ID
@@ -14959,14 +14540,6 @@ db.ref('stream_fixes').on('value', snap => {
   S.streamFixes = snap.val() || {};
 }, err => console.warn('[MIZANFLIX] stream fixes unavailable:', err && err.message));
 
-/* ---- ADS ----
-   All advertising lives in the shared js/mizanora-ads.js engine, which boots
-   itself on every page (Home, blog and the policy pages) and fills the ad
-   mount points from the Mizanora Ads API. Admin only stores the key and the
-   placement policy in Firebase (app_config/mizanoraAds). */
-
-
-
 /* ---- AUTH STATE ---- */
 let _userDbListeners = [];
 function _detachUserDbListeners() {
@@ -15614,7 +15187,6 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-/* ===== ADMIN-SCHEDULED SEASONAL EVENTS, PRIVACY CONSENT & PWA UPDATE PROMPT ===== */
 (function initMizanflixCinemaEnhancements() {
   // 1. Seasonal Events (respects prefers-reduced-motion, Save-Data, low memory, and user Off Switch)
   try {
@@ -15826,9 +15398,6 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
 <link rel="stylesheet" href="/css/cinema-grade.css?v=20261230aitheme">
 <link rel="stylesheet" href="/css/cinema-downloads.css?v=20261230downloads">
 <link rel="stylesheet" href="/css/prayer-times.css?v=20261230prayer">
-<link rel="preconnect" href="https://mizanora.vercel.app" crossorigin>
-<link rel="dns-prefetch" href="https://mizanora.vercel.app">
-<link rel="stylesheet" href="/css/mizanora-ads.css?v=20270102i">
 <link rel="stylesheet" href="/css/newyear.css?v=20261231ny">
 <link rel="stylesheet" href="/css/affiliate.css?v=20261231aff">
 <script>

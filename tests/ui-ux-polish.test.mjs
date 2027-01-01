@@ -30,10 +30,10 @@ test('the ad debug overlay needs an explicit opt-in, not a saved admin preferenc
   assert.equal(window.document.querySelectorAll('#mxMizanoraDebug').length, 1);
 });
 
-test('the inline inspector delegates to the single ad engine panel', () => {
-  assert.ok(html.includes('mxMizanoraDebug'), 'the panel id is owned by the engine');
-  assert.ok(!html.includes("panel.id = 'mxAdControllerDebug'"), 'no second overlay can be created');
-  assert.ok(html.includes('MizanoraAds._renderDebug()'), 'the page delegates diagnostics to the engine');
+test('no ad diagnostics code ships with the app', () => {
+  assert.ok(!html.includes('mxMizanoraDebug'), 'the ad debug panel is gone');
+  assert.ok(!html.includes('MizanoraAds'), 'the app never touches an ad engine');
+  assert.ok(!html.includes('addebug=1') && !html.includes('adsdebug=1'), 'no ad debug switch is left behind');
 });
 
 test('developer page sections stay inside their view and reuse the full profile', () => {

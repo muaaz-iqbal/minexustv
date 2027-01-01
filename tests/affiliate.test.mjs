@@ -222,10 +222,15 @@ nodeTest('deals route, build list, admin manager and site links are wired', () =
   // Deal banners run like ad slots: inside every homepage ad boundary,
   // plus blog + about mounts (no big standalone deals section on the homepage).
   assert.ok(!index.includes('hotDealsSection'), 'no standalone Hot Deals section on homepage');
+  // The ad boundaries that carried deal banners were removed with the ad
+  // system, so the homepage is banner-free; the deals page and the admin
+  // manager stay wired.
   const bannerMounts = index.match(/data-affiliate-variant="banner"/g) || [];
-  assert.ok(bannerMounts.length >= 10, 'homepage ad boundaries carry deal banners: ' + bannerMounts.length);
+  assert.equal(bannerMounts.length, 0, 'no deal banner survives the ad cleanup: ' + bannerMounts.length);
   assert.ok(index.includes('/css/affiliate.css') && index.includes('/js/affiliate.js'));
-  assert.ok(fs.readFileSync('blog/index.html', 'utf8').includes('data-affiliate-mount'), 'blog deals mount');
-  assert.ok(fs.readFileSync('about.html', 'utf8').includes('data-affiliate-mount'), 'about deals mount');
+  // Merchandising still lives on /deals (route + admin manager above), but no
+  // page injects a sponsored banner any more.
+  assert.ok(!fs.readFileSync('blog/index.html', 'utf8').includes('data-affiliate-mount'), 'no blog deals banner');
+  assert.ok(!fs.readFileSync('about.html', 'utf8').includes('data-affiliate-mount'), 'no about deals banner');
   assert.ok(fs.existsSync('css/affiliate.css'), 'shared affiliate stylesheet exists');
 });
