@@ -38,7 +38,7 @@
   var VERSION = '2.0.0';
   var EMBED_HOST_FALLBACK = 'https://mizanora.vercel.app';
   var SLOT_TYPES = ['auto', 'banner', 'video', 'animation', 'product', 'html'];
-  var DENSITY = { low: 2, balanced: 4, high: 6, cinemasafe: 3 };
+  var DENSITY = { low: 3, cinemasafe: 6, balanced: 10, high: 14 };
   var ANIMS = ['float', 'shine', 'pulse', 'wave', 'marquee', 'spin', 'pop', 'gradient'];
   // Space reserved the moment a slot is claimed, so the creative never pushes
   // the page down when it lands (CLS) and rotation never changes slot height.
@@ -144,6 +144,11 @@
     '.mz-ad-close{position:absolute;top:6px;right:6px;z-index:7;width:22px;height:22px;border:0;border-radius:50%;' +
     'background:rgba(0,0,0,.55);color:#fff;font:700 13px/20px system-ui,sans-serif;cursor:pointer;' +
     'display:grid;place-items:center;padding:0}' +
+    '.mz-product-pic{position:relative;width:100%;aspect-ratio:16/10;min-height:96px;overflow:hidden;border-radius:12px;' +
+    'background:linear-gradient(135deg,#0b1712,#123a2a);flex:none}' +
+    '.mz-product-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}' +
+    '.mz-product-pic.mz-pic-empty::after{content:attr(data-initial);position:absolute;inset:0;display:grid;place-items:center;' +
+    'font:800 26px/1 system-ui,sans-serif;color:rgba(255,255,255,.35)}' +
     '.mz-product{display:flex;position:relative;gap:14px;align-items:center;width:100%;padding:12px;' +
     'border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);color:#fff}' +
     '.mz-video{position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000}' +
@@ -899,17 +904,27 @@
       });
     },
 
-    _img(parent, url) {
+    _img(parent, url, placeholder) {
       var clean = String(url || '').trim();
-      if (!clean) return null;
+      parent.style.position = parent.style.position || 'relative';
+      if (!clean) {
+        if (placeholder) this._picPlaceholder(parent, placeholder);
+        return null;
+      }
       var img = doc.createElement('img');
       img.alt = '';
       img.loading = 'lazy';
       img.decoding = 'async';
       img.referrerPolicy = 'no-referrer';
-      img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block';
+      img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block';
       img.onerror = function () {
-        if (img.dataset.retried) { img.style.display = 'none'; return; }
+        if (img.dataset.retried) {
+          // Direct + relayed load both failed: hide the broken image and show a
+          // quiet branded tile instead of an empty/broken frame.
+          img.style.display = 'none';
+          if (placeholder) engine._picPlaceholder(parent, placeholder);
+          return;
+        }
         img.dataset.retried = '1';
         // Mizanora's own image relay fixes hotlink-protected / expired photos.
         img.src = engine._abs('/api/img?u=' + encodeURIComponent(engine._abs(clean)));
@@ -917,6 +932,12 @@
       img.src = this._abs(clean);
       parent.appendChild(img);
       return img;
+    },
+
+    _picPlaceholder(parent, label) {
+      var text = String(label || 'Mizanora').trim();
+      parent.classList.add('mz-pic-empty');
+      parent.setAttribute('data-initial', text.charAt(0).toUpperCase() || 'M');
     },
 
     _creative(ad, record) {
@@ -938,7 +959,7 @@
       if (ad.img) {
         var pic = doc.createElement('div');
         pic.className = 'mz-banner-pic';
-        this._img(pic, ad.img);
+        this._img(pic, ad.img, ad.headline || ad.name);
         link.appendChild(pic);
         var shade = doc.createElement('div');
         shade.className = 'mz-banner-shade';
@@ -961,12 +982,12 @@
       card.className = 'mz-card mz-product';
       card.setAttribute('role', 'link');
       card.setAttribute('tabindex', '0');
-      if (product.img) {
-        var imageWrap = doc.createElement('div');
-        imageWrap.className = 'mz-product-pic';
-        this._img(imageWrap, product.img);
-        card.appendChild(imageWrap);
-      }
+      // The picture box always exists: a product ad keeps its shape even when
+      // the photo is missing or blocked, and shows a branded tile instead.
+      var imageWrap = doc.createElement('div');
+      imageWrap.className = 'mz-product-pic';
+      this._img(imageWrap, product.img || ad.img, product.name || ad.headline || ad.name);
+      card.appendChild(imageWrap);
       var body = doc.createElement('div');
       body.className = 'mz-product-body';
       body.innerHTML = '<div class="mz-product-name">' + esc(product.name || ad.headline || ad.name || 'Sponsored') + '</div>' +
