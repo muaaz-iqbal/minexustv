@@ -46,7 +46,7 @@ test('celebration is wired into the public pages and service worker cache is bum
     assert.ok(html.includes('/js/newyear-celebration.js'), file + ' must load the celebration');
     assert.ok(html.includes('/css/newyear.css'), file + ' must load celebration styles');
   }
-  assert.match(fs.readFileSync('sw.js', 'utf8'), /mizanflix-cinema-v4[2-9]-/);
+  assert.match(fs.readFileSync('sw.js', 'utf8'), /mizanflix-cinema-v\d{2,}-/);
 });
 
 const domTest = JSDOM ? test : (name) => test(name, (t) => t.skip('jsdom unavailable — run: npm ci'));

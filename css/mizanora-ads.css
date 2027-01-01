@@ -179,6 +179,10 @@ div.ad-banner-slot-native,
   border-radius: 16px;
   transform: none;
   box-shadow: 0 10px 28px -18px rgba(0, 0, 0, .85);
+  /* A creative may never paint outside its own box: an oversized product
+     photo used to bleed over the poster grid below the slot. */
+  contain: layout paint;
+  overflow: hidden;
 }
 
 /* ---- wrappers: visible only when their slot really has an ad ---------- */
@@ -225,6 +229,31 @@ div.ad-banner-slot-native,
 .ad-pair:has(.mx-aff-banner-slot:not([hidden])) { display: grid; }
 .mx-studio-sponsored:has(.mz-ad-filled) { justify-content: center; }
 
+/* ---- creative caps: an ad can never grow past its slot ---------------- */
+.ad-banner-slot.mz-ad-filled, .ad-slot-mizanora.mz-ad-filled, .ad-slot-policy.mz-ad-filled,
+[class*="ad-banner-slot-"].mz-ad-filled, [id^="mzAdSlot"].mz-ad-filled { max-height: 168px; }
+/* A poster grid cell is a frame, not a banner: the ad fills it completely so
+   the row keeps its 2/3 rhythm instead of leaving a half-empty card. */
+.ad-grid-card .ad-banner-slot.mz-ad-filled,
+.ad-grid-card .mz-ad-filled[data-mz-ads] {
+  max-height: none;
+  height: 100%;
+  margin: 0;
+  border-radius: inherit;
+  box-shadow: none;
+}
+.ad-grid-card .mz-card,
+.ad-grid-card .mz-product {
+  height: 100%;
+  max-height: none;
+  min-height: 0;
+  border-radius: inherit;
+}
+.ad-grid-card .mz-banner-body { padding: 12px; }
+[data-mz-ads] .mza-creative { max-height: 120px; overflow: hidden; }
+[data-mz-ads] .mza-card { max-height: 150px; overflow: hidden; }
+[data-mz-ads] .mza-pimg { max-height: 120px; }
+
 /* ---- the creative cards ---------------------------------------------- */
 .mz-card {
   display: flex;
@@ -245,7 +274,7 @@ div.ad-banner-slot-native,
 }
 /* A fixed creative height means a shorter/longer headline in the next rotation
    frame cannot resize the card and shove the page around. */
-.mz-card { height: 96px; overflow: hidden; }
+.mz-card { height: 96px; max-height: 96px; overflow: hidden; }
 .ad-grid-card .mz-card { height: auto; }
 .mz-card:hover {
   transform: translateY(-2px);
@@ -465,6 +494,27 @@ div.ad-banner-slot-native,
 .ad-grid-card .ad-grid-badge { display: none; }
 
 /* ---- rails / ribbons -------------------------------------------------- */
+/* One product tile inside a horizontal row (feeds, shorts, continue watching):
+   same rhythm as its neighbours, scroll-snap friendly, never a wide banner. */
+.ad-grid-card.ad-grid-rail-card {
+  flex: 0 0 auto;
+  width: 168px;
+  min-width: 168px;
+  max-width: 168px;
+  height: auto;
+  aspect-ratio: 2/3;
+  margin: 0;
+  scroll-snap-align: start;
+  border-radius: var(--card-radius, 14px);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: rgba(255, 255, 255, .03);
+}
+.ad-grid-card.ad-grid-rail-card .ad-grid-frame,
+.ad-grid-card.ad-grid-rail-card .ad-banner-slot.mz-ad-filled { height: 100%; margin: 0; border: 0; box-shadow: none; }
+.ad-grid-card.ad-grid-rail-card .mz-card,
+.ad-grid-card.ad-grid-rail-card .mz-product { height: 100%; max-height: none; border-radius: inherit; }
+
 .mx-ad-ribbon {
   grid-column: 1 / -1;
   justify-content: center;

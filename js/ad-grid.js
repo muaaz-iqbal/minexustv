@@ -88,7 +88,17 @@
 
   function interleaveHtml(pieces, options) {
     options = options || {};
-    if (options.rail) return (pieces || []).join('');
+    if (options.rail) {
+      // A rail can carry ONE explicit ad card in its own position (the card is
+      // sized like its neighbours), which is what the feeds rows asked for.
+      var every = Math.max(1, Math.floor(Number(options.every) || 3));
+      var out = [];
+      (pieces || []).forEach(function (piece, i) {
+        out.push(piece);
+        if ((i + 1) % every === 0) out.push(cardHtml(options.placement || 'RAIL INLINE', '', { rail: true, rotation: i }));
+      });
+      return out.join('');
+    }
     var configuredEvery = 0;
     try { configuredEvery = Number(win.MizanoraAds && win.MizanoraAds.placement().gridInterval) || 0; } catch (_) {}
     var every = Math.max(1, Math.floor(Number(options.every) || configuredEvery || 4)); // default policy: four content cards
@@ -114,6 +124,42 @@
   /* Explicit DOM integration for callers that already have a container. Do
      not call this automatically: the string helpers above are the normal
      path, and this avoids a second document-wide MutationObserver. */
+  // Rails are filled after load (feeds, shorts, continue watching). Insert one
+  // ad card after the third tile the first time the rail has content.
+  function ensureRailAd(rail, placement) {
+    if (!rail || !rail.children || rail.children.length < 3) return 0;
+    if (rail.querySelector('[data-ad-grid-card="1"]')) return 0;
+    if (rail.getAttribute('data-ad-rail-off') === '1') return 0;
+    var tpl = doc.createElement('div');
+    tpl.innerHTML = cardHtml(placement || 'RAIL INLINE', '', { rail: true });
+    var node = tpl.firstElementChild;
+    if (!node) return 0;
+    var cards = Array.prototype.slice.call(rail.children);
+    rail.insertBefore(node, cards[Math.min(3, cards.length - 1)]);
+    try { if (win.MizanoraAds && win.MizanoraAds.scan) win.MizanoraAds.scan(rail); } catch (_) {}
+    return 1;
+  }
+
+  function watchRails(map) {
+    if (typeof win.MutationObserver !== 'function') return;
+    var rails = map || {
+      mxFeedsRail: 'YOUTUBE FEEDS',
+      mxShortsRail: 'CINEMA SHORTS',
+      continueWatchingRow: 'CONTINUE WATCHING'
+    };
+    Object.keys(rails).forEach(function (id) {
+      var rail = doc.getElementById(id);
+      if (!rail) return;
+      ensureRailAd(rail, rails[id]);
+      var pending = null;
+      var obs = new win.MutationObserver(function () {
+        if (pending) return;
+        pending = setTimeout(function () { pending = null; ensureRailAd(rail, rails[id]); }, 400);
+      });
+      try { obs.observe(rail, { childList: true }); } catch (_) {}
+    });
+  }
+
   function inject(root, options) {
     options = options || {};
     var scope = root && root.nodeType === 1 ? root : doc;
@@ -166,6 +212,8 @@
   }
 
   win.AdGrid = {
+    ensureRailAd: ensureRailAd,
+    watchRails: watchRails,
     formats: BANNER_FORMATS.slice(),
     rotation: FEED_FORMATS.slice(),
     cardHtml: cardHtml,
@@ -177,4 +225,12 @@
   };
   win.AdGridCard = { html: cardHtml };
   win.useInjectedAds = inject;
+
+  // Feeds / shorts rows are rendered after load, so watch them from here.
+  function boot() {
+    try { watchRails(); } catch (_) {}
+    setTimeout(function () { try { watchRails(); } catch (_) {} }, 2500);
+  }
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot, { once: true });
+  else boot();
 })(window, document);

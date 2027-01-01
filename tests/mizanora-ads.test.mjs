@@ -211,10 +211,10 @@ test('every page loads the current, cache-busted ad assets', () => {
     const html = fs.readFileSync(path.join(root, file), 'utf8');
     const engine = html.match(/\/js\/mizanora-ads\.js\?v=([\w-]+)/);
     const css = html.match(/\/css\/mizanora-ads\.css\?v=([\w-]+)/);
-    if (engine) assert.equal(engine[1], '20270102f', `${file} loads the current engine build`);
-    if (css) assert.equal(css[1], '20270102f', `${file} loads the current stylesheet build`);
+    if (engine) assert.equal(engine[1], '20270102g', `${file} loads the current engine build`);
+    if (css) assert.equal(css[1], '20270102g', `${file} loads the current stylesheet build`);
   }
-  assert.match(sw, /CACHE_VERSION = 'mizanflix-cinema-v49-20270102ads6'/);
+  assert.match(sw, /CACHE_VERSION = 'mizanflix-cinema-v50-20270102ads7'/);
 });
 
 test('the admin panel explains where a real ad comes from', () => {
@@ -524,6 +524,21 @@ test('ad density scales with the shop inventory', () => {
   assert.ok((index.match(/data-mz-ads=/g) || []).length >= 38, 'the home page carries a deep inventory');
 });
 
+test('a creative can never grow past its slot (grid stays intact)', async () => {
+  const { dom, window } = page('<div class="ad-banner-slot" data-mz-ads="product"></div>', { answer: { ok: true, ads: [PRODUCT] } });
+  try {
+    await tick();
+    const slot = window.document.querySelector('.ad-banner-slot');
+    const style = slot.getAttribute('style') || '';
+    assert.match(style, /overflow:\s*hidden/, 'the slot clips its creative');
+    assert.match(style, /max-height:\s*168px/, 'a product slot has a hard cap');
+    assert.match(style, /contain:\s*layout paint/, 'the slot is isolated from the grid layout');
+    assert.ok(adCss.includes('max-height: 168px'), 'the stylesheet caps filled slots too');
+    assert.ok(adCss.includes('[data-mz-ads] .mza-creative { max-height: 120px'), 'official creatives are capped as well');
+    assert.ok(engineSource.includes('.mx-ad-slot-wrap:has(.mza-badge)::before'), 'the ADVERTISEMENT label dies for official fills');
+  } finally { dom.window.close(); }
+});
+
 /* --------------------------------------------------------------- stability */
 
 test('a claimed slot reserves its height immediately and keeps it', async () => {
@@ -557,7 +572,7 @@ test('unrenderable creatives fall back instead of blanking a working slot', () =
 });
 
 test('the stylesheet pins the creative height so rotation cannot resize the page', () => {
-  assert.ok(/\.mz-card \{ height: 96px; overflow: hidden; \}/.test(adCss), 'the card height is fixed');
+  assert.ok(/\.mz-card \{ height: 96px; max-height: 96px; overflow: hidden; \}/.test(adCss), 'the card height is fixed');
   assert.ok(adCss.includes('.ad-grid-card .mz-card { height: auto; }'), 'grid cells keep their poster ratio');
   assert.ok(adCss.includes('@media (prefers-reduced-motion: reduce)'), 'the entrance animation is optional');
   assert.ok(adCss.includes('.mz-card { flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; height: 112px; }')

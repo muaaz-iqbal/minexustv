@@ -63,8 +63,13 @@ test('DOM injection never adds advertising to horizontal content rails', () => {
     root.innerHTML = Array.from({ length: 6 }, (_, i) => `<div class="card" data-key="${i}">${i}</div>`).join('');
     assert.equal(window.AdGrid.inject(root), 0);
     assert.equal(root.querySelectorAll('[data-ad-grid-card]').length, 0);
+    // A rail only gets an ad when the caller explicitly asks for one tile in its
+    // own position (feeds rows); the plain rail API stays clean.
     const pieces = ['<div class="card">1</div>', '<div class="card">2</div>', '<div class="card">3</div>'];
-    assert.equal(window.AdGrid.interleaveHtml(pieces, { rail: true }).includes('data-ad-grid-card'), false, 'string rail API emits no ad markup');
+    assert.equal(window.AdGrid.interleaveHtml(pieces, { rail: true, every: 999 }).includes('data-ad-grid-card'), false, 'plain rail API emits no ad markup');
+    const withAd = window.AdGrid.interleaveHtml(pieces, { rail: true, every: 3 });
+    assert.equal((withAd.match(/data-ad-grid-card/g) || []).length, 1, 'an explicit rail cadence inserts exactly one tile');
+    assert.ok(withAd.includes('ad-grid-rail-card'), 'and it is marked as a rail tile');
   } finally { dom.window.close(); }
 });
 

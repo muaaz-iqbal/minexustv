@@ -124,7 +124,7 @@ test('AI styles are present with a reduced-motion fallback', () => {
 
 test('service worker cache was bumped past the AI Studio release', () => {
   const src = read('sw.js');
-  assert.match(src, /mizanflix-cinema-v4[1-9]-/);
+  assert.match(src, /mizanflix-cinema-v\d{2,}-/);
 });
 
 test('hidden AI layers never swallow clicks (the [hidden] display guard)', () => {
