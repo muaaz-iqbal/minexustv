@@ -132,10 +132,10 @@ test('every page loads the current, cache-busted ad assets', () => {
     const html = fs.readFileSync(path.join(root, file), 'utf8');
     const engine = html.match(/\/js\/mizanora-ads\.js\?v=([\w-]+)/);
     const css = html.match(/\/css\/mizanora-ads\.css\?v=([\w-]+)/);
-    if (engine) assert.equal(engine[1], '20270102a', `${file} loads the current engine build`);
-    if (css) assert.equal(css[1], '20270102a', `${file} loads the current stylesheet build`);
+    if (engine) assert.equal(engine[1], '20270102b', `${file} loads the current engine build`);
+    if (css) assert.equal(css[1], '20270102b', `${file} loads the current stylesheet build`);
   }
-  assert.match(sw, /CACHE_VERSION = 'mizanflix-cinema-v44-20270102ads'/);
+  assert.match(sw, /CACHE_VERSION = 'mizanflix-cinema-v45-20270102ads2'/);
 });
 
 test('the admin panel explains where a real ad comes from', () => {
@@ -351,6 +351,61 @@ test('rotation shows the next creative from the same serve answer', async () => 
     engine._show(record, 1);
     assert.ok(slot.textContent.includes('Second creative'), 'the next creative replaces the first in place');
     assert.ok(slot.querySelector('a.mz-card'), 'the slot keeps a single creative node');
+  } finally { dom.window.close(); }
+});
+
+/* --------------------------------------------------------------- stability */
+
+test('a claimed slot reserves its height immediately and keeps it', async () => {
+  const { dom, window } = page('<div class="ad-banner-slot"></div>');
+  try {
+    const engine = window.MizanoraAds;
+    const slot = window.document.querySelector('.ad-banner-slot');
+    assert.match(slot.getAttribute('style') || '', /min-height:\s*96px/, 'space is reserved before the creative lands');
+    await tick();
+    assert.equal(slot.getAttribute('data-mz-state'), 'filled');
+    assert.ok(slot.querySelector('.mz-card').classList.contains('mz-ad-enter'), 'the creative fades in instead of popping');
+    const record = engine._records.get(slot);
+    assert.ok(engine.report().length === 1 && record, 'the slot stays owned by the engine');
+    assert.match(slot.getAttribute('style') || '', /min-height:\s*\d+px/, 'the measured height is locked');
+  } finally { dom.window.close(); }
+});
+
+test('rotation never leaves an empty frame and skips what the visitor cannot see', () => {
+  assert.ok(engineSource.includes('while (el.firstChild) el.removeChild(el.firstChild);\n      el.appendChild(node);')
+    || /while \(el\.firstChild\) el\.removeChild\(el\.firstChild\);\s*el\.appendChild\(node\);/.test(engineSource),
+    'the new creative is built first, then swapped in one go');
+  assert.ok(engineSource.includes("record.el.getClientRects().length === 0"), 'offscreen slots are not rebuilt in the background');
+  assert.ok(engineSource.includes('var stagger = Math.floor(Math.random() * gap);'), 'slots do not all rotate in the same frame');
+  assert.ok(engineSource.includes('_lockHeight(record)'), 'the slot height is locked after the first paint');
+  assert.ok(/record\.lockedHeight = Math\.max/.test(engineSource), 'the lock can grow but never shrink');
+});
+
+test('unrenderable creatives fall back instead of blanking a working slot', () => {
+  assert.ok(engineSource.includes('} else if (!el.firstChild) {'), 'a slot that already shows an ad is never emptied');
+  assert.ok(engineSource.includes("record.source = 'house';"), 'a broken network creative degrades to the house promo');
+});
+
+test('the stylesheet pins the creative height so rotation cannot resize the page', () => {
+  assert.ok(/\.mz-card \{ height: 96px; overflow: hidden; \}/.test(adCss), 'the card height is fixed');
+  assert.ok(adCss.includes('.ad-grid-card .mz-card { height: auto; }'), 'grid cells keep their poster ratio');
+  assert.ok(adCss.includes('@media (prefers-reduced-motion: reduce)'), 'the entrance animation is optional');
+  assert.ok(adCss.includes('.mz-card { flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; height: 112px; }')
+    || adCss.includes('height: 112px;'), 'mobile keeps a taller strip');
+});
+
+test('policy and blog pages fill their slots too', async () => {
+  const { dom, window } = page(`
+    <div class="ad-slot-policy" id="mzAdSlot320x50" style="display:none"></div>
+    <div class="ad-banner-slot" data-ad-placement="BLOG INLINE"></div>`, { answer: { ok: true, ads: [BANNER] } });
+  try {
+    await tick();
+    const slots = [...window.document.querySelectorAll('.ad-banner-slot, .ad-slot-policy')];
+    assert.equal(slots.length, 2);
+    for (const slot of slots) {
+      assert.equal(slot.getAttribute('data-mz-state'), 'filled', `${slot.className} is filled`);
+      assert.ok(slot.querySelector('.mz-card'), 'a real creative is rendered');
+    }
   } finally { dom.window.close(); }
 });
 

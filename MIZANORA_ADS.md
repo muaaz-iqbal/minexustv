@@ -155,6 +155,17 @@ MizanoraAds.version               // "2.0.0"
 
 ---
 
+### Layout stability (koi jhatka nahi)
+
+| Problem | Fix |
+| --- | --- |
+| Ad aane par page neeche khisakta tha (CLS) | Slot claim hote hi `min-height` reserve (`_reserve()`): banner 96px, product 104px, video `aspect-ratio:16/9` |
+| Rotation par height badal ke page hilta tha | `.mz-card { height: 96px }` (mobile 112px) + `_lockHeight()` — pehli paint ke baad height sirf barh sakti hai, ghatti nahi |
+| Har 8s me saare ads ek saath flicker | Rotation **staggered** (`setTimeout(random(gap))`) aur sirf **visible** slots rotate hote hain (`getClientRects()`) |
+| Rotation ke beech ad khaali frame | Naya creative pehle poora build hota hai, phir ek hi swap; build fail ho to purana creative rehta hai |
+| Ad achanak gayab | `_show()` kabhi working slot blank nahi karta; network creative render na ho to house promo par girta hai |
+| Fade/pop | `.mz-ad-enter` 220ms, `prefers-reduced-motion` par off |
+
 ### Cache note (bahut zaroori)
 
 `sw.js` static assets ko **stale-while-revalidate** deta hai, is liye ad engine aur
