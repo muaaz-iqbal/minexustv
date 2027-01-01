@@ -210,10 +210,10 @@ test('every page loads the current, cache-busted ad assets', () => {
     const html = fs.readFileSync(path.join(root, file), 'utf8');
     const engine = html.match(/\/js\/mizanora-ads\.js\?v=([\w-]+)/);
     const css = html.match(/\/css\/mizanora-ads\.css\?v=([\w-]+)/);
-    if (engine) assert.equal(engine[1], '20270102d', `${file} loads the current engine build`);
-    if (css) assert.equal(css[1], '20270102d', `${file} loads the current stylesheet build`);
+    if (engine) assert.equal(engine[1], '20270102e', `${file} loads the current engine build`);
+    if (css) assert.equal(css[1], '20270102e', `${file} loads the current stylesheet build`);
   }
-  assert.match(sw, /CACHE_VERSION = 'mizanflix-cinema-v47-20270102ads4'/);
+  assert.match(sw, /CACHE_VERSION = 'mizanflix-cinema-v48-20270102ads5'/);
 });
 
 test('the admin panel explains where a real ad comes from', () => {
@@ -331,12 +331,12 @@ test('density caps how many slots carry an ad and the rest collapse', async () =
   try {
     await tick();
     const engine = window.MizanoraAds;
-    assert.equal(engine.report().length, 6, 'the "high" density cap is six slots');
+    assert.equal(engine.report().length, 9, 'the page has fewer slots than the high cap');
     engine.setConfig({ density: 'low' });
     await tick();
-    assert.equal(engine.report().length, 2, 'a lower density releases the extra slots');
-    assert.equal(window.document.querySelectorAll('.ad-banner-slot.mz-ad-filled').length, 2, 'released slots keep no creative');
-    assert.equal(window.document.querySelectorAll('.ad-banner-slot.mz-ad-slot').length, 2);
+    assert.equal(engine.report().length, 3, 'a lower density releases the extra slots');
+    assert.equal(window.document.querySelectorAll('.ad-banner-slot.mz-ad-filled').length, 3, 'released slots keep no creative');
+    assert.equal(window.document.querySelectorAll('.ad-banner-slot.mz-ad-slot').length, 3);
   } finally { dom.window.close(); }
 });
 
@@ -353,7 +353,7 @@ test('every view keeps its own density budget, so no view is left without an ad'
       acc[row.view] = (acc[row.view] || 0) + 1;
       return acc;
     }, {});
-    assert.equal(byView.viewHome, 6, 'the home view spends its own budget');
+    assert.equal(byView.viewHome, 10, 'a busy view fills every one of its slots');
     assert.equal(byView.viewMovies, 1, 'a second view is not blocked by the home cap');
     assert.equal(byView.viewDeveloper, 1, 'a third view is not blocked either');
   } finally { dom.window.close(); }
@@ -430,6 +430,55 @@ test('rotation shows the next creative from the same serve answer', async () => 
     assert.ok(slot.textContent.includes('Second creative'), 'the next creative replaces the first in place');
     assert.ok(slot.querySelector('a.mz-card'), 'the slot keeps a single creative node');
   } finally { dom.window.close(); }
+});
+
+/* ------------------------------------------------------------------ images */
+
+test('a product ad always renders its picture box, even without a photo', async () => {
+  const { dom, window } = page('<div class="ad-banner-slot" data-mz-ads="product"></div>', { answer: { ok: true, ads: [PRODUCT] } });
+  try {
+    await tick();
+    const card = window.document.querySelector('.mz-ad-product');
+    const pic = card.querySelector('.mz-product-pic');
+    assert.ok(pic, 'the photo frame exists');
+    const img = pic.querySelector('img');
+    assert.ok(img, 'the served photo is used');
+    assert.equal(img.getAttribute('src'), PRODUCT.product.img);
+    assert.match(img.getAttribute('style') || '', /position:\s*absolute/, 'the photo is pinned inside its frame');
+  } finally { dom.window.close(); }
+});
+
+test('a blocked photo falls back to a branded tile instead of a broken frame', async () => {
+  const { dom, window } = page('<div class="ad-banner-slot" data-mz-ads="product"></div>', { answer: { ok: true, ads: [PRODUCT] } });
+  try {
+    await tick();
+    const img = window.document.querySelector('.mz-product-pic img');
+    img.dispatchEvent(new window.Event('error'));
+    const relayed = img.getAttribute('src');
+    assert.match(relayed, /\/api\/img\?u=/, 'the shop image relay is tried next');
+    img.dispatchEvent(new window.Event('error'));
+    assert.equal(img.style.display, 'none', 'a broken image is hidden');
+    const pic = window.document.querySelector('.mz-product-pic');
+    assert.ok(pic.classList.contains('mz-pic-empty'), 'a branded tile takes over');
+    assert.ok(pic.getAttribute('data-initial'), 'the tile shows the product initial');
+  } finally { dom.window.close(); }
+});
+
+test('the shop\'s own product card is never hidden by our slot rules', () => {
+  for (const cls of ['.mza-card', '.mza-creative', '.mza-video', '.mza-badge']) {
+    assert.ok(adCss.includes(`:has(${cls})`), `a slot containing ${cls} is revealed`);
+  }
+  assert.ok(adCss.includes('.mza-pimg'), 'the official product photo keeps its height');
+  assert.ok(adCss.includes('.mz-product-pic.mz-pic-empty'), 'the branded tile is styled');
+  assert.ok(engineSource.includes('_picPlaceholder'), 'the engine can paint the tile');
+});
+
+test('ad density scales with the shop inventory', () => {
+  const source = engineSource;
+  assert.match(source, /var DENSITY = \{ low: 3, cinemasafe: 6, balanced: 10, high: 14 \}/,
+    'a busy page may show a lot of slots');
+  const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.ok((index.match(/data-mz-ads=/g) || []).length >= 38, 'the home page carries a deep inventory');
 });
 
 /* --------------------------------------------------------------- stability */
