@@ -736,7 +736,8 @@
       el.style.setProperty('display', 'block', 'important');
       el.style.setProperty('visibility', 'visible', 'important');
       el.style.setProperty('height', 'auto', 'important');
-      el.style.setProperty('min-height', '0', 'important');
+      // min-height belongs to _reserve()/_lockHeight(): zeroing it here would
+      // drop the reserved space and bring the jump back on every rotation.
       el.style.setProperty('max-height', 'none', 'important');
       el.style.setProperty('aspect-ratio', 'auto', 'important');
       el.style.setProperty('overflow', 'visible', 'important');
