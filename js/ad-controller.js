@@ -87,6 +87,11 @@
     return view.classList.contains('active') && !view.hidden && view.style.display !== 'none';
   }
   function isRetired(el) {
+    // A slot owned by the Mizanora ads bridge (js/mizanora-ads.js) is not
+    // Adsterra inventory. Mizanora has priority on every mount point and only
+    // hands a slot back (removing data-mz-ads) when it could not fill it, so
+    // two networks can never mount into the same element simultaneously.
+    if (el.hasAttribute && el.hasAttribute('data-mz-ads')) return true;
     var id = String(el.id || '').toLowerCase();
     if (RETIRED_IDS.has(id) || id === 'adsterraslotnative') return true;
     if (el.classList.contains('ad-banner-slot-native')) return true;
@@ -921,6 +926,13 @@
       this._dedupeBoundaries();
       Array.from(this._records.values()).forEach((record) => {
         if (!record.el.isConnected) { this.unregister(record.el); return; }
+        if (record.el.hasAttribute('data-mz-ads')) {
+          // The Mizanora bridge claimed this slot after it was registered:
+          // drop the frame and the record instead of mounting a second
+          // network's creative into the same element.
+          this.unregister(record.el);
+          return;
+        }
         if (!activeView(record.el)) {
           if (record.frame) this._unmount(record);
           if (!record.retryBlocked && !record.duplicate) this._setIdle(record, 'idle');
@@ -1042,8 +1054,14 @@
     },
 
     providerReport() {
+      // Mizanora (js/mizanora-ads.js) owns every mount point it can fill and
+      // only hands a slot back here; report the effective primary network.
+      var mizanoraSlots = 0;
+      try { mizanoraSlots = doc.querySelectorAll('[data-mz-ads]').length; } catch (_) {}
       return {
-        primary: this._enabled() ? 'adsterra' : 'none',
+        primary: mizanoraSlots > 0 ? 'mizanora' : (this._enabled() ? 'adsterra' : 'none'),
+        mizanoraSlots: mizanoraSlots,
+        mizanoraFirst: true,
         adsterraBanners: this._enabled(),
         adsterraNative: false,
         adsterraSocialBar: false,

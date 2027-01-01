@@ -4928,6 +4928,7 @@ auth.setPersistence(window.firebase.auth.Auth.Persistence.LOCAL).catch(err => {
 <script src="/js/player-core.js?v=20261230perf"></script>
 <script src="/js/ad-grid.js?v=20261228c"></script>
 <script src="/js/ad-controller.js?v=20261228ui"></script>
+<script src="/js/mizanora-ads.js?v=20270101"></script>
 <script>
 // Wire up the shared frame controller (see js/ad-controller.js) now that Firebase is
 // ready — this replaces the old inline Monetag/Adsterra loading logic
@@ -6819,7 +6820,7 @@ function mxAdSlotInspector() {
         <b style="color:#fff">MIZANFLIX · ${rows.length} slots · ${filled} filled</b>
         <button type="button" data-addebug-refresh style="background:#1c2130;color:#cfd4e6;border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:2px 7px;font:11px ui-monospace,monospace;cursor:pointer">↻</button>
       </div>
-      <div style="color:#8b93ab;margin-bottom:6px">provider: <b style="color:${provider.primary === 'adsterra' ? '#4ade80' : '#fbbf24'}">${provider.primary || '?'}</b> · Adsterra banners only</div>
+      <div style="color:#8b93ab;margin-bottom:6px">provider: <b style="color:${provider.primary === 'adsterra' ? '#4ade80' : '#fbbf24'}">${provider.primary || '?'}</b> · Mizanora first, Adsterra fallback${provider.mizanoraSlots ? ` · ${provider.mizanoraSlots} Mizanora slot(s)` : ''}</div>
       <div style="color:#8b93ab;margin-bottom:8px">${summary || 'no slots on this view'}</div>
       ${rows.map(r => `<div style="display:flex;gap:6px;align-items:baseline;border-top:1px solid rgba(255,255,255,.07);padding:3px 0">
         <span style="color:${color(r.state)};min-width:62px">${r.state}</span>
@@ -15855,6 +15856,7 @@ window.addEventListener('unhandledrejection',e=>{console.warn('Unhandled',e.reas
 <link rel="stylesheet" href="/css/cinema-downloads.css?v=20261230downloads">
 <link rel="stylesheet" href="/css/prayer-times.css?v=20261230prayer">
 <link rel="stylesheet" href="/css/ad-slot-states.css?v=20261228d">
+<link rel="stylesheet" href="/css/mizanora-ads.css?v=20270101">
 <link rel="stylesheet" href="/css/newyear.css?v=20261231ny">
 <link rel="stylesheet" href="/css/affiliate.css?v=20261231aff">
 <script>
