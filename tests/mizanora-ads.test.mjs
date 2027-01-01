@@ -132,10 +132,10 @@ test('every page loads the current, cache-busted ad assets', () => {
     const html = fs.readFileSync(path.join(root, file), 'utf8');
     const engine = html.match(/\/js\/mizanora-ads\.js\?v=([\w-]+)/);
     const css = html.match(/\/css\/mizanora-ads\.css\?v=([\w-]+)/);
-    if (engine) assert.equal(engine[1], '20270102b', `${file} loads the current engine build`);
-    if (css) assert.equal(css[1], '20270102b', `${file} loads the current stylesheet build`);
+    if (engine) assert.equal(engine[1], '20270102c', `${file} loads the current engine build`);
+    if (css) assert.equal(css[1], '20270102c', `${file} loads the current stylesheet build`);
   }
-  assert.match(sw, /CACHE_VERSION = 'mizanflix-cinema-v45-20270102ads2'/);
+  assert.match(sw, /CACHE_VERSION = 'mizanflix-cinema-v46-20270102ads3'/);
 });
 
 test('the admin panel explains where a real ad comes from', () => {
