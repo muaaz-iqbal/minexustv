@@ -442,18 +442,10 @@ html.light-theme .hero-btns { background: rgba(255, 255, 255, .6); border-color:
   margin: 16px 14px;
   padding-top: 15px;
 }
-.ad-pair::before {
-  content: 'ADVERTISEMENT';
-  position: absolute;
-  top: 0; left: 50%;
-  transform: translateX(-50%);
-  font-size: 7.5px;
-  font-weight: 900;
-  letter-spacing: .2em;
-  color: var(--text3);
-  opacity: .75;
-  pointer-events: none;
-}
+/* The "ADVERTISEMENT" strip is retired: every creative carries its own badge
+   (native: .mz-ad-badge, official: .mza-badge). Two labels on one ad read as a
+   rendering bug. */
+.ad-pair::before { content: none !important; display: none !important; }
 .ad-pair .ad-banner-slot,
 .ad-pair .ad-banner-slot-native,
 .ad-slot,
@@ -2227,7 +2219,7 @@ body.pwa-visible .footer, body.pwa-nudge-visible .footer { padding-bottom: 84px;
 .ad-banner-slot:not(.ad-banner-visible)::after,
 .ad-banner-slot-native:not(.ad-banner-visible)::after,
 .ad-banner-slot-160x300:not(.ad-banner-visible)::after {
-  content: 'Sponsored';
+  content: none;
   font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase;
   color: var(--text3, #8a93a6); opacity: .55;
 }

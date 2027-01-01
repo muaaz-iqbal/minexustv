@@ -526,9 +526,11 @@ div.ad-banner-slot-native,
    same rhythm as its neighbours, scroll-snap friendly, never a wide banner. */
 .ad-grid-card.ad-grid-rail-card {
   flex: 0 0 auto;
-  width: 168px;
-  min-width: 168px;
-  max-width: 168px;
+  /* same size as the poster beside it, so the row never looks broken on a
+     phone (168px only once there is room for it) */
+  width: clamp(128px, 32vw, 168px);
+  min-width: clamp(128px, 32vw, 168px);
+  max-width: clamp(128px, 32vw, 168px);
   height: auto;
   aspect-ratio: 2/3;
   margin: 0;
@@ -588,6 +590,32 @@ div.ad-banner-slot-native,
 .mz-product:hover { border-color: rgba(242, 199, 102, .38); }
 .mz-product-pic { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
 
+/* ---- one label only, whatever the renderer --------------------------- */
+[data-ad-boundary]::before, [data-ad-boundary]::after,
+[data-mx-ad-slot-wrap]::before, [data-mx-ad-slot-wrap]::after,
+.mx-ad-slot-wrap::before, .mx-ad-slot-wrap::after,
+.ad-pair::before, .ad-pair::after,
+.mx-ad-boundary::before, .mx-ad-boundary::after,
+.ad-grid-card::before {
+  content: none !important;
+  display: none !important;
+}
+/* the official embed paints its own card; cap it like a native banner so a
+   1500px-wide photo can never become a 400px-tall wall */
+.mza-creative {
+  max-height: 132px !important;
+  overflow: hidden !important;
+  border-radius: 14px;
+}
+.mza-creative .mza-pimg,
+.mza-creative .mza-img,
+.mza-creative img {
+  max-height: 132px !important;
+  object-fit: cover;
+}
+.mza-creative .mza-row { min-height: 0; }
+.mza-badge { top: 8px !important; left: 8px !important; }
+
 /* ---- an ad must never zoom the app ----------------------------------- */
 /* A finger landing on an ad used to double-tap-zoom the whole page (mobile
    fights between scroll, tap and the link). `manipulation` removes only the
@@ -607,4 +635,21 @@ div.ad-banner-slot-native,
 [data-mz-ads] img, .mz-ad-filled img, .mza-creative img, .ad-grid-card img {
   max-width: 100%;
   max-height: 100%;
+}
+
+/* ---- grids on a phone ------------------------------------------------ */
+/* A poster cell is one column, never wider than the poster beside it, and the
+   creative shrinks with the cell instead of forcing the row wider. */
+.ad-grid-card { min-width: 0; max-width: 100%; }
+.ad-grid-card.mx-grid-ad .mz-card,
+.ad-grid-card.mx-grid-ad .mza-creative { max-height: none; height: 100%; }
+@media (max-width: 480px) {
+  .ad-grid-card.mx-grid-ad .mz-banner-title { font-size: 12px; -webkit-line-clamp: 2; }
+  .ad-grid-card.mx-grid-ad .mz-banner-sub,
+  .ad-grid-card.mx-grid-ad .mz-banner-price { display: none; }
+  .ad-grid-card.mx-grid-ad .mz-banner-cta,
+  .ad-grid-card.mx-grid-ad .mz-product-cta { padding: 6px 10px; font-size: 11px; }
+  .ad-grid-card.mx-grid-ad .mz-product-name { font-size: 12px; }
+  .ad-grid-card.mx-grid-ad .mz-product-body { padding: 8px 10px 10px; gap: 4px; }
+  .ad-grid-card.mx-grid-ad .mz-product-pic { aspect-ratio: 1/1; }
 }
