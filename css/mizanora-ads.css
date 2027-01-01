@@ -28,6 +28,48 @@
   overflow: hidden;
 }
 
+/* ---- official MIZANORA embed.js (data-mz-ads slots) --------------------- */
+/* renderer: 'official' lets the shop's own script paint the slot with .mza-*
+   markup. Those slots are not engine-owned, so they get their own reveal and
+   lose the legacy chrome (border, placeholder, duplicate chip). */
+.ad-banner-slot:has(.mza-creative),
+.ad-slot-mizanora:has(.mza-creative),
+.ad-slot-policy:has(.mza-creative),
+[class*="ad-banner-slot-"]:has(.mza-creative),
+[id^="mzAdSlot"]:has(.mza-creative),
+[data-mz-ads]:has(.mza-creative) {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+  overflow: visible;
+  margin: 14px auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 16px;
+}
+.mx-ad-slot-wrap:has(.mza-creative),
+.mx-ad-boundary:has(.mza-creative),
+.ad-pair:has(.mza-creative),
+.ad-grid-card:has(.mza-creative),
+.mx-studio-sponsored:has(.mza-creative) {
+  display: flex;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
+.ad-grid-card:has(.mza-creative) > .ad-grid-badge { display: none !important; }
+.ad-pair:has(.mza-creative)::before,
+.ad-pair:has(.mza-creative)::after,
+.mx-ad-boundary:has(.mza-creative)::before,
+.mx-ad-boundary:has(.mza-creative)::after,
+.mx-ad-slot-wrap:has(.mza-creative)::before,
+.mx-ad-slot-wrap:has(.mza-creative)::after { content: none !important; }
+
 /* ---- legacy placeholder labels stand down ------------------------------ */
 /* cinema-grade.css paints "Sponsored" on any .ad-banner-slot that is missing
    .ad-banner-visible, and .ad-pair::before prints "ADVERTISEMENT". The engine
