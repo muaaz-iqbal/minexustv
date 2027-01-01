@@ -75,7 +75,7 @@
     // mode this engine still guards every slot: whatever the embed leaves
     // empty after officialTimeoutMs is filled natively (network or house), so a
     // blocked/silent script can never leave a hole in the page.
-    renderer: 'official',
+    renderer: 'native',
     officialTimeoutMs: 7000
   };
 
@@ -149,6 +149,8 @@
     '.mz-product-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}' +
     '.mz-product-pic.mz-pic-empty::after{content:attr(data-initial);position:absolute;inset:0;display:grid;place-items:center;' +
     'font:800 26px/1 system-ui,sans-serif;color:rgba(255,255,255,.35)}' +
+    '.mz-product-pic{flex:0 0 150px;width:150px;height:92px;min-height:0;aspect-ratio:auto}' +
+    '@media (max-width:699px){.mz-product-pic{flex:none;width:100%;height:auto;aspect-ratio:16/10;min-height:96px}}' +
     '.mz-product{display:flex;position:relative;gap:14px;align-items:center;width:100%;padding:12px;' +
     'border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);color:#fff}' +
     '.mz-video{position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000}' +
@@ -159,6 +161,13 @@
 
   /* ---------------------------------------------------------------- helpers */
 
+  // In-feed advertising cadence: one card after every third poster unless the
+  // admin chose something else in app_config/adPlacement.
+  function withPlacementDefaults(value) {
+    var placement = asObject(value);
+    if (!(Number(placement.gridInterval) > 0)) placement.gridInterval = 3;
+    return placement;
+  }
   function asObject(value) {
     return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
   }
@@ -280,7 +289,7 @@
         density: DENSITY[density] ? density : DEFAULTS.density,
         houseAds: !falsey(merged.houseAds),
         lazy: !falsey(merged.lazy),
-        placement: asObject(merged.placement),
+        placement: withPlacementDefaults(merged.placement),
         renderer: String(merged.renderer || '').toLowerCase() === 'native' ? 'native' : 'official',
         officialTimeoutMs: num(merged.officialTimeoutMs, 200, 30000, DEFAULTS.officialTimeoutMs),
         debug: !!merged.debug || debugRequested()
@@ -470,10 +479,37 @@
       });
       var claimed = 0;
       for (var i = 0; i < found.length; i++) {
-        if (this.claim(found[i])) claimed += 1;
+        var el = found[i];
+        if (this._records.has(el)) continue;
+        // Lazy: a slot outside the viewport is not fetched or measured until it
+        // gets close, so a long page loads its ads as you scroll (fast first
+        // paint, one shared serve answer for whatever is on screen).
+        if (this._config.lazy && this._observe(el)) continue;
+        if (this.claim(el)) claimed += 1;
       }
       if (this._debugEnabled()) this._renderDebug();
       return claimed;
+    },
+
+    _lazyObserver() {
+      if (this._io) return this._io;
+      if (typeof win.IntersectionObserver !== 'function') return null;
+      this._io = new win.IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          var el = entry.target;
+          this._io.unobserve(el);
+          if (el.isConnected && !this._records.has(el)) this.claim(el);
+        });
+      }, { rootMargin: '400px 0px', threshold: 0 });
+      return this._io;
+    },
+
+    _observe(el) {
+      var io = this._lazyObserver();
+      if (!io) return false;
+      io.observe(el);
+      return true;
     },
 
     /* ------------------------------------------------- official embed mode */

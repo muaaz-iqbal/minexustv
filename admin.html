@@ -308,7 +308,9 @@ tr:hover td{background:var(--bg-card-hover)}
 .switch input:focus-visible + .switch-slider{box-shadow:0 0 0 3px rgba(0,210,255,.4)}
 @media (prefers-reduced-motion: reduce){.switch-slider,.switch-slider:before{transition:none}}
 </style>
-<link rel="stylesheet" href="/css/mizanora-ads.css?v=20270102e">
+<link rel="preconnect" href="https://mizanora.vercel.app" crossorigin>
+<link rel="dns-prefetch" href="https://mizanora.vercel.app">
+<link rel="stylesheet" href="/css/mizanora-ads.css?v=20270102f">
 </head>
 <body>
 
@@ -1336,8 +1338,8 @@ tr:hover td{background:var(--bg-card-hover)}
           <div class="form-group">
             <label>Renderer</label>
             <select class="form-control" id="mizanoraRenderer">
-              <option value="official">Official embed.js — Mizanora ka apna script (recommended)</option>
-              <option value="native">Native engine — is site ka built-in renderer</option>
+              <option value="native">Native engine — sab se fast (ek cached API call, lazy slots) — recommended</option>
+              <option value="official">Official embed.js — Mizanora ka apna script (har slot par alag call)</option>
             </select>
           </div>
           <div class="form-group">
@@ -2336,7 +2338,7 @@ function escapeHtml(s) {
 }
 </script>
 <script src="/js/player-core.js?v=20261225f"></script>
-<script src="/js/mizanora-ads.js?v=20270102e"></script>
+<script src="/js/mizanora-ads.js?v=20270102f"></script>
 <script>
 // Loads the same frame controller used across index.html and the
 // standalone Privacy/Terms pages, so the .ad-banner-slot placed at the
@@ -3273,7 +3275,7 @@ db.ref('custom_servers').on('value', snap => {
 const MIZANORA_DEFAULTS = {
   enabled: true, key: '', host: 'https://mizanora.vercel.app',
   slotType: 'auto', count: 3, rotateMs: 8000, houseAds: true,
-  renderer: 'official', officialTimeoutMs: 7000
+  renderer: 'native', officialTimeoutMs: 7000
 };
 let _mzConfig = Object.assign({}, MIZANORA_DEFAULTS);
 let _mzSuppress = false;
@@ -3284,7 +3286,7 @@ function _mzRenderConfig() {
   if (_mzField('mizanoraKey')) _mzField('mizanoraKey').value = _mzConfig.key || '';
   if (_mzField('mizanoraHost')) _mzField('mizanoraHost').value = _mzConfig.host || MIZANORA_DEFAULTS.host;
   if (_mzField('mizanoraSlotType')) _mzField('mizanoraSlotType').value = _mzConfig.slotType || 'auto';
-  if (_mzField('mizanoraRenderer')) _mzField('mizanoraRenderer').value = _mzConfig.renderer === 'native' ? 'native' : 'official';
+  if (_mzField('mizanoraRenderer')) _mzField('mizanoraRenderer').value = _mzConfig.renderer === 'official' ? 'official' : 'native';
   if (_mzField('mizanoraCount')) _mzField('mizanoraCount').value = _mzConfig.count || 3;
   if (_mzField('mizanoraRotate')) _mzField('mizanoraRotate').value = _mzConfig.rotateMs || 8000;
   if (_mzField('toggle-mizanoraEnabled')) _mzField('toggle-mizanoraEnabled').checked = _mzConfig.enabled !== false;
@@ -3314,7 +3316,7 @@ if (_mzField('mizanoraForm')) {
       count: Math.min(6, Math.max(1, parseInt(_mzField('mizanoraCount').value, 10) || 3)),
       rotateMs: Math.min(60000, Math.max(3000, parseInt(_mzField('mizanoraRotate').value, 10) || 8000)),
       houseAds: _mzField('toggle-mizanoraHouse').checked,
-      renderer: _mzField('mizanoraRenderer') ? _mzField('mizanoraRenderer').value : 'official'
+      renderer: _mzField('mizanoraRenderer') ? _mzField('mizanoraRenderer').value : 'native'
     };
     try {
       await db.ref('app_config/mizanoraAds').update(payload);

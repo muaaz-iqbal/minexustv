@@ -95,9 +95,10 @@
 
 /* ---- legacy placeholder labels stand down ------------------------------ */
 /* cinema-grade.css paints "Sponsored" on any .ad-banner-slot that is missing
-   .ad-banner-visible, and .ad-pair::before prints "ADVERTISEMENT". The engine
-   marks its own state, so those placeholders are never useful on a filled slot
-   and only ever doubled our badge. */
+   .ad-banner-visible, and .ad-pair::before prints "ADVERTISEMENT". A filled
+   boundary already carries its own badge (ours .mz-ad-badge, or the shop's
+   .mza-badge), so those placeholders must never double up — for BOTH the
+   native card and every official creative shape. */
 .ad-banner-slot::after,
 .ad-slot-mizanora::after,
 .ad-slot-policy::after,
@@ -108,13 +109,24 @@
 }
 .ad-pair:has(.mz-ad-filled)::before,
 .ad-pair:has(.mz-ad-filled)::after,
+.ad-pair:has(.mza-badge)::before,
+.ad-pair:has(.mza-badge)::after,
+.ad-pair:has(.mza-creative)::before,
+.ad-pair:has(.mza-creative)::after,
 .mx-ad-boundary:has(.mz-ad-filled)::before,
 .mx-ad-boundary:has(.mz-ad-filled)::after,
+.mx-ad-boundary:has(.mza-badge)::before,
+.mx-ad-boundary:has(.mza-badge)::after,
 .mx-ad-slot-wrap:has(.mz-ad-filled)::before,
-.mx-ad-slot-wrap:has(.mz-ad-filled)::after {
+.mx-ad-slot-wrap:has(.mz-ad-filled)::after,
+.mx-ad-slot-wrap:has(.mza-badge)::before,
+.mx-ad-slot-wrap:has(.mza-badge)::after,
+.ad-grid-card:has(.mz-ad-filled)::before,
+.ad-grid-card:has(.mza-badge)::before {
   content: none !important;
 }
-.ad-grid-card:has(.mz-ad-filled) > .ad-grid-badge { display: none !important; }
+.ad-grid-card:has(.mz-ad-filled) > .ad-grid-badge,
+.ad-grid-card:has(.mza-badge) > .ad-grid-badge { display: none !important; }
 
 /* Retired Adsterra mount points are never inventory. */
 div.ad-slot,
@@ -297,6 +309,28 @@ div.ad-banner-slot-native,
   flex: none;
 }
 .mz-product-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+/* Wide slots (hero, between sections): the product card becomes a compact row.
+   A 16/10 photo stretched across a 1250px banner was a giant empty picture —
+   a 150px square thumbnail + text reads like an ad instead. */
+@media (min-width: 700px) {
+  .mz-product {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    max-height: 116px;
+    padding: 12px;
+  }
+  .mz-product-pic {
+    flex: 0 0 150px;
+    width: 150px;
+    height: 92px;
+    aspect-ratio: auto;
+    min-height: 0;
+  }
+  .mz-product-body { padding: 0 2px; gap: 4px; }
+  .ad-grid-card.mx-grid-ad .mz-product { flex-direction: column; max-height: none; padding: 0; }
+}
 .mz-product-pic.mz-pic-empty::after {
   content: attr(data-initial);
   position: absolute; inset: 0;
