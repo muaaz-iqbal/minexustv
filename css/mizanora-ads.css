@@ -28,6 +28,29 @@
   overflow: hidden;
 }
 
+/* ---- legacy placeholder labels stand down ------------------------------ */
+/* cinema-grade.css paints "Sponsored" on any .ad-banner-slot that is missing
+   .ad-banner-visible, and .ad-pair::before prints "ADVERTISEMENT". The engine
+   marks its own state, so those placeholders are never useful on a filled slot
+   and only ever doubled our badge. */
+.ad-banner-slot::after,
+.ad-slot-mizanora::after,
+.ad-slot-policy::after,
+[class*="ad-banner-slot-"]::after,
+[id^="mzAdSlot"]::after {
+  content: none !important;
+  display: none !important;
+}
+.ad-pair:has(.mz-ad-filled)::before,
+.ad-pair:has(.mz-ad-filled)::after,
+.mx-ad-boundary:has(.mz-ad-filled)::before,
+.mx-ad-boundary:has(.mz-ad-filled)::after,
+.mx-ad-slot-wrap:has(.mz-ad-filled)::before,
+.mx-ad-slot-wrap:has(.mz-ad-filled)::after {
+  content: none !important;
+}
+.ad-grid-card:has(.mz-ad-filled) > .ad-grid-badge { display: none !important; }
+
 /* Retired Adsterra mount points are never inventory. */
 div.ad-slot,
 div.mx-ad-rail-slot,
@@ -37,6 +60,21 @@ div.ad-banner-slot-native,
 #adSlotHomeTop,
 #adSlotHomeMid {
   display: none !important;
+}
+
+/* ---- a claimed slot reserves its height immediately (zero CLS) --------- */
+.ad-banner-slot[data-mz-state="loading"],
+.ad-slot-mizanora[data-mz-state="loading"],
+.ad-slot-policy[data-mz-state="loading"],
+[class*="ad-banner-slot-"][data-mz-state="loading"],
+[id^="mzAdSlot"][data-mz-state="loading"] {
+  display: block;
+  width: 100%;
+  margin: 14px auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: hidden;
 }
 
 /* ---- a filled slot is a normal block of the page ---------------------- */
@@ -80,7 +118,11 @@ div.ad-banner-slot-native,
 .mx-ad-boundary:has(.mz-ad-filled),
 .ad-pair:has(.mz-ad-filled),
 .ad-grid-card:has(.mz-ad-filled),
-.mx-studio-sponsored:has(.mz-ad-filled) {
+.mx-studio-sponsored:has(.mz-ad-filled),
+.mx-ad-slot-wrap:has([data-mz-state="loading"]),
+.ad-pair:has([data-mz-state="loading"]),
+.ad-grid-card:has([data-mz-state="loading"]),
+.mx-studio-sponsored:has([data-mz-state="loading"]) {
   display: flex;
   height: auto;
   min-height: 0;
@@ -124,9 +166,21 @@ div.ad-banner-slot-native,
   background: linear-gradient(135deg, #0B6B45, #0E8556);
   transition: transform .2s ease, box-shadow .2s ease;
 }
+/* A fixed creative height means a shorter/longer headline in the next rotation
+   frame cannot resize the card and shove the page around. */
+.mz-card { height: 96px; overflow: hidden; }
+.ad-grid-card .mz-card { height: auto; }
 .mz-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 16px 34px -18px rgba(11, 107, 69, .9);
+}
+.mz-ad-enter { animation: mz-ad-in .22s ease both; }
+@keyframes mz-ad-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mz-ad-enter { animation: none; }
 }
 .mz-banner-pic { position: absolute; inset: 0; }
 .mz-banner-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -327,7 +381,7 @@ div.ad-banner-slot-native,
 
 /* ---- phones ----------------------------------------------------------- */
 @media (max-width: 560px) {
-  .mz-card { flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; }
+  .mz-card { flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; height: 112px; }
   .mz-banner-cta, .mz-product-cta { align-self: flex-start; }
   .mz-ad-filled { margin: 12px auto; border-radius: 14px; }
   .ad-banner-slot-728x90 { display: none !important; }

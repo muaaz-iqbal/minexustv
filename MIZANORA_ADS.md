@@ -62,6 +62,40 @@ kam kar sakta hai.
 
 ---
 
+## 2b. Real ad kahan se aata hai (research, MIZANORA v31 source se)
+
+`/api/ads/serve` ka poora pipeline (`lib/adsServer.js` → `serveAds()`):
+
+1. `siteMeta/ads.enabled` **false** → `503 { ok:false, error:'Ads are switched off.' }`
+2. Key check (`adKeys` collection, SHA-256 hash, prefix `mza_`) → galat / revoked /
+   expired hone par `401 Invalid API key.` (ya revoked / expired message)
+3. `ads` collection ke campaigns filter: `status === 'active'`, `startAt ≤ now < endAt`,
+   daily impression budget baaki (`dailyImpressions` vs `adStats`), aur key ki
+   `allowedAds` me `'all'` ya woh campaign id
+4. Kuch bhi na bache → `200 { ok:true, ads: [], rotateMs }` — **yeh bhi “kaam kar
+   raha hai”**, sirf ad nahi hai
+5. Warna `pickAds()` CTR-weighted pick karta hai aur har creative ke saath do signed
+   token deta hai (`token` 15 min impression, `ctoken` 2 ghante click)
+
+**Iska matlab:** ad dikhne ke liye shop owner ko Mizanora Admin → **Ads API → Ads**
+me ek **active campaign** banani hoti hai (type, headline, sub, CTA, href,
+img/video, start–end, priority, Active). Website side par sirf key chahiye — jo
+`mza_RHJ…` key hai. Campaign ke baghair koi bhi site ad nahi dikha sakti; sirf
+"house" promo dikhega.
+
+### House ads vs network ads
+
+| | Network ad | House ad |
+| --- | --- | --- |
+| Kahan se | Mizanora `ads` collection | `js/mizanora-ads.js` ke andar `HOUSE_ADS` array (teen Mizanora promos) |
+| Badge | `Ad` | `House ad` |
+| `data-mz-source` | `mizanora` | `house` |
+| Tracking | impression + click POST | kabhi nahi (apni promo hai) |
+| Kab | serve ne ad diya | serve ne `ads: []` ya error diya, aur `houseAds: true` |
+
+House ads ka faida: page par khali dabba nahi banta. Band karna ho to Admin →
+Mizanora Ads → **House ads** off — phir aisa slot `display:none` ho jata hai.
+
 ## 3. Config
 
 Runtime precedence: `DEFAULTS` → `window.MX_MIZANORA_ADS` → RTDB
@@ -120,6 +154,26 @@ MizanoraAds.version               // "2.0.0"
 - **Debug** — `?adsdebug=1` (ya `?addebug=1`) par live panel `#mxMizanoraDebug`.
 
 ---
+
+### Layout stability (koi jhatka nahi)
+
+| Problem | Fix |
+| --- | --- |
+| Ad aane par page neeche khisakta tha (CLS) | Slot claim hote hi `min-height` reserve (`_reserve()`): banner 96px, product 104px, video `aspect-ratio:16/9` |
+| Rotation par height badal ke page hilta tha | `.mz-card { height: 96px }` (mobile 112px) + `_lockHeight()` — pehli paint ke baad height sirf barh sakti hai, ghatti nahi |
+| Har 8s me saare ads ek saath flicker | Rotation **staggered** (`setTimeout(random(gap))`) aur sirf **visible** slots rotate hote hain (`getClientRects()`) |
+| Rotation ke beech ad khaali frame | Naya creative pehle poora build hota hai, phir ek hi swap; build fail ho to purana creative rehta hai |
+| Ad achanak gayab | `_show()` kabhi working slot blank nahi karta; network creative render na ho to house promo par girta hai |
+| Fade/pop | `.mz-ad-enter` 220ms, `prefers-reduced-motion` par off |
+
+### Cache note (bahut zaroori)
+
+`sw.js` static assets ko **stale-while-revalidate** deta hai, is liye ad engine aur
+uska CSS versioned query string ke saath load hote hain
+(`?v=20270102a`). Engine `init()` par apna **critical CSS** khud inject karta hai
+(`<style id="mzAdsCritical">`), taake purana cached stylesheet bhi creative ko
+ganda na kar sake. CSS/JS change karne par:
+`?v=` bump karein + `sw.js` ka `CACHE_VERSION` bump karein.
 
 ## 6. Debug / troubleshooting
 

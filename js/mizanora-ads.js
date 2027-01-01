@@ -40,6 +40,9 @@
   var SLOT_TYPES = ['auto', 'banner', 'video', 'animation', 'product', 'html'];
   var DENSITY = { low: 2, balanced: 4, high: 6, cinemasafe: 3 };
   var ANIMS = ['float', 'shine', 'pulse', 'wave', 'marquee', 'spin', 'pop', 'gradient'];
+  // Space reserved the moment a slot is claimed, so the creative never pushes
+  // the page down when it lands (CLS) and rotation never changes slot height.
+  var RESERVE = { auto: 96, banner: 96, animation: 96, product: 104, html: 92, video: 0 };
   var SIZES = ['320x50', '468x60', '160x300', '300x250', '728x90', '970x250', '300x600', '336x280'];
   // Retired Adsterra mount ids are display:none in the old markup and are not
   // advertising inventory. Everything else that looks like a slot is fair game.
@@ -103,6 +106,44 @@
       house: true
     }
   ];
+
+
+  // The engine owns the look of its own creatives. The stylesheet does the same
+  // job, but a visitor whose browser still has an older /css/mizanora-ads.css
+  // cached (the service worker serves it stale-while-revalidate) would otherwise
+  // see raw text and legacy "Sponsored"/"ADVERTISEMENT" labels. This block is
+  // appended at runtime, so it always wins and is never stale.
+  var CRITICAL_CSS =
+    '.ad-banner-slot::after,.ad-banner-slot-native::after,.ad-slot-mizanora::after{content:none!important;display:none!important}' +
+    '.ad-pair:has(.mz-ad-filled)::before,.mx-ad-boundary:has(.mz-ad-filled)::before,' +
+    '.ad-pair:has(.mz-ad-filled)::after,.mx-ad-boundary:has(.mz-ad-filled)::after{content:none!important}' +
+    '.ad-grid-card:has(.mz-ad-filled) > .ad-grid-badge{display:none!important}' +
+    '.ad-banner-slot.mz-ad-filled,.ad-slot-mizanora.mz-ad-filled,' +
+    '.ad-banner-slot.mz-ad-filled:not(.ad-banner-visible),.ad-slot-mizanora.mz-ad-filled:not(.ad-banner-visible)' +
+    '{display:block!important;border:0!important;background:none!important;overflow:visible!important}' +
+    '.mz-card{display:flex;position:relative;gap:14px;align-items:center;width:100%;min-height:96px;' +
+    'padding:16px 18px;border-radius:16px;color:#fff;text-decoration:none;overflow:hidden;' +
+    'background:linear-gradient(135deg,#0B6B45,#0E8556)}' +
+    '.mz-banner-body{position:relative;z-index:2;min-width:0;flex:1}' +
+    '.mz-banner-title{font:800 15px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff}' +
+    '.mz-banner-sub{font:500 12.5px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;opacity:.9;margin-top:3px}' +
+    '.mz-banner-price{font:800 13px/1 system-ui,sans-serif;color:#F2C766;margin-top:5px}' +
+    '.mz-banner-cta,.mz-product-cta{display:inline-block;margin-top:9px;padding:8px 14px;border-radius:999px;' +
+    'background:#F2C766;color:#073D28;font:800 12px/1 system-ui,sans-serif;white-space:nowrap}' +
+    '.mz-ad-badge{position:absolute;top:8px;left:8px;z-index:6;padding:3px 7px;border-radius:8px;' +
+    'background:rgba(7,61,40,.88);color:#fff;font:800 9px/1.4 system-ui,sans-serif;' +
+    'letter-spacing:.08em;text-transform:uppercase;pointer-events:none}' +
+    '.mz-ad-house .mz-ad-badge{background:rgba(70,52,12,.9);color:#F2C766}' +
+    '.mz-ad-close{position:absolute;top:6px;right:6px;z-index:7;width:22px;height:22px;border:0;border-radius:50%;' +
+    'background:rgba(0,0,0,.55);color:#fff;font:700 13px/20px system-ui,sans-serif;cursor:pointer;' +
+    'display:grid;place-items:center;padding:0}' +
+    '.mz-product{display:flex;position:relative;gap:14px;align-items:center;width:100%;padding:12px;' +
+    'border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);color:#fff}' +
+    '.mz-video{position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000}' +
+    '.mz-card{height:96px}' +
+    '.mz-ad-enter{animation:mzAdIn .22s ease both}' +
+    '@keyframes mzAdIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}' +
+    '@media (prefers-reduced-motion: reduce){.mz-ad-enter{animation:none}}';
 
   /* ---------------------------------------------------------------- helpers */
 
@@ -182,11 +223,34 @@
       if (this._initialized) return this;
       this._initialized = true;
       this._config = this._normalize(this._config);
+      this._ensureStyles();
       this._bindDom();
       this._watchConfig();
       this.scan(doc);
       if (this._debugEnabled()) this._renderDebug();
       return this;
+    },
+
+    _reserve(record) {
+      // A claimed slot immediately occupies its final height. The creative then
+      // paints inside that box instead of growing it, so nothing below moves.
+      var el = record.el;
+      var type = record.type === 'auto' ? 'banner' : record.type;
+      if (type === 'video') {
+        el.style.setProperty('aspect-ratio', '16/9', 'important');
+        el.style.setProperty('min-height', '0', 'important');
+        return;
+      }
+      var px = RESERVE[type] || RESERVE.banner;
+      el.style.setProperty('min-height', px + 'px', 'important');
+    },
+
+    _ensureStyles() {
+      if (doc.getElementById('mzAdsCritical')) return;
+      var style = doc.createElement('style');
+      style.id = 'mzAdsCritical';
+      style.textContent = CRITICAL_CSS;
+      (doc.head || doc.documentElement).appendChild(style);
     },
 
     _normalize(next) {
@@ -416,6 +480,7 @@
       this._records.set(el, record);
       el.setAttribute('data-mz-slot', record.type);
       el.classList.add('mz-ad-slot');
+      this._reserve(record);
       this._load(record);
       return true;
     },
@@ -556,12 +621,14 @@
       record.timer = null;
       var el = record.el;
       while (el.firstChild) el.removeChild(el.firstChild);
-      el.classList.remove('mz-ad-slot', 'mz-ad-filled', 'mz-ad-house', 'mz-ad-banner', 'mz-ad-product', 'mz-ad-video', 'mz-ad-html', 'mz-ad-animation');
+      el.classList.remove('mz-ad-slot', 'mz-ad-filled', 'mz-ad-house', 'mz-ad-banner', 'mz-ad-product',
+        'mz-ad-video', 'mz-ad-html', 'mz-ad-animation', 'ad-banner-visible');
       el.removeAttribute('data-mz-state');
       el.removeAttribute('data-mz-slot');
       el.removeAttribute('data-mz-source');
       el.style.removeProperty('height');
       el.style.removeProperty('min-height');
+      el.style.removeProperty('aspect-ratio');
       el.style.removeProperty('overflow');
       el.style.removeProperty('display');
       this._records.delete(el);
@@ -579,20 +646,26 @@
       if (!ad) return;
       var el = record.el;
       record.index = index;
-      while (el.firstChild) el.removeChild(el.firstChild);
       var node = this._creative(ad, record);
       if (!node) {
-        // An unrenderable creative is not an ad: fall through to a house card.
+        // An unrenderable creative is not an ad: fall through to a house card,
+        // and never blank a slot that is already showing something.
         if (record.source === 'network' && this._config.houseAds) {
           record.source = 'house';
           record.ads = HOUSE_ADS.slice();
           el.setAttribute('data-mz-source', 'house');
           this._show(record, 0);
+        } else if (!el.firstChild) {
+          this._hide(el);
         }
         return;
       }
+      // One single swap: the old creative stays on screen until the new one is
+      // fully built, so a rotation can never flash an empty slot.
       var typeClass = 'mz-ad-' + (String(ad.type || 'banner').toLowerCase().replace(/[^a-z]/g, '') || 'banner');
       el.classList.remove('mz-ad-banner', 'mz-ad-product', 'mz-ad-video', 'mz-ad-html', 'mz-ad-animation');
+      node.classList.add('mz-ad-enter');
+      while (el.firstChild) el.removeChild(el.firstChild);
       el.appendChild(node);
       el.classList.add(typeClass);
       var badge = doc.createElement('span');
@@ -616,9 +689,13 @@
       });
       el.appendChild(close);
       el.classList.add('mz-ad-filled');
+      // Legacy cinema-grade.css paints a "Sponsored" placeholder on any
+      // .ad-banner-slot without .ad-banner-visible, so a filled slot claims it.
+      el.classList.add('ad-banner-visible');
       el.classList.toggle('mz-ad-house', record.source === 'house');
       el.setAttribute('data-mz-state', record.state === 'closed' ? 'closed' : 'filled');
       this._fit(record);
+      this._lockHeight(record);
       this._impression(record, ad);
       this._startRotation(record);
     },
@@ -630,15 +707,25 @@
 
     _startRotation(record) {
       clearInterval(record.timer);
+      clearTimeout(record.timer);
       record.timer = null;
       if (!record.ads || record.ads.length < 2) return;
       var gap = Math.max(3000, Number(record.rotateMs) || this._config.rotateMs);
-      record.timer = setInterval(() => {
+      var tick = () => {
         if (record.busy) return;
         if (doc.hidden) return;
-        var next = (record.index + 1) % record.ads.length;
-        this._show(record, next);
-      }, gap);
+        // Never swap a creative the visitor cannot see: offscreen slots used to
+        // rebuild themselves in bursts, which read as the page twitching.
+        if (!record.el.isConnected || record.el.getClientRects().length === 0) return;
+        this._show(record, (record.index + 1) % record.ads.length);
+      };
+      // Stagger the first swap per slot, so a page with several ads does not
+      // flash them all in the same frame.
+      var stagger = Math.floor(Math.random() * gap);
+      record.timer = setTimeout(() => {
+        tick();
+        record.timer = setInterval(tick, gap);
+      }, stagger);
     },
 
     _fit(record) {
@@ -655,6 +742,16 @@
       el.style.setProperty('overflow', 'visible', 'important');
       var width = Number(el.clientWidth) || 0;
       el.setAttribute('data-mz-width', width ? String(Math.round(width)) : 'auto');
+    },
+
+    _lockHeight(record) {
+      // Rotation swaps creatives of slightly different text length. Locking the
+      // tallest height already measured means the slot can grow once but never
+      // shrink, so the page below it does not jump every rotateMs.
+      var el = record.el;
+      var measured = Math.round(Number(el.getBoundingClientRect().height) || 0);
+      if (measured > 0) record.lockedHeight = Math.max(Number(record.lockedHeight) || 0, measured);
+      if (record.lockedHeight > 0) el.style.setProperty('min-height', record.lockedHeight + 'px', 'important');
     },
 
     _abs(href) {
