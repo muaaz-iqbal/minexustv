@@ -7044,6 +7044,10 @@ async function loadSeriesGrid(append = false) {
    iptv-org M3U pipeline (_loadLiveTVLegacy / fetchM3UWithFallback) takes
    over untouched, country tabs included. */
 const MX_NOWIRE_API = 'https://nowire-live-bridge.vercel.app/api/channels';
+/* Same-origin fallback (vercel.json rewrite → bridge API): used automatically
+   if a browser blocks the direct cross-origin fetch (e.g. CORS). No extra
+   serverless function is consumed — a rewrite only. */
+const MX_LIVE_PROXY = '/api/live-channels';
 const MX_NOWIRE_EMBED = 'https://nowire-live-bridge.vercel.app/';
 const MX_NOWIRE_CACHE_KEY = 'mx_nowire_channels_v2';
 const MX_NOWIRE_CACHE_MS = 30 * 60 * 1000;
@@ -7124,19 +7128,33 @@ function fetchNowireChannels(force) {
       }
     } catch (_) {}
   }
-  S._nowirePromise = (async () => {
+  const attempt = async (url) => {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 20000);
     try {
-      const res = await fetch(MX_NOWIRE_API, { signal: ctrl.signal, cache: 'no-store' });
+      const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       const list = (Array.isArray(data && data.channels) ? data.channels : []).map(_normalizeNowireChannel).filter(Boolean);
       if (!list.length) throw new Error('Empty channel list');
-      S.nowireChannels = list;
-      try { sessionStorage.setItem(MX_NOWIRE_CACHE_KEY, JSON.stringify({ t: Date.now(), x: list })); } catch (_) {}
       return list;
     } finally { clearTimeout(timer); }
+  };
+  S._nowirePromise = (async () => {
+    let list = null;
+    let lastErr = null;
+    // 1) Direct bridge API (the primary, always-fresh source on every new session)
+    try { list = await attempt(MX_NOWIRE_API); }
+    catch (e) { lastErr = e; }
+    // 2) Same-origin proxy rewrite — immune to cross-origin/CORS blocking
+    if (!list && !(typeof location !== 'undefined' && location.protocol === 'file:')) {
+      try { list = await attempt(MX_LIVE_PROXY); }
+      catch (e) { lastErr = e; }
+    }
+    if (!list) throw lastErr || new Error('Nowire bridge unreachable');
+    S.nowireChannels = list;
+    try { sessionStorage.setItem(MX_NOWIRE_CACHE_KEY, JSON.stringify({ t: Date.now(), x: list })); } catch (_) {}
+    return list;
   })().catch(err => { S._nowirePromise = null; throw err; });
   return S._nowirePromise;
 }
