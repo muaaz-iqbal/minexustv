@@ -215,6 +215,10 @@
       "destination": "/api/seo-verify?mode=referral"
     },
     {
+      "source": "/api/live-channels",
+      "destination": "https://nowire-live-bridge.vercel.app/api/channels"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     },
