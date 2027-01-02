@@ -1909,6 +1909,79 @@ html.light-theme .navbar{background:rgba(255,255,255,0.88);border-bottom:1px sol
 .live-zapper-chip.active{background:linear-gradient(135deg,#e50914,#99000a);color:#fff;border-color:transparent;box-shadow:0 4px 14px rgba(229,9,20,.4)}
 .live-zapper-chip img{width:20px;height:20px;object-fit:contain;border-radius:4px;background:rgba(255,255,255,.08)}
 
+
+/* ===== LIVE TV v2 — NOWIRE BRIDGE (hero, artwork cards, embed player, channel detail) ===== */
+.mx-live2-count{padding:0 16px 10px;max-width:1400px;margin:0 auto;font-size:11.5px;font-weight:700;color:var(--text3)}
+.live-cat-tabs{padding-top:2px}
+.live-cat-tab{display:inline-flex;align-items:center;gap:6px}
+.live-cat-tab .live-cat-count{font-size:9.5px;font-weight:800;background:rgba(255,255,255,.14);border-radius:999px;padding:1px 6px}
+.live-cat-tab.active .live-cat-count{background:rgba(255,255,255,.25)}
+.live-cat-tab i{font-size:11px}
+/* skeleton loaders while the bridge catalogue downloads */
+.mx-live2-skel{cursor:default;pointer-events:none}
+.mx-live2-skel-art{aspect-ratio:16/9;background:linear-gradient(100deg,var(--bg3) 40%,var(--bg4) 50%,var(--bg3) 60%);background-size:200% 100%;animation:mxShimmer 1.3s infinite}
+.mx-live2-skel-line{height:11px;margin:10px 12px 0;border-radius:6px;background:linear-gradient(100deg,var(--bg3) 40%,var(--bg4) 50%,var(--bg3) 60%);background-size:200% 100%;animation:mxShimmer 1.3s infinite}
+.mx-live2-skel-line.short{width:55%;margin-bottom:12px}
+/* artwork channel cards (bridge thumbs are 1080x720 cover art) */
+.mx-live2-card{text-decoration:none}
+.mx-live2-art{position:relative;aspect-ratio:16/9;background:#090b12;overflow:hidden;border-bottom:1px solid var(--border)}
+.mx-live2-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.mx-live2-card:hover .mx-live2-art img{transform:scale(1.06)}
+.mx-live2-art-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--font2);font-size:30px;font-weight:900;color:rgba(255,255,255,.16);letter-spacing:1px;background:radial-gradient(300px 160px at 30% 20%,rgba(229,9,20,.25),transparent 70%),#0b0e17}
+.mx-live2-art-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.18),transparent 38%,transparent 62%,rgba(0,0,0,.42));pointer-events:none}
+.mx-live2-livebadge{position:absolute;top:8px;left:8px;z-index:2;display:inline-flex;align-items:center;gap:4px;background:rgba(229,9,20,.94);color:#fff;font-size:8px;font-weight:900;letter-spacing:.6px;padding:2px 7px;border-radius:4px;box-shadow:0 2px 8px rgba(229,9,20,.5)}
+.mx-live2-play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.8);z-index:2;width:44px;height:44px;border-radius:50%;background:rgba(229,9,20,.92);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;opacity:0;transition:.22s;box-shadow:0 6px 20px rgba(229,9,20,.55);pointer-events:none}
+.mx-live2-card:hover .mx-live2-play,.mx-live2-card:focus-visible .mx-live2-play{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.mx-live2-info{padding:9px 11px 11px}
+.mx-live2-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.mx-live2-chip{display:inline-flex;align-items:center;gap:4px;font-size:8.5px;font-weight:800;letter-spacing:.3px;color:var(--text2);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:2px 7px}
+.mx-live2-chip.gold{color:#f6d97c;border-color:rgba(212,175,55,.35);background:rgba(212,175,55,.12)}
+.mx-live2-loadmore{display:flex;justify-content:center;padding:2px 16px 30px}
+.mx-live2-loadmore .filter-pill{padding:11px 26px;font-size:13px;border-radius:999px}
+/* embed / direct mode bar + fallback hint */
+.mx-live-modebar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:9px 14px;background:rgba(10,14,24,.96);border-bottom:1px solid var(--border)}
+.mx-live-mode-seg{display:inline-flex;background:var(--bg3);border:1px solid var(--border);border-radius:999px;padding:3px;gap:3px}
+.mx-live-mode-seg button{padding:6px 14px;border-radius:999px;font-size:11.5px;font-weight:800;color:var(--text2);transition:.18s}
+.mx-live-mode-seg button.active{background:linear-gradient(135deg,#ff1f2d,#b0000f);color:#fff;box-shadow:0 3px 12px rgba(229,9,20,.45)}
+.mx-live-mode-link{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;color:#7dd3fc;text-decoration:none;padding:7px 12px;border-radius:9px;border:1px solid rgba(125,211,252,.3);background:rgba(56,189,248,.08)}
+.mx-live-mode-link:hover{color:#fff;border-color:rgba(125,211,252,.6)}
+.mx-live-fallback{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;font-size:12px;font-weight:700;color:#fde68a;background:rgba(245,197,24,.09);border-bottom:1px solid rgba(245,197,24,.25)}
+.mx-live-fallback .filter-pill{background:linear-gradient(135deg,#ff1f2d,#b0000f);color:#fff;border-color:transparent}
+.live-embed-mode .live-video-only{display:none!important}
+.player-frame-wrap:fullscreen #liveEmbedFrame{width:100%;height:100%}
+.player-frame-wrap:-webkit-full-screen #liveEmbedFrame{width:100%;height:100%}
+#liveEmbedFrame{position:absolute;inset:0;width:100%;height:100%;border:none;display:block;background:#000}
+/* channel detail hero */
+.mx-live-detail-wrap{padding:14px}
+.mx-live-detail-hero{position:relative;overflow:hidden;border-radius:18px;border:1px solid rgba(255,255,255,.12);background:linear-gradient(135deg,#131a2c,#0a0e18);box-shadow:0 18px 44px rgba(0,0,0,.5)}
+.mx-live-detail-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.28;filter:blur(2px) saturate(1.2)}
+.mx-live-detail-hero::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,8,15,.92) 20%,rgba(5,8,15,.55) 60%,rgba(5,8,15,.25));pointer-events:none}
+.mx-live-detail-inner{position:relative;z-index:1;display:flex;gap:16px;align-items:center;padding:20px;flex-wrap:wrap}
+.mx-live-detail-logo{flex-shrink:0;width:132px;height:84px;border-radius:14px;overflow:hidden;background:#000;border:1px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 28px rgba(0,0,0,.6)}
+.mx-live-detail-logo img{width:100%;height:100%;object-fit:cover;display:block}
+.mx-live-detail-logo span{font-family:var(--font2);font-size:26px;font-weight:900;color:rgba(255,255,255,.3)}
+.mx-live-detail-main{flex:1;min-width:230px}
+.mx-live-detail-badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.mx-live-chip{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:900;letter-spacing:.5px;color:var(--text2);background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:3px 9px}
+.mx-live-chip.live{background:rgba(229,9,20,.92);color:#fff;border-color:transparent;box-shadow:0 0 14px rgba(229,9,20,.55)}
+.mx-live-chip.gold{color:#f6d97c;border-color:rgba(212,175,55,.4);background:rgba(212,175,55,.12)}
+.mx-live-detail-name{font-family:var(--font2);font-size:24px;font-weight:900;line-height:1.15;margin:0 0 6px;color:#fff}
+.mx-live-detail-desc{font-size:12.5px;line-height:1.6;color:rgba(255,255,255,.78);max-width:620px;margin:0 0 13px}
+.mx-live-detail-actions{display:flex;flex-wrap:wrap;gap:8px}
+.mx-live-act-btn{display:inline-flex;align-items:center;gap:7px;padding:10px 18px;border-radius:11px;font-size:12.5px;font-weight:800;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);text-decoration:none;transition:.18s;cursor:pointer}
+.mx-live-act-btn:hover{transform:translateY(-1px);border-color:rgba(255,255,255,.45)}
+.mx-live-act-btn.primary{background:linear-gradient(135deg,#ff1f2d,#b0000f);border-color:transparent;box-shadow:0 8px 22px rgba(229,9,20,.45)}
+.mx-live-act-btn[aria-pressed="true"]{color:var(--gold);border-color:rgba(245,197,24,.55);background:rgba(245,197,24,.14)}
+.mx-live-related{padding:16px 14px 4px}
+.mx-live-related-strip{display:flex;gap:10px;overflow-x:auto;padding:10px 2px 8px;scrollbar-width:none}
+.mx-live-related-strip::-webkit-scrollbar{display:none}
+.mx-live-related-card{flex-shrink:0;width:132px;text-align:left;background:var(--bg3);border:1px solid var(--border);border-radius:12px;overflow:hidden;cursor:pointer;transition:.18s;padding:0}
+.mx-live-related-card:hover{border-color:rgba(255,48,64,.55);transform:translateY(-3px)}
+.mx-live-related-card img,.mx-live-related-fallback{display:block;width:100%;height:74px;object-fit:cover;background:#090b12}
+.mx-live-related-fallback{display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.25);font-size:20px}
+.mx-live-related-name{display:block;padding:7px 9px;font-size:11px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:560px){.mx-live-detail-inner{padding:14px}.mx-live-detail-logo{width:104px;height:68px}.mx-live-detail-name{font-size:19px}}
+
 /* ===== DIRECT MP3 MUSIC PLAYER EQUALIZER & PRO CONTROLS ===== */
 .mx-eq-bars{display:inline-flex;align-items:flex-end;gap:2px;height:13px;margin-right:6px;vertical-align:middle}
 .mx-eq-bars i{display:block;width:2.5px;border-radius:2px;background:var(--cyan);animation:mxEq .85s ease-in-out infinite}
@@ -3573,12 +3646,13 @@ html[data-mx-theme="oled"] body{background:#000000}
 <!-- ===== LIVE TV VIEW ===== -->
 <div class="view" id="viewLive">
   <div class="live-header">
-    <div class="live-title"><div class="live-dot"></div> Live TV Streams</div>
-    <p class="live-sub">Live Sports, News & World Broadcasts</p>
+    <div class="live-title"><div class="live-dot"></div> Live TV <span id="liveCountBadge" style="font-size:10px;font-weight:900;letter-spacing:.4px;background:rgba(229,9,20,.16);color:#ff6b78;border:1px solid rgba(229,9,20,.4);padding:3px 9px;border-radius:999px">1,100+ CHANNELS</span></div>
+    <p class="live-sub" id="liveSubText">Movies • Kids • News • Music • Sports — streaming live, round the clock</p>
   </div>
   <!-- AD: Live TV header pair -->
   
-  <div class="country-tabs" id="countryTabs">
+  <div class="country-tabs live-cat-tabs" id="liveCatTabs" role="tablist" aria-label="Channel categories"></div>
+  <div class="country-tabs" id="countryTabs" style="display:none">
     <button class="country-tab active" data-country="PK">🇵🇰 Pakistan</button>
     <button class="country-tab" data-country="IN">🇮🇳 India</button>
     <button class="country-tab" data-country="AE">🇦🇪 UAE</button>
@@ -3589,11 +3663,13 @@ html[data-mx-theme="oled"] body{background:#000000}
   <div class="mx-live-tools">
     <div class="mx-live-search">
       <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
-      <input type="text" id="liveSearchInput" placeholder="Search channels — ARY News, Quran TV, cartoons…" aria-label="Search live channels" autocomplete="off">
+      <input type="text" id="liveSearchInput" placeholder="Search 1,100+ channels — Hungama, Sony SAB, News18, cartoons…" aria-label="Search live channels" autocomplete="off">
     </div>
     <button type="button" class="mx-live-fav-toggle" id="liveFavToggle" aria-pressed="false" title="Show pinned channels only"><i class="fas fa-star"></i> Pinned <span id="liveFavCount">0</span></button>
   </div>
+  <div class="mx-live2-count" id="liveResultsCount" aria-live="polite"></div>
   <div id="channelsGrid" class="channels-grid"></div>
+  <div class="mx-live2-loadmore" id="liveLoadMoreWrap" style="display:none"><button type="button" class="filter-pill" id="liveLoadMoreBtn"><i class="fas fa-plus"></i> Load More Channels</button></div>
   <!-- AD: below Live TV channels grid -->
   
 </div>
@@ -4176,7 +4252,7 @@ html[data-mx-theme="oled"] body{background:#000000}
     <button class="player-back" id="livePlayerBack"><i class="fas fa-arrow-left"></i></button>
     <div class="player-topbar-info">
       <div class="player-topbar-title" id="livePlayerTitle">—</div>
-      <div class="player-topbar-meta">MIZANFLIX ULTRA-FAST LOW-LATENCY LIVE TV</div>
+      <div class="player-topbar-meta" id="livePlayerMeta">MIZANFLIX ULTRA-FAST LOW-LATENCY LIVE TV</div>
     </div>
     <div class="badge badge-accent" style="display:flex;align-items:center;gap:4px">
       <span class="live-dot" style="width:6px;height:6px;background:#fff"></span> LIVE
@@ -4189,6 +4265,7 @@ html[data-mx-theme="oled"] body{background:#000000}
       <span>Connecting to Fast HLS Stream...</span>
     </div>
     <video id="liveVideoPlayer" controls autoplay playsinline style="width:100%;height:100%;background:#000"></video>
+    <iframe id="liveEmbedFrame" title="Live channel embed player" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" style="display:none"></iframe>
 
     <button class="live-chan-nav live-chan-prev" id="liveChPrevBtn" aria-label="Previous channel" title="Previous channel">
       <i class="fas fa-chevron-left"></i>
@@ -4209,10 +4286,10 @@ html[data-mx-theme="oled"] body{background:#000000}
     </div>
     <div class="player-pro-actions">
       <label class="mx-sr-only" for="liveQualitySelect">Live stream quality</label>
-      <select id="liveQualitySelect" class="live-quality-sel" title="Stream Quality" aria-label="Live stream quality" onchange="setLiveHlsQuality(this.value)">
+      <select id="liveQualitySelect" class="live-quality-sel live-video-only" title="Stream Quality" aria-label="Live stream quality" onchange="setLiveHlsQuality(this.value)">
         <option value="-1">Auto HD</option>
       </select>
-      <select id="liveSpeedSelect" class="live-quality-sel" title="Playback speed" onchange="setLiveSpeed(this.value)" aria-label="Playback speed">
+      <select id="liveSpeedSelect" class="live-quality-sel live-video-only" title="Playback speed" onchange="setLiveSpeed(this.value)" aria-label="Playback speed">
         <option value="1">1x</option>
         <option value="0.5">0.5x</option>
         <option value="0.75">0.75x</option>
@@ -4220,19 +4297,35 @@ html[data-mx-theme="oled"] body{background:#000000}
         <option value="1.5">1.5x</option>
         <option value="2">2x</option>
       </select>
-      <select id="liveAudioSelect" class="live-quality-sel" title="Audio track / dub language" onchange="setLiveAudio(this.value)" aria-label="Audio track" style="display:none">
+      <select id="liveAudioSelect" class="live-quality-sel live-video-only" title="Audio track / dub language" onchange="setLiveAudio(this.value)" aria-label="Audio track" style="display:none">
         <option value="-1">Audio: Auto</option>
       </select>
-      <button type="button" class="player-pro-btn" id="liveMuteBtn" onclick="toggleLiveMute()" title="Mute / Unmute"><i class="fas fa-volume-high"></i></button>
-      <button type="button" class="player-pro-btn" id="livePipBtn" onclick="toggleLivePiP()" title="Picture-in-Picture"><i class="fas fa-clone"></i> PiP</button>
+      <button type="button" class="player-pro-btn live-video-only" id="liveMuteBtn" onclick="toggleLiveMute()" title="Mute / Unmute"><i class="fas fa-volume-high"></i></button>
+      <button type="button" class="player-pro-btn live-video-only" id="livePipBtn" onclick="toggleLivePiP()" title="Picture-in-Picture"><i class="fas fa-clone"></i> PiP</button>
       <button type="button" class="player-pro-btn" onclick="reloadActiveLiveChannel()" title="Reload Stream"><i class="fas fa-rotate-right"></i> Reload</button>
       <button type="button" class="player-pro-btn" onclick="toggleFullscreen('liveFrameWrap')" title="Fullscreen"><i class="fas fa-expand"></i></button>
     </div>
   </div>
 
-  <div style="padding:14px">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;flex-wrap:wrap">
-      <div class="live-channel-meta" id="liveChMeta" style="display:flex;align-items:center;gap:10px"></div>
+  <!-- Embed ⇄ Direct mode bar (Nowire bridge channels) -->
+  <div class="mx-live-modebar" id="liveModeBar" style="display:none">
+    <div class="mx-live-mode-seg" role="tablist" aria-label="Player mode">
+      <button type="button" id="liveModeEmbedBtn" class="active"><i class="fas fa-play"></i> Embed Player</button>
+      <button type="button" id="liveModeDirectBtn"><i class="fas fa-bolt"></i> Direct HLS</button>
+    </div>
+    <a class="mx-live-mode-link" id="liveOpenExternalBtn" href="#" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square"></i> Open Channel Page</a>
+  </div>
+  <div class="mx-live-fallback" id="liveEmbedFallback" style="display:none">
+    <i class="fas fa-triangle-exclamation"></i><span>Embed player slow ya blocked? Direct HLS player try karo — same channel, same quality.</span>
+    <button type="button" class="filter-pill" id="liveUseDirectBtn"><i class="fas fa-bolt"></i> Use Direct Player</button>
+  </div>
+
+  <!-- Channel detail + quick switch (keeps the legacy liveChMeta hook for older snippets) -->
+  <div class="mx-live-detail-wrap">
+    <div id="liveChMeta" style="display:none"></div>
+    <div class="mx-live-detail" id="liveChannelDetail"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px">
+      <div style="font-size:11px;color:var(--text3);font-weight:700">Tap any channel below to zap instantly • ← → keys switch channels</div>
       <div class="live-chan-quickswitch">
         <button class="live-chan-pill" id="liveChPrevPill"><i class="fas fa-backward-step"></i> Prev</button>
         <span class="live-chan-counter" id="liveChCounter">— / —</span>
@@ -4240,7 +4333,11 @@ html[data-mx-theme="oled"] body{background:#000000}
         <button class="live-chan-pill" id="liveChShareBtn" title="Share this channel"><i class="fas fa-share-nodes"></i></button>
       </div>
     </div>
-    <p style="font-size:11px;color:var(--text3)">Low-latency ABR HLS player with instant recovery, PiP &amp; quality switcher. Tap any channel below to zap instantly.</p>
+  </div>
+
+  <div class="mx-live-related" id="liveRelatedWrap" style="display:none">
+    <div style="font-size:12px;font-weight:800;color:var(--text2)" id="liveRelatedTitle">More Channels</div>
+    <div class="mx-live-related-strip" id="liveRelatedStrip"></div>
   </div>
 
   <div class="live-zapper-wrap" id="liveZapperWrap" style="display:none">
@@ -6145,6 +6242,8 @@ const S = {
   moviesFilter: 'all', moviesSkip: 0, moviesSeenIds: new Set(),
   seriesFilter: 'all', seriesSkip: 0, seriesSeenIds: new Set(),
   channels: [], customChannels: [], activeCountry: 'PK',
+  nowireChannels: [], _nowirePromise: null, _liveSource: 'bridge',
+  liveCategory: 'all', liveQuery: '', liveShown: 72, livePlayerMode: 'embed', _liveEmbedTimer: null,
   accountSubTab: 'history',
   hlsInstance: null, playToken: 0,
   // App settings — persisted locally per-device (not per-account, since a
@@ -6335,6 +6434,9 @@ function switchView(name) {
     const liveVid = document.getElementById('liveVideoPlayer');
     if (liveVid) { liveVid.pause(); liveVid.src = ''; }
     if (S.hlsInstance) { S.hlsInstance.destroy(); S.hlsInstance = null; }
+    const liveFrame = document.getElementById('liveEmbedFrame');
+    if (liveFrame) { liveFrame.onload = null; liveFrame.removeAttribute('src'); liveFrame.src = 'about:blank'; liveFrame.style.display = 'none'; }
+    if (S._liveEmbedTimer) { clearTimeout(S._liveEmbedTimer); S._liveEmbedTimer = null; }
     // Only clear frame if actually leaving player view
     if (S.prevView === 'player' || S.prevView === 'livePlayer') {
       S.playToken = (S.playToken || 0) + 1;
@@ -6748,7 +6850,8 @@ async function loadRows(retry = true) {
 function renderHomeLivePreview() {
   const liveRow = document.getElementById('livePrevRow');
   if (!liveRow) return;
-  const preview = (S.customChannels || []).slice(0, 12);
+  const bridgePool = Array.isArray(S.nowireChannels) ? S.nowireChannels : [];
+  const preview = (bridgePool.length ? bridgePool : (S.customChannels || [])).slice(0, 12);
   if (preview.length) {
     const pieces = preview.map(ch => {
       const key = registerItem(ch);
@@ -6762,7 +6865,7 @@ function renderHomeLivePreview() {
         </div>
         <div class="channel-info">
           <div class="channel-name">${esc(ch.name)}</div>
-          <div class="channel-country">${esc(ch.country || '')} • Live Stream</div>
+          <div class="channel-country">${esc(ch.source === 'nowire' ? `${(MX_LIVE_CATS.find(c => c.id === ch.category) || {}).label || 'Live TV'}${ch.quality ? ' • ' + ch.quality : ''}` : `${ch.country || ''} • Live Stream`)}</div>
         </div>
       </div>
     `;
@@ -6775,6 +6878,14 @@ function renderHomeLivePreview() {
       });
     });
   } else {
+    // No channels painted yet — pull the bridge catalogue in the background
+    // and repaint the rail the moment it lands (Firebase customs still win
+    // instantly via their listener if they arrive first).
+    if (!bridgePool.length && typeof fetchNowireChannels === 'function') {
+      fetchNowireChannels().then(() => {
+        if (Array.isArray(S.nowireChannels) && S.nowireChannels.length) renderHomeLivePreview();
+      }).catch(() => {});
+    }
     // FLAGSHIP: smart category fallback instead of a dead-end message —
     // News/Entertainment/Sports/Islamic tabs + M3U8-ready slots that bind
     // automatically the moment Firebase custom_channels arrive.
@@ -6924,12 +7035,146 @@ async function loadSeriesGrid(append = false) {
   }
 }
 
-/* ---- LIVE TV ENGINE ---- */
-function _renderLiveChannelsGrid(grid, channels) {
-  S.currentLiveList = channels.slice(0, 90);
+/* ---- LIVE TV ENGINE v2 — NOWIRE LIVE BRIDGE ----
+   Primary source: https://nowire-live-bridge.vercel.app/api/channels
+   (~1,143 channels: {id, name, slug, logo, manifest(.mpd), playlist(.m3u8)})
+   Player: embed https://nowire-live-bridge.vercel.app/?ch={id} first, with
+   the native low-latency HLS player (playlist) as instant fallback.
+   If the bridge is ever unreachable, the legacy Firebase custom_channels +
+   iptv-org M3U pipeline (_loadLiveTVLegacy / fetchM3UWithFallback) takes
+   over untouched, country tabs included. */
+const MX_NOWIRE_API = 'https://nowire-live-bridge.vercel.app/api/channels';
+const MX_NOWIRE_EMBED = 'https://nowire-live-bridge.vercel.app/';
+const MX_NOWIRE_CACHE_KEY = 'mx_nowire_channels_v2';
+const MX_NOWIRE_CACHE_MS = 30 * 60 * 1000;
+const MX_LIVE_PAGE = 72;
+
+function mxNowireEmbedUrl(id) {
+  return MX_NOWIRE_EMBED + '?ch=' + encodeURIComponent(String(id == null ? '' : id));
+}
+window.mxNowireEmbedUrl = mxNowireEmbedUrl;
+
+const MX_LIVE_CATS = [
+  { id: 'all', label: 'All Channels', icon: 'fa-tv' },
+  { id: 'movies', label: 'Movies', icon: 'fa-film' },
+  { id: 'entertainment', label: 'Entertainment', icon: 'fa-clapperboard' },
+  { id: 'kids', label: 'Kids', icon: 'fa-child-reaching' },
+  { id: 'news', label: 'News', icon: 'fa-newspaper' },
+  { id: 'music', label: 'Music', icon: 'fa-music' },
+  { id: 'sports', label: 'Sports', icon: 'fa-trophy' },
+  { id: 'religious', label: 'Religious', icon: 'fa-star-and-crescent' }
+];
+
+/* The bridge catalogue carries no category field, so derive one from the
+   channel slug/name (kids first — Hungama/Pogo/Nick are kids, not "general
+   entertainment" — then news/sports/music/religious, then movie channels). */
+function mxLiveCategoryOf(ch) {
+  const s = ' ' + `${(ch && ch.slug) || ''} ${(ch && ch.name) || ''}`.toLowerCase().replace(/[-_]+/g, ' ') + ' ';
+  const has = (...ws) => ws.some(w => s.includes(w));
+  if (has('cartoon', 'kids', 'hungama', 'pogo', 'nickelodeon', 'nick ', 'kochu', 'disney', 'sonic', 'chhota', 'baby tv', 'sony yay', 'qkids')) return 'kids';
+  if (has('news', 'khabar', 'samachar', 'seithigal', 'aaj tak', 'ndtv', 'bbc', 'cnn', 'sky')) return 'news';
+  if (has('sport', 'cricket', 'football', 'eurosport', 'willow', 'espn', 'ten sports', 'sony ten')) return 'sports';
+  if (has('music', 'musix', 'musik', 'sangeet', 'jalwa', '9xm', 'b4u')) return 'music';
+  if (has('quran', 'islam', 'madinah', 'madani', 'makkah', 'naat', 'deen tv', 'bhakti', 'devotional', 'aarti', 'ramayan')) return 'religious';
+  if (has('movie', 'cinema', 'cineplex', 'talkies', 'gold', 'bollywood', 'hollywood', 'flim', 'picture')) return 'movies';
+  return 'entertainment';
+}
+
+function mxLiveQualityOf(name, slug) {
+  const s = `${name || ''} ${slug || ''}`.toLowerCase();
+  if (/\buhd\b/.test(s)) return 'UHD';
+  if (/\bfhd\b/.test(s)) return 'FHD';
+  if (/\bhd\b|2160|1080/.test(s)) return 'HD';
+  if (/\bsd\b/.test(s)) return 'SD';
+  return '';
+}
+
+function mxLiveRegionOf(ch) {
+  const s = ' ' + `${(ch && ch.slug) || ''} ${(ch && ch.name) || ''}`.toLowerCase().replace(/[-_]+/g, ' ') + ' ';
+  if (/(^|[^a-z])(ary|geo|hum tv|express|ptv|samaa|duniya|bol tv|neo tv|92 news|aaj news)([^a-z]|$)/.test(s)) return 'Pakistan';
+  const langs = [['hindi', 'Hindi'], ['tamil', 'Tamil'], ['telugu', 'Telugu'], ['bengali', 'Bengali'], ['bangla', 'Bangla'], ['malayalam', 'Malayalam'], ['kannada', 'Kannada'], ['marathi', 'Marathi'], ['punjabi', 'Punjabi'], ['gujarati', 'Gujarati'], ['odia', 'Odia'], ['assamese', 'Assamese'], ['urdu', 'Urdu']];
+  for (const [k, v] of langs) {
+    if (new RegExp('(^|[^a-z])' + k + '([^a-z]|$)').test(s)) return v;
+  }
+  return '';
+}
+
+function _normalizeNowireChannel(c) {
+  if (!c || c.id == null || !c.name) return null;
+  const playlist = String(c.playlist || c.streamUrl || c.m3u8 || '');
+  return {
+    id: c.id, nowireId: c.id, type: 'live', _kind: 'live', source: 'nowire',
+    name: String(c.name), slug: String(c.slug || ''),
+    logo: String(c.logo || ''), playlist, manifest: String(c.manifest || ''),
+    streamUrl: playlist, country: '',
+    region: mxLiveRegionOf(c), quality: mxLiveQualityOf(c.name, c.slug),
+    category: mxLiveCategoryOf(c)
+  };
+}
+
+function fetchNowireChannels(force) {
+  if (!force && Array.isArray(S.nowireChannels) && S.nowireChannels.length) return Promise.resolve(S.nowireChannels);
+  if (!force && S._nowirePromise) return S._nowirePromise;
+  if (!force) {
+    try {
+      const raw = JSON.parse(sessionStorage.getItem(MX_NOWIRE_CACHE_KEY) || 'null');
+      if (raw && Array.isArray(raw.x) && raw.x.length && Date.now() - raw.t < MX_NOWIRE_CACHE_MS) {
+        S.nowireChannels = raw.x;
+        return Promise.resolve(raw.x);
+      }
+    } catch (_) {}
+  }
+  S._nowirePromise = (async () => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 20000);
+    try {
+      const res = await fetch(MX_NOWIRE_API, { signal: ctrl.signal, cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const list = (Array.isArray(data && data.channels) ? data.channels : []).map(_normalizeNowireChannel).filter(Boolean);
+      if (!list.length) throw new Error('Empty channel list');
+      S.nowireChannels = list;
+      try { sessionStorage.setItem(MX_NOWIRE_CACHE_KEY, JSON.stringify({ t: Date.now(), x: list })); } catch (_) {}
+      return list;
+    } finally { clearTimeout(timer); }
+  })().catch(err => { S._nowirePromise = null; throw err; });
+  return S._nowirePromise;
+}
+window.fetchNowireChannels = fetchNowireChannels;
+
+function _renderLiveSkeletons(grid) {
+  grid.innerHTML = Array.from({ length: 12 }, () =>
+    `<div class="channel-card mx-live2-skel" aria-hidden="true"><div class="mx-live2-skel-art"></div><div class="mx-live2-skel-line"></div><div class="mx-live2-skel-line short"></div></div>`).join('');
+}
+
+function _renderLiveChannelsGrid(grid, channels, limit) {
+  const cap = Number.isFinite(limit) ? limit : 90;
+  S.currentLiveList = channels.slice(0, cap);
   grid.innerHTML = S.currentLiveList.map(ch => {
     const key = registerItem(ch);
     ch._key = key;
+    if (ch.source === 'nowire') {
+      const cat = MX_LIVE_CATS.find(c => c.id === ch.category);
+      return `
+    <div class="channel-card mx-live2-card" data-key="${key}" role="button" tabindex="0" aria-label="Watch ${esc(ch.name)} live">
+      <button type="button" class="ch-pin" data-pin-name="${esc(ch.name || '')}" aria-pressed="false" aria-label="Pin ${esc(ch.name || 'channel')} to favorites" title="Pin channel"><i class="fas fa-star"></i></button>
+      <div class="mx-live2-art">
+        <div class="mx-live2-art-fallback">${esc((ch.name || '?').slice(0, 3).toUpperCase())}</div>
+        ${ch.logo ? `<img src="${esc(ch.logo)}" alt="${esc(ch.name)}" width="320" height="180" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
+        <div class="mx-live2-art-shade"></div>
+        <div class="mx-live2-livebadge"><span class="live-dot" style="width:5px;height:5px;background:#fff"></span>LIVE</div>
+        <div class="mx-live2-play"><i class="fas fa-play"></i></div>
+      </div>
+      <div class="channel-info mx-live2-info">
+        <div class="channel-name">${esc(ch.name)}</div>
+        <div class="mx-live2-chips">
+          ${cat ? `<span class="mx-live2-chip"><i class="fas ${cat.icon}"></i> ${esc(cat.label)}</span>` : ''}
+          ${ch.quality ? `<span class="mx-live2-chip gold">${esc(ch.quality)}</span>` : ''}
+          ${ch.region ? `<span class="mx-live2-chip">${esc(ch.region)}</span>` : ''}
+        </div>
+      </div>
+    </div>`;
+    }
     return `
     <div class="channel-card" data-key="${key}">
       <button type="button" class="ch-pin" data-pin-name="${esc(ch.name || '')}" aria-pressed="false" aria-label="Pin ${esc(ch.name || 'channel')} to favorites" title="Pin channel"><i class="fas fa-star"></i></button>
@@ -6942,12 +7187,138 @@ function _renderLiveChannelsGrid(grid, channels) {
         <div class="channel-name">${esc(ch.name)}</div>
         <div class="channel-country">${esc(ch.country || '')} • Live Stream</div>
       </div>
-    </div>
-  `;
+    </div>`;
   }).join('');
 }
 
+function mxLiveFilteredChannels() {
+  const list = Array.isArray(S.nowireChannels) ? S.nowireChannels : [];
+  const cat = S.liveCategory || 'all';
+  const q = String(S.liveQuery || '').trim().toLowerCase();
+  return list.filter(ch => {
+    if (cat !== 'all' && ch.category !== cat) return false;
+    if (!q) return true;
+    const hay = `${ch.name} ${ch.slug}`.toLowerCase();
+    return q.split(/\s+/).every(t => hay.includes(t));
+  });
+}
+
+function _renderLiveCatTabs() {
+  const wrap = document.getElementById('liveCatTabs');
+  if (!wrap) return;
+  const list = Array.isArray(S.nowireChannels) ? S.nowireChannels : [];
+  const counts = { all: list.length };
+  list.forEach(ch => { counts[ch.category] = (counts[ch.category] || 0) + 1; });
+  const active = S.liveCategory || 'all';
+  wrap.innerHTML = MX_LIVE_CATS.filter(c => c.id === 'all' || counts[c.id]).map(c => `
+    <button type="button" role="tab" aria-selected="${String(active === c.id)}" class="country-tab live-cat-tab${active === c.id ? ' active' : ''}" data-livecat="${c.id}"><i class="fas ${c.icon}"></i> ${esc(c.label)} <span class="live-cat-count">${(counts[c.id] || 0).toLocaleString()}</span></button>`).join('');
+}
+
+function _renderNowireLiveGrid() {
+  const grid = document.getElementById('channelsGrid');
+  if (!grid) return;
+  const filtered = mxLiveFilteredChannels();
+  const shown = Math.min(filtered.length, S.liveShown || MX_LIVE_PAGE);
+  _renderLiveChannelsGrid(grid, filtered, shown);
+  S.currentLiveList = filtered; // prev/next + zapper span the whole filtered set, not just the rendered page
+  const cnt = document.getElementById('liveResultsCount');
+  if (cnt) cnt.textContent = filtered.length
+    ? `Showing ${shown.toLocaleString()} of ${filtered.length.toLocaleString()} channels${S.liveQuery ? ' for "' + S.liveQuery + '"' : ''}`
+    : '';
+  const lm = document.getElementById('liveLoadMoreWrap');
+  if (lm) lm.style.display = shown < filtered.length ? '' : 'none';
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="mx-live-empty" style="grid-column:1/-1;text-align:center;padding:44px 20px;color:var(--text3)"><div style="font-size:30px;margin-bottom:8px"><i class="fas fa-satellite-dish"></i></div><p>No channels match your search.</p><button type="button" class="filter-pill mx-live2-clear" style="margin-top:10px">Clear search</button></div>`;
+    const clear = grid.querySelector('.mx-live2-clear');
+    if (clear) clear.addEventListener('click', () => {
+      S.liveQuery = ''; S.liveCategory = 'all'; S.liveShown = MX_LIVE_PAGE;
+      const inp = document.getElementById('liveSearchInput'); if (inp) inp.value = '';
+      _renderLiveCatTabs(); _renderNowireLiveGrid();
+    });
+  }
+}
+
+let _liveBridgeWired = false;
+function _initLiveBridgeControls() {
+  if (_liveBridgeWired) return;
+  _liveBridgeWired = true;
+  const tabs = document.getElementById('liveCatTabs');
+  if (tabs) tabs.addEventListener('click', e => {
+    const btn = e.target.closest ? e.target.closest('[data-livecat]') : null;
+    if (!btn) return;
+    S.liveCategory = btn.dataset.livecat;
+    S.liveShown = MX_LIVE_PAGE;
+    tabs.querySelectorAll('.live-cat-tab').forEach(b => {
+      const on = b === btn;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    _renderNowireLiveGrid();
+  });
+  const lm = document.getElementById('liveLoadMoreBtn');
+  if (lm) lm.addEventListener('click', () => {
+    S.liveShown = (S.liveShown || MX_LIVE_PAGE) + MX_LIVE_PAGE;
+    _renderNowireLiveGrid();
+  });
+  const inp = document.getElementById('liveSearchInput');
+  if (inp) {
+    let t = null;
+    inp.addEventListener('input', () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        S.liveQuery = inp.value.trim();
+        S.liveShown = MX_LIVE_PAGE;
+        if (Array.isArray(S.nowireChannels) && S.nowireChannels.length) _renderNowireLiveGrid();
+      }, 160);
+    });
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const card = e.target && e.target.closest ? e.target.closest('.channel-card[data-key]') : null;
+    if (card && e.target === card) { e.preventDefault(); card.click(); }
+  });
+}
+
 async function loadLiveTV() {
+  const grid = document.getElementById('channelsGrid');
+  if (!grid) return;
+  _initLiveBridgeControls();
+  if (S._liveSource === 'legacy') return _loadLiveTVLegacy();
+  const catTabs = document.getElementById('liveCatTabs');
+  const countryTabs = document.getElementById('countryTabs');
+  const showBridgeTabs = () => {
+    if (catTabs) catTabs.style.display = '';
+    if (countryTabs) countryTabs.style.display = 'none';
+    const sub = document.getElementById('liveSubText');
+    if (sub && Array.isArray(S.nowireChannels) && S.nowireChannels.length) {
+      sub.textContent = `${S.nowireChannels.length.toLocaleString()} live channels • Movies • Kids • News • Music • Sports — streaming round the clock`;
+    }
+  };
+  if (Array.isArray(S.nowireChannels) && S.nowireChannels.length) {
+    showBridgeTabs();
+    _renderLiveCatTabs();
+    _renderNowireLiveGrid();
+    return;
+  }
+  if (!grid.querySelector('.channel-card')) _renderLiveSkeletons(grid);
+  try {
+    await fetchNowireChannels();
+  } catch (e) {
+    // Bridge down — fall back to the proven legacy pipeline (Firebase + iptv-org).
+    S._liveSource = 'legacy';
+    if (catTabs) catTabs.style.display = 'none';
+    if (countryTabs) countryTabs.style.display = '';
+    return _loadLiveTVLegacy();
+  }
+  showBridgeTabs();
+  _renderLiveCatTabs();
+  _renderNowireLiveGrid();
+  if (typeof renderHomeLivePreview === 'function') { try { renderHomeLivePreview(); } catch (_) {} }
+}
+
+/* Legacy Live TV pipeline (Firebase custom_channels + iptv-org M3U) — kept
+   intact as the automatic fallback when the Nowire bridge is unreachable. */
+async function _loadLiveTVLegacy() {
   const grid = document.getElementById('channelsGrid');
   const activeCountry = S.activeCountry;
 
@@ -7145,10 +7516,14 @@ function renderLiveQuickZapper(activeCh) {
   const wrap = document.getElementById('liveZapperWrap');
   const strip = document.getElementById('liveQuickZapper');
   if (!wrap || !strip) return;
-  const list = (S.currentLiveList || []).slice(0, 60);
-  if (list.length <= 1) { wrap.style.display = 'none'; return; }
+  const fullList = S.currentLiveList || [];
+  const activeIdx = fullList.findIndex(c => c === activeCh || (c._key && activeCh && c._key === activeCh._key) || String(c.nowireId != null ? c.nowireId : c.id) === String(activeCh && (activeCh.nowireId != null ? activeCh.nowireId : activeCh.id)) && String(c.nowireId != null ? c.nowireId : c.id) !== 'undefined');
+  const winStart = Math.max(0, Math.min(activeIdx > -1 ? activeIdx - 12 : 0, Math.max(0, fullList.length - 60)));
+  const list = fullList.slice(winStart, winStart + 60);
+  if (fullList.length <= 1) { wrap.style.display = 'none'; return; }
   wrap.style.display = 'block';
-  strip.innerHTML = list.map((c, idx) => {
+  strip.innerHTML = list.map((c, relIdx) => {
+    const idx = winStart + relIdx;
     const isActive = c === activeCh || (c._key && activeCh && c._key === activeCh._key) || c.name === activeCh?.name;
     return `<button type="button" class="live-zapper-chip${isActive ? ' active' : ''}" data-zap-idx="${idx}">
       ${c.logo ? `<img src="${esc(c.logo)}" alt="" width="20" height="20" loading="lazy" onerror="this.style.display='none'">` : '<i class="fas fa-tv"></i>'}
@@ -7187,27 +7562,191 @@ function mxEnsureHls() {
 }
 window.mxEnsureHls = mxEnsureHls;
 
-async function openLivePlayer(ch) {
-  // Account-required gate FIRST (before closing any docked theater):
-  // guests browse channels freely but need an account to watch live.
-  if (mxRequireAccount('live', { kind: 'live', ch })) return;
-  const liveRequest = (S._liveRequest = (S._liveRequest || 0) + 1);
-  if (window.MXFX && MXFX.onLivePlayerOpen) { try { MXFX.onLivePlayerOpen(); } catch (_) {} }
-  switchView('livePlayer');
-  document.getElementById('livePlayerTitle').textContent = ch.name;
+function _isNowireChannel(ch) {
+  return !!(ch && (ch.source === 'nowire' || ch.nowireId != null));
+}
+
+function _liveEmbedSrc(ch) {
+  const id = ch && (ch.nowireId != null ? ch.nowireId : ch.id);
+  return id != null && id !== '' ? mxNowireEmbedUrl(id) : '';
+}
+
+/* History-replay / shared entries may carry only a name or an id — fill in
+   playlist/logo/category from the bridge catalogue (or Firebase customs). */
+function _resolveLiveChannel(ch) {
+  ch = ch || {};
+  const pool = [...(Array.isArray(S.nowireChannels) ? S.nowireChannels : []), ...(S.customChannels || [])];
+  const nid = ch.nowireId != null ? ch.nowireId : (ch.source === 'nowire' ? ch.id : null);
+  let found = null;
+  if (nid != null) found = pool.find(c => String(c.nowireId != null ? c.nowireId : c.id) === String(nid));
+  if (!found && ch.name) found = pool.find(c => (c.name || '').toLowerCase() === String(ch.name).toLowerCase());
+  if (!found) return ch;
+  return {
+    ...found, ...ch,
+    playlist: ch.playlist || found.playlist || '',
+    streamUrl: ch.streamUrl || found.streamUrl || found.playlist || '',
+    logo: ch.logo || found.logo || '',
+    source: ch.source || found.source,
+    nowireId: nid != null ? nid : found.nowireId,
+    slug: ch.slug || found.slug || '',
+    category: ch.category || found.category || mxLiveCategoryOf(found),
+    quality: ch.quality || found.quality || '',
+    region: ch.region || found.region || '',
+    manifest: ch.manifest || found.manifest || ''
+  };
+}
+
+function _mxLiveFavs() {
+  try {
+    const v = JSON.parse(localStorage.getItem('mx_live_favs_v1') || '[]');
+    return Array.isArray(v) ? v : [];
+  } catch (_) { return []; }
+}
+
+function _renderLiveRelated(ch) {
+  const wrap = document.getElementById('liveRelatedWrap');
+  const strip = document.getElementById('liveRelatedStrip');
+  const title = document.getElementById('liveRelatedTitle');
+  if (!wrap || !strip) return;
+  const pool = (Array.isArray(S.nowireChannels) && S.nowireChannels.length) ? S.nowireChannels : (S.currentLiveList || []);
+  const catId = ch.category || mxLiveCategoryOf(ch);
+  const myId = String(ch.nowireId != null ? ch.nowireId : ch.id);
+  const rel = pool.filter(c => String(c.nowireId != null ? c.nowireId : c.id) !== myId && (c.category || mxLiveCategoryOf(c)) === catId).slice(0, 14);
+  if (!rel.length) { wrap.style.display = 'none'; return; }
+  wrap.style.display = '';
+  const catLabel = (MX_LIVE_CATS.find(c => c.id === catId) || {}).label || 'More';
+  if (title) title.innerHTML = `<i class="fas fa-fire" style="color:var(--gold)"></i> More ${esc(catLabel)} Channels`;
+  strip.innerHTML = rel.map(c => {
+    const k = registerItem(c);
+    c._key = k;
+    return `<button type="button" class="mx-live-related-card" data-related-key="${k}" aria-label="Watch ${esc(c.name)} live">${c.logo ? `<img src="${esc(c.logo)}" alt="" width="132" height="74" loading="lazy" onerror="this.style.display='none'">` : '<span class="mx-live-related-fallback"><i class="fas fa-tv"></i></span>'}<span class="mx-live-related-name">${esc(c.name)}</span></button>`;
+  }).join('');
+  strip.querySelectorAll('[data-related-key]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = getRegisteredItem(btn.dataset.relatedKey);
+      if (target) openLivePlayer(target);
+    });
+  });
+}
+
+function renderLiveChannelDetail(ch) {
+  const el = document.getElementById('liveChannelDetail');
+  if (!el) return;
+  const catId = ch.category || mxLiveCategoryOf(ch);
+  const cat = MX_LIVE_CATS.find(c => c.id === catId) || MX_LIVE_CATS[2];
+  const isNowire = _isNowireChannel(ch);
+  const quality = ch.quality || 'HD';
+  const desc = `Watch ${ch.name} live online on Mizanflix Cinema — ${cat.label} channel streaming round the clock. Tap Watch Live for the instant embed player, or switch to Direct HLS for quality, speed and PiP controls.`;
+  const pinned = _mxLiveFavs().includes(ch.name);
+  el.innerHTML = `
+  <div class="mx-live-detail-hero">
+    ${ch.logo ? `<img class="mx-live-detail-bg" src="${esc(ch.logo)}" alt="" aria-hidden="true" onerror="this.remove()">` : ''}
+    <div class="mx-live-detail-inner">
+      <div class="mx-live-detail-logo">${ch.logo ? `<img src="${esc(ch.logo)}" alt="${esc(ch.name)} channel logo" onerror="this.remove()">` : `<span>${esc((ch.name || '?').slice(0, 2).toUpperCase())}</span>`}</div>
+      <div class="mx-live-detail-main">
+        <div class="mx-live-detail-badges">
+          <span class="mx-live-chip live"><span class="live-dot" style="width:6px;height:6px;background:#fff"></span> LIVE NOW</span>
+          ${ch.quality ? `<span class="mx-live-chip gold"><i class="fas fa-signal"></i> ${esc(ch.quality)}</span>` : ''}
+          <span class="mx-live-chip"><i class="fas ${cat.icon}"></i> ${esc(cat.label)}</span>
+          ${ch.region ? `<span class="mx-live-chip">${esc(ch.region)}</span>` : ''}
+          ${isNowire && ch.nowireId != null ? `<span class="mx-live-chip">CHANNEL #${esc(String(ch.nowireId))}</span>` : ''}
+          ${ch.country ? `<span class="mx-live-chip">${esc(ch.country)}</span>` : ''}
+        </div>
+        <h2 class="mx-live-detail-name">${esc(ch.name)}</h2>
+        <p class="mx-live-detail-desc">${esc(desc)}</p>
+        <div class="mx-live-detail-actions">
+          <button type="button" class="mx-live-act-btn primary" id="liveDetailWatchBtn"><i class="fas fa-play"></i> Watch Live</button>
+          <button type="button" class="mx-live-act-btn" id="liveDetailPinBtn" aria-pressed="${String(pinned)}" title="Pin this channel"><i class="fas fa-star"></i> ${pinned ? 'Pinned' : 'Pin Channel'}</button>
+          <button type="button" class="mx-live-act-btn" id="liveDetailShareBtn"><i class="fas fa-share-nodes"></i> Share</button>
+          ${isNowire && _liveEmbedSrc(ch) ? `<a class="mx-live-act-btn" href="${esc(_liveEmbedSrc(ch))}" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square"></i> Channel Page</a>` : ''}
+        </div>
+      </div>
+    </div>
+  </div>`;
+  const watchBtn = el.querySelector('#liveDetailWatchBtn');
+  if (watchBtn) watchBtn.addEventListener('click', () => {
+    S.livePlayerMode = _isNowireChannel(ch) ? 'embed' : 'direct';
+    openLivePlayer(ch);
+    const w = document.getElementById('liveFrameWrap');
+    if (w) w.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  const shareBtn = el.querySelector('#liveDetailShareBtn');
+  if (shareBtn) shareBtn.addEventListener('click', () => shareLiveChannel(ch));
+  const pinBtn = el.querySelector('#liveDetailPinBtn');
+  if (pinBtn) pinBtn.addEventListener('click', () => {
+    let favs = _mxLiveFavs();
+    if (favs.includes(ch.name)) favs = favs.filter(n => n !== ch.name);
+    else favs = favs.concat([ch.name]);
+    try { localStorage.setItem('mx_live_favs_v1', JSON.stringify(favs)); } catch (_) {}
+    toast(favs.includes(ch.name) ? `★ Pinned ${ch.name}` : `☆ Unpinned ${ch.name}`, 'info');
+    renderLiveChannelDetail(ch);
+  });
+  _renderLiveRelated(ch);
+}
+window.renderLiveChannelDetail = renderLiveChannelDetail;
+
+/* Embed ⇄ Direct mode switch. Embed = the bridge player iframe
+   (?ch={id}); Direct = our native <video> + HLS.js on the same channel's
+   playlist, which unlocks the quality/speed/audio/PiP pro controls. */
+function setLivePlayerMode(mode, ch) {
+  ch = ch || S.activeLiveChannel;
+  const wrap = document.getElementById('liveFrameWrap');
+  const frame = document.getElementById('liveEmbedFrame');
+  const video = document.getElementById('liveVideoPlayer');
+  const bar = document.getElementById('liveModeBar');
+  const fb = document.getElementById('liveEmbedFallback');
+  const ext = document.getElementById('liveOpenExternalBtn');
+  const canEmbed = !!(ch && _isNowireChannel(ch) && _liveEmbedSrc(ch));
+  S.livePlayerMode = mode;
+  if (wrap) wrap.classList.toggle('live-embed-mode', canEmbed && mode === 'embed');
+  const eBtn = document.getElementById('liveModeEmbedBtn');
+  const dBtn = document.getElementById('liveModeDirectBtn');
+  if (eBtn) eBtn.classList.toggle('active', mode === 'embed');
+  if (dBtn) dBtn.classList.toggle('active', mode === 'direct');
+  if (bar) bar.style.display = canEmbed ? '' : 'none';
+  if (ext && canEmbed) ext.href = _liveEmbedSrc(ch);
+  if (fb) fb.style.display = 'none';
+  if (S._liveEmbedTimer) { clearTimeout(S._liveEmbedTimer); S._liveEmbedTimer = null; }
+  if (canEmbed && mode === 'embed') {
+    if (S.hlsInstance) { S.hlsInstance.destroy(); S.hlsInstance = null; }
+    if (video) { video.pause(); video.style.display = 'none'; }
+    if (frame) {
+      frame.style.display = '';
+      const src = _liveEmbedSrc(ch);
+      frame.src = 'about:blank';
+      setTimeout(() => {
+        if (S.livePlayerMode === 'embed' && S.activeLiveChannel === ch) frame.src = src;
+      }, 60);
+    }
+    return 'embed';
+  }
+  if (frame) { frame.onload = null; frame.removeAttribute('src'); frame.src = 'about:blank'; frame.style.display = 'none'; }
+  if (video) video.style.display = '';
+  return 'direct';
+}
+window.setLivePlayerMode = setLivePlayerMode;
+
+async function _playLiveDirectStream(ch, liveRequest) {
   const loader = document.getElementById('livePlayerLoader');
   const video = document.getElementById('liveVideoPlayer');
   const qSel = document.getElementById('liveQualitySelect');
   if (qSel) qSel.innerHTML = '<option value="-1">Auto HD</option>';
-  loader.style.display = 'flex';
-  loader.innerHTML = `<div class="spinner"></div><span>Connecting Fast Low-Latency Stream...</span>`;
-  _setLiveStatus('Connecting...', false);
-  updateLiveChannelNav(ch);
-  renderLiveQuickZapper(ch);
-
-  if (S.hlsInstance) { S.hlsInstance.destroy(); S.hlsInstance = null; }
   const startTs = performance.now();
-  const liveStreamUrl = String(ch.streamUrl || '');
+  const liveStreamUrl = String(ch.streamUrl || ch.playlist || '');
+  if (!liveStreamUrl) {
+    loader.style.display = 'flex';
+    loader.innerHTML = `<span style="color:#ff6b6b">No stream available for this channel right now.</span>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:center">
+        <button class="filter-pill" id="liveRetryBtn"><i class="fas fa-rotate-right"></i> Retry</button>
+        <button class="filter-pill" id="liveSkipNextBtn" style="background:var(--accent);color:#fff"><i class="fas fa-forward-step"></i> Next Channel</button>
+      </div>`;
+    _setLiveStatus('Stream Offline', false);
+    const rb = document.getElementById('liveRetryBtn');
+    if (rb) rb.onclick = () => openLivePlayer(ch);
+    const nb = document.getElementById('liveSkipNextBtn');
+    if (nb) nb.onclick = () => goToLiveChannel(1);
+    return;
+  }
   const isHlsStream = liveStreamUrl.includes('.m3u8');
   const canPlayNativeHls = Boolean(video.canPlayType('application/vnd.apple.mpegurl'));
   let Hls = window.Hls;
@@ -7276,10 +7815,10 @@ async function openLivePlayer(ch) {
             <button class="filter-pill" id="liveRetryBtn"><i class="fas fa-rotate-right"></i> Retry</button>
             <button class="filter-pill" id="liveSkipNextBtn" style="background:var(--accent);color:#fff"><i class="fas fa-forward-step"></i> Next Channel</button>
           </div>`;
-        const rb = document.getElementById('liveRetryBtn');
-        if (rb) rb.onclick = () => openLivePlayer(ch);
-        const nb = document.getElementById('liveSkipNextBtn');
-        if (nb) nb.onclick = () => goToLiveChannel(1);
+        const rb2 = document.getElementById('liveRetryBtn');
+        if (rb2) rb2.onclick = () => openLivePlayer(ch);
+        const nb2 = document.getElementById('liveSkipNextBtn');
+        if (nb2) nb2.onclick = () => goToLiveChannel(1);
       }
     });
     S.hlsInstance = hls;
@@ -7308,31 +7847,83 @@ async function openLivePlayer(ch) {
     loader.style.display = 'none';
     _setLiveStatus('LIVE • Direct', true);
   }
+}
 
-  document.getElementById('liveChMeta').innerHTML = `
-    ${ch.logo ? `<img src="${esc(ch.logo)}" style="width:36px;height:36px;object-fit:contain;background:var(--bg4);border-radius:6px;padding:2px">` : ''}
-    <div>
-      <strong style="font-size:13px;display:block">${esc(ch.name)}</strong>
-      <span style="font-size:10px;color:var(--text3)">${esc(ch.country)} • Live Stream</span>
-    </div>
-  `;
-  S.activeLiveChannel = ch;
-
-  const livePlaybackRequested = !isHlsStream || canPlayNativeHls || Boolean(Hls && Hls.isSupported());
-  if (livePlaybackRequested) {
-    const liveUser = mxLiveAccountUser();
-    if (liveUser && typeof db !== 'undefined' && db && db.ref) {
-      db.ref(`users/${liveUser.uid}/liveHistory/${ch.id || ch.name.replace(/[.#$/\[\]]/g, '_')}`).set({
-        name: ch.name, logo: ch.logo || '', country: ch.country || '', watchedAt: firebase.database.ServerValue.TIMESTAMP
-      }).catch(() => {});
-    }
-    logAnalyticsEvent('live_watch', { channel: ch.name || '', country: ch.country || '' });
+async function openLivePlayer(ch) {
+  // Account-required gate FIRST (before closing any docked theater):
+  // guests browse channels freely but need an account to watch live.
+  if (mxRequireAccount('live', { kind: 'live', ch })) return;
+  const liveRequest = (S._liveRequest = (S._liveRequest || 0) + 1);
+  if (window.MXFX && MXFX.onLivePlayerOpen) { try { MXFX.onLivePlayerOpen(); } catch (_) {} }
+  switchView('livePlayer');
+  ch = _resolveLiveChannel(ch || {});
+  // History-replay / shared entries may carry only an id or name — pull the
+  // full bridge record (playlist + logo + category) before painting.
+  if (_isNowireChannel(ch) && !ch.playlist && !ch.streamUrl) {
+    try { await fetchNowireChannels(); ch = _resolveLiveChannel(ch); } catch (_) {}
+    if (S._liveRequest !== liveRequest) return;
   }
+  S.activeLiveChannel = ch;
+  document.getElementById('livePlayerTitle').textContent = ch.name || 'Live Channel';
+  const metaEl = document.getElementById('livePlayerMeta');
+  if (metaEl) metaEl.textContent = _isNowireChannel(ch)
+    ? `NOWIRE LIVE BRIDGE • ${ch.quality || 'LIVE'} • CHANNEL #${ch.nowireId != null ? ch.nowireId : (ch.id != null ? ch.id : '')}`
+    : 'MIZANFLIX ULTRA-FAST LOW-LATENCY LIVE TV';
+  const loader = document.getElementById('livePlayerLoader');
+  loader.style.display = 'flex';
+  loader.innerHTML = `<div class="spinner"></div><span>Connecting to ${esc(ch.name || 'live channel')}...</span>`;
+  updateLiveChannelNav(ch);
+  renderLiveQuickZapper(ch);
+  renderLiveChannelDetail(ch);
+
+  if (S.hlsInstance) { S.hlsInstance.destroy(); S.hlsInstance = null; }
+  const preferEmbed = _isNowireChannel(ch) && _liveEmbedSrc(ch) && S.livePlayerMode !== 'direct';
+  if (preferEmbed) {
+    _setLiveStatus('Connecting • Embed Player', false);
+    setLivePlayerMode('embed', ch);
+    const frame = document.getElementById('liveEmbedFrame');
+    if (frame) {
+      frame.onload = () => {
+        if (S._liveRequest !== liveRequest || S.livePlayerMode !== 'embed') return;
+        loader.style.display = 'none';
+        _setLiveStatus('LIVE • Embed Player', true);
+        if (S._liveEmbedTimer) { clearTimeout(S._liveEmbedTimer); S._liveEmbedTimer = null; }
+      };
+    }
+    if (S._liveEmbedTimer) clearTimeout(S._liveEmbedTimer);
+    S._liveEmbedTimer = setTimeout(() => {
+      if (S._liveRequest !== liveRequest || S.livePlayerMode !== 'embed') return;
+      loader.style.display = 'none';
+      _setLiveStatus('Embed slow? Use Direct HLS below', false);
+      const fb = document.getElementById('liveEmbedFallback');
+      if (fb) fb.style.display = '';
+    }, 9000);
+  } else {
+    setLivePlayerMode('direct', ch);
+    await _playLiveDirectStream(ch, liveRequest);
+    if (S._liveRequest !== liveRequest) return;
+  }
+
+  const liveUser = mxLiveAccountUser();
+  if (liveUser && typeof db !== 'undefined' && db && db.ref) {
+    try {
+      db.ref(`users/${liveUser.uid}/liveHistory/${ch.id || String(ch.name || 'channel').replace(/[.#$/\[\]]/g, '_')}`).set({
+        name: ch.name, logo: ch.logo || '', country: ch.country || '',
+        nowireId: ch.nowireId != null ? Number(ch.nowireId) : null,
+        source: ch.source || '', slug: ch.slug || '',
+        playlist: ch.playlist || '', streamUrl: ch.streamUrl || ch.playlist || '',
+        manifest: ch.manifest || '', category: ch.category || '', quality: ch.quality || '',
+        watchedAt: firebase.database.ServerValue.TIMESTAMP
+      }).catch(() => {});
+    } catch (_) {}
+  }
+  logAnalyticsEvent('live_watch', { channel: ch.name || '', country: ch.country || '', nowireId: ch.nowireId != null ? String(ch.nowireId) : '' });
 }
 
 async function shareLiveChannel(ch) {
   if (!ch) return;
-  const target = `/?live=${encodeURIComponent(ch.name)}&country=${encodeURIComponent(ch.country || '')}`;
+  const nid = ch.nowireId != null ? ch.nowireId : (ch.source === 'nowire' ? ch.id : null);
+  const target = nid != null ? `/?ch=${encodeURIComponent(nid)}` : `/?live=${encodeURIComponent(ch.name)}&country=${encodeURIComponent(ch.country || '')}`;
   const id = String(ch.id || ch.name || 'channel').replace(/[^a-zA-Z0-9_.:-]/g, '-').slice(0, 120) || 'channel';
   const url = buildGenericShareUrl('live', id, {
     title: ch.name,
@@ -7350,7 +7941,7 @@ async function shareLiveChannel(ch) {
    dead-ends on the first/last channel. */
 function updateLiveChannelNav(ch) {
   const list = S.currentLiveList || [];
-  const idx = list.findIndex(c => c === ch || c._key === ch._key);
+  const idx = list.findIndex(c => c === ch || (ch && c._key === ch._key) || (ch && (c.nowireId != null || c.source === 'nowire') && String(c.nowireId != null ? c.nowireId : c.id) === String(ch.nowireId != null ? ch.nowireId : ch.id) && String(ch.nowireId != null ? ch.nowireId : ch.id) !== 'undefined'));
   S.currentLiveIndex = idx;
   const counter = document.getElementById('liveChCounter');
   const prevBtn = document.getElementById('liveChPrevBtn');
@@ -12357,13 +12948,15 @@ async function mxSearchMusic(q) {
 }
 
 function mxSearchLiveChannels(q) {
-  const pool = Array.isArray(S.customChannels) ? S.customChannels : [];
+  const pool = [...(Array.isArray(S.nowireChannels) ? S.nowireChannels : []), ...(Array.isArray(S.customChannels) ? S.customChannels : []), ...(Array.isArray(S.currentLiveList) ? S.currentLiveList : [])];
   const n = mxFuzzyNormalize(q);
   if (!n) return [];
   const tokens = n.split(' ').filter(t => t.length > 2);
+  const seen = new Set();
   return pool.filter(c => {
     const cn = mxFuzzyNormalize(c && c.name);
-    if (!cn) return false;
+    if (!cn || seen.has(cn)) return false;
+    seen.add(cn);
     if (cn.includes(n)) return true;
     return tokens.some(t => cn.includes(t));
   }).slice(0, 6);
@@ -14761,6 +15354,9 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('liveChPrevPill')?.addEventListener('click', () => goToLiveChannel(-1));
   document.getElementById('liveChNextPill')?.addEventListener('click', () => goToLiveChannel(1));
   document.getElementById('liveChShareBtn')?.addEventListener('click', () => shareLiveChannel(S.activeLiveChannel));
+  document.getElementById('liveModeEmbedBtn')?.addEventListener('click', () => { S.livePlayerMode = 'embed'; if (S.activeLiveChannel) openLivePlayer(S.activeLiveChannel); });
+  document.getElementById('liveModeDirectBtn')?.addEventListener('click', () => { S.livePlayerMode = 'direct'; if (S.activeLiveChannel) openLivePlayer(S.activeLiveChannel); });
+  document.getElementById('liveUseDirectBtn')?.addEventListener('click', () => { S.livePlayerMode = 'direct'; if (S.activeLiveChannel) openLivePlayer(S.activeLiveChannel); });
 
   // ---- Live TV: swipe left/right on the video to flip channels (mobile) ----
   (function setupLiveSwipe() {
@@ -15149,6 +15745,24 @@ document.addEventListener('DOMContentLoaded', () => {
   } else if (params.get('q')) {
     const qInit = params.get('q').trim();
     if (qInit) openSearchPage(qInit);
+  }
+
+  // ---- DEEP LINK: shared live channel — /?ch=1391 (bridge id) or legacy /?live=<name> ----
+  const liveChParam = params.get('ch');
+  const liveNameParam = params.get('live');
+  if (!watchId && liveChParam && /^\d{1,10}$/.test(liveChParam)) {
+    fetchNowireChannels().then((list) => {
+      const found = (list || []).find(c => String(c.nowireId) === liveChParam);
+      if (found) openLivePlayer(found); else switchView('live');
+    }).catch(() => switchView('live'));
+  } else if (!watchId && liveNameParam) {
+    const wanted = liveNameParam.trim().toLowerCase();
+    const inCustoms = (Array.isArray(S.customChannels) ? S.customChannels : []).find(c => (c.name || '').toLowerCase() === wanted);
+    if (inCustoms) openLivePlayer(inCustoms);
+    else fetchNowireChannels().then((list) => {
+      const found = (list || []).find(c => (c.name || '').toLowerCase() === wanted);
+      if (found) openLivePlayer(found); else switchView('live');
+    }).catch(() => switchView('live'));
   }
 
   // ---- PRO KEYBOARD SHORTCUTS (Desktop UX) ----

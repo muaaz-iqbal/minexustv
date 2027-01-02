@@ -722,7 +722,7 @@
         }
         if (needLive && q) {
           jobs.push((async () => {
-            const pool = [...(S.currentLiveList || []), ...(S.customChannels || [])];
+            const pool = [...(S.nowireChannels || []), ...(S.currentLiveList || []), ...(S.customChannels || [])];
             const seen = new Set();
             const needle = q.toLowerCase();
             return pool.filter((c) => {
@@ -2085,7 +2085,7 @@
 
   function livePool() {
     const active = S.activeCountry;
-    const pool = [...(S.customChannels || []), ...(S.currentLiveList || [])];
+    const pool = [...(S.nowireChannels || []), ...(S.customChannels || []), ...(S.currentLiveList || [])];
     const seen = new Set();
     return pool.filter((c) => {
       const k = (c.name || '').toLowerCase();

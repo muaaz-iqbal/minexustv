@@ -5,7 +5,7 @@
    - Only caches verified HTTP 200 responses
    - Supports explicit SKIP_WAITING activation when user confirms update prompt */
 
-const CACHE_VERSION = 'mizanflix-cinema-v53-20270102noads';
+const CACHE_VERSION = 'mizanflix-cinema-v54-20270102nowirelive';
 const STATIC_CACHE = CACHE_VERSION + '-static';
 
 const PRECACHE_ASSETS = [
@@ -24,7 +24,7 @@ const BYPASS_PATTERNS = [
   'youtube', 'ytimg', 'googlevideo',
   'cinemeta', 'strem.io',
   'themoviedb', 'image.tmdb',
-  'iptv-org', 'jsdelivr', 'raw.githubusercontent', '.m3u', '.m3u8', '.ts',
+  'iptv-org', 'nowire-live-bridge', 'jsdelivr', 'raw.githubusercontent', '.m3u', '.m3u8', '.mpd', '.ts',
   'metahub.space', 'alquran.cloud'
 ];
 
